@@ -12,6 +12,7 @@ param(
 )
 # "Stop" faria o PowerShell 5.1 abortar com qualquer aviso que o wsl.exe escreva em stderr
 $ErrorActionPreference = "Continue"
+# O "~" vai entre aspas porque o PowerShell 7 troca um ~ solto pela pasta do Windows.
 $env:WSL_UTF8 = "1"   # sem isto, o wsl.exe escreve em UTF-16 e os nomes saem truncados
 
 function Parar([string]$texto) {
@@ -42,24 +43,24 @@ Write-Host "Usando $Distro (WSL)."
 # ------------------------------------------------- ferramentas no Ubuntu
 $faltam = @()
 foreach ($ferramenta in @("git", "python3", "make")) {
-    & wsl.exe -d $Distro --cd ~ --exec which $ferramenta *> $null
+    & wsl.exe -d $Distro --cd "~" --exec which $ferramenta *> $null
     if ($LASTEXITCODE -ne 0) { $faltam += $ferramenta }
 }
 if ($faltam.Count -gt 0) {
     Write-Host "Instalando no Ubuntu: $($faltam -join ', '). Ele pode pedir a senha do seu usuario do Ubuntu."
-    & wsl.exe -d $Distro --cd ~ --exec sudo apt-get update
-    & wsl.exe -d $Distro --cd ~ --exec sudo apt-get install -y @faltam
+    & wsl.exe -d $Distro --cd "~" --exec sudo apt-get update
+    & wsl.exe -d $Distro --cd "~" --exec sudo apt-get install -y @faltam
     if ($LASTEXITCODE -ne 0) { Parar "Nao consegui instalar $($faltam -join ', ') no Ubuntu. O motivo esta acima." }
 }
 
 # --------------------------------------------------------------- Jornada
 $destino = ".local/share/jornada"
-& wsl.exe -d $Distro --cd ~ --exec test -d "$destino/.git"
+& wsl.exe -d $Distro --cd "~" --exec test -d "$destino/.git"
 if ($LASTEXITCODE -ne 0) {
-    & wsl.exe -d $Distro --cd ~ --exec git clone --depth 1 $Repo $destino
+    & wsl.exe -d $Distro --cd "~" --exec git clone --depth 1 $Repo $destino
     if ($LASTEXITCODE -ne 0) { Parar "Nao consegui baixar a Jornada. O motivo esta acima." }
 }
-& wsl.exe -d $Distro --cd ~ --exec bash "$destino/install.sh"
+& wsl.exe -d $Distro --cd "~" --exec bash "$destino/install.sh"
 if ($LASTEXITCODE -ne 0) { Parar "A instalacao dentro do Ubuntu falhou. O motivo esta acima." }
 
 # ------------------------------------------------- comando no Windows
@@ -82,7 +83,7 @@ if (-not $SemAtalho) {
     $atalho.Save()
 }
 
-& wsl.exe -d $Distro --cd ~ --exec bash -lc "command -v docker" *> $null
+& wsl.exe -d $Distro --cd "~" --exec bash -lc "command -v docker" *> $null
 if ($LASTEXITCODE -ne 0) {
     Write-Host ""
     Write-Host "Falta o Docker no Ubuntu: instale o Docker Desktop e ligue Settings > Resources > WSL integration > $Distro."

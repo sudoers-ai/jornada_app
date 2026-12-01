@@ -74,13 +74,19 @@ jobs:
           git checkout -q -B teste
           git bundle create jornada.bundle teste
           wsl.exe -d Ubuntu-24.04 --cd "$PWD" --exec cp jornada.bundle /tmp/jornada.bundle
-          wsl.exe -d Ubuntu-24.04 --cd ~ --exec bash -c "apt-get update -qq && apt-get install -y -qq git sudo >/dev/null && git clone -q -b teste /tmp/jornada.bundle /tmp/origem"
+          wsl.exe -d Ubuntu-24.04 --cd "~" --exec bash -c "apt-get update -qq && apt-get install -y -qq git sudo >/dev/null && git clone -q -b teste /tmp/jornada.bundle /tmp/origem"
           exit $LASTEXITCODE
       - name: Instala como o aluno (Windows PowerShell)
         shell: powershell
         run: |
           wsl.exe -d Ubuntu-24.04 --exec git config --global --add safe.directory '*'
           powershell -ExecutionPolicy Bypass -File install.ps1 -Repo /tmp/origem
+          exit $LASTEXITCODE
+      - name: Instala de novo pelo PowerShell 7 (tem de dar no mesmo)
+        shell: pwsh
+        run: |
+          ./install.ps1 -Repo /tmp/origem
+          if (Test-Path "$HOME\.local\share\jornada") { Write-Host "instalou na pasta do Windows"; exit 1 }
           exit $LASTEXITCODE
       - name: Usa o comando e o navegador do Windows
         shell: pwsh
@@ -94,7 +100,7 @@ jobs:
           $token = ""
           foreach ($i in 1..30) {
             Start-Sleep 1
-            $token = "$(wsl.exe -d Ubuntu-24.04 --cd ~ --exec cat .jornada/token 2>$null)".Trim()
+            $token = "$(wsl.exe -d Ubuntu-24.04 --cd "~" --exec cat .jornada/token 2>$null)".Trim()
             if ($token) { break }
           }
           wsl.exe -d Ubuntu-24.04 --exec ps aux | Select-String jornada
