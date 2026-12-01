@@ -155,7 +155,9 @@
 
   /** Markdown -> elemento pronto, com links, imagens e blocos de codigo ja ligados a Jornada. */
   function renderMarkdown(texto, ctx) {
-    const html = marked.parse(texto, { gfm: true, async: false });
+    // <!-- rodar: oltp --> antes de um bloco diz onde ele roda; vira um marcador que sobrevive a limpeza
+    const marcado = texto.replace(/^([ \t]*)<!--\s*rodar:\s*([\w-]+)[^>]*-->[ \t]*$/gm, '$1<p data-rodar="$2"></p>\n');
+    const html = marked.parse(marcado, { gfm: true, async: false });
     const limpo = DOMPurify.sanitize(html, {
       FORBID_TAGS: ['style', 'form', 'iframe', 'object', 'embed', 'video', 'audio', 'link', 'meta', 'base'],
       FORBID_ATTR: ['style', 'srcset', 'action', 'formaction'],
@@ -223,14 +225,21 @@
       }
     }
 
+    for (const m of raiz.querySelectorAll('p[data-rodar]')) {
+      const alvo = m.nextElementSibling;
+      if (alvo && alvo.tagName === 'PRE') alvo.dataset.rodar = m.dataset.rodar;
+      m.remove();
+    }
     for (const pre of raiz.querySelectorAll('pre')) {
+      const rodar = pre.dataset.rodar && pre.dataset.rodar !== 'shell' ? pre.dataset.rodar : '';
       const codigo = pre.querySelector('code');
       const lingua = codigo ? (/language-([\w+-]+)/.exec(codigo.className) || [])[1] || '' : '';
       // o clone desta disciplina ja foi feito pela Jornada: colar de novo clonaria o repo dentro dele mesmo
       const clone = new RegExp('^\\s*(?:\\$ )?git clone\\b.*/' + ctx.id.replace(/[.]/g, '\\.') + '(?:\\.git)?(?:\\s|$)', 'm').test(pre.textContent);
       const acoes = h('div', { class: 'bloco-acoes' },
-        lingua.toLowerCase() === 'sql' && h('button', { type: 'button', class: 'rodar so-psql', dataset: { acao: 'psql' }, title: 'Cola a consulta no psql desta disciplina; você confere e aperta Enter' }, 'no psql'),
-        TERMINAL.has(lingua.toLowerCase()) && !clone && h('button', { type: 'button', class: 'rodar', dataset: { acao: 'terminal' }, title: 'Cola o comando no terminal ao lado; você confere e aperta Enter' }, 'no terminal'),
+        rodar && h('button', { type: 'button', class: 'rodar', hidden: true, dataset: { acao: 'destino', destino: rodar } }),
+        !rodar && lingua.toLowerCase() === 'sql' && h('button', { type: 'button', class: 'rodar so-psql', dataset: { acao: 'psql' }, title: 'Cola a consulta no psql desta disciplina; você confere e aperta Enter' }, 'no psql'),
+        !rodar && TERMINAL.has(lingua.toLowerCase()) && !clone && h('button', { type: 'button', class: 'rodar', dataset: { acao: 'terminal' }, title: 'Cola o comando no terminal ao lado; você confere e aperta Enter' }, 'no terminal'),
         h('button', { type: 'button', dataset: { acao: 'copiar' } }, 'copiar'));
       const bloco = h('div', { class: 'bloco' });
       pre.replaceWith(bloco);
@@ -441,6 +450,7 @@
     renderLateral(d, E.doc);
     renderComandos(d);
     marcarFeitos();
+    marcarDestinos();
     renderPe();
     if (rota.ancora) irParaAncora(rota.ancora); else principal.scrollTop = 0;
     principal.focus({ preventScroll: true });
@@ -540,6 +550,19 @@
     }
   }
 
+  /** O comando da disciplina que abre o lugar onde o bloco roda: `oltp` -> psql-oltp, `bash-oltp` -> bash-oltp. */
+  // o que apaga ou sobe containers nao abre por aqui: so pelo painel, que confirma e avisa
+  const alvoDoDestino = (nome) => (E.alvos || []).find((a) => (a.nome === nome || a.nome === 'psql-' + nome) && !a.perigoso && !a.sobe && !a.parametros.some((p) => p.obrigatorio));
+
+  function marcarDestinos() {
+    if (!E.doc || E.comandosDe !== E.doc.id) return;
+    for (const b of E.doc.raiz.querySelectorAll('button[data-destino]')) {
+      const a = alvoDoDestino(b.dataset.destino);
+      b.hidden = !a;
+      if (a) { b.textContent = 'no ' + a.nome; b.title = 'Cola em ' + a.nome + '; você confere e aperta Enter'; }
+    }
+  }
+
   function renderPe() {
     const pe = $('j-pe');
     if (!pe || !E.doc) return;
@@ -594,6 +617,7 @@
     caixa.hidden = true;
     caixa.replaceChildren();
     E.psql = [];
+    E.alvos = [];
     E.sobe = new Set();
     renderEstado();
     document.body.classList.remove('tem-psql');
@@ -601,6 +625,8 @@
     let dados;
     try { dados = await api('GET', 'disciplinas/' + encodeURIComponent(id) + '/comandos'); } catch { return; }
     if (E.comandosDe !== id || !dados.alvos.length) return;
+    E.alvos = dados.alvos;
+    marcarDestinos();
     E.sobe = new Set(dados.alvos.filter((a) => a.sobe).map((a) => a.nome));
     E.psql = dados.alvos.filter((a) => /^psql\b/.test(a.nome) && !a.parametros.some((p) => p.obrigatorio));
     document.body.classList.toggle('tem-psql', E.psql.length > 0);
@@ -822,6 +848,24 @@
       ativar(r.info.id);
       r.term.paste(texto);
       r.term.focus();
+    } catch (e) { recado(e.message, true); }
+  }
+
+  /** Cola no lugar certo (psql do banco, terminal do container); abre se ainda nao estiver aberto. */
+  async function colarEm(alvo, texto) {
+    const id = E.doc.id;
+    const titulo = alvo.comando ? alvo.nome : 'make ' + alvo.nome;
+    let r = [...T.mapa.values()].reverse().find((x) => x.info.viva && x.info.disciplina === id && (x.info.titulo === titulo || x.info.titulo.startsWith(titulo + ' ')));
+    try {
+      if (!r) {
+        r = await abrirSessao({ tipo: 'comando', disciplina: id, alvo: alvo.nome, parametros: {} });
+        await Promise.race([r.pronta, new Promise((ok) => setTimeout(ok, 5000))]);
+        await new Promise((ok) => setTimeout(ok, 900));
+        if (!r.info.viva) { recado(alvo.nome + ' não abriu. Suba o ambiente em Comandos e tente de novo.', true); return; }
+      }
+      mostrarBancada();
+      ativar(r.info.id);
+      r.term.paste(texto);
     } catch (e) { recado(e.message, true); }
   }
 
@@ -1126,6 +1170,9 @@
           botao.textContent = 'copiado';
           setTimeout(() => { botao.textContent = 'copiar'; }, 1400);
         }, () => recado('Não consegui copiar: selecione o texto e use Ctrl+C.', true));
+      } else if (botao.dataset.acao === 'destino') {
+        const alvo = alvoDoDestino(botao.dataset.destino);
+        if (alvo) colarEm(alvo, codigo);
       } else if (botao.dataset.acao === 'psql') {
         colarNoPsql(codigo);
       } else {
