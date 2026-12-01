@@ -37,7 +37,7 @@
         {
           "nome": "psql",
           "descricao": "abre o psql no banco liga_sudoers (saia com \\q)",
-          "comando": "docker exec -it postgres_liga_sudoers_sql psql -U sudoers -d liga_sudoers"
+          "comando": "docker exec -it postgres_liga_sudoers_sql psql -P pager=off -U sudoers -d liga_sudoers"
         }
       ]
     },
@@ -53,12 +53,12 @@
         {
           "nome": "psql-oltp",
           "descricao": "abre o psql no banco transacional (saia com \\q)",
-          "comando": "docker exec -it postgres_liga_sudoers psql -U sudoers -d liga_sudoers"
+          "comando": "docker exec -it postgres_liga_sudoers psql -P pager=off -U sudoers -d liga_sudoers"
         },
         {
           "nome": "psql-dw",
           "descricao": "abre o psql no Data Warehouse (saia com \\q)",
-          "comando": "docker exec -it postgres_liga_sudoers_dw psql -U sudoers -d liga_sudoers_dw"
+          "comando": "docker exec -it postgres_liga_sudoers_dw psql -P pager=off -U sudoers -d liga_sudoers_dw"
         },
         {
           "nome": "bash-oltp",
