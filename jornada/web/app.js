@@ -550,16 +550,31 @@
     }
   }
 
-  /** O comando da disciplina que abre o lugar onde o bloco roda: `oltp` -> psql-oltp, `bash-oltp` -> bash-oltp. */
-  // o que apaga ou sobe containers nao abre por aqui: so pelo painel, que confirma e avisa
-  const alvoDoDestino = (nome) => (E.alvos || []).find((a) => (a.nome === nome || a.nome === 'psql-' + nome) && !a.perigoso && !a.sobe && !a.parametros.some((p) => p.obrigatorio));
+  /**
+   * Onde o bloco roda: o comando da disciplina que abre esse lugar, e com que parametros.
+   *   oltp -> psql-oltp     bash-oltp -> bash-oltp     (alvo com esse nome)
+   *   replica1 -> psql n=replica1     bash-replica1 -> bash n=replica1     desligado-x -> bash-desligado n=x
+   * Se o psql/bash da disciplina nao tem `n`, so ha um lugar: e nele.
+   * O que apaga ou sobe containers nao abre por aqui: so pelo painel, que confirma e avisa.
+   */
+  function acharDestino(nome) {
+    const acha = (n) => (E.alvos || []).find((a) => a.nome === n && !a.perigoso && !a.sobe && !a.parametros.some((p) => p.obrigatorio));
+    const direto = acha(nome) || acha('psql-' + nome);
+    if (direto) return { alvo: direto, parametros: {}, rotulo: direto.nome };
+    const m = /^(bash|desligado)-(.+)$/.exec(nome);
+    const alvo = acha(!m ? 'psql' : m[1] === 'bash' ? 'bash' : 'bash-desligado');
+    if (!alvo) return null;
+    const no = m ? m[2] : nome;
+    const temNo = alvo.parametros.some((p) => p.nome === 'n');
+    return { alvo, parametros: temNo ? { n: no } : {}, rotulo: temNo ? alvo.nome + ' (' + no + ')' : alvo.nome };
+  }
 
   function marcarDestinos() {
     if (!E.doc || E.comandosDe !== E.doc.id) return;
     for (const b of E.doc.raiz.querySelectorAll('button[data-destino]')) {
-      const a = alvoDoDestino(b.dataset.destino);
-      b.hidden = !a;
-      if (a) { b.textContent = 'no ' + a.nome; b.title = 'Cola em ' + a.nome + '; você confere e aperta Enter'; }
+      const d = acharDestino(b.dataset.destino);
+      b.hidden = !d;
+      if (d) { b.textContent = 'no ' + d.rotulo; b.title = 'Cola em ' + d.rotulo + '; você confere e aperta Enter'; }
     }
   }
 
@@ -814,12 +829,55 @@
     return r ? { cols: r.term.cols, linhas: r.term.rows } : { cols: 100, linhas: 24 };
   }
 
+  /** Saida do processo na tela; de quebra, anota se o terminal aceita colagem em bloco. */
+  function receber(r, d) {
+    r.term.write(bytes(d), () => { if (r.term.modes.bracketedPasteMode) r.aceitouBloco = true; });
+  }
+
   async function abrirSessao(pedido) {
     const s = await api('POST', 'sessoes', { ...pedido, ...tamanhoAtual() });
     const r = garantirSessao(s);
     mostrarBancada();
     ativar(s.id);
     return r;
+  }
+
+  /**
+   * Cola o bloco. Quem aceita colagem em bloco (psql e bash atuais) recebe tudo de uma vez e o aluno
+   * aperta Enter. Sem isso, cada quebra de linha e um Enter, e ha dois casos:
+   *   - o terminal ja aceitou antes: agora esta ocupado (comando rodando, paginador, senha): avisa;
+   *   - nunca aceitou: a disciplina (ou o shell) le linha a linha: avisa uma vez por terminal.
+   */
+  async function colarQuandoPronto(r, texto, novo) {
+    const limpo = texto.replace(/\s+$/, '');
+    const pronto = () => r.term.modes.bracketedPasteMode;
+    const espera = novo ? 4000 : r.aceitouBloco ? 2000 : 0;
+    for (let t = 0; t < espera && r.info.viva && !pronto(); t += 100) await new Promise((ok) => setTimeout(ok, 100));
+    if (!r.info.viva) return;
+    if (!pronto() && limpo.includes('\n') && !(r.linhaALinha && !r.aceitouBloco)) {
+      const ok = r.aceitouBloco
+        ? await confirmarColar('Este terminal está ocupado', 'Ele pode estar rodando um comando, mostrando um resultado longo (aperte q para sair dele) ou pedindo uma senha. Se colar agora, cada linha executa assim que entra.', 'Colar mesmo assim')
+        : await confirmarColar('Neste terminal o bloco executa ao colar', 'Aqui cada linha roda assim que entra, sem esperar o Enter. Leia o bloco antes. Este aviso só aparece uma vez neste terminal.', 'Colar e executar');
+      if (!ok || !r.info.viva) return;
+      if (!r.aceitouBloco) r.linhaALinha = true;
+    }
+    r.term.paste(limpo);
+    r.term.focus();
+  }
+
+  function confirmarColar(titulo, texto, verbo) {
+    const dlg = $('j-dialogo');
+    return new Promise((ok) => {
+      let sim = false;
+      dlg.replaceChildren(
+        h('h2', null, titulo),
+        h('p', null, texto),
+        h('div', { class: 'acoes' },
+          h('button', { class: 'botao', type: 'button', onclick: () => dlg.close() }, 'Não colar'),
+          h('button', { class: 'botao-2', type: 'button', onclick: () => { sim = true; dlg.close(); } }, verbo)));
+      dlg.addEventListener('close', () => ok(sim), { once: true });
+      dlg.showModal();
+    });
   }
 
   async function colarNoTerminal(texto) {
@@ -838,6 +896,7 @@
     const serve = (r) => r && r.info.viva && r.info.tipo === 'shell' && r.info.disciplina === id;
     let r = T.mapa.get(T.ativa);
     if (!serve(r)) r = [...T.mapa.values()].reverse().find(serve);
+    const novo = !r;
     try {
       if (!r) {
         r = await abrirSessao({ tipo: 'shell', disciplina: id });
@@ -846,26 +905,27 @@
       }
       mostrarBancada();
       ativar(r.info.id);
-      r.term.paste(texto);
-      r.term.focus();
+      await colarQuandoPronto(r, texto, novo);
     } catch (e) { recado(e.message, true); }
   }
 
   /** Cola no lugar certo (psql do banco, terminal do container); abre se ainda nao estiver aberto. */
-  async function colarEm(alvo, texto) {
+  async function colarEm({ alvo, parametros, rotulo }, texto) {
     const id = E.doc.id;
-    const titulo = alvo.comando ? alvo.nome : 'make ' + alvo.nome;
-    let r = [...T.mapa.values()].reverse().find((x) => x.info.viva && x.info.disciplina === id && (x.info.titulo === titulo || x.info.titulo.startsWith(titulo + ' ')));
+    // o titulo tem de ser igual: `make psql` nao serve para quem pediu `make psql n=replica1`, nem o contrario
+    const titulo = alvo.comando ? alvo.nome : ['make', alvo.nome, ...Object.entries(parametros).map(([n, v]) => n + '=' + v)].join(' ');
+    let r = [...T.mapa.values()].reverse().find((x) => x.info.viva && x.info.disciplina === id && x.info.titulo === titulo);
+    const novo = !r;
     try {
       if (!r) {
-        r = await abrirSessao({ tipo: 'comando', disciplina: id, alvo: alvo.nome, parametros: {} });
+        r = await abrirSessao({ tipo: 'comando', disciplina: id, alvo: alvo.nome, parametros });
         await Promise.race([r.pronta, new Promise((ok) => setTimeout(ok, 5000))]);
         await new Promise((ok) => setTimeout(ok, 900));
-        if (!r.info.viva) { recado(alvo.nome + ' não abriu. Suba o ambiente em Comandos e tente de novo.', true); return; }
+        if (!r.info.viva) { recado(rotulo + ' não abriu. Suba o ambiente em Comandos e tente de novo.', true); return; }
       }
       mostrarBancada();
       ativar(r.info.id);
-      r.term.paste(texto);
+      await colarQuandoPronto(r, texto, novo);
     } catch (e) { recado(e.message, true); }
   }
 
@@ -879,6 +939,7 @@
       if (abertos.length > 1) { recado('Há mais de um psql aberto: escolha a aba do banco certo e clique de novo.'); return; }
       r = abertos[0];
     }
+    const novo = !r;
     try {
       if (!r) {
         if (E.psql.length !== 1) {
@@ -892,7 +953,7 @@
       }
       mostrarBancada();
       ativar(r.info.id);
-      r.term.paste(texto);
+      await colarQuandoPronto(r, texto, novo);
     } catch (e) { recado(e.message, true); }
   }
 
@@ -924,7 +985,7 @@
           const { d, ...info } = s;
           const r = garantirSessao(info);
           r.term.reset();
-          if (d) r.term.write(bytes(d));
+          if (d) receber(r, d);
           r.avisar();
           if (!info.viva) r.acabou(info.codigo);
         }
@@ -936,7 +997,7 @@
         atualizarBancada();
       } else if (e.t === 'saida') {
         const r = T.mapa.get(e.s);
-        if (r) { r.term.write(bytes(e.d)); r.avisar(); }
+        if (r) { receber(r, e.d); r.avisar(); }
       } else if (e.t === 'fim') {
         const r = T.mapa.get(e.s);
         if (r && r.info.viva) { r.info.viva = false; r.info.codigo = e.codigo; pintarAba(r); r.acabou(e.codigo); aoTerminar(r); }
@@ -1171,8 +1232,8 @@
           setTimeout(() => { botao.textContent = 'copiar'; }, 1400);
         }, () => recado('Não consegui copiar: selecione o texto e use Ctrl+C.', true));
       } else if (botao.dataset.acao === 'destino') {
-        const alvo = alvoDoDestino(botao.dataset.destino);
-        if (alvo) colarEm(alvo, codigo);
+        const destino = acharDestino(botao.dataset.destino);
+        if (destino) colarEm(destino, codigo);
       } else if (botao.dataset.acao === 'psql') {
         colarNoPsql(codigo);
       } else {
