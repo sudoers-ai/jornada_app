@@ -26,7 +26,7 @@ jornada
 
 O navegador abre sozinho. Se não abrir, copie o endereço que aparece no
 terminal, inteiro. Deixe o terminal aberto enquanto estuda; `Ctrl+C` encerra
-a Jornada e os terminais dela (os containers continuam como estão).
+a Jornada e os terminais dela (os containers continuam no ar, e ela avisa quais).
 
 | Na tela | O que faz |
 |---|---|
@@ -36,12 +36,28 @@ a Jornada e os terminais dela (os containers continuam como estão).
 | **no terminal / no psql** | cola o bloco de código; você confere e aperta Enter |
 | **Marcar como concluída** | guarda o seu progresso em `~/.jornada` |
 
+### Uma disciplina por vez
+
+Rode **uma disciplina por vez**. Juntas, elas disputam a memória e podem usar
+as mesmas portas. A Jornada não proíbe, mas mostra o que está acontecendo:
+
+* o botão no topo diz o que está no ar e abre a lista de containers, com os
+  endereços e o botão **Parar** (parar mantém os seus dados);
+* antes de subir a segunda, ela avisa e oferece parar a primeira. Também avisa
+  de porta ocupada e de pouca memória livre;
+* com duas no ar, uma faixa fica na tela até você parar uma delas;
+* se um container cair, ela mostra qual e com que código.
+
+Isso vale também para o que você subir direto no terminal.
+
 Também dá para usar sem navegador:
 
 ```bash
 jornada lista
 jornada instalar jornada_dados_sql
 jornada atualizar
+jornada agora        # o que está no ar
+jornada parar        # para tudo da Jornada (mantém os dados)
 jornada doutor
 ```
 
@@ -56,6 +72,8 @@ Não é preciso mudar nada nos repositórios. A Jornada lê o que já existe:
 | `alvo: ## descrição` no `Makefile` | botão em Comandos |
 | `$(e)`, `$(t)`… (minúsculas) na receita | campo para preencher |
 | descrição que diz que **apaga** algo | pedido de confirmação |
+| receita com `docker compose up` (ou script em `scripts/` que faça isso) | aviso antes de subir a segunda disciplina |
+| `make conferir` que sai com erro | resultado com pendências (**!**), não falha |
 | bloco `bash` / `sql` | botão "no terminal" / "no psql" |
 
 Para incluir uma disciplina, acrescente um item em

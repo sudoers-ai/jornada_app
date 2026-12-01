@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import __version__, ambiente, caminhos, disciplinas, estado
+from . import __version__, ambiente, caminhos, disciplinas, estado, noar
 from .sessoes import Central
 
 COOKIE = "jornada_t"
@@ -63,8 +63,9 @@ def ler_ou_criar_token() -> str:
 
 
 class Erro(Exception):
-    def __init__(self, codigo: int, mensagem: str):
+    def __init__(self, codigo: int, mensagem: str, **extra: Any):
         super().__init__(mensagem)
+        self.extra = extra
         self.codigo = codigo
         self.mensagem = mensagem
 
@@ -145,7 +146,7 @@ class Tratador(BaseHTTPRequestHandler):
         except Erro as e:
             if metodo != "GET":
                 self.close_connection = True  # o corpo pode nao ter sido lido
-            self._json({"erro": e.mensagem}, e.codigo)
+            self._json(dict(e.extra, erro=e.mensagem), e.codigo)
         except (KeyError, FileNotFoundError, IsADirectoryError):
             self._json({"erro": "nao encontrado"}, 404)
         except PermissionError as e:
@@ -208,6 +209,8 @@ class Tratador(BaseHTTPRequestHandler):
             })
         elif p == ["ambiente"] and metodo == "GET":
             self._json(ambiente.verificar(forcar=q.get("forcar") == "1"))
+        elif p == ["agora"] and metodo == "GET":
+            self._json(noar.agora(cat, central.subindo()))
         elif p == ["eventos"] and metodo == "GET":
             self._eventos()
         elif len(p) == 3 and p[0] == "disciplinas" and metodo == "GET":
@@ -216,6 +219,8 @@ class Tratador(BaseHTTPRequestHandler):
                 self._json(disciplinas.ler_doc(d["id"], q.get("c", d["inicio"])))
             elif p[2] == "arquivo":
                 self._arquivo(d["id"], q.get("c", ""))
+            elif p[2] == "aviso":
+                self._json({"aviso": noar.avisos(cat, d, central.subindo())})
             elif p[2] == "comandos":
                 self._json(disciplinas.comandos(d))
             else:
@@ -268,6 +273,14 @@ class Tratador(BaseHTTPRequestHandler):
             base.mkdir(parents=True, exist_ok=True)
             return central.abrir([_shell()], str(base), "terminal", "shell", None, cols, linhas)
 
+        if tipo == "parar":
+            d = self._disciplina(str(c.get("disciplina")), precisa_instalada=False)
+            nomes = noar.nomes_no_ar(self.server.catalogo, d["id"])
+            if not nomes:
+                raise Erro(409, "%s nao esta no ar" % d["titulo"], parada=True)
+            return central.abrir(["docker", "stop"] + nomes, str(caminhos.RAIZ_APP), "parar " + d["titulo"],
+                                 "parar", d["id"], cols, linhas)
+
         d = self._disciplina(str(c.get("disciplina")))
         pasta = str(disciplinas.pasta_da(d["id"]))
         if tipo == "shell":
@@ -279,8 +292,14 @@ class Tratador(BaseHTTPRequestHandler):
             alvo = alvos.get(str(c.get("alvo")))
             if alvo is None:
                 raise Erro(404, "esse comando nao existe nesta disciplina")
+            if alvo.get("sobe") and c.get("ciente") is not True:
+                aviso = noar.avisos(self.server.catalogo, d, central.subindo())
+                if aviso:
+                    raise Erro(409, "ha algo que voce precisa saber antes de subir", aviso=aviso)
             if "comando" in alvo:  # disciplina sem Makefile: comando fixo do docker compose
-                return central.abrir(["bash", "-c", alvo["comando"]], pasta, alvo["nome"], "comando", d["id"], cols, linhas)
+                s = central.abrir(["bash", "-c", alvo["comando"]], pasta, alvo["nome"], "comando", d["id"], cols, linhas)
+                s.sobe = bool(alvo.get("sobe"))
+                return s
             argv = ["make", alvo["nome"]]
             permitidos = {x["nome"] for x in alvo["parametros"]}
             dados = c.get("parametros") or {}
@@ -298,7 +317,9 @@ class Tratador(BaseHTTPRequestHandler):
             for x in alvo["parametros"]:
                 if x["obrigatorio"] and not str(dados.get(x["nome"], "")).strip():
                     raise Erro(400, "falta informar %s (ex.: make %s %s=...)" % (x["nome"], alvo["nome"], x["nome"]))
-            return central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas)
+            s = central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas)
+            s.sobe = bool(alvo.get("sobe"))
+            return s
         raise Erro(400, "tipo de sessao desconhecido")
 
     def _arquivo(self, id_: str, relativo: str) -> None:

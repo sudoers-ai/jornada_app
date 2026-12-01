@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import caminhos
+from . import caminhos, noar
 
 ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 TAMANHO_MAX_TEXTO = 3 * 1024 * 1024
@@ -66,29 +65,9 @@ def _git(pasta: Path, *args: str) -> str:
         return ""
 
 
-def containers_por_pasta() -> Dict[str, int]:
-    """Quantos containers do docker compose estao no ar, por pasta de projeto."""
-    if not shutil.which("docker"):
-        return {}
-    try:
-        r = subprocess.run(
-            ["docker", "ps", "--format", '{{.Label "com.docker.compose.project.working_dir"}}'],
-            capture_output=True, text=True, timeout=6,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return {}
-    contagem: Dict[str, int] = {}
-    if r.returncode == 0:
-        for linha in r.stdout.splitlines():
-            linha = linha.strip()
-            if linha:
-                contagem[linha] = contagem.get(linha, 0) + 1
-    return contagem
-
-
 def situacao(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
     """O catalogo, com o que existe de fato na maquina do aluno."""
-    no_ar = containers_por_pasta()
+    no_ar = {x["id"]: x["no_ar"] for x in noar.agora(cat)["disciplinas"] if x["aqui"]}
     saida = []
     for d in cat["disciplinas"]:
         pasta = pasta_da(d["id"])
@@ -98,7 +77,7 @@ def situacao(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
         item["caminho"] = str(pasta)
         if item["instalada"]:
             item["commit"] = _git(pasta, "log", "-1", "--format=%h %cs")
-            item["containers"] = no_ar.get(str(pasta), 0)
+            item["containers"] = no_ar.get(d["id"], 0)
             item["tem_inicio"] = (pasta / d["inicio"]).is_file()
         saida.append(item)
     return saida
@@ -182,13 +161,36 @@ def comandos(d: Dict[str, Any]) -> Dict[str, Any]:
     extras = [dict(x, grupo="atalhos", parametros=[], perigoso=False) for x in d.get("comandos", [])]
     makefile = raiz / "Makefile"
     if makefile.is_file():
-        return {"origem": "Makefile", "alvos": _ler_makefile(makefile.read_text(encoding="utf-8", errors="replace")) + extras}
+        return {"origem": "Makefile", "alvos": _ler_makefile(makefile.read_text(encoding="utf-8", errors="replace"), raiz) + extras}
     if any((raiz / n).is_file() for n in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")):
         return {"origem": "compose", "alvos": _alvos_compose(raiz) + extras}
     return {"origem": None, "alvos": []}
 
 
-def _ler_makefile(texto: str) -> List[Dict[str, Any]]:
+# o compose precisa estar em posicao de comando: `dica "docker compose up -d"` e so texto
+_COMPOSE_UP = re.compile(r"(?:^\s*|[;&|(]\s*|\b(?:then|do|else)\s+)[@-]*(?:exec |sudo )?"
+                         r"(?:\$\(\w+\)|docker[ -]compose\b|\$\{?DC\}?)[^\n#\"']*(?:[\"'][^\"']*[\"'][^\n#\"']*)*\bup\b")
+_SCRIPT = re.compile(r"\b(scripts/[\w./-]+\.sh)\b")
+
+
+def sobe_containers(receita: str, raiz: Optional[Path] = None) -> bool:
+    """A receita (ou um script que ela chama) executa `docker compose up`?"""
+    def tem(linhas: str) -> bool:
+        return any(_COMPOSE_UP.search(l) for l in linhas.splitlines()
+                   if not re.match(r"\s*(?:#|@?(?:echo|printf)\b)", l))
+    if tem(receita):
+        return True
+    if raiz is not None:
+        for rel in _SCRIPT.findall(receita):
+            try:
+                if tem(caminhos.dentro_de(raiz, rel).read_text(encoding="utf-8", errors="replace")):
+                    return True
+            except OSError:
+                continue
+    return False
+
+
+def _ler_makefile(texto: str, raiz: Optional[Path] = None) -> List[Dict[str, Any]]:
     alvos: List[Dict[str, Any]] = []
     grupo = ""
     atual: Optional[Dict[str, Any]] = None
@@ -203,6 +205,7 @@ def _ler_makefile(texto: str) -> List[Dict[str, Any]]:
         for n in _PARAM.findall(corpo):
             if n not in nomes:
                 nomes.append(n)
+        atual["sobe"] = sobe_containers(corpo, raiz)
         atual["parametros"] = [{"nome": n, "obrigatorio": n in obrig} for n in nomes]
 
     for linha in texto.splitlines():
@@ -240,7 +243,7 @@ def _alvos_compose(raiz: Path) -> List[Dict[str, Any]]:
         prepara = "cp -n .env.example .env && "
     return [
         {"nome": "subir", "descricao": "sobe os containers em segundo plano", "grupo": "docker compose",
-         "comando": prepara + "docker compose up -d", "parametros": [], "perigoso": False},
+         "comando": prepara + "docker compose up -d", "sobe": True, "parametros": [], "perigoso": False},
         {"nome": "status", "descricao": "mostra o estado dos containers", "grupo": "docker compose",
          "comando": "docker compose ps -a", "parametros": [], "perigoso": False},
         {"nome": "parar", "descricao": "para os containers (mantem os dados)", "grupo": "docker compose",

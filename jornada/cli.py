@@ -4,6 +4,8 @@
   jornada lista           mostra as disciplinas e o que ja esta instalado
   jornada instalar ID...  baixa disciplinas sem abrir o navegador
   jornada atualizar [ID]  git pull no aplicativo e nas disciplinas instaladas
+  jornada agora           mostra o que está no ar
+  jornada parar [ID...]   para os containers (mantém os dados)
   jornada doutor          confere git, make e Docker
 """
 from __future__ import annotations
@@ -16,7 +18,7 @@ import sys
 import webbrowser
 from typing import List, Optional
 
-from . import __version__, ambiente, caminhos, disciplinas
+from . import __version__, ambiente, caminhos, disciplinas, noar
 
 PORTA_PADRAO = 4747
 
@@ -35,6 +37,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     inst.add_argument("ids", nargs="+", metavar="ID")
     atu = sub.add_parser("atualizar", help="atualiza as disciplinas instaladas")
     atu.add_argument("ids", nargs="*", metavar="ID")
+    sub.add_parser("agora", help="mostra o que está no ar")
+    par = sub.add_parser("parar", help="para os containers das disciplinas (mantém os dados)")
+    par.add_argument("ids", nargs="*", metavar="ID")
     sub.add_parser("doutor", help="confere git, make e Docker")
 
     args = ap.parse_args(argv)
@@ -45,6 +50,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             return _instalar(args.ids)
         if args.comando == "atualizar":
             return _atualizar(args.ids)
+        if args.comando == "agora":
+            return _agora()
+        if args.comando == "parar":
+            return _parar(args.ids)
         if args.comando == "doutor":
             return _doutor()
         return _abrir(args.porta, args.sem_navegador)
@@ -83,9 +92,10 @@ def _abrir(porta: int, sem_navegador: bool) -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        print("\n  Encerrando os terminais da Jornada (os containers continuam como estão).")
+        print("\n  Encerrando os terminais da Jornada.")
         srv.central.fechar_todas()
         srv.server_close()
+        _lembrar_no_ar()
     return 0
 
 
@@ -170,6 +180,54 @@ def _atualizar(ids: List[str]) -> int:
         if subprocess.call(["git", "-C", str(pasta), "pull", "--ff-only"]) != 0:
             falhas += 1
     return 1 if falhas else 0
+
+
+def _agora() -> int:
+    r = noar.agora(disciplinas.carregar_catalogo())
+    if not r["docker"]:
+        print("\n  O Docker não está respondendo. Confira com: jornada doutor\n")
+        return 1
+    print()
+    if not r["disciplinas"]:
+        print("  Nenhuma disciplina no ar.")
+    for d in r["disciplinas"]:
+        print("  %s (%s)%s" % (d["titulo"], d["id"], "" if d["aqui"] else "  — subida de outra pasta: " + d["pasta"]))
+        for c in d["containers"]:
+            portas = ", ".join("localhost:%d" % p["maquina"] for p in c["portas"])
+            print("    %-30s %-28s %s" % (c["nome"], c["texto"], portas))
+    ligadas = [d for d in r["disciplinas"] if d["no_ar"]]
+    if len(ligadas) > 1:
+        print("\n  ATENÇÃO: %d disciplinas no ar ao mesmo tempo. O recomendado é uma por vez." % len(ligadas))
+    if r["outros"]:
+        print("\n  Outros containers no ar, que não são da Jornada: %d" % r["outros"])
+    if r["memoria_livre_gb"] is not None:
+        print("  Memória livre: %s GB" % str(r["memoria_livre_gb"]).replace(".", ","))
+    print()
+    return 0
+
+
+def _parar(ids: List[str]) -> int:
+    cat = disciplinas.carregar_catalogo()
+    ids = ids or [d["id"] for d in noar.agora(cat)["disciplinas"] if d["no_ar"]]
+    if not ids:
+        print("  Nenhuma disciplina no ar.")
+        return 0
+    falhas = 0
+    for id_ in ids:
+        nomes = noar.nomes_no_ar(cat, id_)
+        if not nomes:
+            print("  %s não está no ar" % id_)
+            continue
+        print("  Parando %s (os dados ficam)..." % id_)
+        falhas += subprocess.call(["docker", "stop"] + nomes) != 0
+    return 1 if falhas else 0
+
+
+def _lembrar_no_ar() -> None:
+    ligadas = [d for d in noar.agora(disciplinas.carregar_catalogo(), novo=True)["disciplinas"] if d["no_ar"]]
+    if ligadas:
+        print("  Continua no ar: %s." % ", ".join("%s (%d %s)" % (d["titulo"], d["no_ar"], "container" if d["no_ar"] == 1 else "containers") for d in ligadas))
+        print("  Para parar (os dados ficam): jornada parar")
 
 
 def _doutor() -> int:

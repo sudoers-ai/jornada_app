@@ -7,7 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
-from jornada import caminhos, disciplinas, servidor
+from jornada import caminhos, disciplinas, noar, servidor
 
 MAKEFILE = """\
 .PHONY: subir limpar
@@ -136,6 +136,64 @@ class Http(Base):
 
     def test_nao_instala_o_que_nao_esta_publicado(self):
         self.assertEqual(self.pedir("POST", "/api/sessoes", {"tipo": "instalar", "disciplina": "jornada_dados_ml"})[0], 409)
+
+
+class NoAr(Base):
+    CAT = {"disciplinas": [{"id": "jornada_dados_sql", "titulo": "SQL"}, {"id": "jornada_dados", "titulo": "Lake", "ram_gb": 9999}]}
+
+    def setUp(self):
+        super().setUp()
+        casa = caminhos.pasta()
+        self.linhas = [
+            "pg\trunning\tUp 2 minutes (healthy)\t127.0.0.1:5434->5432/tcp\t%s\tpostgres" % (casa / "jornada_dados_sql"),
+            "mw\tExited (1) 3 seconds ago\tx\t\t/\t",  # linha fora do padrao: estado desconhecido
+            "caiu\texited\tExited (1) 3 seconds ago\t\t%s\tapp" % (casa / "jornada_dados_sql"),
+            "parou\texited\tExited (137) 3 hours ago\t\t%s\tapp2" % (casa / "jornada_dados_sql"),
+            "kafka\trunning\tUp 1 hour\t0.0.0.0:9092->9092/tcp, [::]:9092->9092/tcp\t/outro/lugar/jornada_dados\tkafka",
+            "alheio\trunning\tUp 1 hour\t0.0.0.0:3000-3001->3000-3001/tcp\t/x/blog\tweb",
+        ]
+        antigo = noar._linhas
+        noar._linhas = lambda: self.linhas
+        noar._cache = (0.0, None)
+        self.addCleanup(setattr, noar, "_linhas", antigo)
+        self.addCleanup(setattr, noar, "_cache", (0.0, None))
+
+    def test_retrato(self):
+        r = noar.agora(self.CAT, novo=True)
+        d = {x["id"]: x for x in r["disciplinas"]}
+        self.assertEqual((d["jornada_dados_sql"]["no_ar"], d["jornada_dados_sql"]["caidos"]), (1, 1))
+        self.assertTrue(d["jornada_dados_sql"]["aqui"])
+        self.assertFalse(d["jornada_dados"]["aqui"])
+        self.assertEqual(r["outros"], 1)
+        self.assertEqual([c["nome"] for c in d["jornada_dados_sql"]["containers"]], ["caiu", "pg"])
+        self.assertEqual(noar._ler_linha(self.linhas[5])["portas"][1]["maquina"], 3001)
+
+    def test_avisa_da_outra_e_da_memoria(self):
+        a = noar.avisos(self.CAT, self.CAT["disciplinas"][0])
+        self.assertEqual([x["id"] for x in a["outras"]], ["jornada_dados"])
+        self.linhas[:] = self.linhas[:1]
+        self.assertIsNone(noar.avisos(self.CAT, self.CAT["disciplinas"][0]))
+        a = noar.avisos(self.CAT, self.CAT["disciplinas"][1])
+        self.assertEqual([x["id"] for x in a["outras"]], ["jornada_dados_sql"])
+
+    def test_avisa_de_quem_ainda_esta_subindo(self):
+        self.linhas[:] = []
+        a = noar.avisos(self.CAT, self.CAT["disciplinas"][0], ["jornada_dados"])
+        self.assertTrue(a["outras"][0]["subindo"])
+
+    def test_docker_desligado(self):
+        noar._linhas = lambda: None
+        self.assertFalse(noar.agora(self.CAT, novo=True)["docker"])
+        self.assertIsNone(noar.avisos(self.CAT, self.CAT["disciplinas"][0]))
+
+    def test_parar_so_os_ligados(self):
+        self.assertEqual(noar.nomes_no_ar(self.CAT, "jornada_dados_sql"), ["pg"])
+
+    def test_reconhece_o_que_sobe(self):
+        for r in ("\t$(DC) up -d --build", "\t@docker compose --profile x up -d", "\tcd a && $(DC) up", '$DC --profile "${P[$A]}" up -d'):
+            self.assertTrue(disciplinas.sobe_containers(r), r)
+        for r in ('\t@echo "docker compose up -d"', '  dica "  docker compose up -d"', "\t$(DC) ps", "# docker compose up", "\t$(DC) logs -f $(s)"):
+            self.assertFalse(disciplinas.sobe_containers(r), r)
 
 
 if __name__ == "__main__":

@@ -46,6 +46,7 @@
       if (r.status === 401) servidorFora(true, true);
       const e = new Error(dados.erro || ('erro ' + r.status));
       e.status = r.status;
+      e.dados = dados;
       throw e;
     }
     return dados;
@@ -70,6 +71,8 @@
   const E = {
     inicio: null,        // resposta de /api/inicio
     ambiente: null,      // resposta de /api/ambiente
+    noar: null,          // resposta de /api/agora
+    sobe: new Set(),     // alvos da disciplina aberta que sobem containers
     rota: { tela: 'inicio' },
     doc: null,           // { id, caminho, raiz, videos }
     comandosDe: null,    // id da disciplina cujos comandos estao na bancada
@@ -561,11 +564,14 @@
     caixa.hidden = true;
     caixa.replaceChildren();
     E.psql = [];
+    E.sobe = new Set();
+    renderEstado();
     document.body.classList.remove('tem-psql');
     if (!id) return;
     let dados;
     try { dados = await api('GET', 'disciplinas/' + encodeURIComponent(id) + '/comandos'); } catch { return; }
     if (E.comandosDe !== id || !dados.alvos.length) return;
+    E.sobe = new Set(dados.alvos.filter((a) => a.sobe).map((a) => a.nome));
     E.psql = dados.alvos.filter((a) => /^psql\b/.test(a.nome) && !a.parametros.some((p) => p.obrigatorio));
     document.body.classList.toggle('tem-psql', E.psql.length > 0);
     const lista = h('div', { class: 'comandos-lista' });
@@ -595,7 +601,7 @@
     const texto = a.comando || 'make ' + a.nome;
     const rodar = async (parametros) => {
       if (a.perigoso && !window.confirm(texto + '\n\n' + a.descricao + '\n\nRodar mesmo assim?')) return;
-      try { await abrirSessao({ tipo: 'comando', disciplina: id, alvo: a.nome, parametros }); }
+      try { await abrirComAviso({ tipo: 'comando', disciplina: id, alvo: a.nome, parametros }); }
       catch (e) { recado(e.message, true); }
     };
     const botao = h('button', { class: 'comando' + (a.perigoso ? ' perigoso' : ''), type: 'button', title: texto },
@@ -604,8 +610,10 @@
       botao.addEventListener('click', () => rodar({}));
       return botao;
     }
+    // "(make conferir e=3)" na descricao vira a dica do campo e
+    const exemplo = (nome) => { const m = new RegExp('\\b' + nome + '=([^\\s),;|]+)').exec(a.descricao); return m ? 'ex.: ' + m[1] : nome; };
     const campos = a.parametros.map((p) => h('input', {
-      name: p.nome, placeholder: p.nome + (p.obrigatorio ? '' : ' (opcional)'), required: p.obrigatorio,
+      name: p.nome, placeholder: exemplo(p.nome), required: p.obrigatorio,
       'aria-label': p.nome, autocomplete: 'off', spellcheck: 'false',
     }));
     const form = h('div', { class: 'comando-form', hidden: true }, 'make ' + a.nome,
@@ -655,6 +663,7 @@
     term.open(tela);
     r = { info: { ...s }, term, fit, tela, aba: null, fila: '', enviando: false, pronta: null, avisar: null };
     r.pronta = new Promise((ok) => { r.avisar = ok; });
+    r.fim = new Promise((ok) => { r.acabou = ok; });
     term.onData((dados) => digitar(r, dados));
     term.onResize(({ cols, rows }) => {
       if (r.info.viva) api('POST', 'sessoes/' + r.info.id + '/tamanho', { cols, linhas: rows }).catch(() => {});
@@ -669,6 +678,9 @@
     return r;
   }
 
+  /** `make conferir` sai com codigo diferente de zero quando ha item pendente: e resultado, nao falha. */
+  const pendente = (info) => !info.viva && info.codigo > 0 && info.codigo < 126 && /^make conferir\b/.test(info.titulo);
+
   function pintarAba(r) {
     const { info } = r;
     const d = info.disciplina && disciplina(info.disciplina);
@@ -676,8 +688,9 @@
     r.aba.title = info.titulo + (d ? ' · ' + d.titulo : '');
     r.aba.classList.toggle('ativa', T.ativa === info.id);
     r.aba.classList.toggle('ok', !info.viva && info.codigo === 0);
-    r.aba.classList.toggle('falhou', !info.viva && info.codigo !== 0);
-    r.aba.querySelector('.estado').textContent = info.viva ? '' : (info.codigo === 0 ? '✓' : '✗');
+    r.aba.classList.toggle('pendente', pendente(info));
+    r.aba.classList.toggle('falhou', !info.viva && info.codigo !== 0 && !pendente(info));
+    r.aba.querySelector('.estado').textContent = info.viva ? '' : (info.codigo === 0 ? '✓' : (pendente(info) ? '!' : '✗'));
     r.aba.setAttribute('aria-selected', String(T.ativa === info.id));
   }
 
@@ -755,6 +768,17 @@
 
   async function colarNoTerminal(texto) {
     const id = E.doc ? E.doc.id : null;
+    const sobe = /\bcompose\b[^\n]*\bup\b/.test(texto) || [...texto.matchAll(/\bmake\s+([\w.-]+)/g)].some((m) => E.sobe.has(m[1]));
+    if (id && sobe) {
+      try {
+        const { aviso } = await api('GET', 'disciplinas/' + encodeURIComponent(id) + '/aviso');
+        if (aviso) {
+          const escolha = await perguntar(id, aviso, 'Colar');
+          if (!escolha) return;
+          if (escolha === 'parar') await pararTodas(aviso.outras);
+        }
+      } catch (e) { recado(e.message, true); return; }
+    }
     const serve = (r) => r && r.info.viva && r.info.tipo === 'shell' && r.info.disciplina === id;
     let r = T.mapa.get(T.ativa);
     if (!serve(r)) r = [...T.mapa.values()].reverse().find(serve);
@@ -800,13 +824,14 @@
 
   function aoTerminar(r) {
     const { info } = r;
-    r.term.write('\r\n\x1b[2m[' + (info.codigo === 0 ? 'terminou' : 'terminou com erro: código ' + info.codigo) + ']\x1b[0m\r\n');
+    r.term.write('\r\n\x1b[2m[' + (info.codigo === 0 ? 'terminou' : (pendente(info) ? 'conferência terminou: veja acima o que falta' : 'terminou com erro: código ' + info.codigo)) + ']\x1b[0m\r\n');
     if (info.tipo === 'instalar') {
       const d = disciplina(info.disciplina);
       if (info.codigo === 0) recado((d ? d.titulo : 'Disciplina') + ' instalada.');
       else recado('Não consegui baixar ' + (d ? d.titulo : 'a disciplina') + '. O motivo está no terminal.', true);
     }
-    if (info.tipo !== 'shell') recarregarInicio();
+    if (info.tipo === 'parar' && info.codigo === 0) recado((disciplina(info.disciplina) || { titulo: 'Disciplina' }).titulo + ' parada. Os dados continuam guardados.');
+    if (info.tipo !== 'shell') { recarregarInicio(); atualizarNoAr(); }
   }
 
   function ligarEventos() {
@@ -827,6 +852,7 @@
           r.term.reset();
           if (d) r.term.write(bytes(d));
           r.avisar();
+          if (!info.viva) r.acabou(info.codigo);
         }
         if (!T.ativa && T.mapa.size) ativar([...T.mapa.keys()].pop());
         atualizarBancada();
@@ -839,11 +865,169 @@
         if (r) { r.term.write(bytes(e.d)); r.avisar(); }
       } else if (e.t === 'fim') {
         const r = T.mapa.get(e.s);
-        if (r && r.info.viva) { r.info.viva = false; r.info.codigo = e.codigo; pintarAba(r); aoTerminar(r); }
+        if (r && r.info.viva) { r.info.viva = false; r.info.codigo = e.codigo; pintarAba(r); r.acabou(e.codigo); aoTerminar(r); }
       } else if (e.t === 'fechou') {
         removerSessao(e.s);
       }
     };
+  }
+
+  // ---------------------------------------------------------------- no ar
+  // Regra da Jornada: uma disciplina por vez. Nada e proibido, mas o aluno
+  // sempre ve o que esta rodando e e avisado antes de subir a segunda.
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  const emLista = (nomes) => (nomes.length < 2 ? nomes.join('') : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1]);
+  const gb = (n) => String(n).replace('.', ',') + ' GB';
+
+  let noArAntes = '';
+  async function atualizarNoAr() {
+    try { E.noar = await api('GET', 'agora'); } catch { return; }
+    const retrato = JSON.stringify([E.noar.docker, E.noar.disciplinas, E.noar.outros]);
+    if (retrato === noArAntes) return;     // nada mudou: nao mexe na tela
+    noArAntes = retrato;
+    renderNoAr();
+    if (E.inicio) {
+      for (const d of E.inicio.disciplinas) {
+        const x = E.noar.disciplinas.find((y) => y.id === d.id && y.aqui);
+        d.containers = x ? x.no_ar : 0;
+      }
+      if (E.rota.tela === 'inicio') renderInicio();
+    }
+  }
+
+  function ativas() { return E.noar ? E.noar.disciplinas.filter((d) => d.no_ar || d.subindo) : []; }
+
+  function renderNoAr() {
+    const { docker, disciplinas, outros, memoria_livre_gb: livre } = E.noar;
+    const lista = ativas();
+    const caidas = disciplinas.filter((d) => d.caidos);
+    const botao = $('j-noar');
+    botao.className = 'noar' + (!docker || lista.length > 1 || caidas.length ? ' alerta' : (lista.length ? ' ligado' : ''));
+    botao.textContent = !docker ? 'Docker desligado'
+      : lista.length > 1 ? plural(lista.length, 'disciplina', 'disciplinas') + ' no ar'
+      : caidas.length ? caidas[0].titulo + ': ' + plural(caidas[0].caidos, 'container caiu', 'containers caíram')
+      : lista.length ? lista[0].titulo + (lista[0].subindo ? ' subindo…' : ' no ar')
+      : 'Nada no ar';
+
+    const painel = $('j-noar-painel');
+    painel.replaceChildren(
+      h('h2', null, 'O que está rodando na sua máquina'),
+      !docker ? h('p', { class: 'noar-nota' }, 'O Docker não está respondendo. Ligue-o antes de subir uma disciplina.')
+        : !disciplinas.length ? h('p', { class: 'noar-nota' }, 'Nenhuma disciplina no ar. Para subir uma, abra-a e use Comandos.') : '',
+      ...disciplinas.map((d) => h('div', { class: 'noar-item' },
+        h('header', null, h('a', { href: rotaDoc(d.id, ''), onclick: () => abrirPainel(false) }, d.titulo),
+          d.no_ar ? h('button', { class: 'botao-2', type: 'button', onclick: () => pararDisciplina(d.id).catch((e) => recado(e.message, true)) }, 'Parar') : null),
+        !d.aqui && h('p', { class: 'noar-nota' }, 'Subida de outra pasta: ' + d.pasta),
+        d.subindo && h('p', { class: 'noar-nota' }, 'Subindo: acompanhe no terminal.'),
+        d.caidos > 0 && h('p', { class: 'noar-nota' }, 'Há container que caiu. Veja o motivo com o comando logs da disciplina, ou docker logs e o nome dele.'),
+        h('ul', null, d.containers.map((c) => h('li', null, h('code', null, c.nome),
+          h('span', { class: c.caiu || /problema/.test(c.texto) ? 'ruim' : null }, c.texto),
+          c.portas.map((p) => (p.web && c.ligado
+            ? h('a', { href: 'http://localhost:' + p.maquina, target: '_blank', rel: 'noopener noreferrer' }, 'localhost:' + p.maquina)
+            : h('span', null, 'porta ' + p.maquina)))))))),
+      h('p', { class: 'noar-nota' },
+        outros ? plural(outros, 'outro container no ar não é', 'outros containers no ar não são') + ' da Jornada. ' : '',
+        livre != null ? 'Memória livre: ' + gb(livre) + '. ' : '',
+        'Parar mantém os seus dados.'));
+
+    const faixa = $('j-faixa');
+    faixa.hidden = lista.length < 2;
+    if (lista.length > 1) {
+      faixa.replaceChildren(
+        h('span', null, h('strong', null, plural(lista.length, 'disciplina', 'disciplinas') + ' no ar ao mesmo tempo'), ': ' + emLista(lista.map((d) => d.titulo))
+          + '. O recomendado é uma por vez, porque elas disputam memória e portas.'),
+        ...lista.filter((d) => d.no_ar).map((d) => h('button', { class: 'botao-2', type: 'button', onclick: () => pararDisciplina(d.id).catch((e) => recado(e.message, true)) }, 'Parar ' + d.titulo)));
+    }
+    renderEstado();
+    ajustarTerminal();
+  }
+
+  /** Uma linha na bancada: a disciplina aberta esta no ar? Ha outra no ar? */
+  function renderEstado() {
+    const el = $('j-estado');
+    const d = E.comandosDe && disciplina(E.comandosDe);
+    if (!d || !E.noar || !E.noar.docker || d.docker === false) { el.hidden = true; return; }
+    const esta = E.noar.disciplinas.find((x) => x.id === d.id && x.aqui);
+    const outras = ativas().filter((x) => x !== esta);
+    el.className = 'estado-disciplina' + (outras.length || (esta && esta.caidos) ? ' alerta' : '');
+    const situacao = !esta || (!esta.no_ar && !esta.subindo && !esta.caidos) ? 'parada'
+      : esta.subindo ? 'subindo…'
+      : (esta.no_ar ? 'no ar, ' + plural(esta.no_ar, 'container', 'containers') : 'parada')
+        + (esta.caidos ? ', ' + plural(esta.caidos, 'container caiu', 'containers caíram') : '');
+    el.replaceChildren(h('span', { class: 'cresce' }, h('b', null, d.titulo + ': '), situacao,
+      outras.length ? '. Também no ar: ' + emLista(outras.map((x) => x.titulo + (x.aqui ? '' : ' (outra pasta)'))) + '.' : ''),
+      esta && esta.no_ar ? h('button', { class: 'botao-leve', type: 'button', onclick: () => pararDisciplina(d.id).catch((e) => recado(e.message, true)) }, 'parar') : '',
+      h('button', { class: 'botao-leve', type: 'button', dataset: { noar: '1' }, onclick: () => abrirPainel(true) }, 'ver tudo'));
+    el.hidden = false;
+  }
+
+  function abrirPainel(aberto) {
+    $('j-noar-painel').hidden = !aberto;
+    $('j-noar').setAttribute('aria-expanded', String(aberto));
+  }
+
+  async function pararDisciplina(id) {
+    let r;
+    try { r = await abrirSessao({ tipo: 'parar', disciplina: id }); }
+    catch (e) { if (e.dados && e.dados.parada) return; throw e; }
+    const codigo = await r.fim;
+    await atualizarNoAr();
+    if (codigo !== 0) throw new Error('Não consegui parar a disciplina. O motivo está no terminal.');
+  }
+
+  async function pararTodas(outras) {
+    for (const id of new Set(outras.filter((o) => o.no_ar).map((o) => o.id))) await pararDisciplina(id);
+  }
+
+  /** Mostra o que o aluno precisa saber. Devolve 'parar', 'seguir' ou null (desistiu). */
+  function perguntar(id, aviso, verbo) {
+    const d = disciplina(id);
+    const dlg = $('j-dialogo');
+    const { outras, portas, memoria } = aviso;
+    const podeParar = outras.length && outras.every((o) => o.no_ar && !o.subindo);
+    const nomes = emLista(outras.map((o) => o.titulo + (o.aqui ? '' : ' (de ' + o.pasta + ')')));
+    return new Promise((ok) => {
+      let escolha = null;
+      const opcao = (valor, texto, classe) => h('button', { class: classe, type: 'button', onclick: () => { escolha = valor; dlg.close(); } }, texto);
+      dlg.replaceChildren(
+        h('h2', null, outras.length ? 'Já há outra disciplina no ar' : 'Antes de subir ' + d.titulo),
+        ...(outras.length ? [
+          h('p', null, h('strong', null, nomes), outras.some((o) => o.subindo) ? ' ainda está subindo.' : (outras.length > 1 ? ' estão rodando agora.' : ' está rodando agora.')),
+          h('p', null, 'O recomendado é uma disciplina por vez: juntas, elas disputam a memória e podem usar as mesmas portas. Parar mantém os seus dados.')] : []),
+        ...(portas.length ? [h('p', null, 'Portas que ' + d.titulo + ' usa e que já estão ocupadas. Enquanto estiverem, parte dela pode não subir:'),
+          h('ul', null, portas.map((p) => h('li', null, h('strong', null, String(p.porta)), ': ' + (p.disciplina ? p.disciplina + ' (' + p.quem + ')' : p.quem))))] : []),
+        memoria ? h('p', null, d.titulo + ' pede cerca de ' + gb(memoria.precisa) + ' de memória e há ' + gb(memoria.livre) + ' livres. Pode ficar lento ou cair.') : '',
+        h('div', { class: 'acoes' },
+          podeParar ? opcao('parar', 'Parar ' + emLista(outras.map((o) => o.titulo)) + ' e ' + verbo.toLowerCase(), 'botao') : null,
+          opcao('seguir', verbo + ' mesmo assim', 'botao-2'),
+          opcao(null, 'Cancelar', 'botao-2')));
+      dlg.addEventListener('close', () => ok(escolha), { once: true });
+      dlg.showModal();
+    });
+  }
+
+  async function abrirComAviso(pedido) {
+    try { return await abrirSessao(pedido); }
+    catch (e) {
+      const aviso = e.dados && e.dados.aviso;
+      if (!aviso) throw e;
+      const escolha = await perguntar(pedido.disciplina, aviso, 'Subir');
+      if (!escolha) return null;
+      if (escolha === 'seguir') return abrirSessao({ ...pedido, ciente: true });
+      await pararTodas(aviso.outras);
+      return abrirComAviso(pedido);       // confere de novo: pode restar porta ocupada
+    }
+  }
+
+  function ligarNoAr() {
+    $('j-noar').addEventListener('click', () => abrirPainel($('j-noar-painel').hidden));
+    document.addEventListener('click', (ev) => {
+      if (!ev.target.closest('#j-noar-painel, #j-noar, [data-noar]')) abrirPainel(false);
+    });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') abrirPainel(false); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarNoAr(); });
+    setInterval(() => { if (!document.hidden) atualizarNoAr(); }, 4000);
+    atualizarNoAr();
   }
 
   // --------------------------------------------------------------- bancada
@@ -954,6 +1138,7 @@
     }
     navegar();
     ligarEventos();
+    ligarNoAr();
     carregarAmbiente(false);
   }
 

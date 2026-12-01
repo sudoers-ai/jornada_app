@@ -14,10 +14,13 @@
     <a class="marca" href="#/" title="Todas as disciplinas"><span class="marca-sinal" aria-hidden="true">$_</span> Jornada</a>
     <nav id="j-migalhas" class="migalhas" aria-label="Onde você está"></nav>
     <span class="topo-espaco"></span>
+    <button id="j-noar" class="noar" type="button" aria-expanded="false" aria-controls="j-noar-painel">…</button>
     <button id="j-alternar-bancada" class="botao-leve" type="button" aria-pressed="false">Bancada</button>
   </header>
 
+  <div id="j-noar-painel" class="noar-painel" hidden></div>
   <div id="j-aviso" class="aviso" hidden></div>
+  <div id="j-faixa" class="aviso faixa" role="status" hidden></div>
 
   <div class="corpo">
     <aside id="j-lateral" class="lateral" hidden></aside>
@@ -25,6 +28,7 @@
     <div id="j-divisor" class="divisor" role="separator" aria-orientation="vertical" aria-label="Largura da bancada" hidden></div>
     <section id="j-bancada" class="bancada" aria-label="Bancada: vídeo, comandos e terminal" hidden>
       <div id="j-video" class="video" hidden></div>
+      <div id="j-estado" class="estado-disciplina" hidden></div>
       <div id="j-comandos" class="comandos" hidden></div>
       <div class="terminais">
         <div class="abas-linha">
@@ -37,6 +41,7 @@
       </div>
     </section>
   </div>
+  <dialog id="j-dialogo" class="dialogo"></dialog>
   <div id="j-recados" class="recados" aria-live="polite"></div>
 </div>
 <script src="/vendor/marked.umd.js"></script>

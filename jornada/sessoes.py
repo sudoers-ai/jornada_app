@@ -34,6 +34,7 @@ class Sessao:
         self.historico = bytearray()
         self.viva = True
         self.codigo: Optional[int] = None
+        self.sobe = False  # este comando esta subindo containers
 
     def resumo(self) -> Dict[str, Any]:
         return {"id": self.id, "titulo": self.titulo, "tipo": self.tipo, "disciplina": self.disciplina,
@@ -144,6 +145,11 @@ class Central:
             self._sessoes.clear()
         for s in todas:
             _matar(s, espera=0.2)
+
+    def subindo(self) -> List[str]:
+        """Disciplinas com um comando de subir em andamento (o container pode ainda nem existir)."""
+        with self._trava:
+            return [s.disciplina for s in self._sessoes.values() if s.viva and s.sobe and s.disciplina]
 
     # --------------------------------------------------------------- eventos
     def ouvir(self) -> "queue.Queue[Dict[str, Any]]":

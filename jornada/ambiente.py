@@ -30,7 +30,7 @@ def eh_wsl() -> bool:
         return False
 
 
-def _memoria_livre_gb() -> Optional[float]:
+def memoria_livre_gb() -> Optional[float]:
     try:
         with open("/proc/meminfo", encoding="utf-8") as f:
             for linha in f:
@@ -67,7 +67,7 @@ def verificar(forcar: bool = False) -> Dict[str, Any]:
     item("daemon", "Docker ligado", ("servidor " + no_ar) if no_ar else None,
          "Abra o Docker Desktop e espere ele terminar de iniciar." if sistema in ("wsl", "mac")
          else "sudo systemctl start docker (e confira se o seu usuario esta no grupo docker)")
-    resultado = {"sistema": sistema, "itens": itens, "memoria_livre_gb": _memoria_livre_gb(),
+    resultado = {"sistema": sistema, "itens": itens, "memoria_livre_gb": memoria_livre_gb(),
                  "ok": all(i["ok"] for i in itens if i["necessario"])}
     _cache, _cache_em = resultado, time.time()
     return resultado
