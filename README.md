@@ -90,6 +90,7 @@ Não é preciso mudar nada nos repositórios. A Jornada lê o que já existe:
 | descrição que diz que **apaga** algo | pedido de confirmação |
 | receita com `docker compose up` (ou script em `scripts/` que faça isso) | aviso antes de subir a segunda disciplina |
 | `make conferir` que sai com erro | resultado com pendências (**!**), não falha |
+| `<!-- rodar: oltp -->` antes do bloco | botão que cola no lugar certo (`psql-oltp`, ou o alvo com esse nome) |
 | bloco `bash` / `sql` | botão "no terminal" / "no psql" |
 
 Se uma mudança exige cuidado de quem já usa, ponha no `README.md` uma seção cujo

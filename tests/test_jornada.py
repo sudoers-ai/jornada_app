@@ -66,6 +66,11 @@ class Conteudo(Base):
             with self.assertRaises(KeyError, msg=i):
                 disciplinas.pasta_da(i)
 
+    def test_makefile_vale_mais_que_o_catalogo(self):
+        d = {"id": "jornada_dados_sql", "comandos": [{"nome": "subir", "descricao": "x", "comando": "y"}, {"nome": "novo", "descricao": "x", "comando": "y"}]}
+        nomes = [a["nome"] for a in disciplinas.comandos(d)["alvos"]]
+        self.assertEqual((nomes.count("subir"), nomes.count("novo")), (1, 1))
+
     def test_makefile(self):
         alvos = {a["nome"]: a for a in disciplinas._ler_makefile(MAKEFILE)}
         self.assertEqual(set(alvos), {"subir", "consertar", "limpar", "eco"})

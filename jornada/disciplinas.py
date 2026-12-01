@@ -209,7 +209,9 @@ def comandos(d: Dict[str, Any]) -> Dict[str, Any]:
     extras = [dict(x, grupo="atalhos", parametros=[], perigoso=False) for x in d.get("comandos", [])]
     makefile = raiz / "Makefile"
     if makefile.is_file():
-        return {"origem": "Makefile", "alvos": _ler_makefile(makefile.read_text(encoding="utf-8", errors="replace"), raiz) + extras}
+        alvos = _ler_makefile(makefile.read_text(encoding="utf-8", errors="replace"), raiz)
+        nomes = {a["nome"] for a in alvos}  # o Makefile da disciplina vale mais que o catalogo
+        return {"origem": "Makefile", "alvos": alvos + [x for x in extras if x["nome"] not in nomes]}
     if any((raiz / n).is_file() for n in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")):
         return {"origem": "compose", "alvos": _alvos_compose(raiz) + extras}
     return {"origem": None, "alvos": []}
