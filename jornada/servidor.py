@@ -20,6 +20,7 @@ import secrets
 import socket
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -83,9 +84,16 @@ class Jornada(ThreadingHTTPServer):
         self.hosts = {"127.0.0.1:%d" % porta, "localhost:%d" % porta}
         self.origens = {"http://" + h for h in self.hosts}
 
+    def server_bind(self) -> None:
+        # o HTTPServer padrao consulta o DNS reverso do endereco, e no Mac isso leva segundos
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = "localhost", self.server_address[1]
+
     @property
     def url(self) -> str:
-        return "http://127.0.0.1:%d/?t=%s" % (self.server_address[1], self.token)
+        # do Windows para o WSL, quem e encaminhado com certeza e o nome localhost
+        host = "localhost" if ambiente.eh_wsl() else "127.0.0.1"
+        return "http://%s:%d/?t=%s" % (host, self.server_address[1], self.token)
 
 
 def criar(porta: int, token: Optional[str] = None, tentativas: int = 20) -> Jornada:
@@ -219,6 +227,8 @@ class Tratador(BaseHTTPRequestHandler):
                 self._json(disciplinas.ler_doc(d["id"], q.get("c", d["inicio"])))
             elif p[2] == "arquivo":
                 self._arquivo(d["id"], q.get("c", ""))
+            elif p[2] == "novidades":
+                self._json(disciplinas.novidades(d["id"]))
             elif p[2] == "aviso":
                 self._json({"aviso": noar.avisos(cat, d, central.subindo())})
             elif p[2] == "comandos":

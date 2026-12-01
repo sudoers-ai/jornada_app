@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import platform
+import re
 import shutil
 import subprocess
 import time
@@ -38,7 +39,21 @@ def memoria_livre_gb() -> Optional[float]:
                     return round(int(linha.split()[1]) / 1024 / 1024, 1)
     except (OSError, ValueError, IndexError):
         pass
+    if platform.system() == "Darwin":
+        return _memoria_livre_mac()
     return None
+
+
+def _memoria_livre_mac() -> Optional[float]:
+    try:
+        saida = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    pagina = re.search(r"page size of (\d+) bytes", saida)
+    paginas = [int(n) for n in re.findall(r"Pages (?:free|inactive|speculative|purgeable):\s+(\d+)", saida)]
+    if not pagina or not paginas:
+        return None
+    return round(sum(paginas) * int(pagina.group(1)) / 1024 ** 3, 1)
 
 
 def verificar(forcar: bool = False) -> Dict[str, Any]:

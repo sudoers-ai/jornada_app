@@ -1,6 +1,7 @@
 import http.client
 import json
 import os
+import subprocess
 import tempfile
 import threading
 import time
@@ -135,7 +136,33 @@ class Http(Base):
         self.assertEqual(p["concluidas"], [])
 
     def test_nao_instala_o_que_nao_esta_publicado(self):
+        disciplinas.buscar(self.srv.catalogo, "jornada_dados_ml")["repo"] = None
         self.assertEqual(self.pedir("POST", "/api/sessoes", {"tipo": "instalar", "disciplina": "jornada_dados_ml"})[0], 409)
+
+
+class Novidades(Base):
+    def git(self, pasta, *args):
+        subprocess.run(["git", "-C", str(pasta), "-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "commit.gpgsign=false"] + list(args),
+                       check=True, capture_output=True)
+
+    def test_avisa_o_que_ler_antes_de_atualizar(self):
+        origem = caminhos.pasta().parent / "origem"
+        origem.mkdir()
+        self.git(origem, "init", "-q", "-b", "main")
+        (origem / "README.md").write_text("# A\n", encoding="utf-8")
+        self.git(origem, "add", "-A")
+        self.git(origem, "commit", "-qm", "um")
+        clone = caminhos.pasta() / "jornada_dados"
+        subprocess.run(["git", "clone", "-q", str(origem), str(clone)], check=True, capture_output=True)
+        self.assertEqual(disciplinas.novidades("jornada_dados")["commits"], [])
+        (origem / "README.md").write_text("# A\n\n## Já usava? Leia antes\ntexto\n```bash\n# nao e titulo\n```\n### sub\nfim\n## Outra\nfora\n", encoding="utf-8")
+        self.git(origem, "commit", "-qam", "dois")
+        (clone / "README.md").write_text("# meu\n", encoding="utf-8")
+        n = disciplinas.novidades("jornada_dados")
+        self.assertEqual((n["commits"], n["conflito"], n["erro"]), (["dois"], ["README.md"], None))
+        self.assertEqual([x["titulo"] for x in n["leia"]], ["Já usava? Leia antes"])
+        self.assertIn("fim", n["leia"][0]["texto"])
+        self.assertNotIn("fora", n["leia"][0]["texto"])
 
 
 class NoAr(Base):

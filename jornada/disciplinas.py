@@ -7,6 +7,7 @@ aluno ve aqui e sempre o que esta no repositorio.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -81,6 +82,53 @@ def situacao(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
             item["tem_inicio"] = (pasta / d["inicio"]).is_file()
         saida.append(item)
     return saida
+
+
+# --------------------------------------------------------- antes de atualizar
+_LEIA = re.compile(r"leia antes|j[aá] usava|j[aá] atualiz", re.IGNORECASE)
+
+
+def _secoes(md: str) -> Dict[str, str]:
+    """Secoes do Markdown que falam com quem ja usa o repositorio: titulo -> texto."""
+    saida: Dict[str, str] = {}
+    titulo, nivel, cerca = "", 0, ""
+    for linha in md.splitlines():
+        f = re.match(r"\s*(`{3,}|~{3,})", linha)
+        if f and not cerca:
+            cerca = f.group(1)
+        elif f and linha.strip().startswith(cerca):
+            cerca = ""
+        h = None if cerca else re.match(r"(#{1,6})\s+(.*)", linha)
+        if h:
+            if titulo and len(h.group(1)) <= nivel:
+                titulo = ""
+            if not titulo and _LEIA.search(h.group(2)):
+                titulo, nivel = h.group(2).strip(), len(h.group(1))
+        if titulo:
+            saida[titulo] = saida.get(titulo, "") + linha + "\n"
+    return saida
+
+
+def novidades(id_: str) -> Dict[str, Any]:
+    """O que o git pull vai trazer, sem aplicar nada (so `git fetch`)."""
+    raiz = pasta_da(id_)
+    vazio: Dict[str, Any] = {"commits": [], "leia": [], "conflito": [], "erro": None}
+    try:
+        r = subprocess.run(["git", "-C", str(raiz), "fetch", "-q"], capture_output=True, text=True, timeout=60,
+                           env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    except (OSError, subprocess.SubprocessError):
+        return dict(vazio, erro="Não consegui consultar o GitHub.")
+    if r.returncode != 0:
+        return dict(vazio, erro="Não consegui consultar o GitHub: " + (r.stderr.strip().splitlines() or ["sem detalhe"])[-1])
+    if not _git(raiz, "rev-parse", "--verify", "-q", "@{u}"):
+        return dict(vazio, erro="Esta pasta está num branch que não existe no GitHub.")
+    commits = [c for c in _git(raiz, "log", "--format=%s", "--no-merges", "HEAD..@{u}").splitlines() if c]
+    novos = set(_git(raiz, "diff", "--name-only", "HEAD...@{u}").splitlines())
+    meus = set(_git(raiz, "diff", "--name-only", "HEAD").splitlines())
+    antes = _secoes(_git(raiz, "show", "HEAD:README.md"))
+    depois = _secoes(_git(raiz, "show", "@{u}:README.md"))
+    leia = [{"titulo": t, "texto": x} for t, x in depois.items() if novos and antes.get(t) != x]
+    return {"commits": commits, "leia": leia, "conflito": sorted(novos & meus), "erro": None}
 
 
 # ------------------------------------------------------------------ conteudo
