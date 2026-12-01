@@ -27,7 +27,7 @@ fi
 mkdir -p "$BIN"
 cat > "$BIN/jornada" <<EOF
 #!/usr/bin/env bash
-PYTHONPATH="$DESTINO" exec python3 -m jornada "\$@"
+exec python3 "$DESTINO/abrir.py" "\$@"
 EOF
 chmod +x "$BIN/jornada"
 

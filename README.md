@@ -8,15 +8,31 @@ comum, que você pode abrir no seu editor.
 
 ## Instalar
 
-Precisa de `git` e `python3`. Para subir os laboratórios, também de Docker e
-`make` (a Jornada confere e diz o que falta).
+### Linux e Mac
 
-No Windows, use o terminal do **Ubuntu (WSL2)**, nunca o PowerShell.
+Precisa de `git` e `python3` (3.8 ou mais novo). Para subir os laboratórios,
+também de Docker e `make`: a Jornada confere e diz o que falta. No Mac,
+`xcode-select --install` traz `git`, `python3` e `make`.
 
 ```bash
 git clone https://github.com/sudoers-ai/jornada_app.git ~/.local/share/jornada
 bash ~/.local/share/jornada/install.sh
 ```
+
+### Windows
+
+A Jornada roda dentro do **Ubuntu (WSL2)**, como os laboratórios, mas você a abre
+pelo Windows. No PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/sudoers-ai/jornada_app/main/install.ps1 -OutFile "$env:TEMP\jornada.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\jornada.ps1"
+```
+
+Se faltar o WSL ou o Ubuntu, ele diz o comando e para. No fim, feche e abra o
+PowerShell: o comando `jornada` e o atalho na área de trabalho estão prontos. Para
+os laboratórios, instale o **Docker Desktop** e ligue
+*Settings → Resources → WSL integration*.
 
 ## Usar
 
@@ -76,6 +92,10 @@ Não é preciso mudar nada nos repositórios. A Jornada lê o que já existe:
 | `make conferir` que sai com erro | resultado com pendências (**!**), não falha |
 | bloco `bash` / `sql` | botão "no terminal" / "no psql" |
 
+Se uma mudança exige cuidado de quem já usa, ponha no `README.md` uma seção cujo
+título tenha **"Já usava"**, **"Leia antes"** ou **"Já atualizei"**: ao atualizar, a
+Jornada mostra essa seção e só continua depois que o aluno marca que leu.
+
 Para incluir uma disciplina, acrescente um item em
 [`catalogo.json`](./catalogo.json). `"repo": null` mostra "Em breve".
 
@@ -91,6 +111,9 @@ passa pelo DOMPurify antes de ir para a tela.
 ```bash
 python3 -m unittest discover -s tests
 ```
+
+O GitHub Actions roda os testes em Linux, Mac e Windows (WSL), e também
+`tests/navegador.py`, que faz o caminho do aluno num Chrome.
 
 Bibliotecas incluídas em `jornada/web/vendor`, com as suas licenças: marked,
 DOMPurify e xterm.js. O servidor usa só a biblioteca padrão do Python.

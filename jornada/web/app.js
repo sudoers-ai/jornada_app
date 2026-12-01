@@ -451,6 +451,36 @@
     }
   }
 
+  /** Mostra o que o git pull vai trazer. Se a versao nova pede leitura antes, o aviso vem primeiro. */
+  async function atualizarDisciplina(d, botao) {
+    botao.disabled = true;
+    try {
+      const n = await api('GET', 'disciplinas/' + encodeURIComponent(d.id) + '/novidades');
+      if (n.erro) throw new Error(n.erro);
+      if (!n.commits.length) { recado(d.titulo + ' já está na versão mais nova.'); return; }
+      const dlg = $('j-dialogo');
+      const segue = await new Promise((ok) => {
+        let sim = false;
+        const li = h('input', { type: 'checkbox', id: 'j-li' });
+        const ir = h('button', { class: 'botao', type: 'button', disabled: n.leia.length > 0, onclick: () => { sim = true; dlg.close(); } }, 'Atualizar');
+        li.addEventListener('change', () => { ir.disabled = !li.checked; });
+        dlg.replaceChildren(
+          h('h2', null, n.leia.length ? 'Leia antes de atualizar ' + d.titulo : 'O que vai mudar em ' + d.titulo),
+          ...n.leia.map((x) => h('div', { class: 'leia' }, renderMarkdown(x.texto, { id: d.id, caminho: 'README.md' }).raiz)),
+          n.conflito.length ? h('p', null, 'Você alterou arquivos que também mudaram, e o git vai recusar a atualização até você guardá-los: ', h('strong', null, n.conflito.join(', '))) : '',
+          h('p', null, n.commits.length === 1 ? '1 mudança:' : n.commits.length + ' mudanças:'),
+          h('ul', null, n.commits.slice(0, 8).map((c) => h('li', null, c)), n.commits.length > 8 ? h('li', null, '…') : null),
+          n.leia.length ? h('p', null, li, ' ', h('label', { for: 'j-li' }, 'Li o aviso acima')) : '',
+          h('div', { class: 'acoes' }, ir, h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Agora não')));
+        dlg.addEventListener('close', () => ok(sim), { once: true });
+        dlg.showModal();
+      });
+      if (!segue) return;
+      const r = await abrirSessao({ tipo: 'atualizar', disciplina: d.id });
+      if (await r.fim === 0) { E.doc = null; E.comandosDe = null; navegar(); recado(d.titulo + ' atualizada.'); }
+    } catch (e) { recado(e.message, true); } finally { botao.disabled = false; }
+  }
+
   function blocoDeTexto(texto) {
     return h('div', { class: 'bloco' }, h('pre', null, h('code', null, texto)),
       h('div', { class: 'bloco-acoes' }, h('button', { type: 'button', dataset: { acao: 'copiar' } }, 'copiar')));
@@ -477,7 +507,7 @@
         h('li', { class: doc && doc.caminho === d.inicio ? 'atual' : '' }, h('a', { href: rotaDoc(d.id, '') }, 'Início do roteiro')),
         p.ultima && p.ultima !== d.inicio && (!doc || doc.caminho !== p.ultima)
           && h('li', null, h('a', { href: rotaDoc(d.id, p.ultima) }, 'Onde parei: ' + p.ultima)),
-        h('li', null, h('button', { type: 'button', onclick: () => abrirSessao({ tipo: 'atualizar', disciplina: d.id }).catch((e) => recado(e.message, true)) }, 'Atualizar (git pull)'))),
+        h('li', null, h('button', { type: 'button', onclick: (ev) => atualizarDisciplina(d, ev.currentTarget) }, 'Atualizar (git pull)'))),
     ];
     if (doc && doc.sumario.length) {
       partes.push(h('h2', null, 'Nesta página'), h('ul', null, doc.sumario.map((s) =>

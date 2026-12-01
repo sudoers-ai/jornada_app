@@ -111,6 +111,10 @@ a { color: var(--destaque); }
 .dialogo h2 { margin: 0 0 10px; font-size: 18px; letter-spacing: -0.01em; text-wrap: balance; }
 .dialogo p { margin: 0 0 10px; }
 .dialogo ul { margin: 0 0 12px; padding-left: 20px; }
+.dialogo { max-height: 86vh; overflow-y: auto; }
+.dialogo:has(.leia) { width: min(760px, calc(100vw - 40px)); }
+.dialogo .leia { border: 1px solid var(--linha); border-radius: 7px; padding: 4px 16px; margin: 0 0 14px; max-height: 44vh; overflow-y: auto; font-size: 14px; }
+.dialogo .leia .bloco-acoes { display: none; }
 .dialogo .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .aviso code { font-family: var(--mono); }
 

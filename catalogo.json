@@ -110,10 +110,13 @@
       "id": "jornada_dados_ml",
       "trilha": "ciencia",
       "titulo": "Machine Learning",
-      "resumo": "Disciplina em preparação.",
-      "repo": null,
+      "resumo": "O antifraude da Liga Sudoers, do baseline à API em produção: features, modelos, threshold, MLflow, FastAPI e monitoramento.",
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ml.git",
       "inicio": "README.md",
-      "docker": true
+      "docker": true,
+      "ram_gb": 3,
+      "disco_gb": 3,
+      "tempo": "7 a 8 horas"
     },
     {
       "id": "database_engineer",

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import signal
 import subprocess
@@ -22,8 +23,20 @@ from . import __version__, ambiente, caminhos, disciplinas, noar
 
 PORTA_PADRAO = 4747
 
+SO_NO_WSL = """
+  No Windows, a Jornada roda dentro do Ubuntu (WSL2), como os laboratórios.
+
+  No PowerShell, na pasta da Jornada, rode uma vez:
+      powershell -ExecutionPolicy Bypass -File install.ps1
+
+  Depois, é só digitar `jornada` no PowerShell ou usar o atalho da área de trabalho.
+"""
+
 
 def main(argv: Optional[List[str]] = None) -> int:
+    if os.name == "nt":
+        print(SO_NO_WSL)
+        return 1
     ap = argparse.ArgumentParser(prog="jornada", description="As disciplinas da Liga Sudoers num lugar só.")
     ap.add_argument("--versao", action="version", version="jornada " + __version__)
     sub = ap.add_subparsers(dest="comando")
@@ -102,7 +115,9 @@ def _abrir(porta: int, sem_navegador: bool) -> int:
 def _abrir_navegador(url: str) -> None:
     try:
         if ambiente.eh_wsl():
-            for cmd in (["wslview", url], ["explorer.exe", url]):
+            # explorer.exe se perde com o ?t= do endereco; o PowerShell abre certo
+            for cmd in (["wslview", url],
+                        ["powershell.exe", "-NoProfile", "-Command", "Start-Process '%s'" % url]):
                 if shutil.which(cmd[0]):
                     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     return
@@ -177,6 +192,9 @@ def _atualizar(ids: List[str]) -> int:
             falhas += 1
             continue
         print("\n  %s" % id_)
+        if not _confirmar_leitura(id_):
+            falhas += 1
+            continue
         if subprocess.call(["git", "-C", str(pasta), "pull", "--ff-only"]) != 0:
             falhas += 1
     return 1 if falhas else 0
@@ -228,6 +246,19 @@ def _lembrar_no_ar() -> None:
     if ligadas:
         print("  Continua no ar: %s." % ", ".join("%s (%d %s)" % (d["titulo"], d["no_ar"], "container" if d["no_ar"] == 1 else "containers") for d in ligadas))
         print("  Para parar (os dados ficam): jornada parar")
+
+
+def _confirmar_leitura(id_: str) -> bool:
+    """A versao nova pede leitura antes? Mostra e so segue com o sim do aluno."""
+    n = disciplinas.novidades(id_)
+    if not n["leia"]:
+        return True
+    for x in n["leia"]:
+        print("\n" + x["texto"].rstrip() + "\n")
+    if not sys.stdin.isatty():
+        print("  %s não foi atualizada: leia o aviso acima e rode `jornada atualizar %s` num terminal." % (id_, id_))
+        return False
+    return input("  Já leu e quer atualizar %s agora? [s/N] " % id_).strip().lower() in ("s", "sim")
 
 
 def _doutor() -> int:
