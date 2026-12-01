@@ -89,10 +89,18 @@ jobs:
           & $jornada --versao
           & $jornada lista
           if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Jornada.lnk")) { Write-Host "sem atalho"; exit 1 }
-          Start-Process -FilePath $jornada -ArgumentList "--sem-navegador" -RedirectStandardOutput jornada.log -RedirectStandardError jornada.err
-          Start-Sleep 8
-          Get-Content jornada.log
-          $token = (wsl.exe -d Ubuntu-24.04 --cd ~ --exec cat .jornada/token).Trim()
+          # com console, como o atalho da area de trabalho abre
+          Start-Process -FilePath $jornada -ArgumentList "--sem-navegador" -WindowStyle Minimized
+          $token = ""
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            $token = "$(wsl.exe -d Ubuntu-24.04 --cd ~ --exec cat .jornada/token 2>$null)".Trim()
+            if ($token) { break }
+          }
+          wsl.exe -d Ubuntu-24.04 --exec ps aux | Select-String jornada
+          if (-not $token) { Write-Host "a Jornada nao iniciou"; exit 1 }
+          curl.exe -s -o NUL -w "localhost: %{http_code}`n" http://localhost:4747/
+          curl.exe -s -o NUL -w "127.0.0.1: %{http_code}`n" http://127.0.0.1:4747/
           pip install -q playwright
           python tests/navegador.py "http://localhost:4747/?t=$token"
           exit $LASTEXITCODE
