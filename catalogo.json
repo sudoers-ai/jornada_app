@@ -1,0 +1,153 @@
+{
+  "versao": 1,
+  "organizacao": "https://github.com/sudoers-ai",
+  "trilhas": [
+    {
+      "id": "fundamentos",
+      "titulo": "Fundamentos",
+      "descricao": "A base que as outras disciplinas pressupõem: SQL e o ambiente transacional e dimensional da Liga Sudoers."
+    },
+    {
+      "id": "engenharia",
+      "titulo": "Engenharia de Dados",
+      "descricao": "Dar forma ao dado, movê-lo do transacional ao lake e escolher onde ele deve morar."
+    },
+    {
+      "id": "ciencia",
+      "titulo": "Ciência de Dados",
+      "descricao": "Transformar o Data Warehouse em tabelas que um modelo consegue usar sem ser enganado."
+    },
+    {
+      "id": "plataforma",
+      "titulo": "Banco de Dados e Arquitetura",
+      "descricao": "Operar o banco em produção e projetar o sistema em volta dele."
+    }
+  ],
+  "disciplinas": [
+    {
+      "id": "jornada_dados_sql",
+      "trilha": "fundamentos",
+      "titulo": "SQL",
+      "resumo": "Oito aulas de SQL no PostgreSQL, cada uma com vídeo e roteiro em cinco níveis, do Júnior ao Sudoers.",
+      "repo": "https://github.com/sudoers-ai/jornada_dados_sql.git",
+      "inicio": "README.md",
+      "disco_gb": 2,
+      "docker": true,
+      "comandos": [
+        {
+          "nome": "psql",
+          "descricao": "abre o psql no banco liga_sudoers (saia com \\q)",
+          "comando": "docker exec -it postgres_liga_sudoers_sql psql -U sudoers -d liga_sudoers"
+        }
+      ]
+    },
+    {
+      "id": "liga_sudoers",
+      "trilha": "fundamentos",
+      "titulo": "Do transacional ao dimensional",
+      "resumo": "O ambiente original da Liga Sudoers: PostgreSQL em 3FN, star schema, ETL com Apache Hop e dashboards no Metabase.",
+      "repo": "https://github.com/sudoers-ai/liga_sudoers.git",
+      "inicio": "README.md",
+      "docker": true,
+      "comandos": [
+        {
+          "nome": "psql-oltp",
+          "descricao": "abre o psql no banco transacional (saia com \\q)",
+          "comando": "docker exec -it postgres_liga_sudoers psql -U sudoers -d liga_sudoers"
+        },
+        {
+          "nome": "psql-dw",
+          "descricao": "abre o psql no Data Warehouse (saia com \\q)",
+          "comando": "docker exec -it postgres_liga_sudoers_dw psql -U sudoers -d liga_sudoers_dw"
+        }
+      ]
+    },
+    {
+      "id": "jornada_dados_modelagem",
+      "trilha": "engenharia",
+      "titulo": "Modelagem de Dados",
+      "resumo": "Três demandas da diretoria que o modelo atual não responde: você evolui o transacional, o dimensional, o ETL e os dashboards.",
+      "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem.git",
+      "inicio": "README.md",
+      "ram_gb": 3,
+      "disco_gb": 3,
+      "tempo": "6 a 8 horas",
+      "docker": true
+    },
+    {
+      "id": "jornada_dados",
+      "trilha": "engenharia",
+      "titulo": "Do OLTP ao Delta Lake",
+      "resumo": "A stack completa: PostgreSQL, Debezium, Kafka, Spark, Airflow, dbt e MinIO, com pipelines ponta a ponta e detecção de fraude.",
+      "repo": "https://github.com/sudoers-ai/jornada_dados.git",
+      "inicio": "README.md",
+      "docker": true
+    },
+    {
+      "id": "jornada_dados_nosql",
+      "trilha": "engenharia",
+      "titulo": "O lado NoSQL",
+      "resumo": "MongoDB, Redis, Neo4j, Cassandra e ClickHouse com o mesmo universo de dados: por que cada um existe e onde cada um falha.",
+      "repo": "https://github.com/sudoers-ai/jornada_dados_nosql.git",
+      "inicio": "README.md",
+      "ram_gb": 6,
+      "disco_gb": 4,
+      "docker": true
+    },
+    {
+      "id": "jornada_dados_modelagem_ds",
+      "trilha": "ciencia",
+      "titulo": "Modelagem para Cientistas de Dados",
+      "resumo": "Um notebook de antifraude com AUC de 0,99 que falha em produção. O algoritmo estava certo; a tabela estava errada.",
+      "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem_ds.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 2,
+      "tempo": "4 a 6 horas",
+      "docker": true
+    },
+    {
+      "id": "jornada_dados_ml",
+      "trilha": "ciencia",
+      "titulo": "Machine Learning",
+      "resumo": "Disciplina em preparação.",
+      "repo": null,
+      "inicio": "README.md",
+      "docker": true
+    },
+    {
+      "id": "database_engineer",
+      "trilha": "plataforma",
+      "titulo": "Database Engineering",
+      "resumo": "O banco de produção roda num servidor só, sem backup e sem réplica. Você o transforma num cluster que sobrevive a falhas.",
+      "repo": "https://github.com/sudoers-ai/database_engineer.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 2,
+      "tempo": "6 a 8 horas",
+      "docker": true
+    },
+    {
+      "id": "database_engineer_banco",
+      "trilha": "plataforma",
+      "titulo": "Database Engineering — Banco Sudoers",
+      "resumo": "Três laboratórios: modelar contas e transferências, recuperar tudo depois de um incidente e governar quem vê o quê.",
+      "repo": "https://github.com/sudoers-ai/database_engineer_banco.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "3 laboratórios de 3 horas",
+      "docker": true
+    },
+    {
+      "id": "system_design_banco",
+      "trilha": "plataforma",
+      "titulo": "System Design — Banco Sudoers",
+      "resumo": "Projetar, documentar e defender a arquitetura do produto de transferências. Não precisa de Docker.",
+      "repo": "https://github.com/sudoers-ai/system_design_banco.git",
+      "inicio": "README.md",
+      "tempo": "6 encontros de 3 horas",
+      "docker": false
+    }
+  ]
+}

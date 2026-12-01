@@ -1,0 +1,248 @@
+"""Catalogo, estado no disco e conteudo das disciplinas.
+
+Uma disciplina e um repositorio git comum. A Jornada nao guarda copia de nada:
+le o README, os roteiros e o Makefile direto da pasta baixada, entao o que o
+aluno ve aqui e sempre o que esta no repositorio.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from . import caminhos
+
+ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
+TAMANHO_MAX_TEXTO = 3 * 1024 * 1024
+
+EXT_MARKDOWN = {".md", ".markdown"}
+EXT_IMAGEM = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".bmp"}
+
+
+# ------------------------------------------------------------------ catalogo
+def carregar_catalogo() -> Dict[str, Any]:
+    with open(caminhos.CATALOGO, encoding="utf-8") as f:
+        cat = json.load(f)
+    vistos = set()
+    trilhas = {t["id"] for t in cat.get("trilhas", [])}
+    for d in cat.get("disciplinas", []):
+        if not ID_VALIDO.match(d.get("id", "")):
+            raise ValueError("catalogo.json: id invalido: %r" % d.get("id"))
+        if d["id"] in vistos:
+            raise ValueError("catalogo.json: id repetido: %s" % d["id"])
+        if d.get("trilha") not in trilhas:
+            raise ValueError("catalogo.json: %s aponta para a trilha inexistente %r" % (d["id"], d.get("trilha")))
+        vistos.add(d["id"])
+        d.setdefault("inicio", "README.md")
+    return cat
+
+
+def buscar(cat: Dict[str, Any], id_: str) -> Dict[str, Any]:
+    for d in cat["disciplinas"]:
+        if d["id"] == id_:
+            return d
+    raise KeyError(id_)
+
+
+def pasta_da(id_: str) -> Path:
+    if not ID_VALIDO.match(id_):
+        raise KeyError(id_)
+    return caminhos.pasta() / id_
+
+
+def instalada(id_: str) -> bool:
+    return pasta_da(id_).is_dir()
+
+
+# -------------------------------------------------------------------- estado
+def _git(pasta: Path, *args: str) -> str:
+    try:
+        r = subprocess.run(["git", "-C", str(pasta)] + list(args), capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def containers_por_pasta() -> Dict[str, int]:
+    """Quantos containers do docker compose estao no ar, por pasta de projeto."""
+    if not shutil.which("docker"):
+        return {}
+    try:
+        r = subprocess.run(
+            ["docker", "ps", "--format", '{{.Label "com.docker.compose.project.working_dir"}}'],
+            capture_output=True, text=True, timeout=6,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    contagem: Dict[str, int] = {}
+    if r.returncode == 0:
+        for linha in r.stdout.splitlines():
+            linha = linha.strip()
+            if linha:
+                contagem[linha] = contagem.get(linha, 0) + 1
+    return contagem
+
+
+def situacao(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """O catalogo, com o que existe de fato na maquina do aluno."""
+    no_ar = containers_por_pasta()
+    saida = []
+    for d in cat["disciplinas"]:
+        pasta = pasta_da(d["id"])
+        item = dict(d)
+        item["instalada"] = pasta.is_dir()
+        item["disponivel"] = bool(d.get("repo"))
+        item["caminho"] = str(pasta)
+        if item["instalada"]:
+            item["commit"] = _git(pasta, "log", "-1", "--format=%h %cs")
+            item["containers"] = no_ar.get(str(pasta), 0)
+            item["tem_inicio"] = (pasta / d["inicio"]).is_file()
+        saida.append(item)
+    return saida
+
+
+# ------------------------------------------------------------------ conteudo
+def _tipo(arquivo: Path) -> str:
+    ext = arquivo.suffix.lower()
+    if ext in EXT_MARKDOWN:
+        return "markdown"
+    if ext == ".ipynb":
+        return "notebook"
+    if ext in EXT_IMAGEM:
+        return "imagem"
+    return "texto"
+
+
+def ler_doc(id_: str, relativo: str) -> Dict[str, Any]:
+    """Um arquivo da disciplina, pronto para a tela.
+
+    Pasta vira o README dela (ou a lista dos arquivos, se nao houver README).
+    """
+    raiz = pasta_da(id_)
+    if not raiz.is_dir():
+        raise FileNotFoundError(id_)
+    alvo = caminhos.dentro_de(raiz, relativo or "README.md")
+    if alvo.is_dir():
+        for nome in ("README.md", "readme.md", "Readme.md"):
+            if (alvo / nome).is_file():
+                alvo = alvo / nome
+                break
+        else:
+            itens = []
+            for filho in sorted(alvo.iterdir(), key=lambda p: (p.is_file(), p.name.lower())):
+                if filho.name.startswith(".") or filho.name == "__pycache__":
+                    continue
+                itens.append({"nome": filho.name, "pasta": filho.is_dir()})
+            return {"caminho": _rel(raiz, alvo), "tipo": "pasta", "itens": itens}
+    if not alvo.is_file():
+        raise FileNotFoundError(relativo)
+    tipo = _tipo(alvo)
+    doc: Dict[str, Any] = {"caminho": _rel(raiz, alvo), "tipo": tipo}
+    if tipo == "imagem":
+        return doc
+    if alvo.stat().st_size > TAMANHO_MAX_TEXTO:
+        doc["tipo"] = "grande"
+        doc["bytes"] = alvo.stat().st_size
+        return doc
+    bruto = alvo.read_bytes()
+    if b"\x00" in bruto[:4096]:
+        doc["tipo"] = "binario"
+        doc["bytes"] = len(bruto)
+        return doc
+    doc["texto"] = bruto.decode("utf-8", errors="replace")
+    return doc
+
+
+def _rel(raiz: Path, alvo: Path) -> str:
+    rel = alvo.resolve().relative_to(raiz.resolve()).as_posix()
+    return "" if rel == "." else rel
+
+
+# ------------------------------------------------------------------ comandos
+_ALVO = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)\s*:(?!=)[^#\n]*?(?:##\s*(.*))?$")
+_SECAO = re.compile(r"^#\s*-{3,}\s*(.+?)\s*-*\s*$")
+_PARAM = re.compile(r"\$\(([a-z][a-z0-9_]*)\)")
+_OBRIGATORIO = re.compile(r"test\s+-n\s+\"?\$\(([a-z][a-z0-9_]*)\)")
+# "APAGA o banco" pede confirmacao; "NAO apaga os dados" nao
+_PERIGO = re.compile(r"(?<!nao )(?<!não )\bapaga", re.IGNORECASE)
+
+
+def comandos(d: Dict[str, Any]) -> Dict[str, Any]:
+    """Os atalhos da disciplina, tirados do proprio Makefile.
+
+    Os repositorios da Jornada documentam cada alvo com `alvo: ## descricao`
+    (e o que o `make ajuda` imprime). So esses alvos viram botao. Parametros
+    sao as variaveis minusculas usadas na receita: $(e), $(t), $(s)...
+    O catalogo pode acrescentar atalhos ("comandos") a quem nao tem Makefile.
+    """
+    raiz = pasta_da(d["id"])
+    extras = [dict(x, grupo="atalhos", parametros=[], perigoso=False) for x in d.get("comandos", [])]
+    makefile = raiz / "Makefile"
+    if makefile.is_file():
+        return {"origem": "Makefile", "alvos": _ler_makefile(makefile.read_text(encoding="utf-8", errors="replace")) + extras}
+    if any((raiz / n).is_file() for n in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")):
+        return {"origem": "compose", "alvos": _alvos_compose(raiz) + extras}
+    return {"origem": None, "alvos": []}
+
+
+def _ler_makefile(texto: str) -> List[Dict[str, Any]]:
+    alvos: List[Dict[str, Any]] = []
+    grupo = ""
+    atual: Optional[Dict[str, Any]] = None
+    receita: List[str] = []
+
+    def fechar() -> None:
+        if atual is None:
+            return
+        corpo = "\n".join(receita)
+        obrig = set(_OBRIGATORIO.findall(corpo))
+        nomes: List[str] = []
+        for n in _PARAM.findall(corpo):
+            if n not in nomes:
+                nomes.append(n)
+        atual["parametros"] = [{"nome": n, "obrigatorio": n in obrig} for n in nomes]
+
+    for linha in texto.splitlines():
+        if linha.startswith("\t"):
+            receita.append(linha)
+            continue
+        m = _SECAO.match(linha)
+        if m:
+            grupo = m.group(1).strip()
+            continue
+        m = _ALVO.match(linha)
+        if not m or m.group(1).startswith("."):
+            continue
+        fechar()
+        receita = []
+        atual = None
+        if m.group(2) is None:
+            continue
+        descricao = m.group(2).strip()
+        atual = {
+            "nome": m.group(1),
+            "descricao": descricao,
+            "grupo": grupo,
+            "perigoso": bool(_PERIGO.search(descricao)),
+        }
+        alvos.append(atual)
+    fechar()
+    return alvos
+
+
+def _alvos_compose(raiz: Path) -> List[Dict[str, Any]]:
+    """Disciplina sem Makefile: os tres comandos do docker compose que o README pede."""
+    prepara = ""
+    if (raiz / ".env.example").is_file() and not (raiz / ".env").is_file():
+        prepara = "cp -n .env.example .env && "
+    return [
+        {"nome": "subir", "descricao": "sobe os containers em segundo plano", "grupo": "docker compose",
+         "comando": prepara + "docker compose up -d", "parametros": [], "perigoso": False},
+        {"nome": "status", "descricao": "mostra o estado dos containers", "grupo": "docker compose",
+         "comando": "docker compose ps -a", "parametros": [], "perigoso": False},
+        {"nome": "parar", "descricao": "para os containers (mantem os dados)", "grupo": "docker compose",
+         "comando": "docker compose stop", "parametros": [], "perigoso": False},
+    ]

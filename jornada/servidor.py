@@ -1,0 +1,397 @@
+"""Servidor local da Jornada: paginas, conteudo das disciplinas e terminais.
+
+Ele executa comandos na maquina do aluno, entao so atende quem prova que e o
+proprio aluno:
+
+  * escuta apenas em 127.0.0.1;
+  * exige um token (cookie) que so quem leu ~/.jornada/token conhece;
+  * confere o cabecalho Host (um site externo apontando um dominio para
+    127.0.0.1 nao passa) e a Origin de quem tenta alterar algo.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import mimetypes
+import os
+import queue
+import re
+import secrets
+import socket
+from http import cookies
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from . import __version__, ambiente, caminhos, disciplinas, estado
+from .sessoes import Central
+
+COOKIE = "jornada_t"
+CORPO_MAX = 1024 * 1024
+_NOME_PARAM = re.compile(r"^[a-z][a-z0-9_]*$")
+
+CSP_PAGINA = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: https:; media-src 'self' https:; "
+    "frame-src https://www.youtube-nocookie.com https://www.youtube.com; "
+    "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
+# arquivos vindos dos repositorios nunca rodam script na origem da Jornada
+CSP_ARQUIVO = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; sandbox"
+
+PAGINA_SEM_TOKEN = """<!doctype html><html lang="pt-br"><meta charset="utf-8"><title>Jornada</title>
+<body style="font:16px/1.6 system-ui,sans-serif;max-width:34rem;margin:18vh auto;padding:0 1.5rem;color:#1c2330">
+<h1 style="font-size:1.4rem">Abra a Jornada pelo terminal</h1>
+<p>Esta página controla comandos na sua máquina, então só abre com o endereço completo
+que o comando <code>jornada</code> mostra no terminal (ele termina com <code>?t=…</code>).</p>
+<p>Volte ao terminal, copie o endereço e cole aqui no navegador.</p></body></html>"""
+
+
+def ler_ou_criar_token() -> str:
+    arq = caminhos.config() / "token"
+    try:
+        tok = arq.read_text(encoding="ascii").strip()
+        if len(tok) >= 32:
+            return tok
+    except OSError:
+        pass
+    tok = secrets.token_urlsafe(32)
+    fd = os.open(str(arq), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(tok + "\n")
+    return tok
+
+
+class Erro(Exception):
+    def __init__(self, codigo: int, mensagem: str):
+        super().__init__(mensagem)
+        self.codigo = codigo
+        self.mensagem = mensagem
+
+
+class Jornada(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, endereco: Tuple[str, int], token: str):
+        super().__init__(endereco, Tratador)
+        self.token = token
+        self.central = Central()
+        self.catalogo = disciplinas.carregar_catalogo()
+        porta = self.server_address[1]
+        self.hosts = {"127.0.0.1:%d" % porta, "localhost:%d" % porta}
+        self.origens = {"http://" + h for h in self.hosts}
+
+    @property
+    def url(self) -> str:
+        return "http://127.0.0.1:%d/?t=%s" % (self.server_address[1], self.token)
+
+
+def criar(porta: int, token: Optional[str] = None, tentativas: int = 20) -> Jornada:
+    """Sobe na porta pedida; se estiver ocupada, tenta as seguintes."""
+    token = token or ler_ou_criar_token()
+    ultimo: Optional[OSError] = None
+    for p in range(porta, porta + tentativas):
+        try:
+            return Jornada(("127.0.0.1", p), token)
+        except OSError as e:
+            ultimo = e
+            if porta == 0:
+                break
+    raise OSError("nenhuma porta livre entre %d e %d (%s)" % (porta, porta + tentativas - 1, ultimo))
+
+
+class Tratador(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "Jornada/" + __version__
+    server: Jornada
+
+    def log_message(self, formato: str, *args: Any) -> None:  # silencio: o terminal e do aluno
+        if os.environ.get("JORNADA_DEBUG"):
+            super().log_message(formato, *args)
+
+    # ---------------------------------------------------------------- entrada
+    def do_GET(self) -> None:
+        self._atender("GET")
+
+    def do_POST(self) -> None:
+        self._atender("POST")
+
+    def do_PUT(self) -> None:
+        self._atender("PUT")
+
+    def do_DELETE(self) -> None:
+        self._atender("DELETE")
+
+    def _atender(self, metodo: str) -> None:
+        try:
+            if self.headers.get("Host", "") not in self.server.hosts:
+                raise Erro(403, "host nao permitido")
+            url = urlsplit(self.path)
+            partes = [unquote(p) for p in url.path.split("/") if p]
+            consulta = {k: v[0] for k, v in parse_qs(url.query).items()}
+            if metodo != "GET":
+                origem = self.headers.get("Origin")
+                if origem is not None and origem not in self.server.origens:
+                    raise Erro(403, "origem nao permitida")
+            if partes[:1] == ["api"]:
+                if not self._autenticado():
+                    raise Erro(401, "sessao expirada: abra de novo o endereco que o comando `jornada` mostrou")
+                self._api(metodo, partes[1:], consulta)
+            elif metodo == "GET":
+                self._pagina(url.path, consulta)
+            else:
+                raise Erro(405, "metodo nao permitido")
+        except Erro as e:
+            if metodo != "GET":
+                self.close_connection = True  # o corpo pode nao ter sido lido
+            self._json({"erro": e.mensagem}, e.codigo)
+        except (KeyError, FileNotFoundError, IsADirectoryError):
+            self._json({"erro": "nao encontrado"}, 404)
+        except PermissionError as e:
+            self._json({"erro": str(e)}, 403)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+        except Exception as e:  # noqa: BLE001 - devolve o erro em vez de derrubar a conexao
+            if os.environ.get("JORNADA_DEBUG"):
+                import traceback
+                traceback.print_exc()
+            self._json({"erro": "erro interno: %s" % e}, 500)
+
+    def _autenticado(self) -> bool:
+        bruto = self.headers.get("Cookie")
+        if not bruto:
+            return False
+        try:
+            c = cookies.SimpleCookie(bruto)
+        except cookies.CookieError:
+            return False
+        valor = c[COOKIE].value if COOKIE in c else ""
+        return hmac.compare_digest(valor, self.server.token)
+
+    # ---------------------------------------------------------------- paginas
+    def _pagina(self, caminho: str, consulta: Dict[str, str]) -> None:
+        if caminho == "/" and "t" in consulta:
+            if not hmac.compare_digest(consulta["t"], self.server.token):
+                raise Erro(403, "token invalido: use o endereco que o comando `jornada` mostrou agora")
+            self.send_response(302)
+            self.send_header("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Strict" % (COOKIE, self.server.token))
+            self.send_header("Location", "/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if caminho == "/":
+            if not self._autenticado():
+                self._bytes(PAGINA_SEM_TOKEN.encode("utf-8"), "text/html; charset=utf-8", 401, csp=CSP_PAGINA)
+                return
+            caminho = "/index.html"
+        arquivo = caminhos.dentro_de(caminhos.WEB, caminho)
+        if not arquivo.is_file():
+            raise Erro(404, "nao encontrado")
+        tipo = mimetypes.guess_type(arquivo.name)[0] or "application/octet-stream"
+        if tipo.startswith("text/") or tipo in ("application/javascript", "application/json"):
+            tipo += "; charset=utf-8"
+        self._bytes(arquivo.read_bytes(), tipo, csp=CSP_PAGINA, cache="no-cache")
+
+    # -------------------------------------------------------------------- api
+    def _api(self, metodo: str, p: List[str], q: Dict[str, str]) -> None:
+        central = self.server.central
+        cat = self.server.catalogo
+
+        if p == ["inicio"] and metodo == "GET":
+            self._json({
+                "versao": __version__,
+                "pasta": str(caminhos.pasta()),
+                "trilhas": cat["trilhas"],
+                "disciplinas": disciplinas.situacao(cat),
+                "progresso": estado.ler()["disciplinas"],
+            })
+        elif p == ["ambiente"] and metodo == "GET":
+            self._json(ambiente.verificar(forcar=q.get("forcar") == "1"))
+        elif p == ["eventos"] and metodo == "GET":
+            self._eventos()
+        elif len(p) == 3 and p[0] == "disciplinas" and metodo == "GET":
+            d = self._disciplina(p[1])
+            if p[2] == "doc":
+                self._json(disciplinas.ler_doc(d["id"], q.get("c", d["inicio"])))
+            elif p[2] == "arquivo":
+                self._arquivo(d["id"], q.get("c", ""))
+            elif p[2] == "comandos":
+                self._json(disciplinas.comandos(d))
+            else:
+                raise Erro(404, "nao encontrado")
+        elif len(p) == 2 and p[0] == "progresso" and metodo == "PUT":
+            d = self._disciplina(p[1], precisa_instalada=False)
+            self._json(estado.atualizar(d["id"], self._corpo_json()))
+        elif p == ["sessoes"] and metodo == "POST":
+            self._json(self._abrir_sessao(self._corpo_json()).resumo(), 201)
+        elif len(p) == 3 and p[0] == "sessoes" and p[2] == "entrada" and metodo == "POST":
+            central.escrever(p[1], self._corpo())
+            self._json({})
+        elif len(p) == 3 and p[0] == "sessoes" and p[2] == "tamanho" and metodo == "POST":
+            c = self._corpo_json()
+            central.redimensionar(p[1], _inteiro(c.get("cols"), 100), _inteiro(c.get("linhas"), 30))
+            self._json({})
+        elif len(p) == 2 and p[0] == "sessoes" and metodo == "DELETE":
+            central.fechar(p[1])
+            self._json({})
+        else:
+            raise Erro(404, "nao encontrado")
+
+    def _disciplina(self, id_: str, precisa_instalada: bool = True) -> Dict[str, Any]:
+        try:
+            d = disciplinas.buscar(self.server.catalogo, id_)
+        except KeyError:
+            raise Erro(404, "disciplina desconhecida: %s" % id_)
+        if precisa_instalada and not disciplinas.instalada(d["id"]):
+            raise Erro(409, "a disciplina %s ainda nao foi instalada" % d["id"])
+        return d
+
+    def _abrir_sessao(self, c: Dict[str, Any]):
+        """Monta o comando no servidor: a pagina escolhe o que rodar, nunca o texto do comando."""
+        tipo = c.get("tipo")
+        cols, linhas = _inteiro(c.get("cols"), 100), _inteiro(c.get("linhas"), 30)
+        central = self.server.central
+        base = caminhos.pasta()
+
+        if tipo == "instalar":
+            d = self._disciplina(str(c.get("disciplina")), precisa_instalada=False)
+            if not d.get("repo"):
+                raise Erro(409, "%s ainda nao esta disponivel para instalar" % d["titulo"])
+            if disciplinas.instalada(d["id"]):
+                raise Erro(409, "%s ja esta instalada em %s" % (d["titulo"], disciplinas.pasta_da(d["id"])))
+            base.mkdir(parents=True, exist_ok=True)
+            return central.abrir(["git", "clone", "--progress", d["repo"], d["id"]], str(base),
+                                 "instalar " + d["titulo"], "instalar", d["id"], cols, linhas)
+
+        if tipo == "shell" and not c.get("disciplina"):
+            base.mkdir(parents=True, exist_ok=True)
+            return central.abrir([_shell()], str(base), "terminal", "shell", None, cols, linhas)
+
+        d = self._disciplina(str(c.get("disciplina")))
+        pasta = str(disciplinas.pasta_da(d["id"]))
+        if tipo == "shell":
+            return central.abrir([_shell()], pasta, "terminal", "shell", d["id"], cols, linhas)
+        if tipo == "atualizar":
+            return central.abrir(["git", "pull", "--ff-only"], pasta, "atualizar", "atualizar", d["id"], cols, linhas)
+        if tipo == "comando":
+            alvos = {a["nome"]: a for a in disciplinas.comandos(d)["alvos"]}
+            alvo = alvos.get(str(c.get("alvo")))
+            if alvo is None:
+                raise Erro(404, "esse comando nao existe nesta disciplina")
+            if "comando" in alvo:  # disciplina sem Makefile: comando fixo do docker compose
+                return central.abrir(["bash", "-c", alvo["comando"]], pasta, alvo["nome"], "comando", d["id"], cols, linhas)
+            argv = ["make", alvo["nome"]]
+            permitidos = {x["nome"] for x in alvo["parametros"]}
+            dados = c.get("parametros") or {}
+            if not isinstance(dados, dict):
+                raise Erro(400, "parametros invalidos")
+            for nome, valor in dados.items():
+                if nome not in permitidos or not _NOME_PARAM.match(nome):
+                    raise Erro(400, "parametro desconhecido: %s" % nome)
+                valor = str(valor)
+                if valor == "":
+                    continue
+                if "\n" in valor or "\x00" in valor or len(valor) > 300:
+                    raise Erro(400, "valor invalido para %s" % nome)
+                argv.append("%s=%s" % (nome, valor))  # um argumento so: nao passa por shell
+            for x in alvo["parametros"]:
+                if x["obrigatorio"] and not str(dados.get(x["nome"], "")).strip():
+                    raise Erro(400, "falta informar %s (ex.: make %s %s=...)" % (x["nome"], alvo["nome"], x["nome"]))
+            return central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas)
+        raise Erro(400, "tipo de sessao desconhecido")
+
+    def _arquivo(self, id_: str, relativo: str) -> None:
+        arquivo = caminhos.dentro_de(disciplinas.pasta_da(id_), relativo)
+        if not arquivo.is_file():
+            raise Erro(404, "nao encontrado")
+        tipo = mimetypes.guess_type(arquivo.name)[0] or "application/octet-stream"
+        extra = {}
+        if not tipo.startswith("image/"):
+            # so imagens abrem dentro da pagina; o resto e baixado como arquivo
+            tipo = "application/octet-stream"
+            extra["Content-Disposition"] = "attachment"
+        self._bytes(arquivo.read_bytes(), tipo, csp=CSP_ARQUIVO, cache="no-cache", extra=extra)
+
+    def _eventos(self) -> None:
+        """Canal unico (SSE) com a saida de todos os terminais."""
+        central = self.server.central
+        fila = central.ouvir()
+        self.close_connection = True
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            while True:
+                try:
+                    evento = fila.get(timeout=15)
+                except queue.Empty:
+                    self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+                    continue
+                self.wfile.write(b"data: " + json.dumps(evento, separators=(",", ":")).encode("utf-8") + b"\n\n")
+                self.wfile.flush()
+                if evento.get("t") == "perdeu":
+                    return
+        except (BrokenPipeError, ConnectionResetError, socket.timeout, OSError):
+            pass
+        finally:
+            central.parar_de_ouvir(fila)
+
+    # ------------------------------------------------------------- utilidades
+    def _corpo(self) -> bytes:
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise Erro(400, "Content-Length invalido")
+        if n < 0 or n > CORPO_MAX:
+            self.close_connection = True
+            raise Erro(413, "corpo grande demais")
+        return self.rfile.read(n) if n else b""
+
+    def _corpo_json(self) -> Dict[str, Any]:
+        bruto = self._corpo()
+        try:
+            dados = json.loads(bruto.decode("utf-8")) if bruto else {}
+        except (ValueError, UnicodeDecodeError):
+            raise Erro(400, "JSON invalido")
+        if not isinstance(dados, dict):
+            raise Erro(400, "JSON invalido")
+        return dados
+
+    def _json(self, dados: Any, codigo: int = 200) -> None:
+        self._bytes(json.dumps(dados, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8",
+                    codigo, cache="no-store")
+
+    def _bytes(self, corpo: bytes, tipo: str, codigo: int = 200, csp: Optional[str] = None,
+               cache: str = "no-store", extra: Optional[Dict[str, str]] = None) -> None:
+        self.send_response(codigo)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        if csp:
+            self.send_header("Content-Security-Policy", csp)
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(corpo)
+
+
+def _inteiro(valor: Any, padrao: int) -> int:
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return padrao
+
+
+def _shell() -> str:
+    sh = os.environ.get("SHELL") or ""
+    return sh if sh and os.path.isfile(sh) and os.access(sh, os.X_OK) else "/bin/bash"
