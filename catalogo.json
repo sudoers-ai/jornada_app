@@ -94,6 +94,7 @@
       "titulo": "O lado NoSQL",
       "resumo": "MongoDB, Redis, Neo4j, Cassandra e ClickHouse com o mesmo universo de dados: por que cada um existe e onde cada um falha.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_nosql.git",
+      "integracao": { "com": "jornada_dados", "roteiro": "integracao/README.md" },
       "inicio": "README.md",
       "ram_gb": 6,
       "disco_gb": 4,

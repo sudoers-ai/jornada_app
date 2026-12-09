@@ -1114,6 +1114,15 @@
     for (const id of new Set(outras.filter((o) => o.no_ar).map((o) => o.id))) await pararDisciplina(id);
   }
 
+  /** A integracao que junta as duas disciplinas, em qualquer ordem: { dono, com, roteiro } ou null. */
+  function integracaoEntre(a, b) {
+    for (const [dono, outra] of [[a, b], [b, a]]) {
+      const d = disciplina(dono);
+      if (d && d.integracao && d.integracao.com === outra && disciplina(outra)) return { dono, com: outra, roteiro: d.integracao.roteiro };
+    }
+    return null;
+  }
+
   /** Mostra o que o aluno precisa saber. Devolve 'parar', 'seguir' ou null (desistiu). */
   function perguntar(id, aviso, verbo) {
     const d = disciplina(id);
@@ -1121,6 +1130,9 @@
     const { outras, portas, memoria } = aviso;
     const podeParar = outras.length && outras.every((o) => o.no_ar && !o.subindo);
     const nomes = emLista(outras.map((o) => o.titulo + (o.aqui ? '' : ' (de ' + o.pasta + ')')));
+    // a excecao a "uma por vez": a integracao entre duas disciplinas (catalogo.json, campo integracao)
+    const par = outras.map((o) => integracaoEntre(id, o.id)).find(Boolean);
+    const naIntegracao = par && (progresso(par.dono).ultima || '') === par.roteiro;
     return new Promise((ok) => {
       let escolha = null;
       const opcao = (valor, texto, classe) => h('button', { class: classe, type: 'button', onclick: () => { escolha = valor; dlg.close(); } }, texto);
@@ -1129,12 +1141,16 @@
         ...(outras.length ? [
           h('p', null, h('strong', null, nomes), outras.some((o) => o.subindo) ? ' ainda está subindo.' : (outras.length > 1 ? ' estão rodando agora.' : ' está rodando agora.')),
           h('p', null, 'O recomendado é uma disciplina por vez: juntas, elas disputam a memória e podem usar as mesmas portas. Parar mantém os seus dados.')] : []),
+        ...(par ? [h('p', { class: 'aviso-integracao' }, 'A exceção é a integração de ', h('strong', null, disciplina(par.dono).titulo),
+          ' com ', h('strong', null, disciplina(par.com).titulo), ' (', h('code', null, par.roteiro), '): ela precisa das duas no ar. ',
+          naIntegracao ? 'Você está nela: escolha ' : 'Se é o que você vai fazer, escolha ', h('strong', null, verbo + ' mesmo assim'), '.')] : []),
         ...(portas.length ? [h('p', null, 'Portas que ' + d.titulo + ' usa e que já estão ocupadas. Enquanto estiverem, parte dela pode não subir:'),
           h('ul', null, portas.map((p) => h('li', null, h('strong', null, String(p.porta)), ': ' + (p.disciplina ? p.disciplina + ' (' + p.quem + ')' : p.quem))))] : []),
         memoria ? h('p', null, d.titulo + ' pede cerca de ' + gb(memoria.precisa) + ' de memória e há ' + gb(memoria.livre) + ' livres. Pode ficar lento ou cair.') : '',
         h('div', { class: 'acoes' },
-          podeParar ? opcao('parar', 'Parar ' + emLista(outras.map((o) => o.titulo)) + ' e ' + verbo.toLowerCase(), 'botao') : null,
-          opcao('seguir', verbo + ' mesmo assim', 'botao-2'),
+          naIntegracao ? opcao('seguir', verbo + ' mesmo assim', 'botao') : null,
+          podeParar ? opcao('parar', 'Parar ' + emLista(outras.map((o) => o.titulo)) + ' e ' + verbo.toLowerCase(), naIntegracao ? 'botao-2' : 'botao') : null,
+          naIntegracao ? null : opcao('seguir', verbo + ' mesmo assim', 'botao-2'),
           opcao(null, 'Cancelar', 'botao-2')));
       dlg.addEventListener('close', () => ok(escolha), { once: true });
       dlg.showModal();
