@@ -305,12 +305,28 @@
       caixa.append(h('section', { class: 'trilha' }, h('h2', null, t.titulo), h('p', null, t.descricao),
         h('div', { class: 'cartoes' }, itens.map(cartao))));
     }
+    if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
       'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'));
     $('j-principal').replaceChildren(caixa);
     $('j-principal').scrollTop = 0;
     renderMaquina();
     renderComandos(null);
+  }
+
+  /** Os artigos do Medium (catalogo.json): abrem no navegador, fora da Jornada. */
+  function artigos({ perfil, grupos }, disciplinas) {
+    const titulo = (id) => (disciplinas.find((d) => d.id === id) || {}).titulo || id;
+    const fora = (href, ...filhos) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer' }, ...filhos);
+    return h('section', { class: 'trilha artigos' },
+      h('h2', null, 'Para ler'),
+      h('p', null, 'Artigos no Medium que acompanham as disciplinas.', perfil ? [' ', fora(perfil, 'Ver todos')] : ''),
+      h('div', { class: 'artigos-grupos' }, grupos.map((g) => h('div', { class: 'grupo' },
+        h('h3', null, g.titulo),
+        g.descricao ? h('p', null, g.descricao) : null,
+        h('ul', null, g.itens.map((a) => h('li', null,
+          fora(a.url, a.titulo),
+          (a.disciplinas || []).length ? h('span', { class: 'onde' }, a.disciplinas.map((id) => h('span', { class: 'etiqueta' }, titulo(id)))) : null)))))));
   }
 
   function cartao(d) {

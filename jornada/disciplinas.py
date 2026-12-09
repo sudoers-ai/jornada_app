@@ -28,6 +28,7 @@ def carregar_catalogo() -> Dict[str, Any]:
         cat = json.load(f)
     vistos = set()
     trilhas = {t["id"] for t in cat.get("trilhas", [])}
+    _validar_artigos(cat.get("artigos"), {d.get("id") for d in cat.get("disciplinas", [])})
     for d in cat.get("disciplinas", []):
         if not ID_VALIDO.match(d.get("id", "")):
             raise ValueError("catalogo.json: id invalido: %r" % d.get("id"))
@@ -48,6 +49,26 @@ def carregar_catalogo() -> Dict[str, Any]:
         if not roteiro.endswith(".md") or roteiro.startswith("/") or ".." in roteiro.split("/"):
             raise ValueError("catalogo.json: %s: roteiro da integracao invalido %r" % (d["id"], roteiro))
     return cat
+
+
+def _validar_artigos(artigos: Any, ids: set) -> None:
+    """Os artigos da tela inicial: grupos de links, cada um com as disciplinas que o citam."""
+    if artigos is None:
+        return
+    erro = "catalogo.json: artigos: "
+    if not isinstance(artigos, dict) or not isinstance(artigos.get("grupos"), list):
+        raise ValueError(erro + "falta a lista de grupos")
+    if artigos.get("perfil") is not None and not str(artigos["perfil"]).startswith("https://"):
+        raise ValueError(erro + "o perfil precisa de um endereco https")
+    for g in artigos["grupos"]:
+        if not isinstance(g, dict) or not g.get("titulo") or not isinstance(g.get("itens"), list):
+            raise ValueError(erro + "grupo sem titulo ou sem itens: %r" % g)
+        for a in g["itens"]:
+            if not isinstance(a, dict) or not a.get("titulo") or not str(a.get("url", "")).startswith("https://"):
+                raise ValueError(erro + "artigo sem titulo ou sem endereco https: %r" % a)
+            fora = [x for x in a.get("disciplinas", []) if x not in ids]
+            if fora:
+                raise ValueError(erro + "%s cita disciplinas que nao existem: %s" % (a["titulo"], ", ".join(map(str, fora))))
 
 
 def buscar(cat: Dict[str, Any], id_: str) -> Dict[str, Any]:

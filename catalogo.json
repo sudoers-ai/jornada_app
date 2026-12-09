@@ -158,5 +158,150 @@
       "tempo": "6 encontros de 3 horas",
       "docker": false
     }
-  ]
+  ],
+  "artigos": {
+    "perfil": "https://medium.com/@aquino.vale",
+    "grupos": [
+      {
+        "titulo": "Para começar",
+        "descricao": "Leitura geral, para antes de qualquer disciplina.",
+        "itens": [
+          {
+            "titulo": "Capítulo 1: A Energia da Informação e o Alvorecer da Linguagem",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-1-a-energia-da-informa%C3%A7%C3%A3o-e-o-alvorecer-da-linguagem-7da25ad2c771",
+            "disciplinas": []
+          },
+          {
+            "titulo": "A Energia da Informação: da Caverna à Inteligência Artificial",
+            "url": "https://medium.com/@aquino.vale/a-energia-da-informa%C3%A7%C3%A3o-da-caverna-%C3%A0-intelig%C3%AAncia-artificial-f2936de1a975",
+            "disciplinas": []
+          },
+          {
+            "titulo": "Evolução: Saindo das Cavernas e Indo em Direção ao Futuro",
+            "url": "https://medium.com/@aquino.vale/evolu%C3%A7%C3%A3o-saindo-das-cavernas-e-indo-em-dire%C3%A7%C3%A3o-ao-futuro-e3c6d73cd5e4",
+            "disciplinas": []
+          },
+          {
+            "titulo": "A descoberta da ignorância",
+            "url": "https://medium.com/@aquino.vale/a-descoberta-da-ignor%C3%A2ncia-9a9dae2f45ce",
+            "disciplinas": []
+          }
+        ]
+      },
+      {
+        "titulo": "A série, capítulo a capítulo",
+        "descricao": "A continuação do Capítulo 1. Ao lado, a disciplina que cita cada capítulo no roteiro.",
+        "itens": [
+          {
+            "titulo": "Capítulo 2: As Rotas do Comércio e os Protocolos da Conexão",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-2-as-rotas-do-com%C3%A9rcio-e-os-protocolos-da-conex%C3%A3o-5638d79707ac",
+            "disciplinas": [
+              "system_design_banco"
+            ]
+          },
+          {
+            "titulo": "Capítulo 3: O Grão, o Dado e a Máquina — A Nova Cadeia Produtiva Digital",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-3-o-gr%C3%A3o-o-dado-e-a-m%C3%A1quina-a-nova-cadeia-produtiva-digital-8bac3aab6705",
+            "disciplinas": [
+              "jornada_dados"
+            ]
+          },
+          {
+            "titulo": "Capítulo 4 — A Forma do Conhecimento: Da Tábua de Argila ao Data Vault",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-4-a-forma-do-conhecimento-da-t%C3%A1bua-de-argila-ao-data-vault-7ab29ea18c50",
+            "disciplinas": [
+              "liga_sudoers",
+              "jornada_dados_modelagem"
+            ]
+          },
+          {
+            "titulo": "Capítulo 05 — A Indústria da Transformação: Do Petróleo ao SQL",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-05-a-ind%C3%BAstria-da-transforma%C3%A7%C3%A3o-do-petr%C3%B3leo-ao-sql-fce91374c7b0",
+            "disciplinas": [
+              "jornada_dados_sql"
+            ]
+          },
+          {
+            "titulo": "Capítulo 06 — A Era da Análise: Quando os Dados se Tornaram Território",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-06-a-era-da-an%C3%A1lise-quando-os-dados-se-tornaram-territ%C3%B3rio-30b7c5f8585e",
+            "disciplinas": [
+              "jornada_dados_modelagem_ds"
+            ]
+          },
+          {
+            "titulo": "Capítulo 07 — A Era da Previsão: Quando os Dados Aprenderam a Antecipar",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-07-a-era-da-previs%C3%A3o-quando-os-dados-aprenderam-a-antecipar-419e235acc4f",
+            "disciplinas": [
+              "jornada_dados_ml"
+            ]
+          },
+          {
+            "titulo": "Capítulo 08 — A Era da Inteligência: Quando os Sistemas Começaram a Decidir",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-08-a-era-da-intelig%C3%AAncia-quando-os-sistemas-come%C3%A7aram-a-decidir-2d597759678c",
+            "disciplinas": [
+              "jornada_dados_ml"
+            ]
+          },
+          {
+            "titulo": "Capítulo 09 — A Era dos Agentes: Quando a Inteligência Aprendeu a Agir",
+            "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-09-a-era-dos-agentes-quando-a-intelig%C3%AAncia-aprendeu-a-agir-57b36771e457",
+            "disciplinas": [
+              "jornada_dados_ml"
+            ]
+          }
+        ]
+      },
+      {
+        "titulo": "Citados nos roteiros",
+        "descricao": "Os outros artigos que as disciplinas indicam.",
+        "itens": [
+          {
+            "titulo": "Dados e o momento atual",
+            "url": "https://medium.com/@aquino.vale/dados-e-o-momento-atual-bd043bff50b0",
+            "disciplinas": [
+              "jornada_dados"
+            ]
+          },
+          {
+            "titulo": "Transformando dados em informação",
+            "url": "https://medium.com/@aquino.vale/transformando-dados-em-informa%C3%A7%C3%A3o-393c8cb8298d",
+            "disciplinas": [
+              "jornada_dados",
+              "jornada_dados_modelagem_ds"
+            ]
+          },
+          {
+            "titulo": "Um pouco sobre processamento massivo paralelo",
+            "url": "https://medium.com/@aquino.vale/um-pouco-sobre-processamento-massivo-paralelo-5111ea82dfce",
+            "disciplinas": [
+              "jornada_dados"
+            ]
+          },
+          {
+            "titulo": "A importância da modelagem",
+            "url": "https://medium.com/@aquino.vale/a-import%C3%A2ncia-da-modelagem-359a7df80d80",
+            "disciplinas": [
+              "liga_sudoers",
+              "jornada_dados_modelagem"
+            ]
+          },
+          {
+            "titulo": "NoSQL na Era da Informação",
+            "url": "https://medium.com/@aquino.vale/nosql-na-era-da-informa%C3%A7%C3%A3o-302c6ac9903f",
+            "disciplinas": [
+              "jornada_dados_nosql"
+            ]
+          },
+          {
+            "titulo": "Similaridade entre String",
+            "url": "https://medium.com/@aquino.vale/similaridade-entre-string-70f8dc2975c6",
+            "disciplinas": [
+              "jornada_dados_modelagem_ds",
+              "jornada_dados_ml"
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }
