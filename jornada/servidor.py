@@ -213,6 +213,7 @@ class Tratador(BaseHTTPRequestHandler):
                 "pasta": str(caminhos.pasta()),
                 "trilhas": cat["trilhas"],
                 "disciplinas": disciplinas.situacao(cat),
+                "artigos": cat.get("artigos"),
                 "progresso": estado.ler()["disciplinas"],
             })
         elif p == ["ambiente"] and metodo == "GET":

@@ -100,6 +100,10 @@ Jornada mostra essa seção e só continua depois que o aluno marca que leu.
 Para incluir uma disciplina, acrescente um item em
 [`catalogo.json`](./catalogo.json). `"repo": null` mostra "Em breve".
 
+Os artigos do Medium da tela inicial ("Para ler") também ficam no
+`catalogo.json`, em `artigos`: cada grupo tem os seus links, e cada link, em
+`disciplinas`, os ids das disciplinas que o citam no roteiro.
+
 ### Segurança
 
 O servidor executa comandos na máquina do aluno, por isso: só escuta em

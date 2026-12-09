@@ -80,6 +80,19 @@ class Conteudo(Base):
         self.assertEqual(alvos["eco"]["parametros"], [{"nome": "t", "obrigatorio": True}])
         self.assertEqual(alvos["limpar"]["parametros"], [])
 
+    def test_artigos_do_medium(self):
+        cat = disciplinas.carregar_catalogo()
+        itens = [a for g in cat["artigos"]["grupos"] for a in g["itens"]]
+        self.assertGreaterEqual(len(itens), 4)
+        self.assertEqual(len({a["url"] for a in itens}), len(itens), "artigo repetido")
+        for a in itens:
+            self.assertTrue(a["url"].startswith("https://medium.com/"), a["url"])
+
+    def test_artigo_com_disciplina_inexistente_nao_carrega(self):
+        with self.assertRaises(ValueError):
+            disciplinas._validar_artigos({"grupos": [{"titulo": "x", "itens": [
+                {"titulo": "y", "url": "https://medium.com/z", "disciplinas": ["nao_existe"]}]}]}, {"jornada_dados"})
+
 
 class Http(Base):
     def setUp(self):
