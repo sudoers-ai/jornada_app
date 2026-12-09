@@ -909,8 +909,17 @@
     } catch (e) { recado(e.message, true); }
   }
 
+  /** No psql, um SELECT sem `;` (o que vai para o Metabase, por exemplo) ficaria esperando o resto. */
+  function fecharSql(texto) {
+    const nu = texto.replace(/--[^\n]*/g, '').trimEnd();
+    const ultima = nu.split('\n').pop();
+    if (!nu || nu.endsWith(';') || /^\s*\\/.test(ultima) || /\\(?:g|gx|gset|gexec|watch)\b[^\n]*$/.test(ultima)) return texto;
+    return texto.trimEnd() + '\n;';
+  }
+
   /** Cola no lugar certo (psql do banco, terminal do container); abre se ainda nao estiver aberto. */
   async function colarEm({ alvo, parametros, rotulo }, texto) {
+    if (/^psql\b/.test(alvo.nome)) texto = fecharSql(texto);
     const id = E.doc.id;
     // o titulo tem de ser igual: `make psql` nao serve para quem pediu `make psql n=replica1`, nem o contrario
     const titulo = alvo.comando ? alvo.nome : ['make', alvo.nome, ...Object.entries(parametros).map(([n, v]) => n + '=' + v)].join(' ');
@@ -931,6 +940,7 @@
 
   /** Cola SQL num psql aberto desta disciplina; se so ha um psql possivel, abre. */
   async function colarNoPsql(texto) {
+    texto = fecharSql(texto);
     const id = E.doc.id;
     const serve = (r) => r && r.info.viva && r.info.disciplina === id && /\bpsql/.test(r.info.titulo);
     let r = T.mapa.get(T.ativa);
@@ -1225,7 +1235,9 @@
   function aoClicarNoConteudo(ev) {
     const botao = ev.target.closest('button[data-acao]');
     if (botao) {
-      const codigo = botao.closest('.bloco').querySelector('pre').textContent.replace(/\n+$/, '');
+      // o prompt do spark-sql aparece no texto para o aluno saber onde esta, mas nao faz parte do comando
+      const codigo = botao.closest('.bloco').querySelector('pre').textContent.replace(/\n+$/, '')
+        .replace(/^[ \t]*spark-sql(?: \([\w.]+\))?>[ \t]?/gm, '');
       if (botao.dataset.acao === 'copiar') {
         navigator.clipboard.writeText(codigo).then(() => {
           botao.textContent = 'copiado';
