@@ -56,6 +56,14 @@ class Conteudo(Base):
     def test_catalogo_valido(self):
         self.assertTrue(disciplinas.carregar_catalogo()["disciplinas"])
 
+    def test_integracao_aponta_para_disciplina_do_catalogo(self):
+        cat = disciplinas.carregar_catalogo()
+        ids = {d["id"] for d in cat["disciplinas"]}
+        com = {d["id"]: d["integracao"] for d in cat["disciplinas"] if d.get("integracao")}
+        self.assertEqual(com["jornada_dados_nosql"]["com"], "jornada_dados")
+        for i in com.values():
+            self.assertIn(i["com"], ids)
+
     def test_nao_sai_da_disciplina(self):
         for c in ("../../segredo.txt", "aulas/../../../segredo.txt", "atalho.txt"):
             with self.assertRaises(PermissionError, msg=c):

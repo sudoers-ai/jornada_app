@@ -37,6 +37,16 @@ def carregar_catalogo() -> Dict[str, Any]:
             raise ValueError("catalogo.json: %s aponta para a trilha inexistente %r" % (d["id"], d.get("trilha")))
         vistos.add(d["id"])
         d.setdefault("inicio", "README.md")
+    for d in cat.get("disciplinas", []):
+        # a integracao de uma disciplina com outra precisa das duas no ar ao mesmo tempo
+        i = d.get("integracao")
+        if i is None:
+            continue
+        roteiro = str(i.get("roteiro", "")) if isinstance(i, dict) else ""
+        if not isinstance(i, dict) or i.get("com") not in vistos or i.get("com") == d["id"]:
+            raise ValueError("catalogo.json: %s integra com uma disciplina inexistente" % d["id"])
+        if not roteiro.endswith(".md") or roteiro.startswith("/") or ".." in roteiro.split("/"):
+            raise ValueError("catalogo.json: %s: roteiro da integracao invalido %r" % (d["id"], roteiro))
     return cat
 
 
