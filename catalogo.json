@@ -125,6 +125,18 @@
       "tempo": "7 a 8 horas"
     },
     {
+      "id": "jornada_dados_mlops",
+      "trilha": "ciencia",
+      "titulo": "MLOps",
+      "resumo": "A continuação de Machine Learning: o antifraude vira um sistema em produção, com imagem Docker, testes, deploy, monitoramento, governança e segurança.",
+      "repo": "https://github.com/sudoers-ai/jornada_dados_mlops.git",
+      "inicio": "README.md",
+      "docker": true,
+      "ram_gb": 4,
+      "disco_gb": 5,
+      "tempo": "1 hora por etapa (a 1ª de 11 está pronta)"
+    },
+    {
       "id": "database_engineer",
       "trilha": "plataforma",
       "titulo": "Database Engineering",
@@ -239,14 +251,16 @@
             "titulo": "Capítulo 08 — A Era da Inteligência: Quando os Sistemas Começaram a Decidir",
             "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-08-a-era-da-intelig%C3%AAncia-quando-os-sistemas-come%C3%A7aram-a-decidir-2d597759678c",
             "disciplinas": [
-              "jornada_dados_ml"
+              "jornada_dados_ml",
+              "jornada_dados_mlops"
             ]
           },
           {
             "titulo": "Capítulo 09 — A Era dos Agentes: Quando a Inteligência Aprendeu a Agir",
             "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-09-a-era-dos-agentes-quando-a-intelig%C3%AAncia-aprendeu-a-agir-57b36771e457",
             "disciplinas": [
-              "jornada_dados_ml"
+              "jornada_dados_ml",
+              "jornada_dados_mlops"
             ]
           }
         ]
