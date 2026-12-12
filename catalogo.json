@@ -128,13 +128,13 @@
       "id": "jornada_dados_mlops",
       "trilha": "ciencia",
       "titulo": "MLOps",
-      "resumo": "A continuação de Machine Learning: o antifraude vira um sistema em produção, com imagem Docker, testes, deploy, monitoramento, governança e segurança.",
+      "resumo": "A continuação de Machine Learning: o antifraude vira um sistema em produção, com imagem Docker, testes, deploy, monitoramento, governança, segurança e o valor para o negócio.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_mlops.git",
       "inicio": "README.md",
       "docker": true,
       "ram_gb": 4,
-      "disco_gb": 5,
-      "tempo": "1 hora por etapa (a 1ª de 11 está pronta)"
+      "disco_gb": 6,
+      "tempo": "10 a 12 horas (11 etapas)"
     },
     {
       "id": "database_engineer",
