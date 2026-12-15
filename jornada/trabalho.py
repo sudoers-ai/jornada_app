@@ -1,0 +1,754 @@
+"""Meu trabalho: a entrega do aluno do MBA e as moedas da Liga.
+
+O app so gera os dados. Quem avalia e da a nota e o Cogno:
+
+  * o Cogno manda o CODIGO DE ABERTURA de cada nivel (OS-...), com o prazo e
+    as regras das moedas daquele nivel;
+  * o app registra cada `make conferir` feito pela tela, o relogio e as dicas
+    de cada chamado, e mostra uma previa das moedas;
+  * no fim, o app gera a CHAVE DE ENTREGA (LIGA1-...), que o aluno cola no
+    chat do Cogno. O Cogno confere o dono, da a nota e as moedas oficiais;
+  * perguntas certas no chat rendem um CODIGO DE BONUS (BONUS-...).
+
+As moedas nao sao dinheiro e nao mudam a nota. Tudo fica em
+~/.jornada/trabalho.json, fora dos repositorios das disciplinas.
+
+Os codigos nao sao assinados: quem le este arquivo consegue fabricar um. Por
+isso o saldo do app e so uma previa. O oficial e o do Cogno, que so aceita os
+numeros de codigo que ele mesmo emitiu para aquele e-mail.
+"""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import threading
+import zlib
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from . import __version__, caminhos
+
+NIVEIS = ("iniciante", "junior", "pleno", "senior")
+NOME = {"iniciante": "Iniciante", "junior": "Júnior", "pleno": "Pleno", "senior": "Sênior"}
+LETRA = {"iniciante": "i", "junior": "j", "pleno": "p", "senior": "s"}
+DA_LETRA = {v: k for k, v in LETRA.items()}
+CHAMADOS = tuple(l + str(n) for l in "jps" for n in (1, 2, 3))
+DICAS = 3
+BONUS_POR_NIVEL = 3
+# a tabela aprovada em 15/12/2026; vale ate o codigo de abertura trazer a regra do nivel
+PADRAO = {
+    "iniciante": {"hora": 20, "minutos": 0, "dica": 0},
+    "junior": {"hora": 40, "minutos": 60, "dica": 10},
+    "pleno": {"hora": 70, "minutos": 120, "dica": 20},
+    "senior": {"hora": 120, "minutos": 180, "dica": 30},
+}
+EPOCA = dt.date(2026, 1, 1)
+TIQUE_MAX = 45  # segundos: um buraco maior (app fechado, maquina dormindo) nao conta no relogio
+_ALFABETO = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # base32 de Crockford: sem I, L, O e U
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][A-Za-z0-9]")
+_trava = threading.RLock()
+
+
+class Recusa(Exception):
+    """Algo que o aluno precisa resolver. A mensagem sempre diz o que fazer."""
+
+    def __init__(self, mensagem: str, **extra: Any):
+        super().__init__(mensagem)
+        self.mensagem = mensagem
+        self.extra = extra
+
+
+# ------------------------------------------------------------------ codigos
+_ABERTURA = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("abertura", 15),
+             ("prazo", 15), ("hora", 10), ("minutos", 10), ("dica", 7), ("numero", 24))
+_BONUS = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("valor", 10), ("numero", 24))
+MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
+
+
+def normalizar_email(email: Any) -> str:
+    return str(email or "").strip().lower()
+
+
+def codigo_email(email: str) -> int:
+    h = hashlib.sha256(("liga1:email:" + normalizar_email(email)).encode("utf-8")).digest()
+    return int.from_bytes(h[:4], "big") >> 2
+
+
+def codigo_disciplina(id_: str) -> int:
+    h = hashlib.sha256(("liga1:disciplina:" + id_).encode("utf-8")).digest()
+    return int.from_bytes(h[:3], "big") >> 4
+
+
+def _b32(valor: int, bits: int) -> str:
+    sobra = (-bits) % 5
+    valor <<= sobra
+    n = (bits + sobra) // 5
+    return "".join(_ALFABETO[(valor >> (5 * (n - 1 - i))) & 31] for i in range(n))
+
+
+def _de_b32(texto: str, bits: int) -> int:
+    sobra = (-bits) % 5
+    if len(texto) != (bits + sobra) // 5:
+        raise ValueError("tamanho")
+    valor = 0
+    for ch in texto:
+        valor = valor * 32 + _ALFABETO.index(ch)
+    if valor & ((1 << sobra) - 1):
+        raise ValueError("sobra")
+    return valor >> sobra
+
+
+def _crc(tipo: str, n: int, bits: int) -> int:
+    return zlib.crc32(tipo.encode("ascii") + n.to_bytes((bits + 7) // 8, "big")) & 0xFFFF
+
+
+def montar_codigo(tipo: str, valores: Dict[str, int]) -> str:
+    """tipo OS (abertura) ou BONUS. Quem monta de verdade e o Cogno; aqui serve aos testes."""
+    campos = _ABERTURA if tipo == "OS" else _BONUS
+    n, bits = 0, 0
+    for nome, tam in campos:
+        v = 1 if nome == "versao" else int(valores[nome])
+        if not 0 <= v < (1 << tam):
+            raise ValueError("%s fora da faixa: %r" % (nome, v))
+        n, bits = (n << tam) | v, bits + tam
+    return tipo + "-" + _b32((n << 16) | _crc(tipo, n, bits), bits + 16)
+
+
+def ler_codigo(texto: str) -> Dict[str, Any]:
+    """Codigo colado pelo aluno -> campos. Recusa com a mensagem certa para cada engano."""
+    t = re.sub(r"[\s\-_.]", "", str(texto or "").upper())
+    if t.startswith("LIGA1"):
+        raise Recusa("Isso é uma chave de entrega: ela vai para o chat do Cogno, não para cá.")
+    if t.startswith("BONUS"):
+        tipo, campos, corpo = "BONUS", _BONUS, t[5:]
+    elif t.startswith("OS"):
+        tipo, campos, corpo = "OS", _ABERTURA, t[2:]
+    else:
+        raise Recusa("Isso não parece um código do Cogno. O código de abertura começa com OS- e o de bônus com "
+                     "BONUS-. Copie de novo do chat do Cogno.")
+    corpo = corpo.translate(str.maketrans("OIL", "011"))
+    bits = sum(tam for _, tam in campos)
+    try:
+        total = _de_b32(corpo, bits + 16)
+    except ValueError:
+        raise Recusa(MSG_CORTADO)
+    n, crc = total >> 16, total & 0xFFFF
+    if _crc(tipo, n, bits) != crc:
+        raise Recusa(MSG_CORTADO)
+    valores: Dict[str, Any] = {}
+    resto = bits
+    for nome, tam in campos:
+        resto -= tam
+        valores[nome] = (n >> resto) & ((1 << tam) - 1)
+    if valores["versao"] != 1:
+        raise Recusa("Este código é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar) e cole de novo.")
+    valores["tipo"] = "abertura" if tipo == "OS" else "bonus"
+    valores["nivel"] = NIVEIS[valores["nivel"]]
+    if tipo == "OS":
+        valores["abertura"] = (EPOCA + dt.timedelta(days=valores["abertura"])).isoformat()
+        valores["prazo"] = (EPOCA + dt.timedelta(days=valores["prazo"])).isoformat()
+    return valores
+
+
+def dia_numero(dia: str) -> int:
+    return (dt.date.fromisoformat(dia) - EPOCA).days
+
+
+# ------------------------------------------------------------------ moedas
+def fator_prazo(atraso: int) -> int:
+    return 100 if atraso <= 0 else 75 if atraso <= 7 else 50
+
+
+def fator_tempo(minutos: int, segundos: float) -> int:
+    if minutos <= 0:
+        return 100
+    previsto = minutos * 60
+    return 100 if segundos <= previsto else 80 if segundos <= 2 * previsto else 60
+
+
+def moedas(hora: int, minutos: int, dica: int, dicas: int, segundos: float, atraso: int) -> int:
+    """A conta das moedas, igual a do Cogno. Os fatores se multiplicam; arredonda para a moeda inteira.
+
+    dica: quanto cada dica paga tira, em %. A 1a dica e gratis.
+    minutos: o tempo previsto; 0 quer dizer que o tempo nao conta (vale uma hora).
+    """
+    pagas = max(0, min(dicas, DICAS) - 1)
+    base = minutos if minutos > 0 else 60
+    num = hora * base * max(0, 100 - dica * pagas) * fator_tempo(minutos, segundos) * fator_prazo(atraso)
+    den = 60 * 100 ** 3
+    return max(1, (2 * num + den) // (2 * den))
+
+
+def atraso(prazo: str, quando: str) -> int:
+    return (dt.date.fromisoformat(quando[:10]) - dt.date.fromisoformat(prazo)).days
+
+
+# ------------------------------------------------------------------- estado
+def _arquivo() -> Path:
+    return caminhos.config() / "trabalho.json"
+
+
+def _vazio() -> Dict[str, Any]:
+    return {"versao": 1, "aluno": None, "disciplinas": {}}
+
+
+def _ler() -> Dict[str, Any]:
+    try:
+        with open(_arquivo(), encoding="utf-8") as f:
+            dados = json.load(f)
+        if isinstance(dados, dict) and isinstance(dados.get("disciplinas"), dict):
+            return dados
+    except (OSError, ValueError):
+        pass
+    return _vazio()
+
+
+def _gravar(dados: Dict[str, Any]) -> None:
+    destino = _arquivo()
+    tmp = destino.with_suffix(".tmp")
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # nome e e-mail: so o aluno le
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(dados, f, ensure_ascii=False, indent=1)
+    os.replace(str(tmp), str(destino))
+
+
+def _disc(dados: Dict[str, Any], id_: str) -> Dict[str, Any]:
+    x = dados["disciplinas"].setdefault(id_, {})
+    for chave, vazio in (("codigos", {}), ("usados", []), ("etapas", {}), ("chamados", {}), ("bonus", [])):
+        x.setdefault(chave, vazio)
+    return x
+
+
+def _agora() -> dt.datetime:
+    return dt.datetime.now().replace(microsecond=0)
+
+
+def _iso(quando: dt.datetime) -> str:
+    return quando.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def data_br(dia: str) -> str:
+    d = dt.date.fromisoformat(dia[:10])
+    return "%02d/%02d/%d" % (d.day, d.month, d.year)
+
+
+def aluno() -> Optional[Dict[str, Any]]:
+    return _ler().get("aluno")
+
+
+def codigo_heroi(email: str) -> str:
+    """O codigo do aluno nas missoes que o Cogno confere (comentario, indicacao). Sai do e-mail,
+    entao o Cogno refaz a conta sem guardar nada."""
+    return "LIGA-" + _b32(codigo_email(email), 30)
+
+
+_HEROI = re.compile(r"^LIGA-[0-9A-HJKMNP-TV-Z]{6}$")
+
+
+def _ler_indicado(texto: Any) -> str:
+    t = re.sub(r"[\s-]", "", str(texto or "")).upper()
+    if t.startswith("LIGA"):
+        t = t[4:]
+    return "LIGA-" + t.translate(str.maketrans("OIL", "011")) if t else ""
+
+
+def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indicado: Any = None) -> Dict[str, Any]:
+    nome = " ".join(str(nome or "").split())
+    email = normalizar_email(email)
+    indicado = _ler_indicado(indicado)
+    if len(nome) < 3:
+        raise Recusa("Escreva o seu nome completo, como está na faculdade.", campo="nome")
+    if len(nome) > 80:
+        raise Recusa("O nome pode ter até 80 letras.", campo="nome")
+    if not _EMAIL.match(email) or len(email) > 120:
+        raise Recusa("Este e-mail não parece completo. Exemplo: ana.souza@email.com", campo="email")
+    if indicado and not _HEROI.match(indicado):
+        raise Recusa("O código de quem indicou tem este formato: LIGA-K7Q2M9. Confira com o colega.", campo="indicado")
+    if indicado and indicado == codigo_heroi(email):
+        raise Recusa("Esse é o seu próprio código. Aqui vai o código do colega que indicou você.", campo="indicado")
+    with _trava:
+        dados = _ler()
+        antigo = dados.get("aluno") or {}
+        if antigo.get("email") and antigo["email"] != email and any(x.get("usados") for x in dados["disciplinas"].values()):
+            raise Recusa("Os códigos que você já colou são do e-mail %s. Para trocar o e-mail, fale com o professor: "
+                         "os códigos novos precisam ser feitos para o e-mail novo." % antigo["email"], campo="email")
+        dados["aluno"] = {"nome": nome, "email": email, "desde": antigo.get("desde") or _iso(agora or _agora())}
+        if antigo.get("indicado") or indicado:
+            dados["aluno"]["indicado"] = antigo.get("indicado") or indicado  # a primeira indicacao vale
+        _gravar(dados)
+        return dados["aluno"]
+
+
+# ------------------------------------------------------------ o repositorio
+def chamados_do_repo(raiz: Path) -> Dict[str, Dict[str, Any]]:
+    """Os chamados que a disciplina ja tem: cenarios/j1/chamado.md ... cenarios/s3/chamado.md."""
+    saida: Dict[str, Dict[str, Any]] = {}
+    for c in CHAMADOS:
+        rel = "cenarios/%s/chamado.md" % c
+        try:
+            arq = caminhos.dentro_de(raiz, rel)
+            if not arq.is_file():
+                continue
+            texto = arq.read_text(encoding="utf-8", errors="replace")[:30000]
+        except (OSError, PermissionError):
+            continue
+        titulo = next((l[2:].strip() for l in texto.splitlines() if l.startswith("# ")), "") or "Chamado " + c
+        m = re.search(r"^\s*(?:\*\*)?De:?(?:\*\*)?:?\s*(.+?)\s*$", texto, re.MULTILINE | re.IGNORECASE)
+        de = m.group(1).replace("**", "").strip() if m else ""
+        dicas = sum(1 for n in range(1, DICAS + 1) if (raiz / "cenarios" / c / ("dica%d.md" % n)).is_file())
+        saida[c] = {"titulo": titulo, "de": de, "texto": texto, "caminho": rel, "dicas": dicas}
+    return saida
+
+
+def ler_dica(raiz: Path, c: str, n: int) -> Optional[str]:
+    try:
+        arq = caminhos.dentro_de(raiz, "cenarios/%s/dica%d.md" % (c, n))
+        return arq.read_text(encoding="utf-8", errors="replace")[:20000] if arq.is_file() else None
+    except (OSError, PermissionError):
+        return None
+
+
+def ultima_linha(historico: bytes) -> str:
+    """A ultima linha que a conferencia escreveu: e ela que diz o que falta."""
+    texto = _ANSI.sub("", historico[-20000:].decode("utf-8", errors="replace"))
+    linhas = [l.strip() for l in re.split(r"[\r\n]+", texto) if l.strip()]
+    linhas = [l for l in linhas if not re.match(r"make(\[\d+\])?: \*\*\*|make(\[\d+\])?: (Entering|Leaving)", l)]
+    return linhas[-1][:300] if linhas else ""
+
+
+# ------------------------------------------------------------------- regras
+def _regra(x: Dict[str, Any], nivel: str) -> Optional[Dict[str, Any]]:
+    return x.get("codigos", {}).get(nivel)
+
+
+def _segundos(ch: Dict[str, Any], t: float) -> float:
+    s = float(ch.get("segundos") or 0)
+    ult = ch.get("tique")
+    if ch.get("rodando") and ult is not None and 0 <= t - ult <= TIQUE_MAX:
+        s += t - ult
+    return s
+
+
+def _valor(r: Dict[str, Any], dicas: int, segundos: float, quando: str) -> int:
+    return moedas(r["hora"], r["minutos"], r["dica"], dicas, segundos, atraso(r["prazo"], quando))
+
+
+def _avancar(ch: Dict[str, Any], t: float, conectado: bool) -> None:
+    ult = ch.get("tique")
+    if conectado and ult is not None and 0 <= t - ult <= TIQUE_MAX:
+        ch["segundos"] = float(ch.get("segundos") or 0) + (t - ult)
+    ch["tique"] = t if conectado else None
+
+
+def _pausar_todos(dados: Dict[str, Any], t: float, menos: Optional[Tuple[str, str]] = None) -> None:
+    for id_, x in dados["disciplinas"].items():
+        for c, ch in x.get("chamados", {}).items():
+            if ch.get("rodando") and (id_, c) != menos:
+                _avancar(ch, t, True)
+                ch["rodando"] = False
+                ch["tique"] = None
+
+
+# ------------------------------------------------------------------ acoes
+def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any]] = None,
+                 agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    agora = agora or _agora()
+    info = ler_codigo(texto)
+    with _trava:
+        dados = _ler()
+        al = dados.get("aluno")
+        if not al:
+            raise Recusa("Faça o seu cadastro antes de colar um código.")
+        if info["email"] != codigo_email(al["email"]):
+            raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
+                         "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
+        if info["disciplina"] != codigo_disciplina(d["id"]):
+            outra = next((o for o in (catalogo or {}).get("disciplinas", []) if codigo_disciplina(o["id"]) == info["disciplina"]), None)
+            raise Recusa("Este código é de %s. Abra o Meu trabalho dessa disciplina e cole o código lá."
+                         % (outra["titulo"] if outra else "outra disciplina"))
+        x = _disc(dados, d["id"])
+        if info["numero"] in x["usados"]:
+            raise Recusa("Este código já foi usado. Se você precisa de outro, peça no chat do Cogno.")
+        nivel = info["nivel"]
+        if info["tipo"] == "abertura":
+            antes = x["codigos"].get(nivel)
+            x["codigos"][nivel] = {k: info[k] for k in ("numero", "abertura", "prazo", "hora", "minutos", "dica")}
+            x["codigos"][nivel]["colado_em"] = _iso(agora)
+            mensagem = ("%s atualizado. O prazo agora é %s." if antes else "%s liberado! O prazo é %s.") % (NOME[nivel], data_br(info["prazo"]))
+        else:
+            if sum(1 for b in x["bonus"] if b["nivel"] == nivel) >= BONUS_POR_NIVEL:
+                raise Recusa("Você já usou os %d códigos de bônus do %s nesta disciplina." % (BONUS_POR_NIVEL, NOME[nivel]))
+            x["bonus"].append({"numero": info["numero"], "nivel": nivel, "valor": info["valor"], "colado_em": _iso(agora)})
+            mensagem = "Bônus de 🪙 %d somado. Boa resposta no chat!" % info["valor"]
+        x["usados"].append(info["numero"])
+        _gravar(dados)
+    return {"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}
+
+
+def pode_abrir(d: Dict[str, Any], raiz: Path, c: str) -> Optional[str]:
+    """None se o chamado pode abrir; senao, a mensagem que explica o porque."""
+    if c == "0":
+        return None
+    if c not in CHAMADOS or c not in chamados_do_repo(raiz):
+        return "Este chamado não existe nesta disciplina."
+    nivel = DA_LETRA[c[0]]
+    x = _ler()["disciplinas"].get(d["id"]) or {}
+    if not _regra(x, nivel):
+        return ("🔒 O %s ainda está trancado. Cole o código de abertura do %s, que vem no chat do Cogno."
+                % (NOME[nivel], NOME[nivel]))
+    return None
+
+
+def abrir_chamado(d: Dict[str, Any], raiz: Path, c: str, agora: Optional[dt.datetime] = None) -> Optional[Dict[str, Any]]:
+    """Depois que `make cenario c=j1` terminou sem erro: o relogio comeca."""
+    agora = agora or _agora()
+    t = agora.timestamp()
+    with _trava:
+        dados = _ler()
+        if not dados.get("aluno"):
+            return None
+        x = _disc(dados, d["id"])
+        if c == "0":
+            _pausar_todos(dados, t)
+            _gravar(dados)
+            return {"disciplina": d["id"], "tipo": "desfeito", "mensagem": "Chamado desfeito. O relógio parou."}
+        if pode_abrir(d, raiz, c):
+            return None
+        ch = x["chamados"].setdefault(c, {"aberto_em": None, "segundos": 0.0, "rodando": False, "tique": None,
+                                           "dicas": 0, "tentativas": 0, "resolvido_em": None})
+        _pausar_todos(dados, t, (d["id"], c))
+        if not ch.get("aberto_em"):
+            ch["aberto_em"] = _iso(agora)
+        if not ch.get("resolvido_em") and not ch.get("rodando"):
+            ch["rodando"] = True
+            ch["tique"] = t
+        _gravar(dados)
+    return {"disciplina": d["id"], "tipo": "aberto", "id": c, "mensagem": "Chamado %s aberto. O relógio começou." % c}
+
+
+def relogio(d: Dict[str, Any], c: str, acao: str, agora: Optional[dt.datetime] = None) -> None:
+    agora = agora or _agora()
+    t = agora.timestamp()
+    with _trava:
+        dados = _ler()
+        ch = (dados["disciplinas"].get(d["id"]) or {}).get("chamados", {}).get(c)
+        if not ch or not ch.get("aberto_em"):
+            raise Recusa("Abra o chamado antes.")
+        if ch.get("resolvido_em"):
+            raise Recusa("Este chamado já está resolvido: o relógio não anda mais.")
+        if acao == "pausar":
+            _avancar(ch, t, True)
+            ch["rodando"], ch["tique"] = False, None
+        elif acao == "continuar":
+            _pausar_todos(dados, t, (d["id"], c))
+            ch["rodando"], ch["tique"] = True, t
+        else:
+            raise Recusa("Ação desconhecida.")
+        _gravar(dados)
+
+
+def tique(conectado: bool, agora: Optional[dt.datetime] = None) -> None:
+    """Chamado a cada poucos segundos: o relogio so anda com a pagina da Jornada aberta."""
+    t = (agora or _agora()).timestamp()
+    with _trava:
+        dados = _ler()
+        mudou = False
+        for x in dados["disciplinas"].values():
+            for ch in x.get("chamados", {}).values():
+                if ch.get("rodando"):
+                    _avancar(ch, t, conectado)
+                    mudou = True
+        if mudou:
+            _gravar(dados)
+
+
+def registrar_conferencia(d: Dict[str, Any], raiz: Path, e: Optional[str] = None, c: Optional[str] = None,
+                          certo: bool = False, mensagem: str = "",
+                          agora: Optional[dt.datetime] = None) -> Optional[Dict[str, Any]]:
+    """Cada `make conferir` feito pela tela. Devolve o que a pagina precisa mostrar."""
+    agora = agora or _agora()
+    t = agora.timestamp()
+    etapas = [str(x["e"]) for x in (d.get("avaliacao") or {}).get("etapas", [])]
+    with _trava:
+        dados = _ler()
+        if not dados.get("aluno"):
+            return None
+        x = _disc(dados, d["id"])
+        if c:
+            if c not in CHAMADOS or c not in chamados_do_repo(raiz):
+                return None
+            ch = x["chamados"].get(c)
+            if not ch or not ch.get("aberto_em"):
+                return {"disciplina": d["id"], "tipo": "chamado", "id": c, "certo": False, "contou": False,
+                        "mensagem": "Abra o chamado pela tela Meu trabalho antes de conferir: é lá que o relógio começa."}
+            ch["tentativas"] = int(ch.get("tentativas") or 0) + 1
+            ch["mensagem"], ch["ultima"] = mensagem, _iso(agora)
+            primeira = certo and not ch.get("resolvido_em")
+            if primeira:
+                _avancar(ch, t, True)
+                ch["rodando"], ch["tique"] = False, None
+                ch["resolvido_em"] = _iso(agora)
+                ch["segundos_ao_resolver"] = int(ch["segundos"])
+                ch["dicas_ao_resolver"] = int(ch.get("dicas") or 0)
+            _gravar(dados)
+            item = {"disciplina": d["id"], "tipo": "chamado", "id": c}
+        elif e:
+            e = str(e)
+            if e not in etapas:
+                return None
+            et = x["etapas"].setdefault(e, {"certo_em": None, "tentativas": 0})
+            et["tentativas"] = int(et.get("tentativas") or 0) + 1
+            et["mensagem"], et["ultima"] = mensagem, _iso(agora)
+            primeira = certo and not et.get("certo_em")
+            if primeira:
+                et["certo_em"] = _iso(agora)
+            _gravar(dados)
+            item = {"disciplina": d["id"], "tipo": "etapa", "id": e}
+        else:
+            return None
+    p = painel(d, raiz, agora)
+    achado = next((i for i in (p["chamados"] if c else p["etapas"]) if i["id"] == item["id"]), {})
+    return dict(item, certo=certo, contou=True, primeira=primeira, mensagem=mensagem,
+                moedas=achado.get("moedas") if primeira else None, saldo=p["saldo"])
+
+
+def pedir_dica(d: Dict[str, Any], raiz: Path, c: str, custo: Any = None,
+               agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    """A proxima dica. Se ela custa moedas e o aluno ainda nao viu o preco, devolve o preco para confirmar."""
+    agora = agora or _agora()
+    t = agora.timestamp()
+    with _trava:
+        dados = _ler()
+        x = _disc(dados, d["id"])
+        ch = x["chamados"].get(c)
+        if not ch or not ch.get("aberto_em"):
+            raise Recusa("Abra o chamado antes de pedir uma dica.")
+        n = int(ch.get("dicas") or 0) + 1
+        if n > DICAS:
+            raise Recusa("Você já viu as 3 dicas deste chamado. Elas continuam na tela do chamado.")
+        texto = ler_dica(raiz, c, n)
+        if texto is None:
+            raise Recusa("Esta dica ainda não foi escrita nesta disciplina. Avise o professor.")
+        r = _regra(x, DA_LETRA[c[0]])
+        de = para = 0
+        if r and not ch.get("resolvido_em"):
+            seg = _segundos(ch, t)
+            de = _valor(r, n - 1, seg, _iso(agora))
+            para = _valor(r, n, seg, _iso(agora))
+        preco = de - para
+        try:
+            aceito = int(custo) if custo is not None else None
+        except (TypeError, ValueError):
+            aceito = None
+        if preco > 0 and aceito != preco:
+            raise Recusa("Esta dica custa 🪙 %d." % preco, confirmar={"n": n, "custo": preco, "de": de, "para": para})
+        ch["dicas"] = n
+        _gravar(dados)
+    return {"n": n, "texto": texto, "custo": preco, "de": de, "para": para}
+
+
+# ------------------------------------------------------------------- painel
+def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    """Tudo o que a tela Meu trabalho mostra, ja calculado."""
+    agora = agora or _agora()
+    t, hoje, iso = agora.timestamp(), agora.date(), _iso(agora)
+    dados = _ler()
+    x = dados["disciplinas"].get(d["id"]) or {}
+    regras = {n: _regra(x, n) for n in NIVEIS}
+    repo = chamados_do_repo(raiz)
+
+    etapas = []
+    for item in (d.get("avaliacao") or {}).get("etapas", []):
+        e = str(item["e"])
+        et = x.get("etapas", {}).get(e, {})
+        r = regras["iniciante"]
+        etapas.append({
+            "id": e, "titulo": item.get("titulo") or "Etapa " + e, "roteiro": item.get("roteiro"),
+            "certo_em": et.get("certo_em"), "tentativas": et.get("tentativas", 0), "mensagem": et.get("mensagem"),
+            "moedas": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], et["certo_em"])) if r and et.get("certo_em") else None,
+            "vale": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], iso)) if r else PADRAO["iniciante"]["hora"],
+        })
+
+    chamados = []
+    for c in CHAMADOS:
+        if c not in repo:
+            continue
+        nivel = DA_LETRA[c[0]]
+        r = regras[nivel]
+        ch = x.get("chamados", {}).get(c, {})
+        resolvido = ch.get("resolvido_em")
+        estado = ("trancado" if not r else "resolvido" if resolvido else "aberto" if ch.get("rodando")
+                  else "pausado" if ch.get("aberto_em") else "novo")
+        seg = float(ch.get("segundos_ao_resolver", 0)) if resolvido else _segundos(ch, t)
+        dicas = int(ch.get("dicas") or 0)
+        base = r or dict(PADRAO[nivel], prazo=hoje.isoformat())
+        info = {
+            "id": c, "nivel": nivel, "titulo": repo[c]["titulo"], "de": repo[c]["de"], "texto": repo[c]["texto"],
+            "caminho": repo[c]["caminho"], "estado": estado, "segundos": int(seg), "rodando": bool(ch.get("rodando")),
+            "previsto": base["minutos"] * 60, "dicas": dicas, "dicas_existem": repo[c]["dicas"],
+            "tentativas": ch.get("tentativas", 0), "mensagem": ch.get("mensagem"), "aberto_em": ch.get("aberto_em"),
+            "resolvido_em": resolvido, "moedas": None, "vale": _valor(base, 0, 0, iso), "faixas": [], "precos": [],
+            "dicas_vistas": [{"n": k, "texto": ler_dica(raiz, c, k) or ""} for k in range(1, min(dicas, DICAS) + 1)],
+        }
+        if resolvido and r:
+            info["moedas"] = _valor(r, int(ch.get("dicas_ao_resolver") or 0), seg, resolvido)
+            info["dicas_contam"] = int(ch.get("dicas_ao_resolver") or 0)
+        elif r:
+            m = r["minutos"]
+            pontos = [(m * 60, 0), (2 * m * 60, m * 60 + 1), (None, 2 * m * 60 + 1)] if m > 0 else [(None, 0)]
+            info["faixas"] = [{"ate": ate, "valor": _valor(r, dicas, s, iso)} for ate, s in pontos]
+            info["precos"] = [_valor(r, k - 1, seg, iso) - _valor(r, k, seg, iso) for k in range(1, DICAS + 1)]
+            info["vale"] = _valor(r, dicas, seg, iso)
+        chamados.append(info)
+
+    bonus = [dict(b, nome=NOME[b["nivel"]]) for b in x.get("bonus", [])]
+    niveis = []
+    for n in NIVEIS:
+        r = regras[n]
+        itens = etapas if n == "iniciante" else [c for c in chamados if c["nivel"] == n]
+        feitos = sum(1 for i in itens if (i.get("certo_em") if n == "iniciante" else i.get("resolvido_em")))
+        ganho = sum(i["moedas"] or 0 for i in itens) + sum(b["valor"] for b in bonus if b["nivel"] == n)
+        estado = ("sem_codigo" if not r else "feito" if itens and feitos == len(itens) else "aberto")
+        niveis.append({
+            "nivel": n, "nome": NOME[n], "estado": estado, "feitos": feitos, "total": len(itens), "moedas": ganho,
+            "prazo": r["prazo"] if r else None, "faltam": (dt.date.fromisoformat(r["prazo"]) - hoje).days if r else None,
+            "regra": {k: (r or PADRAO[n])[k] for k in ("hora", "minutos", "dica")},
+            "bonus": sum(1 for b in bonus if b["nivel"] == n),
+        })
+    saldo = sum(nv["moedas"] for nv in niveis)
+    maximo = len(etapas) * (regras["iniciante"] or PADRAO["iniciante"])["hora"] + sum(
+        _valor(dict(regras[c["nivel"]] or PADRAO[c["nivel"]], prazo=hoje.isoformat()), 0, 0, iso) for c in chamados)
+    atual = next((nv for nv in reversed(niveis) if nv["estado"] != "sem_codigo"), None)
+    return {
+        "aluno": dados.get("aluno"), "disciplina": d["id"], "titulo": d.get("titulo", d["id"]),
+        "saldo": saldo, "maximo": maximo, "niveis": niveis, "atual": atual["nivel"] if atual else None,
+        "etapas": etapas, "chamados": chamados, "tem_chamados": bool(chamados), "bonus": bonus,
+        "proximo": _proximo(d, niveis, etapas, chamados), "agora": iso, "relogio": t,
+    }
+
+
+def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[str, Any]],
+             chamados: List[Dict[str, Any]]) -> Dict[str, Any]:
+    nv = {n["nivel"]: n for n in niveis}
+    if nv["iniciante"]["estado"] == "sem_codigo":
+        return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
+                "texto": "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-." % d.get("titulo", d["id"])}
+    pendente = next((e for e in etapas if not e["certo_em"]), None)
+    if pendente:
+        return {"acao": "etapa", "id": pendente["id"], "rotulo": "Conferir a etapa %s" % pendente["id"],
+                "roteiro": pendente.get("roteiro"),
+                "texto": "Faça a etapa %s (%s) seguindo o roteiro. Quando terminar, clique em Conferir."
+                         % (pendente["id"], pendente["titulo"])}
+    anterior = "Iniciante"
+    for n in ("junior", "pleno", "senior"):
+        itens = [c for c in chamados if c["nivel"] == n]
+        if not itens:
+            break
+        if all(c["resolvido_em"] for c in itens):
+            anterior = NOME[n]
+            continue
+        if nv[n]["estado"] == "sem_codigo":
+            return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
+                    "texto": "Você terminou o %s. Entregue a chave no chat do Cogno: ele responde com a nota e com o "
+                             "código de abertura do %s." % (anterior, NOME[n])}
+        c = next((c for c in itens if c["estado"] in ("aberto", "pausado")), None) or next(c for c in itens if not c["resolvido_em"])
+        continuar = c["estado"] in ("aberto", "pausado")
+        return {"acao": "chamado", "id": c["id"], "rotulo": ("Continuar o chamado %s" if continuar else "Abrir o chamado %s") % c["id"],
+                "texto": "%s pediu: %s" % (c["de"] or "A Liga", c["titulo"])}
+    if not chamados:
+        return {"acao": "entregar", "rotulo": "Entregar o passo a passo",
+                "texto": "Você terminou o passo a passo. Entregue a chave no chat do Cogno. Os chamados desta disciplina chegam em breve."}
+    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no chat do Cogno."}
+
+
+def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    """O saldo de todas as disciplinas com entrega que estao instaladas."""
+    al = aluno()
+    itens = []
+    if al:
+        for d in cat["disciplinas"]:
+            raiz = pasta_da(d["id"])
+            if not d.get("avaliacao") or not raiz.is_dir():
+                continue
+            p = painel(d, raiz, agora)
+            itens.append({"id": d["id"], "titulo": d["titulo"], "saldo": p["saldo"], "maximo": p["maximo"],
+                          "atual": p["atual"], "niveis": [{k: n[k] for k in ("nivel", "nome", "estado", "feitos", "total", "moedas")} for n in p["niveis"]],
+                          "proximo": p["proximo"]})
+    return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens), "missoes": missoes()}
+
+
+# -------------------------------------------------------------------- missoes da liga
+# Desafios fora das disciplinas: ver a saga, ler os capitulos, seguir o canal. O app nao
+# consegue conferir um like ou uma inscricao, entao valem pontos de heroi: nao sao moedas,
+# nao entram no saldo nem na troca. A lista vai na chave, para o Cogno perguntar no chat.
+MISSOES = {
+    "ep0": 10, "ep1": 10, "ep2": 10, "bit1": 10,
+    "ler1": 20, "ler2": 20, "ler3": 20, "ler4": 20,
+    "inscrever": 30, "curtir": 10, "comentar": 30, "compartilhar": 30,
+}
+
+
+def missoes() -> Dict[str, Any]:
+    dados = _ler()
+    feitas = [k for k in (dados.get("missoes") or {}) if k in MISSOES]
+    al = dados.get("aluno")
+    return {"feitas": sorted(feitas), "pontos": sum(MISSOES[k] for k in feitas), "maximo": sum(MISSOES.values()),
+            "codigo": codigo_heroi(al["email"]) if al else None}
+
+
+def cumprir_missao(m: Any, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    if m not in MISSOES:
+        raise Recusa("Missão desconhecida.")
+    dados = _ler()
+    feitas = dados.setdefault("missoes", {})
+    nova = m not in feitas
+    if nova:
+        feitas[m] = _iso(agora or _agora())
+        _gravar(dados)
+    r = missoes()
+    r.update(nova=nova, ganhou=MISSOES[m] if nova else 0)
+    return r
+
+
+# -------------------------------------------------------------------- chave
+def chave(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    """A chave de entrega: tudo o que o Cogno precisa, num texto so, com controle contra corte."""
+    agora = agora or _agora()
+    p = painel(d, raiz, agora)
+    if not p["aluno"]:
+        raise Recusa("Faça o seu cadastro antes de entregar.")
+    x = _ler()["disciplinas"].get(d["id"]) or {}
+    m = lambda s: s[:16] if s else None  # noqa: E731 - minutos bastam
+    carga = {
+        "v": 1, "app": __version__, "g": m(_iso(agora)), "n": p["aluno"]["nome"], "m": p["aluno"]["email"], "d": d["id"],
+        "a": [[LETRA[n], cod["numero"]] for n, cod in x.get("codigos", {}).items()],
+        "e": [[e["id"], m(e["certo_em"]), e["tentativas"]] for e in p["etapas"] if e["tentativas"]],
+        "c": [[c["id"], m(c["aberto_em"]), m(c["resolvido_em"]), c["segundos"],
+               c.get("dicas_contam", c["dicas"]), c["tentativas"]] for c in p["chamados"] if c["aberto_em"]],
+        "b": [b["numero"] for b in p["bonus"]],
+        "s": p["saldo"],
+        "x": missoes()["feitas"],
+        "i": p["aluno"].get("indicado"),
+    }
+    z = zlib.compress(json.dumps(carga, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9)
+    texto = "LIGA1-" + base64.urlsafe_b64encode(z).decode("ascii").rstrip("=") + "." + "%08X" % zlib.crc32(z)
+    return {"chave": texto, "painel": p}
+
+
+def ler_chave(texto: str) -> Dict[str, Any]:
+    t = re.sub(r"\s", "", str(texto or ""))
+    if not t.startswith("LIGA1-") or "." not in t:
+        raise Recusa("Isso não parece uma chave de entrega. Ela começa com LIGA1-.")
+    corpo, _, crc = t[6:].rpartition(".")
+    try:
+        z = base64.urlsafe_b64decode(corpo + "=" * (-len(corpo) % 4))
+        if "%08X" % zlib.crc32(z) != crc.upper():
+            raise ValueError
+        return json.loads(zlib.decompress(z).decode("utf-8"))
+    except (ValueError, zlib.error, UnicodeDecodeError):
+        raise Recusa("A chave está incompleta. Copie de novo pelo botão Copiar, no app.")

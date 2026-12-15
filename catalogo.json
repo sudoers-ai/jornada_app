@@ -77,7 +77,31 @@
       "ram_gb": 3,
       "disco_gb": 3,
       "tempo": "6 a 8 horas",
-      "docker": true
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "3",
+            "titulo": "Evoluir o transacional",
+            "roteiro": "modelagem/03_evolucao_oltp/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Histórico e streaming",
+            "roteiro": "data_simulator/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Evoluir o dimensional",
+            "roteiro": "modelagem/05_evolucao_dw/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "O ETL novo",
+            "roteiro": "etl/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "jornada_dados",
@@ -86,7 +110,36 @@
       "resumo": "A stack completa: PostgreSQL, Debezium, Kafka, Spark, Airflow, dbt e MinIO, com pipelines ponta a ponta e detecção de fraude.",
       "repo": "https://github.com/sudoers-ai/jornada_dados.git",
       "inicio": "README.md",
-      "docker": true
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Quickstart: o primeiro dado no lake",
+            "roteiro": "quickstart/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Delta Lake: raw, trusted e refined",
+            "roteiro": "delta_lake/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Debezium: o CDC no Kafka",
+            "roteiro": "debezium/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "dbt: bronze, silver e gold",
+            "roteiro": "dbt_project/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Airflow: a DAG no ar",
+            "roteiro": "airflow_dags/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "jornada_dados_nosql",
@@ -98,7 +151,31 @@
       "inicio": "README.md",
       "ram_gb": 6,
       "disco_gb": 4,
-      "docker": true
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "2",
+            "titulo": "MongoDB: documento",
+            "roteiro": "mongodb/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Redis: chave-valor",
+            "roteiro": "redis/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Neo4j: o anel de fraude",
+            "roteiro": "neo4j/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Cassandra: modelagem por consulta",
+            "roteiro": "cassandra/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "jornada_dados_modelagem_ds",
@@ -110,7 +187,36 @@
       "ram_gb": 2,
       "disco_gb": 2,
       "tempo": "4 a 6 horas",
-      "docker": true
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "3",
+            "titulo": "Feature table do cliente",
+            "roteiro": "trilha/03_feature_table/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Tabela de treino",
+            "roteiro": "trilha/04_tabela_de_treino/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Painel cliente × mês",
+            "roteiro": "trilha/05_painel/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Série temporal",
+            "roteiro": "trilha/06_serie_temporal/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Rótulo por regra",
+            "roteiro": "trilha/07_rotulo_por_regra/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "jornada_dados_ml",
@@ -122,7 +228,51 @@
       "docker": true,
       "ram_gb": 3,
       "disco_gb": 3,
-      "tempo": "7 a 8 horas"
+      "tempo": "7 a 8 horas",
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O problema e a régua",
+            "roteiro": "trilha/01_o_problema_e_a_regua/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Imputação",
+            "roteiro": "trilha/02_imputacao/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Feature engineering",
+            "roteiro": "trilha/03_feature_engineering/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Codificação: OHE e TE-OOF",
+            "roteiro": "trilha/04_codificacao/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Normalização e padronização",
+            "roteiro": "trilha/05_escala/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Regularização",
+            "roteiro": "trilha/06_regularizacao/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Modelagem: três famílias",
+            "roteiro": "trilha/07_modelos/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Threshold",
+            "roteiro": "trilha/08_threshold/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "jornada_dados_mlops",
@@ -134,7 +284,61 @@
       "docker": true,
       "ram_gb": 4,
       "disco_gb": 6,
-      "tempo": "10 a 12 horas (11 etapas)"
+      "tempo": "10 a 12 horas (11 etapas)",
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Do registry à imagem",
+            "roteiro": "trilha/01_do_registry_a_imagem/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Testes e integração contínua",
+            "roteiro": "trilha/02_testes_e_ci/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Pipeline reprodutível",
+            "roteiro": "trilha/03_pipeline_reprodutivel/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "O portão de promoção",
+            "roteiro": "trilha/04_portao_de_promocao/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Deploy e rollback",
+            "roteiro": "trilha/05_deploy_e_rollback/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Shadow, canary e A/B",
+            "roteiro": "trilha/06_shadow_canary_ab/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Observabilidade: Prometheus e Grafana",
+            "roteiro": "trilha/07_observabilidade/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Drift e o gatilho de retreino",
+            "roteiro": "trilha/08_drift_e_retreino/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Governança e LGPD",
+            "roteiro": "trilha/09_governanca/README.md"
+          },
+          {
+            "e": "11",
+            "titulo": "Valor para o negócio",
+            "roteiro": "trilha/11_valor_para_o_negocio/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "database_engineer",

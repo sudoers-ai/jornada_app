@@ -77,6 +77,41 @@ jornada parar        # para tudo da Jornada (mantém os dados)
 jornada doutor
 ```
 
+## Meu trabalho (Liga Sudoers — Os escolhidos)
+
+Os escolhidos da Liga Sudoers (alunos e mentorandos) clicam em **Entrar na Liga (Os escolhidos)**, na tela inicial, e cadastra o nome
+e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabalho**:
+
+* o **código de abertura** (`OS-…`), que o Cogno manda no chat, libera um nível
+  (Iniciante, Júnior, Pleno, Sênior) e traz o prazo;
+* **Conferir** roda `make conferir e=N` e registra a etapa certa, com a data;
+* os **chamados** (`c=j1` a `c=s3`) têm relógio, 3 dicas (a 1ª grátis) e valem
+  🪙 moedas da Liga, que não são dinheiro e não mudam a nota;
+* **Entregar** gera a **chave de entrega** (`LIGA1-…`), que o aluno cola no chat
+  do Cogno. Quem dá a nota é o Cogno;
+* o **código de bônus** (`BONUS-…`) soma moedas pelas perguntas do chat.
+
+Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
+`make conferir` digitado num terminal comum não é registrado. Quem não se
+cadastra não vê nada disso.
+
+Para testar sem o Cogno, `tests/cogno_teste.py` gera os códigos e lê a chave:
+
+```bash
+python3 tests/cogno_teste.py abertura --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel iniciante --prazo 2027-05-24
+```
+
+### O combinado com os repositórios
+
+| Peça | O que é |
+|---|---|
+| `avaliacao` no `catalogo.json` | as etapas que contam, com título e roteiro |
+| `make conferir e=3` e `make conferir c=j1` | sai sem erro quando está certo; a última linha diz, em português, o que falta |
+| `make cenario c=j1` e `make cenario c=0` | abre o chamado (o relógio começa) e desfaz |
+| `cenarios/j1/chamado.md` | o pedido, com `# Título` e `**De:** quem pediu` |
+| `cenarios/j1/dica1.md` a `dica3.md` | as dicas: onde olhar, o que está errado, como resolver |
+| `make dica c=j1` | para quem usa sem o app; no app, a dica sai pela tela do chamado, com o preço antes |
+
 ## Para quem mantém as disciplinas
 
 Não é preciso mudar nada nos repositórios. A Jornada lê o que já existe:

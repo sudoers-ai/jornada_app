@@ -24,7 +24,7 @@ EXT_IMAGEM = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".bmp"}
 
 # ------------------------------------------------------------------ catalogo
 def carregar_catalogo() -> Dict[str, Any]:
-    with open(caminhos.CATALOGO, encoding="utf-8") as f:
+    with open(caminhos.catalogo(), encoding="utf-8") as f:
         cat = json.load(f)
     vistos = set()
     trilhas = {t["id"] for t in cat.get("trilhas", [])}
@@ -38,6 +38,7 @@ def carregar_catalogo() -> Dict[str, Any]:
             raise ValueError("catalogo.json: %s aponta para a trilha inexistente %r" % (d["id"], d.get("trilha")))
         vistos.add(d["id"])
         d.setdefault("inicio", "README.md")
+        _validar_avaliacao(d)
     for d in cat.get("disciplinas", []):
         # a integracao de uma disciplina com outra precisa das duas no ar ao mesmo tempo
         i = d.get("integracao")
@@ -49,6 +50,27 @@ def carregar_catalogo() -> Dict[str, Any]:
         if not roteiro.endswith(".md") or roteiro.startswith("/") or ".." in roteiro.split("/"):
             raise ValueError("catalogo.json: %s: roteiro da integracao invalido %r" % (d["id"], roteiro))
     return cat
+
+
+def _validar_avaliacao(d: Dict[str, Any]) -> None:
+    """As etapas que contam na entrega do MBA (tela Meu trabalho)."""
+    a = d.get("avaliacao")
+    if a is None:
+        return
+    erro = "catalogo.json: %s: avaliacao: " % d["id"]
+    if not isinstance(a, dict) or not isinstance(a.get("etapas"), list) or not a["etapas"]:
+        raise ValueError(erro + "falta a lista de etapas")
+    vistas = set()
+    for e in a["etapas"]:
+        if not isinstance(e, dict) or not re.match(r"^[0-9]{1,2}$", str(e.get("e", ""))) or not e.get("titulo"):
+            raise ValueError(erro + "etapa sem numero ou sem titulo: %r" % e)
+        e["e"] = str(e["e"])
+        if e["e"] in vistas:
+            raise ValueError(erro + "etapa repetida: %s" % e["e"])
+        vistas.add(e["e"])
+        r = e.get("roteiro")
+        if r is not None and (not str(r).endswith(".md") or str(r).startswith("/") or ".." in str(r).split("/")):
+            raise ValueError(erro + "roteiro invalido: %r" % r)
 
 
 def _validar_artigos(artigos: Any, ids: set) -> None:

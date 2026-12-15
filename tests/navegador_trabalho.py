@@ -1,0 +1,185 @@
+"""O aluno do MBA, num navegador de verdade: cadastro, código, etapas, chamado com dicas, bônus e a chave.
+
+    python tests/navegador_trabalho.py [pasta para as fotos]
+
+Sobe a Jornada aqui mesmo, com pastas temporárias e a disciplina de mentira
+(tests/disciplina_teste.py), que não precisa de Docker. No fim, o Cogno de
+teste lê a chave e tem de chegar ao mesmo saldo que a tela mostra.
+Precisa do Playwright e do Chrome.
+"""
+import re
+import datetime as dt
+import os
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+sys.path.insert(0, str(AQUI.parent))
+
+from playwright.sync_api import expect, sync_playwright  # noqa: E402
+
+import cogno_teste  # noqa: E402
+import disciplina_teste  # noqa: E402
+
+EMAIL = "ana.souza@email.com"
+
+
+def main(fotos=None):
+    tmp = Path(tempfile.mkdtemp(prefix="jornada-trabalho-"))
+    os.environ["JORNADA_HOME"] = str(tmp / "casa")
+    os.environ["JORNADA_CONFIG"] = str(tmp / "cfg")
+    from jornada import caminhos, servidor
+    os.environ["JORNADA_CATALOGO"] = str(disciplina_teste.catalogo(caminhos.CATALOGO, tmp / "catalogo.json"))
+    raiz = disciplina_teste.criar(tmp / "casa")
+    srv = servidor.criar(0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d/?t=%s" % (srv.server_address[1], srv.token)
+    cogno = cogno_teste.Cogno()
+    prazo = dt.date.today() + dt.timedelta(days=30)
+    pasta = Path(fotos) if fotos else None
+    if pasta:
+        pasta.mkdir(parents=True, exist_ok=True)
+    n = [0]
+
+    def foto(pg, nome):
+        n[0] += 1
+        if pasta:
+            pg.screenshot(path=str(pasta / ("%02d-%s.png" % (n[0], nome))))
+        print("ok ", nome)
+
+    def criar(rel):
+        (raiz / rel).parent.mkdir(parents=True, exist_ok=True)
+        (raiz / rel).write_text("ok")
+
+    with sync_playwright() as p:
+        nav = p.chromium.launch(channel="chrome", headless=True)
+        pg = nav.new_page(viewport={"width": 1440, "height": 900})
+        pg.set_default_timeout(20000)
+        erros = []
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.goto(url, wait_until="domcontentloaded")
+        # o tutorial abre sozinho na primeira vez
+        expect(pg.locator(".apresentacao h2")).to_have_text("A Liga Sudoers precisa de você")
+        pg.wait_for_timeout(700)
+        foto(pg, "tutorial-1")
+        pg.get_by_role("button", name="Começar o tutorial ▶").click()
+        foto(pg, "tutorial-2")
+        for i in range(4):
+            pg.get_by_role("button", name="Próximo ▶").click()
+            pg.wait_for_timeout(300)
+            foto(pg, "tutorial-%d" % (i + 3))
+
+        # quem e da Liga (Os escolhidos) vai direto ao cadastro
+        pg.get_by_role("button", name="Sou da Liga (Os escolhidos) ▶").click()
+        expect(pg.locator(".apresentacao h2")).to_have_text("Quem é você?")
+        pg.fill("#j-nome", "Ana Souza")
+        pg.fill("#j-email", "ana@")
+        pg.get_by_role("button", name="Salvar e continuar ▶").click()
+        expect(pg.locator(".campo-erro:visible")).to_contain_text("não parece completo")
+        foto(pg, "cadastro-com-erro")
+        pg.fill("#j-email", EMAIL)
+        pg.get_by_role("button", name="Salvar e continuar ▶").click()
+        expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
+        pg.get_by_role("button", name="Próximo ▶").click()
+        pg.get_by_role("button", name="Começar ▶").click()
+        pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+
+        # o codigo de abertura do passo a passo
+        expect(pg.locator(".proximo")).to_contain_text("código de abertura")
+        foto(pg, "meu-trabalho-sem-codigo")
+        pg.fill("#j-codigo", cogno.abertura("bia@email.com", disciplina_teste.ID, "iniciante", prazo))
+        pg.get_by_role("button", name="Colar", exact=True).click()
+        expect(pg.locator(".codigo-erro")).to_contain_text("outro e-mail")
+        pg.fill("#j-codigo", cogno.abertura(EMAIL, disciplina_teste.ID, "iniciante", prazo))
+        pg.get_by_role("button", name="Colar", exact=True).click()
+        expect(pg.locator(".proximo")).to_contain_text("Faça a etapa 1")
+
+        # errar nao custa; acertar paga
+        pg.locator(".proximo .botao").click()
+        expect(pg.locator(".resultado.erro")).to_contain_text("feito/1")
+        foto(pg, "etapa-errada")
+        criar("feito/1")
+        pg.locator(".proximo .botao").click()
+        expect(pg.locator(".resultado.ok")).to_contain_text("Etapa 1 certa")
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 20")
+        foto(pg, "etapa-certa")
+        for e in ("2", "3"):
+            criar("feito/" + e)
+            pg.locator(".item", has_text="e=" + e).get_by_role("button", name="Conferir").click()
+            expect(pg.locator(".resultado.ok")).to_contain_text("Etapa %s certa" % e)
+        expect(pg.locator(".proximo")).to_contain_text("código de abertura do Júnior")
+
+        # o Junior e o primeiro chamado
+        pg.fill("#j-codigo", cogno.abertura(EMAIL, disciplina_teste.ID, "junior", prazo))
+        pg.get_by_role("button", name="Colar", exact=True).click()
+        expect(pg.locator(".proximo .botao")).to_have_text("Abrir o chamado j1 ▶")
+        foto(pg, "junior-liberado")
+        pg.locator(".proximo .botao").click()
+        expect(pg.locator(".de")).to_contain_text("Marta, do antifraude")
+        foto(pg, "chamado-novo")
+        pg.get_by_role("button", name="Abrir o chamado ▶").click()
+        expect(pg.locator(".etiqueta-estado")).to_have_text("relógio andando")
+        pg.get_by_role("button", name="Pedir a dica 1").click()
+        expect(pg.locator(".dica-vista")).to_contain_text("arquivo inteiro")
+        pg.get_by_role("button", name="Pedir a dica 2").click()
+        expect(pg.locator("dialog")).to_contain_text("Esta dica custa 🪙 4.")
+        foto(pg, "dica-paga")
+        pg.get_by_role("button", name="Mostrar a dica").click()
+        expect(pg.locator(".dica-vista").nth(1)).to_contain_text("uniq -d")
+        pg.locator(".acoes-chamado .botao").click()
+        expect(pg.locator(".resultado.erro")).to_contain_text("solucao/j1")
+        foto(pg, "chamado-aberto")
+        criar("solucao/j1")
+        pg.locator(".acoes-chamado .botao").click()
+        expect(pg.locator(".resultado.ok")).to_contain_text("Você ganhou 🪙 36")
+        foto(pg, "chamado-resolvido")
+
+        # o bonus do chat e a entrega
+        pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 96")  # o painel ja carregou: o campo nao some mais
+        pg.fill("#j-codigo", cogno.bonus(EMAIL, disciplina_teste.ID, "junior"))
+        pg.get_by_role("button", name="Colar", exact=True).click()
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        foto(pg, "meu-trabalho-com-bonus")
+        pg.locator(".rodape-trabalho").get_by_role("link", name="Entregar").click()
+        expect(pg.locator("textarea.chave")).to_have_value(__import__("re").compile("^LIGA1-"))
+        chave = pg.locator("textarea.chave").input_value()
+        foto(pg, "entregar")
+        avaliado = cogno.avaliar(chave, EMAIL)
+        assert avaliado["ok"] and avaliado["moedas"] == 116, avaliado
+        print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["moedas"]))
+        pg.goto(url.split("?")[0] + "#/moedas")
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        foto(pg, "moedas")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(600)
+        expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
+        foto(pg, "inicio-aluno")
+        pg.get_by_role("link", name="Conhecer a Liga ▶").click()
+        expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos heróis")
+        pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
+        pg.locator(".liga-episodios iframe").first.wait_for()
+        expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 220 pontos de herói")
+        expect(pg.locator('.missoes li[data-missao="ep0"]')).to_have_class("feita")
+        expect(pg.locator(".codigo-heroi code")).to_have_text(re.compile(r"^LIGA-[0-9A-Z]{6}$"))
+        pg.wait_for_timeout(500)
+        foto(pg, "liga")
+        pg.locator(".missoes").scroll_into_view_if_needed()
+        foto(pg, "missoes")
+        pg.locator("#j-voltar").click()  # volta para a tela anterior
+        expect(pg.locator("#j-voltar")).to_be_hidden()
+        nav.close()
+    srv.central.fechar_todas()
+    srv.shutdown()
+    if erros:
+        print("ERROS NA PAGINA:", erros)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else None))
