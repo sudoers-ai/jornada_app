@@ -799,7 +799,7 @@
       }
     };
     const botao = h('button', { class: 'comando' + (a.perigoso ? ' perigoso' : ''), type: 'button', title: texto },
-      h('span', { class: 'nome' }, a.comando ? null : h('i', { class: 'mk' }, 'make '), a.nome), h('span', { class: 'descricao' }, a.descricao));
+      h('span', { class: 'nome' }, a.comando ? null : h('i', { class: 'mk' }, 'make '), h('span', null, a.nome)), h('span', { class: 'descricao' }, a.descricao));
     if (!a.parametros.length) {
       botao.addEventListener('click', () => rodar({}));
       return botao;
