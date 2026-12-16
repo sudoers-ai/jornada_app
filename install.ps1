@@ -8,7 +8,9 @@
 param(
     [string]$Distro = "",
     [string]$Repo = "https://github.com/sudoers-ai/jornada_app.git",
-    [switch]$SemAtalho
+    [switch]$SemAtalho,
+    # so para os testes automaticos: o Ubuntu do CI do GitHub roda como root
+    [switch]$PermitirRoot
 )
 # "Stop" faria o PowerShell 5.1 abortar com qualquer aviso que o wsl.exe escreva em stderr
 $ErrorActionPreference = "Continue"
@@ -39,6 +41,12 @@ if ($distros -notcontains $Distro) {
     Parar "Nao achei a distribuicao '$Distro' no WSL. Encontrei: $($distros -join ', ')"
 }
 Write-Host "Usando $Distro (WSL)."
+
+# Ubuntu recem-instalado, sem o usuario criado, entra como root: a Jornada iria para /root
+$uid = "$(& wsl.exe -d $Distro --cd "~" --exec id -u 2>$null)".Trim()
+if ($uid -eq "0" -and -not $PermitirRoot) {
+    Parar "O Ubuntu ainda nao tem o seu usuario: ele entra como root. Abra o Ubuntu uma vez pelo menu Iniciar, crie o usuario e a senha que ele pede e rode este script de novo."
+}
 
 # ------------------------------------------------- ferramentas no Ubuntu
 $faltam = @()

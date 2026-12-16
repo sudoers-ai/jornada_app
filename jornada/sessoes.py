@@ -12,6 +12,7 @@ import fcntl
 import os
 import pty
 import queue
+import shutil
 import signal
 import struct
 import termios
@@ -21,6 +22,10 @@ from typing import Any, Callable, Dict, List, Optional
 
 HISTORICO_MAX = 400_000  # bytes guardados por sessao, para quem recarrega a pagina
 SESSOES_MAX = 12
+
+
+class Recusa(Exception):
+    """Pedido que nao da para atender agora; a mensagem vai direto para a tela."""
 
 
 class Sessao:
@@ -58,10 +63,13 @@ class Central:
               cols: int = 100, linhas: int = 30,
               ao_terminar: Optional[Callable[[Sessao], Optional[Dict[str, Any]]]] = None,
               interativo: Optional[bool] = None) -> Sessao:
+        if os.sep not in argv[0] and not shutil.which(argv[0]):
+            raise Recusa("O comando %s não está instalado nesta máquina. Rode `jornada doutor` no terminal: "
+                         "ele mostra o que falta e como instalar." % argv[0])
         with self._trava:
             vivas = [s for s in self._sessoes.values() if s.viva]
             if len(vivas) >= SESSOES_MAX:
-                raise RuntimeError("muitos terminais abertos: feche algum antes de abrir outro")
+                raise Recusa("Muitos terminais abertos: feche algum antes de abrir outro.")
             self._seq += 1
             id_ = "s%d" % self._seq
         ambiente = dict(os.environ)

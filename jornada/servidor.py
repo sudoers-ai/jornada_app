@@ -4,7 +4,9 @@ Ele executa comandos na maquina do aluno, entao so atende quem prova que e o
 proprio aluno:
 
   * escuta apenas em 127.0.0.1;
-  * exige um token (cookie) que so quem leu ~/.jornada/token conhece;
+  * exige um token (cookie), novo a cada inicio, que so quem leu ~/.jornada/token
+    ou o terminal conhece; o navegador abre com um convite de uso unico, para o
+    token nao aparecer na lista de processos;
   * confere o cabecalho Host (um site externo apontando um dominio para
     127.0.0.1 nao passa) e a Origin de quem tenta alterar algo.
 """
@@ -20,6 +22,7 @@ import re
 import secrets
 import socket
 import threading
+import time
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socketserver import TCPServer
@@ -27,7 +30,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import __version__, ambiente, caminhos, disciplinas, estado, noar, trabalho
-from .sessoes import Central
+from .sessoes import Central, Recusa
 
 COOKIE = "jornada_t"
 CORPO_MAX = 1024 * 1024
@@ -50,19 +53,38 @@ que o comando <code>jornada</code> mostra no terminal (ele termina com <code>?t=
 <p>Volte ao terminal, copie o endereço e cole aqui no navegador.</p></body></html>"""
 
 
-def ler_ou_criar_token() -> str:
+CONVITE_SEGUNDOS = 120
+
+
+def novo_token() -> str:
+    """Um token novo a cada inicio: um endereco que vazou ontem nao abre a Jornada de hoje."""
+    caminhos.config().mkdir(parents=True, exist_ok=True)
     arq = caminhos.config() / "token"
+    tmp = arq.with_name("token.novo")
     try:
-        tok = arq.read_text(encoding="ascii").strip()
-        if len(tok) >= 32:
-            return tok
-    except OSError:
+        tmp.unlink()
+    except FileNotFoundError:
         pass
     tok = secrets.token_urlsafe(32)
-    fd = os.open(str(arq), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="ascii") as f:
         f.write(tok + "\n")
+    os.replace(str(tmp), str(arq))
     return tok
+
+
+def ler_token() -> Optional[str]:
+    """O token da Jornada que esta rodando (quem roda `jornada` de novo usa este)."""
+    try:
+        tok = (caminhos.config() / "token").read_text(encoding="ascii").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    return tok if len(tok) >= 32 else None
+
+
+def _igual(a: str, b: str) -> bool:
+    # compare_digest com str recusa o que nao e ASCII (e dava erro 500): compara os bytes
+    return hmac.compare_digest(a.encode("utf-8", "surrogateescape"), b.encode("utf-8"))
 
 
 class Erro(Exception):
@@ -85,7 +107,10 @@ class Jornada(ThreadingHTTPServer):
         self.central = Central()
         self.catalogo = disciplinas.carregar_catalogo()
         porta = self.server_address[1]
-        self.hosts = {"127.0.0.1:%d" % porta, "localhost:%d" % porta}
+        # jornada.localhost: no WSL, o cookie fica so nesse nome, longe dos outros servicos em localhost
+        self.hosts = {"127.0.0.1:%d" % porta, "localhost:%d" % porta, "jornada.localhost:%d" % porta}
+        self._convites: Dict[str, float] = {}
+        self._trava_convites = threading.Lock()
         self.origens = {"http://" + h for h in self.hosts}
         threading.Thread(target=self._relogio, daemon=True, name="relogio").start()
 
@@ -110,11 +135,45 @@ class Jornada(ThreadingHTTPServer):
     def url(self) -> str:
         return url_de(self.server_address[1], self.token)
 
+    def convite(self) -> str:
+        """Um codigo de uso unico, que vale por 2 minutos, para o navegador abrir a Jornada."""
+        c = secrets.token_urlsafe(16)
+        with self._trava_convites:
+            agora = time.monotonic()
+            self._convites = {k: v for k, v in self._convites.items() if v > agora}
+            self._convites[c] = agora + CONVITE_SEGUNDOS
+        return c
 
-def url_de(porta: int, token: str) -> str:
-    # do Windows para o WSL, quem e encaminhado com certeza e o nome localhost
-    host = "localhost" if ambiente.eh_wsl() else "127.0.0.1"
-    return "http://%s:%d/?t=%s" % (host, porta, token)
+    def usar_convite(self, c: str) -> bool:
+        with self._trava_convites:
+            validade = next((v for k, v in self._convites.items() if _igual(c, k)), None)
+            if validade is None:
+                return False
+            self._convites = {k: v for k, v in self._convites.items() if not _igual(c, k)}
+            return validade > time.monotonic()
+
+    def url_convite(self) -> str:
+        return url_de(self.server_address[1], self.convite(), "c")
+
+
+def url_de(porta: int, token: str, chave: str = "t") -> str:
+    # do Windows para o WSL, o encaminhado e o localhost; o navegador resolve *.localhost do mesmo jeito,
+    # e o cookie de jornada.localhost nao vai para outros servicos em localhost
+    host = "jornada.localhost" if ambiente.eh_wsl() else "127.0.0.1"
+    return "http://%s:%d/?%s=%s" % (host, porta, chave, token)
+
+
+def pedir_convite(porta: int, token: str) -> Optional[str]:
+    """Pede um convite a uma Jornada que ja esta rodando (quem roda `jornada` de novo)."""
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", porta, timeout=3)
+        c.request("POST", "/api/convite", headers={"Cookie": "%s=%s" % (COOKIE, token), "Content-Length": "0"})
+        r = c.getresponse()
+        dados = json.loads(r.read() or b"{}") if r.status == 200 else {}
+        c.close()
+        return dados.get("c") or None
+    except (OSError, ValueError, http.client.HTTPException):
+        return None
 
 
 def ja_aberta(porta: int, tentativas: int = 20) -> Optional[int]:
@@ -138,7 +197,7 @@ def ja_aberta(porta: int, tentativas: int = 20) -> Optional[int]:
 
 def criar(porta: int, token: Optional[str] = None, tentativas: int = 20) -> Jornada:
     """Sobe na porta pedida; se estiver ocupada, tenta as seguintes."""
-    token = token or ler_ou_criar_token()
+    token = token or novo_token()
     ultimo: Optional[OSError] = None
     for p in range(porta, porta + tentativas):
         try:
@@ -195,6 +254,8 @@ class Tratador(BaseHTTPRequestHandler):
             if metodo != "GET":
                 self.close_connection = True  # o corpo pode nao ter sido lido
             self._json(dict(e.extra, erro=e.mensagem), e.codigo)
+        except Recusa as e:
+            self._json({"erro": str(e)}, 409)
         except (KeyError, FileNotFoundError, IsADirectoryError):
             self._json({"erro": "nao encontrado"}, 404)
         except PermissionError as e:
@@ -216,12 +277,16 @@ class Tratador(BaseHTTPRequestHandler):
         except cookies.CookieError:
             return False
         valor = c[COOKIE].value if COOKIE in c else ""
-        return hmac.compare_digest(valor, self.server.token)
+        return _igual(valor, self.server.token)
 
     # ---------------------------------------------------------------- paginas
     def _pagina(self, caminho: str, consulta: Dict[str, str]) -> None:
+        if caminho == "/" and "c" in consulta and "t" not in consulta:
+            if not self.server.usar_convite(consulta["c"]):
+                raise Erro(403, "este link de abertura ja foi usado: rode `jornada` de novo ou use o endereco com ?t= que o terminal mostra")
+            consulta = {"t": self.server.token}
         if caminho == "/" and "t" in consulta:
-            if not hmac.compare_digest(consulta["t"], self.server.token):
+            if not _igual(consulta["t"], self.server.token):
                 raise Erro(403, "token invalido: use o endereco que o comando `jornada` mostrou agora")
             self.send_response(302)
             self.send_header("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Strict" % (COOKIE, self.server.token))
@@ -247,6 +312,9 @@ class Tratador(BaseHTTPRequestHandler):
         central = self.server.central
         cat = self.server.catalogo
 
+        if p == ["convite"] and metodo == "POST":
+            self._json({"c": self.server.convite()})
+            return
         if p == ["inicio"] and metodo == "GET":
             self._json({
                 "versao": __version__,

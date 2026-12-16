@@ -22,8 +22,9 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
 * **Simples.** Não complicar o app. Preferir o que o repositório da disciplina já tem a inventar
   configuração nova.
 * **Segurança:** o servidor executa comandos na máquina do aluno. Só escuta em `127.0.0.1`, exige o
-  token de `~/.jornada/token`, confere `Host` e `Origin`; a página escolhe um comando da lista, nunca
-  manda o texto dele; o Markdown passa pelo DOMPurify.
+  token de `~/.jornada/token` (novo a cada início; o navegador abre com um convite de uso único, `?c=`),
+  confere `Host` e `Origin` (no WSL, o endereço é `jornada.localhost`); a página escolhe um comando da
+  lista, nunca manda o texto dele; o Markdown passa pelo DOMPurify.
 * **Texto para o aluno:** português claro, frases curtas, sem jargão sem explicação.
 * **Moedas não são dinheiro e não são nota.** A nota é do Cogno. As moedas só entram no saldo pelo
   Cogno: o app calcula o que o aluno fez ("a confirmar"), o Cogno recalcula a partir da chave e

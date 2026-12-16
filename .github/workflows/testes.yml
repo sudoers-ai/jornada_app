@@ -78,16 +78,22 @@ jobs:
           wsl.exe -d Ubuntu-24.04 --cd "$PWD" --exec cp jornada.bundle /tmp/jornada.bundle
           wsl.exe -d Ubuntu-24.04 --cd "~" --exec bash -c "apt-get update -qq && apt-get install -y -qq git sudo >/dev/null && git clone -q -b teste /tmp/jornada.bundle /tmp/origem"
           exit $LASTEXITCODE
+      - name: Ubuntu sem usuario (root), explica o que fazer
+        shell: pwsh
+        run: |
+          $saida = ./install.ps1 -Repo /tmp/origem *>&1 | Out-String
+          if ($LASTEXITCODE -ne 1 -or $saida -notmatch "usuario") { Write-Host $saida; exit 1 }
+          exit 0
       - name: Instala como o aluno (Windows PowerShell)
         shell: powershell
         run: |
           wsl.exe -d Ubuntu-24.04 --exec git config --global --add safe.directory '*'
-          powershell -ExecutionPolicy Bypass -File install.ps1 -Repo /tmp/origem
+          powershell -ExecutionPolicy Bypass -File install.ps1 -Repo /tmp/origem -PermitirRoot
           exit $LASTEXITCODE
       - name: Instala de novo pelo PowerShell 7 (tem de dar no mesmo)
         shell: pwsh
         run: |
-          ./install.ps1 -Repo /tmp/origem
+          ./install.ps1 -Repo /tmp/origem -PermitirRoot
           if (Test-Path "$HOME\.local\share\jornada") { Write-Host "instalou na pasta do Windows"; exit 1 }
           exit $LASTEXITCODE
       - name: Usa o comando e o navegador do Windows
@@ -110,5 +116,7 @@ jobs:
           curl.exe -s -o NUL -w "localhost: %{http_code}`n" http://localhost:4747/
           curl.exe -s -o NUL -w "127.0.0.1: %{http_code}`n" http://127.0.0.1:4747/
           pip install -q playwright
-          python tests/navegador.py "http://localhost:4747/?t=$token"
+          curl.exe -s -o NUL -w "jornada.localhost: %{http_code}`n" --resolve jornada.localhost:4747:127.0.0.1 http://jornada.localhost:4747/
+          # o caminho de verdade: o navegador resolve jornada.localhost sozinho e o cookie fica nesse nome
+          python tests/navegador.py "http://jornada.localhost:4747/?t=$token"
           exit $LASTEXITCODE
