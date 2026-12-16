@@ -189,6 +189,9 @@ def main(fotos=None):
         foto(pg, "inicio-aluno")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
+        # a central: o HUD e as salas em abas; quem tem cadastro comeca pela Identidade
+        expect(pg.locator(".liga-hud")).to_contain_text("Guardião · Iniciante")
+        expect(pg.get_by_role("tab", name=re.compile("Identidade"))).to_have_attribute("aria-selected", "true")
         expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
         expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Iniciante")  # o Junior ainda nao fechou
         # so o que o Cogno ja confirmou: Recruta e Treino completo; um chamado e uma pergunta ainda nao bastam
@@ -199,7 +202,7 @@ def main(fotos=None):
         assert baixou.value.suggested_filename == "cartao-guardiao.png"
         if pasta:
             baixou.value.save_as(str(pasta / "cartao-guardiao.png"))
-        expect(pg.locator(".liga-heroi + .secao-brasao")).to_be_visible()  # logo abaixo do titulo
+        expect(pg.locator("#sala-identidade .secao-brasao")).to_be_visible()
         foto(pg, "brasao-e-insignias")
         # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
         pg.locator(".insignia-botao", has_text="YouTube").click()
@@ -220,6 +223,9 @@ def main(fotos=None):
         foto(pg, "insignia-ganha")
         pg.get_by_role("button", name="Fechar", exact=True).click()
         # os mandamentos: cada um pede uma insignia, obrigatorias para Mestre dos Dados; o 1 e selado
+        pg.get_by_role("tab", name=re.compile("Mandamentos")).click()
+        expect(pg).to_have_url(re.compile("#/liga/mandamentos$"))
+        expect(pg.locator(".liga-hud")).to_contain_text("0 / 8")
         expect(pg.locator(".liga-mandamentos > li")).to_have_count(8)
         expect(pg.locator(".liga-mandamentos > li.selado")).to_contain_text("segredo")
         # o 4 pede as 7 redes: so o YouTube ainda nao cumpre
@@ -233,8 +239,15 @@ def main(fotos=None):
         pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".secao-mandamentos").scroll_into_view_if_needed()
         foto(pg, "mandamentos")
+        pg.get_by_role("tab", name=re.compile("A lenda")).click()
+        expect(pg.locator(".versus")).to_contain_text("Capitão Manza")
+        expect(pg.locator(".lado-sombra")).to_contain_text("Pai da Mentira")
+        foto(pg, "liga-lenda")
+        pg.get_by_role("tab", name=re.compile("A saga")).click()
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
+        expect(pg.locator(".liga-hud")).to_contain_text("⭐ 10 / 410")
+        pg.get_by_role("tab", name=re.compile("Missões")).click()
         expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 410 pontos de herói")
         expect(pg.locator('.missoes li[data-missao="ep0"]')).to_have_class("feita")
         expect(pg.locator(".codigo-heroi code")).to_have_text(re.compile(r"^LIGA-[0-9A-Z]{6}$"))

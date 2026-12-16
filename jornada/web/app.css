@@ -731,3 +731,83 @@ a.saldo-falta:hover { text-decoration: underline; }
 .missoes-grupo summary { cursor: pointer; }
 .missoes-grupo .grupo-progresso { color: var(--tinta-3); }
 .missoes-grupo .missoes { margin-top: 8px; }
+
+/* a pagina da Liga: a central dos Guardioes */
+.liga-hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.hud-item > svg, .hud-item > .hud-vazio { flex: none; }
+.hud-item > span { min-width: 0; }
+.hud-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #1f5236; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(160deg, rgba(61, 255, 143, .10), rgba(0, 0, 0, .35)); }
+.hud-item::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 3px); }
+.hud-item small { display: block; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+.hud-item b { display: block; font: 700 18px var(--mono); color: var(--destaque); text-shadow: 0 0 12px rgba(61, 255, 143, .5); white-space: nowrap; }
+.hud-posto b { font-size: 15px; color: var(--tinta); white-space: normal; }
+.hud-vazio { display: grid; place-items: center; flex: none; width: 34px; height: 40px; border: 2px dashed #3c5d49; border-radius: 8px 8px 50% 50%;
+  font: 700 18px var(--mono); color: #4b5d52; }
+.hud-vazio.grande { width: 90px; height: 108px; font-size: 40px; }
+.liga-abas { position: sticky; top: -26px; z-index: 5; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; margin: 0 0 18px; padding: 8px 0;
+  background: linear-gradient(180deg, var(--fundo) 80%, transparent); }
+.liga-aba { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 9px 12px 10px; border: 1px solid #1c4a30; border-radius: 10px;
+  background: #030d07; color: var(--tinta-2); cursor: pointer; text-align: left; transition: border-color .15s, background .15s, box-shadow .15s; }
+.liga-aba:hover { border-color: var(--destaque-2); color: var(--tinta); }
+.liga-aba .aba-num { font: 600 11px var(--mono); color: var(--tinta-3); }
+.liga-aba .aba-num::before { content: '> '; }
+.liga-aba b { font: 700 15px var(--mono); }
+.liga-aba small { font-size: 12px; color: var(--tinta-3); }
+.liga-aba[aria-selected="true"] { border-color: var(--destaque); color: var(--tinta);
+  background: linear-gradient(180deg, rgba(61, 255, 143, .18), rgba(61, 255, 143, .04)); box-shadow: 0 0 18px rgba(61, 255, 143, .25), inset 0 -2px 0 var(--destaque); }
+.liga-aba[aria-selected="true"] .aba-num, .liga-aba[aria-selected="true"] b { color: var(--destaque); }
+.liga-sala.entrando { animation: sala-entra .38s ease-out; }
+@keyframes sala-entra { from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateY(6px); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; } }
+.sem-identidade { display: flex; gap: 22px; align-items: center; padding: 20px; border: 1px dashed #2a6e48; border-radius: 14px; }
+.sem-identidade .liga-h2 { margin: 0 0 6px !important; }
+/* a lenda */
+.lenda-pergaminho { position: relative; margin: 0 0 18px; padding: 22px 26px; border: 1px solid #2a6e48; border-radius: 14px; text-align: center;
+  background: radial-gradient(circle at 50% 0, rgba(61, 255, 143, .14), transparent 70%), #020a05; }
+.lenda-pergaminho small { font: 600 11px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--destaque); }
+.lenda-pergaminho p { margin: 8px auto 0; max-width: 60ch; font: italic 19px/1.55 Georgia, 'DejaVu Serif', serif; color: #e2ffef; text-shadow: 0 0 18px rgba(61, 255, 143, .35); }
+.lenda-texto { columns: 2 320px; column-gap: 28px; margin: 0 0 22px; }
+.lenda-texto p { margin: 0 0 10px; break-inside: avoid; }
+.versus { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: stretch; }
+.lado { padding: 16px; border-radius: 14px; }
+.lado h2 { margin: 0 0 10px; font: 800 20px var(--mono); }
+.lado-rotulo { margin: 0; font: 600 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.lado-liga { border: 1px solid #2a6e48; background: linear-gradient(180deg, rgba(61, 255, 143, .10), rgba(0, 0, 0, .3)); }
+.lado-liga .lado-rotulo, .lado-liga h2 { color: var(--destaque); }
+.lado-sombra { border: 1px solid rgba(255, 90, 90, .45); background: linear-gradient(180deg, rgba(255, 70, 70, .10), rgba(0, 0, 0, .3)); }
+.lado-sombra .lado-rotulo, .lado-sombra h2 { color: #ff6b6b; }
+.lado-sombra > p { font-size: 14px; color: var(--tinta-2); }
+.versus-x { display: grid; place-items: center; }
+.versus-x span { font: 900 26px var(--mono); color: var(--tinta); padding: 10px 8px; border-top: 2px solid var(--destaque); border-bottom: 2px solid #ff6b6b;
+  text-shadow: -2px 0 #ff4d4d, 2px 0 var(--destaque); animation: glitch-vs 4s infinite; }
+@keyframes glitch-vs { 0%, 90%, 100% { transform: none; } 92% { transform: translate(-2px, 1px) skewX(-6deg); } 94% { transform: translate(2px, -1px) skewX(6deg); } }
+.fichas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ficha { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid #1c4a30; border-radius: 10px; background: rgba(0, 0, 0, .35); }
+.ficha small { font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-3); }
+.ficha b { display: block; font: 700 15px var(--mono); }
+.ficha p { margin: 2px 0 0; font-size: 13.5px; color: var(--tinta-2); }
+.sigilo { display: grid; place-items: center; flex: none; width: 40px; height: 44px; font: 800 13px var(--mono); color: var(--destaque);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(180deg, rgba(61, 255, 143, .35), rgba(61, 255, 143, .08)); }
+.ficha.caido { opacity: .6; border-style: dashed; }
+.ficha.caido .sigilo { filter: grayscale(1); }
+.ficha.caido b::after { content: ' · em memória'; font: 500 11px var(--mono); color: var(--tinta-3); }
+.fichas-sombra .ficha { border-color: rgba(255, 90, 90, .3); }
+.fichas-sombra .sigilo { color: #ff6b6b; background: linear-gradient(180deg, rgba(255, 90, 90, .35), rgba(255, 90, 90, .08)); }
+/* a saga */
+.canal { margin: 0 0 18px; padding: 14px 16px 4px; border: 1px solid #1c4a30; border-radius: 14px; background: rgba(0, 0, 0, .25); }
+.canal-topo { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.canal-topo .liga-h2 { margin: 0 !important; }
+.canal-rotulo { order: 2; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+.canal > p { margin: 4px 0 10px; color: var(--tinta-2); font-size: 14px; }
+.liga-episodios.tres { grid-template-columns: repeat(3, 1fr); }
+.arquivos { list-style: none; padding-left: 0; }
+.arquivos li { padding: 4px 0 4px 26px; position: relative; }
+.arquivos li::before { content: '▤'; position: absolute; left: 4px; color: var(--tinta-3); }
+.arquivos li.feita::before { content: '✓'; color: var(--destaque); }
+.arquivos li.feita a::before { content: none; }
+@media (max-width: 1000px) {
+  .versus { grid-template-columns: 1fr; }
+  .versus-x span { padding: 4px 16px; }
+  .liga-episodios.tres { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .liga-sala.entrando, .versus-x span { animation: none; } }

@@ -93,7 +93,7 @@
   function lerRota() {
     let resto = location.hash.replace(/^#\/?/, '');
     if (resto === 'moedas') return { tela: 'moedas' };
-    if (resto === 'liga') return { tela: 'liga' };
+    if (resto === 'liga' || resto.startsWith('liga/')) return { tela: 'liga', sala: resto.slice(5) };
     if (resto.startsWith('t/')) {
       const [id = '', sub = '', c = ''] = resto.slice(2).split('/').filter(Boolean).map(dec);
       return { tela: 'trabalho', id, sub, c };
@@ -2546,6 +2546,8 @@
       el.textContent = m ? '⭐ ' + m.pontos + ' de ' + m.maximo + ' pontos de herói' : '⭐ pontos de herói';
     });
     document.querySelectorAll('[data-missao]').forEach((el) => el.classList.toggle('feita', feita(el.dataset.missao)));
+    const hud = $('j-liga-hud');
+    if (hud) hud.replaceWith(hudLiga());
     const hist = SAGA.historia.flatMap(([m, t, id]) => (id ? [m] : []).concat('hl' + m.slice(2)));
     document.querySelectorAll('.grupo-progresso').forEach((el) => { el.textContent = ' · ' + hist.filter(feita).length + ' de ' + hist.length + ' missões'; });
   }
@@ -2627,59 +2629,93 @@
       h('a', { class: 'botao-2', href: '#/liga', style: 'text-decoration:none' }, 'Conhecer a Liga ▶'));
   }
 
-  function renderLiga() {
-    document.title = 'A Liga Sudoers · Jornada';
-    $('j-lateral').hidden = true;
-    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'A Liga Sudoers'));
-    E.doc = null;
-    renderComandos(null);
-    const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
-      h('img', { class: 'liga-logo', src: '/logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
-      h('p', { class: 'sobre' }, 'A Liga Sudoers'),
-      h('h1', null, 'Procuram-se novos Guardiões'));
+  // As salas da pagina da Liga: uma de cada vez, em abas de terminal. [id, nome, o que tem]
+  const SALAS_LIGA = [
+    ['identidade', 'Identidade', 'brasão e insígnias'],
+    ['lenda', 'A lenda', 'a Liga contra a Legião'],
+    ['saga', 'A saga', 'vídeos e livros'],
+    ['mandamentos', 'Mandamentos', 'o caminho do Mestre'],
+    ['missoes', 'Missões', 'pontos de herói'],
+  ];
+
+  /** O painel de status da Liga: posto, pontos de heroi, insignias e mandamentos, como num HUD. */
+  function hudLiga() {
+    const r = W.resumo, m = W.missoes;
+    const aluno = !!(r && r.aluno);
+    const item = (rotulo, valor, icone, classe) => h('div', { class: 'hud-item' + (classe ? ' ' + classe : '') }, icone || null,
+      h('span', null, h('small', null, rotulo), h('b', null, valor)));
+    return h('div', { class: 'liga-hud', id: 'j-liga-hud', 'aria-label': 'Seu status na Liga' },
+      aluno ? item('Posto', 'Guardião · ' + BRASAO.niveis[r.nivel_brasao], brasao(r.aluno, r.nivel_brasao, 36), 'hud-posto')
+        : item('Posto', 'sem identidade', h('span', { class: 'hud-vazio', 'aria-hidden': 'true' }, '?'), 'hud-posto'),
+      item('Pontos de herói', m ? '⭐ ' + m.pontos + ' / ' + m.maximo : '⭐ —'),
+      item('Insígnias', aluno ? r.insignias.filter((i) => i.ganhou).length + ' / ' + r.insignias.length : '—'),
+      item('Mandamentos', aluno ? MANDAMENTOS.filter(cumprido).length + ' / ' + MANDAMENTOS.length : '— / ' + MANDAMENTOS.length));
+  }
+
+  function salaIdentidade() {
+    return secaoBrasao() || h('div', { class: 'sem-identidade' },
+      h('span', { class: 'hud-vazio grande', 'aria-hidden': 'true' }, '?'),
+      h('div', { class: 'cresce' }, h('h2', { class: 'liga-h2' }, 'Você ainda não tem identidade na Liga'),
+        h('p', null, 'Quem entra na Liga Sudoers (Os escolhidos) recebe um brasão com o seu número de Guardião, junta insígnias e entrega o trabalho pelo app.'),
+        h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
+  }
+
+  function salaLenda() {
+    const ficha = ([nome, classe, texto, caido]) => h('li', { class: 'ficha' + (caido ? ' caido' : '') },
+      h('span', { class: 'sigilo', 'aria-hidden': 'true' }, iniciais(nome)),
+      h('div', null, h('small', null, classe), h('b', null, nome), h('p', null, texto)));
+    return h('div', { class: 'lenda' },
+      h('blockquote', { class: 'lenda-pergaminho' }, h('small', null, 'Do Pergaminho Sagrado dos Dados'),
+        h('p', null, '«Quando o Bit Inicial brilhou pela primeira vez, a criação se abriu em doze camadas. Mas, à medida que cada bit despertava, também nascia a sombra que buscava corrompê-lo.»')),
+      h('div', { class: 'lenda-texto' },
+        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda as técnicas para dominar os dados.'),
+        h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. O antigo Mestre desapareceu, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
+        h('p', null, 'Nas disciplinas, a Liga também é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
+        h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é o Cogno, o Oráculo da Liga.')),
+      h('div', { class: 'versus' },
+        h('section', { class: 'lado lado-liga' },
+          h('p', { class: 'lado-rotulo' }, 'Os Guardiões'), h('h2', null, 'A Liga Sudoers'),
+          h('ul', { class: 'fichas' }, [
+            ['Sudoers', 'Guardião Supremo', 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.'],
+            ['Capitão Manza', 'Estrategista de Dados', 'Prevê bugs antes que aconteçam e cria contramedidas.'],
+            ['A Fera', 'Especialista em Dados', 'Força bruta contra invasores: rastreia ameaças em tempo real.'],
+            ['Thalyra', 'Guardiã', 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.'],
+            ['Aelthar', 'O Estrategista da Lógica', 'A primeira perda da Liga na Guerra dos Dados.', true],
+          ].map(ficha))),
+        h('div', { class: 'versus-x', 'aria-hidden': 'true' }, h('span', null, 'VS')),
+        h('section', { class: 'lado lado-sombra' },
+          h('p', { class: 'lado-rotulo' }, 'A sombra'), h('h2', null, 'A Legião do Dado Sujo'),
+          h('p', null, 'Serve ao ', h('b', null, 'Pai da Mentira'), '. Ele não destrói os dados: ele os contamina. Injeta falsos positivos, esconde os nulos, manipula os filtros. O maior truque é fazer parecer que tudo está certo, quando tudo está corrompido.'),
+          h('p', { class: 'liga-citacao' }, '«Não é necessário apagar a verdade, basta poluí-la com dúvidas.»'),
+          h('ul', { class: 'fichas fichas-sombra' }, [
+            ['Manipulação de dados', 'Tática 1', 'Corrompem informações críticas para vender soluções falsas, com promessas vazias.'],
+            ['Infiltração silenciosa', 'Tática 2', 'Agem nas sombras do sistema e deixam portas dos fundos que olhos destreinados não veem.'],
+            ['Atalhos falsos', 'Tática 3', 'Vendem atalhos para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
+          ].map(ficha)))));
+  }
+
+  function salaSaga() {
+    const canal = (titulo, rotulo, texto, ...corpo) => h('section', { class: 'canal' },
+      h('div', { class: 'canal-topo' }, h('span', { class: 'canal-rotulo' }, rotulo), h('h2', { class: 'liga-h2' }, titulo)), h('p', null, texto), ...corpo);
+    return h('div', { class: 'saga' },
+      canal('A Guerra dos Dados', 'série em vídeo', 'Gravada em campo: a Liga em missão, atrás do novo Mestre dos Dados. Assistir aos 3 episódios faz de você Recruta.',
+        h('div', { class: 'liga-episodios tres' }, SAGA.guerra.map((ep) => episodio('A Guerra dos Dados', ep)))),
+      canal('O Despertar do Bit', 'o livro da Liga', 'Como o Pergaminho Sagrado foi fragmentado e por que a Liga procura um novo Mestre. O primeiro capítulo também virou vídeo.',
+        h('div', { class: 'liga-episodios' }, episodio('O Despertar do Bit', SAGA.bit),
+          h('ul', { class: 'liga-capitulos arquivos' }, SAGA.capitulos.map(([m, t, u]) => h('li', { 'data-missao': m }, fora(u, t)))))),
+      canal('A História do Bit', 'a história do dado', 'Da tábua de argila à inteligência artificial, em capítulos no Medium. Os primeiros também viraram vídeo.',
+        h('div', { class: 'liga-episodios tres' }, SAGA.historia.filter((c) => c[2]).map((ep) => episodio('A História do Bit', ep))),
+        h('ul', { class: 'liga-capitulos arquivos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t))))));
+  }
+
+  function salaMissoes() {
     const niveis = [
       ['Iniciante', 'O recruta', 'Você recebe o mapa e aprende o caminho, etapa por etapa: subir o ambiente, consultar, transformar, conferir. Errar faz parte do treino.'],
       ['Júnior', 'O primeiro chamado', 'Alguém da Liga pede ajuda com um problema de verdade. Você investiga sozinho e, se travar, pede uma dica.'],
       ['Pleno', 'O que se esconde', 'O erro não está onde parece. O relatório bate, mas o número mente. Você aprende a desconfiar e a provar.'],
       ['Sênior', 'Rumo a Mestre dos Dados', 'Você protege a Liga do que ainda não quebrou: testes, processos que se refazem sozinhos, dados que não enganam o modelo. Para ser Mestre, faltam as insígnias dos 8 mandamentos.'],
     ];
-    const raiz = h('div', { class: 'trabalho liga' }, topo,
-      secaoBrasao(),
-      h('div', { class: 'liga-texto' },
-        h('p', { class: 'liga-abre' }, '«Quando o Bit Inicial brilhou pela primeira vez, a criação se abriu em doze camadas. Mas, à medida que cada bit despertava, também nascia a sombra que buscava corrompê-lo.»'),
-        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda as técnicas para dominar os dados.'),
-        h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. Aelthar, o Estrategista da Lógica, foi a primeira perda. O antigo Mestre desapareceu, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
-        h('p', null, 'Nas disciplinas, a Liga também é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
-        h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é o Cogno, o Oráculo da Liga.')),
-      h('h2', { class: 'liga-h2' }, 'A sombra: o Pai da Mentira'),
-      h('p', null, 'Ele não destrói os dados: ele os contamina. Sutilmente, silenciosamente, injeta falsos positivos, esconde os nulos e manipula os filtros. Seu maior truque é fazer parecer que tudo está certo, quando tudo está corrompido.'),
-      h('p', { class: 'liga-citacao' }, '«Não é necessário apagar a verdade, basta poluí-la com dúvidas.»'),
-      h('p', null, 'A Legião do Dado Sujo trabalha para ele de três jeitos:'),
-      h('ul', { class: 'liga-cartoes liga-sombra' }, [
-        ['Manipulação de dados', 'Corrompem informações críticas para vender soluções falsas, com promessas vazias.'],
-        ['Infiltração silenciosa', 'Agem nas sombras do sistema e deixam portas dos fundos que olhos destreinados não veem.'],
-        ['Atalhos falsos', 'Vendem atalhos para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
-      ].map(([t, p]) => h('li', null, h('b', null, t), h('p', null, p)))),
-      h('h2', { class: 'liga-h2' }, 'Os heróis'),
-      h('ul', { class: 'liga-cartoes liga-herois' }, [
-        ['Sudoers', 'Guardião Supremo dos Dados e fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.'],
-        ['Capitão Manza', 'Estrategista de Dados. Prevê bugs antes que aconteçam e cria contramedidas.'],
-        ['A Fera', 'Especialista em Dados. Força bruta contra invasores: rastreia ameaças em tempo real.'],
-        ['Thalyra', 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.'],
-        ['Aelthar', 'O Estrategista da Lógica. A primeira perda da Liga na Guerra dos Dados.'],
-      ].map(([t, p]) => h('li', null, h('b', null, t), h('p', null, p)))),
-      h('h2', { class: 'liga-h2' }, 'A Guerra dos Dados'),
-      h('p', null, 'A série em vídeo, gravada em campo: a Liga em missão, atrás do novo Mestre dos Dados.'),
-      h('div', { class: 'liga-episodios' }, SAGA.guerra.map((ep) => episodio('A Guerra dos Dados', ep))),
-      h('h2', { class: 'liga-h2' }, 'O Despertar do Bit'),
-      h('p', null, 'O livro da Liga: como o Pergaminho Sagrado foi fragmentado e por que a Liga procura um novo Mestre. Os capítulos estão no Medium; o primeiro também virou vídeo.'),
-      h('div', { class: 'liga-episodios' }, episodio('O Despertar do Bit', SAGA.bit),
-        h('ul', { class: 'liga-capitulos' }, SAGA.capitulos.map(([m, t, u]) => h('li', { 'data-missao': m }, fora(u, t))))),
-      h('h2', { class: 'liga-h2' }, 'A História do Bit'),
-      h('p', null, 'Da tábua de argila à inteligência artificial: a história do dado, em capítulos no Medium. Os primeiros também viraram vídeo.'),
-      h('div', { class: 'liga-episodios' }, SAGA.historia.filter((c) => c[2]).map((ep) => episodio('A História do Bit', ep))),
-      h('ul', { class: 'liga-capitulos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t)))),
-      secaoMandamentos(),
+    return h('div', null,
       h('h2', { class: 'liga-h2' }, 'A sua jornada na Liga'),
       h('ol', { class: 'liga-niveis' }, niveis.map(([n, papel, texto]) => h('li', null,
         h('span', { class: 'liga-nivel' }, n), h('b', null, papel), h('p', null, texto)))),
@@ -2690,20 +2726,51 @@
         h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Pronto para começar?'),
           h('p', null, ehAluno() ? 'Abra a disciplina do seu módulo e vá em Meu trabalho.' : 'Escolha uma disciplina. Se você é da Liga Sudoers (Os escolhidos), entre para entregar o trabalho pelo app.')),
         ehAluno() ? h('a', { class: 'botao', href: '#/', style: 'text-decoration:none' }, 'Escolher a disciplina ▶')
-          : h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => { location.hash = '#/'; }) }, 'Entrar na Liga (Os escolhidos) ▶')),
-      criador());
+          : h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => { location.hash = '#/'; }) }, 'Entrar na Liga (Os escolhidos) ▶')));
+  }
+
+  function renderLiga() {
+    document.title = 'A Liga Sudoers · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'A Liga Sudoers'));
+    E.doc = null;
+    renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('img', { class: 'liga-logo', src: '/logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers · central dos Guardiões'),
+      h('h1', null, 'Procuram-se novos Guardiões'));
+    const pedida = lerRota().sala;
+    let sala = SALAS_LIGA.some(([id]) => id === pedida) ? pedida : (ehAluno() ? 'identidade' : 'lenda');
+    const conteudo = { identidade: salaIdentidade, lenda: salaLenda, saga: salaSaga, mandamentos: secaoMandamentos, missoes: salaMissoes };
+    const salas = SALAS_LIGA.map(([id]) => h('section', { class: 'liga-sala', id: 'sala-' + id, role: 'tabpanel', 'aria-labelledby': 'aba-' + id, hidden: id !== sala }, conteudo[id]()));
+    const abas = h('div', { class: 'liga-abas', role: 'tablist', 'aria-label': 'Salas da Liga' }, SALAS_LIGA.map(([id, nome, sub], i) =>
+      h('button', { class: 'liga-aba', type: 'button', role: 'tab', id: 'aba-' + id, 'aria-controls': 'sala-' + id, 'aria-selected': String(id === sala),
+        onclick: () => abrirSala(id) }, h('span', { class: 'aba-num' }, '0' + (i + 1)), h('b', null, nome), h('small', null, sub))));
+    const abrirSala = (id) => {
+      sala = id;
+      for (const b of abas.children) b.setAttribute('aria-selected', String(b.id === 'aba-' + id));
+      for (const s of salas) {
+        s.hidden = s.id !== 'sala-' + id;
+        if (!s.hidden) { s.classList.remove('entrando'); void s.offsetWidth; s.classList.add('entrando'); }
+      }
+      history.replaceState(null, '', '#/liga/' + id);
+      E.rota = lerRota();
+      if (abas.getBoundingClientRect().top < $('j-principal').getBoundingClientRect().top) abas.scrollIntoView({ block: 'start' });
+    };
+    const raiz = h('div', { class: 'trabalho liga' }, topo, hudLiga(), abas, ...salas, criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
     pintarPontos();
     carregarMissoes().then(() => {
+      if (!raiz.isConnected) return;
       const caixa = raiz.querySelector('.missoes-caixa');
-      if (caixa && raiz.isConnected) caixa.replaceWith(missoesDaLiga());
+      if (caixa) caixa.replaceWith(missoesDaLiga());
       const novo = secaoBrasao();
       const velho = raiz.querySelector('.secao-brasao');
-      if (novo && raiz.isConnected) { if (velho) velho.replaceWith(novo); else topo.after(novo); }
+      if (novo) { if (velho) velho.replaceWith(novo); else raiz.querySelector('#sala-identidade').replaceChildren(novo); }
       const mand = raiz.querySelector('.secao-mandamentos');
-      if (mand && raiz.isConnected) mand.replaceWith(secaoMandamentos());
+      if (mand) mand.replaceWith(secaoMandamentos());
       pintarPontos();
     });
   }
