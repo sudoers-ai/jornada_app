@@ -272,6 +272,12 @@ def aluno() -> Optional[Dict[str, Any]]:
     return _ler().get("aluno")
 
 
+def aluno_publico(al: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """O cadastro como a pagina ve: com o codigo de heroi, que tambem e o numero do brasao."""
+    al = al if al is not None else aluno()
+    return dict(al, codigo=codigo_heroi(al["email"])) if al and al.get("email") else al
+
+
 def codigo_heroi(email: str) -> str:
     """O codigo do aluno nas missoes que o Cogno confere (comentario, indicacao). Sai do e-mail,
     entao o Cogno refaz a conta sem guardar nada."""

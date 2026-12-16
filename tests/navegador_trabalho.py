@@ -215,6 +215,11 @@ def main(fotos=None):
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 16 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
+        # a identidade logo no inicio: o brasao leva o numero do Guardiao (o codigo de heroi sem o LIGA-)
+        numero = cogno_teste.codigo_heroi(EMAIL)[len("LIGA-"):]
+        expect(pg.locator(".transmissao .carteira")).to_contain_text("Nº " + numero)
+        expect(pg.locator(".transmissao .carteira svg text")).to_have_text(numero)
+        expect(pg.locator(".transmissao-texto p").last).to_have_text("A Liga procura o novo Mestre dos Dados. Você foi convocado.")
         foto(pg, "inicio-aluno")
         # quem pediu menos movimento ao sistema entra direto, sem a chuva
         pg.emulate_media(reduced_motion="reduce")

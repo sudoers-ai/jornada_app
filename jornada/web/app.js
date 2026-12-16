@@ -302,11 +302,12 @@
     const { trilhas, disciplinas, pasta } = E.inicio;
     const instaladas = disciplinas.filter((d) => d.instalada).length;
     const heroi = h('div', { class: 'heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      chamadaLiga(),
       h('h1', null, 'Escolha por onde começar'),
       h('p', { class: 'abre' }, instaladas
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
         : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
-    const caixa = h('div', { class: 'inicio' }, heroi, chamadaLiga(), painelAluno(), h('div', { id: 'j-maquina' }));
+    const caixa = h('div', { class: 'inicio' }, heroi, painelAluno(), h('div', { id: 'j-maquina' }));
     for (const t of trilhas) {
       const itens = disciplinas.filter((d) => d.trilha === t.id);
       if (!itens.length) continue;
@@ -2751,6 +2752,12 @@
   const ESCUDO = 'M50 4 L92 18 V58 C92 88 72 106 50 116 C28 106 8 88 8 58 V18 Z';
   let svgSeq = 0;
 
+  /** O numero do Guardiao, que vai no brasao: o codigo de heroi sem o LIGA- (LIGA-BBD501 vira BBD501). */
+  function numeroBrasao(aluno) {
+    const c = (aluno && aluno.codigo) || (W.missoes && W.missoes.codigo) || '';
+    return c.replace(/^LIGA-/, '');
+  }
+
   function iniciais(nome) {
     const p = String(nome || '').normalize('NFD').replace(/[^A-Za-z ]/g, '').trim().split(/\s+/).filter(Boolean);
     return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
@@ -2775,7 +2782,8 @@
     if (nivel >= 3) s += '<path d="' + ESCUDO + '" ' + esc(0.75) + ' fill="none" stroke="' + cor + '" stroke-width="1" opacity=".55"/>';
     if (nivel >= 2) for (const [x, y] of [[31, 24], [50, 18.5], [69, 24]]) s += '<path d="M' + x + ' ' + (y - 3.2) + 'l.95 2.2 2.3.2-1.75 1.5.55 2.3-2.05-1.25-2.05 1.25.55-2.3-1.75-1.5 2.3-.2z" fill="' + cor + '"/>';
     s += '<g transform="translate(31 ' + (nivel >= 2 ? 34 : 30) + ') scale(1.6)" fill="none" stroke="' + cor + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + emblema + '</g>';
-    s += '<text x="50" y="' + (nivel >= 2 ? 92 : 90) + '" text-anchor="middle" font-family="ui-monospace, DejaVu Sans Mono, monospace" font-weight="bold" font-size="13" fill="' + cor + '" letter-spacing="1.5">' + ini + '</text></svg>';
+    const longo = String(ini).length > 3;  // o numero do Guardiao tem 6 caracteres: letra menor para caber no escudo
+    s += '<text x="50" y="' + (nivel >= 2 ? 92 : 90) + '" text-anchor="middle" font-family="ui-monospace, DejaVu Sans Mono, monospace" font-weight="bold" font-size="' + (longo ? 11 : 13) + '" fill="' + cor + '" letter-spacing="' + (longo ? 0.8 : 1.5) + '">' + ini + '</text></svg>';
     return s;
   }
 
@@ -2791,7 +2799,8 @@
 
   function dadosBrasao(aluno, nivel) {
     const b = (aluno && aluno.brasao) || { emblema: 0, cor: 0 };
-    return { cor: BRASAO.cores[b.cor][1], emblema: BRASAO.emblemas[b.emblema][1], nivel: nivel || 0, ini: iniciais(aluno && aluno.nome) };
+    // no escudo vai o numero do Guardiao (o codigo de heroi sem o LIGA-); sem ele, as iniciais
+    return { cor: BRASAO.cores[b.cor][1], emblema: BRASAO.emblemas[b.emblema][1], nivel: nivel || 0, ini: numeroBrasao(aluno) || iniciais(aluno && aluno.nome) };
   }
 
   function brasao(aluno, nivel, tam) {
@@ -3129,6 +3138,8 @@
       W.missoes = r.missoes;
       if (r.aluno) { W.resumo = r; pintarMoedas(); }
     } catch { /* sem pontos, a tela segue */ }
+    const t = $('j-transmissao');
+    if (t && E.rota && E.rota.tela === 'inicio' && !t.querySelector('iframe')) t.replaceWith(chamadaLiga());
     pintarPontos();
   }
   function pintarPontos() {
@@ -3212,13 +3223,79 @@
           linha('hl' + m.slice(2), 'Leia: ' + t, 'Abra no Medium e marque quando terminar.', comLink('hl' + m.slice(2), u, 'Abrir no Medium', '✓ Li'))].filter(Boolean)))));
   }
 
-  /** Na tela inicial: o chamado da Liga, com o caminho para a historia. */
+  /** A identidade do aluno na Liga, logo na tela inicial: o brasao com o numero do Guardiao, o nome e o posto. */
+  function carteiraGuardiao() {
+    if (!ehAluno()) {
+      return h('div', { class: 'carteira vazia' },
+        h('div', { class: 'carteira-escudo' }, svgDe(svgTexto('#4b5d52', '', 0, '?'), 'brasao', 86)),
+        h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'), h('b', null, 'Sem identidade ainda'),
+          h('span', null, 'Entre na Liga para receber o seu brasão e o seu número de Guardião. '),
+          h('button', { class: 'botao-leve', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga ▶')));
+    }
+    const al = E.inicio.aluno;
+    const r = W.resumo;
+    const nivel = r ? r.nivel_brasao : 0;
+    const num = numeroBrasao(al);
+    const ganhas = r ? r.insignias.filter((i) => i.ganhou).length : null;
+    return h('a', { class: 'carteira', href: '#/liga', title: 'Seu brasão e suas insígnias, na página da Liga' },
+      h('div', { class: 'carteira-escudo' }, brasao(al, nivel, 86)),
+      h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'),
+        h('b', null, al.nome),
+        h('span', null, 'Guardião · ' + BRASAO.niveis[nivel]),
+        h('span', { class: 'carteira-num' }, [num ? 'Nº ' + num : '', ganhas != null ? ganhas + ' de ' + r.insignias.length + ' insígnias' : ''].filter(Boolean).join(' · '))));
+  }
+
+  /** Na tela inicial: a transmissao do Oraculo da Liga. Entra no clima logo de cara: a mensagem se digita (so na
+   *  primeira vez de cada visita), a proxima missao de video toca ali mesmo e a primeira insignia mostra o caminho. */
   function chamadaLiga() {
-    return h('section', { class: 'chamada-liga' },
-      h('div', { class: 'cresce' }, h('b', null, 'A Guerra dos Dados começou.'),
-        h('span', null, ' A Legião do Dado Sujo invadiu a Liga Sudoers, e a Liga procura o novo Mestre dos Dados. Assista à saga, cumpra as missões e ganhe '),
-        h('span', { class: 'pontos-total' }, '⭐ pontos de herói'), h('span', null, '.')),
-      h('a', { class: 'botao-2', href: '#/liga', style: 'text-decoration:none' }, 'Conhecer a Liga ▶'));
+    const nome = ehAluno() ? E.inicio.aluno.nome.split(' ')[0] : 'Guardião';
+    const linhas = [
+      nome + ', aqui é o Oráculo da Liga Sudoers.',
+      'A Legião do Dado Sujo, a serviço do Pai da Mentira, invadiu a Liga e fragmentou o Pergaminho Sagrado dos Dados.',
+      'Os números estão sendo distorcidos, e o antigo Mestre desapareceu.',
+      'A Liga procura o novo Mestre dos Dados. Você foi convocado.',
+    ];
+    const tela = h('div', { class: 'transmissao-texto', role: 'text' }, linhas.map(() => h('p', null)));
+    const recruta = SAGA.guerra.map(([m]) => m);
+    const vistos = recruta.filter(feita).length;
+    const proxima = SAGA.guerra.concat([SAGA.bit]).find(([m]) => !feita(m));
+    const missao = !proxima ? h('div', { class: 'transmissao-fim' }, h('b', null, 'Todos os episódios assistidos.'),
+      h('span', null, ' A próxima missão é ler O Despertar do Bit, na página da Liga.'))
+      : episodio(proxima[0] === 'bit1' ? 'O Despertar do Bit · missão de vídeo' : 'A Guerra dos Dados · sua missão agora', proxima);
+    const caixa = h('section', { class: 'transmissao', id: 'j-transmissao', 'aria-label': 'Transmissão da Liga Sudoers' },
+      h('div', { class: 'transmissao-barra' },
+        h('span', { class: 'ao-vivo' }, h('i', { 'aria-hidden': 'true' }), 'Transmissão do Oráculo'),
+        h('span', { class: 'ameaca' }, '⚠ Invasão em curso · Legião do Dado Sujo')),
+      h('div', { class: 'transmissao-corpo' },
+        h('div', { class: 'cresce' },
+          h('h2', { class: 'transmissao-titulo', 'data-texto': 'A Guerra dos Dados começou' }, 'A Guerra dos Dados começou'),
+          tela,
+          h('div', { class: 'acoes' },
+            h('a', { class: 'botao', href: '#/liga', style: 'text-decoration:none' }, 'Conhecer a Liga ▶'),
+            h('span', { class: 'pontos-total' }, '⭐ pontos de herói'))),
+        h('div', { class: 'transmissao-missao' }, carteiraGuardiao(), missao,
+          h('div', { class: 'transmissao-recruta' },
+            h('span', null, h('b', null, 'Primeira insígnia: Recruta'), h('small', null, vistos + ' de ' + recruta.length + ' episódios de A Guerra dos Dados')),
+            h('span', { class: 'pontos-recruta', 'aria-hidden': 'true' }, recruta.map((m) => h('i', { 'data-missao': m })))))));
+    // a mensagem se digita uma vez por visita; quem pediu menos movimento, ou ja viu, le direto
+    const ps = tela.querySelectorAll('p');
+    const direto = () => linhas.forEach((l, i) => { ps[i].textContent = l; ps[i].classList.remove('digitando'); });
+    if (E.transmitiu || window.matchMedia('(prefers-reduced-motion: reduce)').matches) direto();
+    else {
+      E.transmitiu = true;
+      let i = 0, k = 0, parar = false;
+      tela.addEventListener('click', () => { parar = true; direto(); }, { once: true });
+      const passo = () => {
+        if (parar || !tela.isConnected) { if (!parar) direto(); return; }
+        ps[i].classList.add('digitando');
+        ps[i].textContent = linhas[i].slice(0, ++k);
+        if (k >= linhas[i].length) { ps[i].classList.remove('digitando'); i++; k = 0; if (i >= linhas.length) return; setTimeout(passo, 380); return; }
+        setTimeout(passo, 18 + Math.random() * 26);
+      };
+      setTimeout(passo, 500);
+    }
+    setTimeout(pintarPontos, 0);
+    return caixa;
   }
 
   // As salas da pagina da Liga: uma de cada vez, em abas de terminal. [id, nome, o que tem]
