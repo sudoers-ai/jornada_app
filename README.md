@@ -117,6 +117,8 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * a trilha inteira certa e confirmada pelo Cogno vira um **certificado** de conclusão, na
   sala Certificados da página da Liga, com o código de herói do aluno e um **token único**
   (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
+* o título de **Mestre dos Dados**, que só o Cogno entrega (quando o coordenador confirma as insígnias dos
+  8 mandamentos), também vira certificado, com o mesmo token `CERT-…`.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se

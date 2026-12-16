@@ -1112,3 +1112,8 @@ a.ev-ir.externo::after { content: ' ↗'; color: var(--tinta-3); }
 .insignias-aba[aria-selected="true"] { border-color: var(--destaque); background: var(--destaque-fundo); }
 .insignias-aba[aria-selected="true"] b { color: var(--destaque); }
 .insignias-grupos .grupo-insignias { margin-top: 12px; }
+
+/* o certificado de Mestre dos Dados: o titulo mais alto da Liga, em dourado */
+.cert.mestre .cert-folha { border-color: #b8943f; box-shadow: 0 0 22px rgba(255, 209, 102, .12); }
+.cert.mestre .cert-titulo { color: #ffd166; }
+.cert.mestre .cert-rotulo { color: #e0bf6a; }

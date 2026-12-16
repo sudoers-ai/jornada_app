@@ -3470,12 +3470,12 @@
 
   function cartaoCertificado(c) {
     const r = W.resumo;
-    return h('li', { class: 'cert' },
+    return h('li', { class: 'cert' + (c.mestre ? ' mestre' : '') },
       h('div', { class: 'cert-folha' },
         h('span', { class: 'cert-selo', 'aria-hidden': 'true' }, brasao(r.aluno, r.nivel_brasao, 50)),
-        h('small', { class: 'cert-rotulo' }, 'Certificado de conclusão'),
+        h('small', { class: 'cert-rotulo' }, c.mestre ? 'Título da Liga Sudoers' : 'Certificado de conclusão'),
         h('b', { class: 'cert-titulo' }, c.titulo),
-        h('span', { class: 'cert-meta' }, 'Trilha completa · ' + c.etapas + ' etapas · ' + dataCompleta(c.dia)),
+        h('span', { class: 'cert-meta' }, c.mestre ? 'Os 8 mandamentos do Guardião · ' + dataCompleta(c.dia) : 'Trilha completa · ' + c.etapas + ' etapas · ' + dataCompleta(c.dia)),
         h('span', { class: 'cert-quem' }, r.aluno.nome, ' · ', h('b', null, codigoDoAluno())),
         h('code', { class: 'cert-token' }, c.token)),
       h('div', { class: 'cert-acoes' },
@@ -3512,20 +3512,27 @@
     g.textAlign = 'center';
     g.fillStyle = '#3DFF8F'; g.font = '22px ' + mono; g.fillText('L I G A   S U D O E R S', W_ / 2, 112);
     g.save(); g.shadowColor = 'rgba(61, 255, 143, .8)'; g.shadowBlur = 24;
-    g.fillStyle = '#E8FFF0'; g.font = 'bold 58px ' + mono; g.fillText('CERTIFICADO DE CONCLUSÃO', W_ / 2, 190);
+    g.fillStyle = '#E8FFF0'; g.font = 'bold ' + (c.mestre ? 50 : 58) + 'px ' + mono; g.fillText(c.mestre ? 'CERTIFICADO DE MESTRE DOS DADOS' : 'CERTIFICADO DE CONCLUSÃO', W_ / 2, 190);
     g.restore();
     g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText('Certificamos que', W_ / 2, 262);
     g.fillStyle = '#E8FFF0'; g.font = 'bold 56px ' + sans; g.fillText(linhasQueCabem(g, r.aluno.nome, W_ - 240, 1)[0], W_ / 2, 334);
     const b = dadosBrasao(r.aluno, r.nivel_brasao);
     g.fillStyle = b.cor; g.font = '26px ' + mono; g.fillText('Guardião da Liga Sudoers · ' + codigoDoAluno(), W_ / 2, 380);
-    g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText('concluiu a trilha completa da disciplina', W_ / 2, 442);
-    g.fillStyle = '#3DFF8F'; g.font = 'bold 44px ' + mono;
-    const titulo = linhasQueCabem(g, c.titulo, W_ - 260, 2);
+    g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText(c.mestre ? 'recebeu o título de' : 'concluiu a trilha completa da disciplina', W_ / 2, 442);
+    g.fillStyle = c.mestre ? '#FFD166' : '#3DFF8F'; g.font = 'bold ' + (c.mestre ? 54 : 44) + 'px ' + mono;
+    if (c.mestre) { g.shadowColor = 'rgba(255, 209, 102, .7)'; g.shadowBlur = 22; }
+    const titulo = linhasQueCabem(g, c.mestre ? 'MESTRE DOS DADOS' : c.titulo, W_ - 260, 2);
     titulo.forEach((l, i) => g.fillText(l, W_ / 2, 506 + i * 54));
+    g.shadowBlur = 0;
     const y = 506 + titulo.length * 54 + 4;
     g.fillStyle = '#c8e6d4'; g.font = '24px ' + sans;
-    g.fillText('As ' + c.etapas + ' etapas do passo a passo, conferidas pela Jornada e confirmadas pelo Cogno, o Oráculo da Liga.', W_ / 2, y);
-    g.fillText('Concluída em ' + dataCompleta(c.dia) + '.', W_ / 2, y + 36);
+    if (c.mestre) {
+      g.fillText('Cumpriu os 8 mandamentos do Guardião, com as insígnias confirmadas pelo Cogno, o Oráculo da Liga.', W_ / 2, y);
+      g.fillText('Título concedido em ' + dataCompleta(c.dia) + '.', W_ / 2, y + 36);
+    } else {
+      g.fillText('As ' + c.etapas + ' etapas do passo a passo, conferidas pela Jornada e confirmadas pelo Cogno, o Oráculo da Liga.', W_ / 2, y);
+      g.fillText('Concluída em ' + dataCompleta(c.dia) + '.', W_ / 2, y + 36);
+    }
     // o brasao a esquerda, o token no meio, o Cogno a direita
     const img = (texto) => new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(texto); });
     try { g.drawImage(await img(svgTexto(b.cor, b.emblema, b.nivel, b.ini)), 110, 760, 120, 148); } catch { /* sem o brasao, o certificado continua */ }

@@ -867,6 +867,11 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
 # CERT-<codigo de heroi>-<disciplina, dia e conferencia>. Quem recebe um certificado cola o token no
 # chat do Cogno, que refaz a conta e acha o aluno pelo codigo de heroi. Tambem e contrato com o Cogno.
 CERT_EPOCA = dt.date(2026, 1, 1)
+# o titulo de Mestre dos Dados (o BRASAO- regra 25, so o Cogno entrega, quando o coordenador confirma as insignias
+# dos 8 mandamentos) vira um certificado com o mesmo token, na "disciplina" reservada: os 20 bits ligados
+MESTRE_ID = "mestre_dos_dados"
+CERT_MESTRE = (1 << 20) - 1
+INSIGNIA_MESTRE = 25
 
 
 def token_certificado(email: str, disciplina: str, dia: str) -> str:
@@ -874,7 +879,7 @@ def token_certificado(email: str, disciplina: str, dia: str) -> str:
     b = _Bits()
     b.por(heroi, 30)
     b.por(1, 3)  # versao
-    b.por(codigo_disciplina(disciplina), 20)
+    b.por(CERT_MESTRE if disciplina == MESTRE_ID else codigo_disciplina(disciplina), 20)
     b.por(max(0, (dt.date.fromisoformat(dia[:10]) - CERT_EPOCA).days), 14)
     corpo = _b32(((b.n & ((1 << 37) - 1)) << 16) | _crc("CERT", b.n, b.tam), 53)
     return "CERT-%s-%s-%s-%s" % (_b32(heroi, 30), corpo[:4], corpo[4:8], corpo[8:])
@@ -896,6 +901,7 @@ def ler_certificado(texto: Any) -> Dict[str, Any]:
     if resto >> 34 != 1:
         raise Recusa("Este token é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
     return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": (resto >> 14) & 0xFFFFF,
+            "mestre": (resto >> 14) & 0xFFFFF == CERT_MESTRE,
             "dia": (CERT_EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
 
 
@@ -920,6 +926,12 @@ def certificados(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Op
         saida.append({"disciplina": d["id"], "titulo": d.get("titulo", d["id"]), "etapas": ini["total"],
                       "feitas": ini["feitos"], "estado": estado, "dia": dia,
                       "token": token_certificado(al["email"], d["id"], dia) if estado == "emitido" else None})
+    # o titulo de Mestre dos Dados vem primeiro: o dia e o dia em que o codigo do Cogno foi colado
+    mestre = next((b for b in _ler().get("brasoes") or [] if b["tipo"] == 1 and b["valor"] == INSIGNIA_MESTRE), None)
+    if mestre:
+        dia = mestre["colado_em"][:10]
+        saida.insert(0, {"disciplina": MESTRE_ID, "titulo": "Mestre dos Dados", "etapas": 0, "feitas": 0, "estado": "emitido",
+                         "dia": dia, "mestre": True, "token": token_certificado(al["email"], MESTRE_ID, dia)})
     return saida
 
 
@@ -1118,6 +1130,8 @@ _SO_COGNO = {
     8: ("recrutador", "Recrutador", "Um colega que você indicou entregou a primeira chave."),
     # o primeiro mandamento e selado: um segredo, sem tarefa escrita; o app mostra fechado ate chegar
     18: ("segredo", "Mandamento 1", "O primeiro mandamento do Guardião. O segredo continua guardado."),
+    # o titulo mais alto da Liga: tambem vira certificado (certificados)
+    25: ("mestre_dados", "Mestre dos Dados", "O título mais alto da Liga: as insígnias dos 8 mandamentos do Guardião, confirmadas pelo Cogno."),
 }
 _NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
 _NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
