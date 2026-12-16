@@ -381,6 +381,10 @@ def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any
             x["codigos"][nivel]["colado_em"] = _iso(agora)
             mensagem = ("%s atualizado. O prazo agora é %s." if antes else "%s liberado! O prazo é %s.") % (NOME[nivel], data_br(info["prazo"]))
         else:
+            # recusar antes de marcar como usado: depois do codigo de abertura, o mesmo bonus entra
+            if not _regra(x, nivel):
+                raise Recusa("O %s ainda está trancado. Cole antes o código de abertura do %s; depois, este bônus entra."
+                             % (NOME[nivel], NOME[nivel]))
             if sum(1 for b in x["bonus"] if b["nivel"] == nivel) >= BONUS_POR_NIVEL:
                 raise Recusa("Você já usou os %d códigos de bônus do %s nesta disciplina." % (BONUS_POR_NIVEL, NOME[nivel]))
             x["bonus"].append({"numero": info["numero"], "nivel": nivel, "valor": info["valor"], "colado_em": _iso(agora)})

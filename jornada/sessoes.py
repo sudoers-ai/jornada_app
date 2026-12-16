@@ -35,12 +35,13 @@ class Sessao:
         self.viva = True
         self.codigo: Optional[int] = None
         self.sobe = False  # este comando esta subindo containers
+        self.interativo = tipo == "shell"  # o aluno digita nele (a pagina o mostra no Terminal, nao na Saida)
         # chamado quando o processo termina; o que devolver vai junto no evento "fim"
         self.ao_terminar: Optional[Callable[["Sessao"], Optional[Dict[str, Any]]]] = None
 
     def resumo(self) -> Dict[str, Any]:
         return {"id": self.id, "titulo": self.titulo, "tipo": self.tipo, "disciplina": self.disciplina,
-                "viva": self.viva, "codigo": self.codigo}
+                "viva": self.viva, "codigo": self.codigo, "interativo": self.interativo}
 
 
 class Central:
@@ -55,7 +56,8 @@ class Central:
     # ---------------------------------------------------------------- abrir
     def abrir(self, argv: List[str], cwd: str, titulo: str, tipo: str, disciplina: Optional[str] = None,
               cols: int = 100, linhas: int = 30,
-              ao_terminar: Optional[Callable[[Sessao], Optional[Dict[str, Any]]]] = None) -> Sessao:
+              ao_terminar: Optional[Callable[[Sessao], Optional[Dict[str, Any]]]] = None,
+              interativo: Optional[bool] = None) -> Sessao:
         with self._trava:
             vivas = [s for s in self._sessoes.values() if s.viva]
             if len(vivas) >= SESSOES_MAX:
@@ -79,6 +81,8 @@ class Central:
         _redimensionar(fd, cols, linhas)
         s = Sessao(id_, titulo, tipo, disciplina, pid, fd)
         s.ao_terminar = ao_terminar  # antes de a leitura comecar: um comando rapido pode acabar logo
+        if interativo is not None:  # antes do evento "abriu": a pagina decide o painel por ele
+            s.interativo = interativo
         with self._trava:
             self._sessoes[id_] = s
         self._publicar({"t": "abriu", "sessao": s.resumo()})

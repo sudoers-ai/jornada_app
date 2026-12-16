@@ -248,6 +248,14 @@ class NoAr(Base):
         for r in ('\t@echo "docker compose up -d"', '  dica "  docker compose up -d"', "\t$(DC) ps", "# docker compose up", "\t$(DC) logs -f $(s)"):
             self.assertFalse(disciplinas.sobe_containers(r), r)
 
+    def test_reconhece_o_que_e_terminal(self):
+        for r in ("\t@docker exec -it ml_postgres psql -U sudoers", "\t@docker exec -it -e X=1 $(CONTAINER) psql",
+                  "\tdocker run --rm -ti imagem bash", "\t$(DC) exec --tty jupyter bash"):
+            self.assertTrue(disciplinas.interativo(r), r)
+        for r in ("\t@docker exec -i pg psql < $(f)", "\tdocker build -t antifraude:v1 .", "\t$(DC) exec -T jupyter python x.py",
+                  "\t$(DC) run --rm seeder python seed.py", '\t@echo "docker exec -it pg psql"', "\tmake conferir"):
+            self.assertFalse(disciplinas.interativo(r), r)
+
 
 if __name__ == "__main__":
     unittest.main()

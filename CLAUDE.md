@@ -1,0 +1,187 @@
+# CLAUDE.md
+
+Guia para quem (pessoa ou modelo) vai mexer na **Jornada** (este repositório, `jornada_app`) ou
+criar o repositório de uma disciplina para ela. Responda e escreva em **português do Brasil**.
+
+## O que é
+
+A Jornada é um app local que junta as disciplinas da Liga Sudoers numa tela: o roteiro (o Markdown
+do repositório da disciplina), os vídeos, os terminais e os comandos do `Makefile`. Na tela **Meu
+trabalho**, quem é da Liga Sudoers (Os escolhidos) confere etapas, resolve chamados, ganha 🪙 moedas
+da Liga e gera a chave de entrega que cola no chat do Cogno.
+
+Quem usa: alunos de MBA e mentorandos, a maioria **iniciante** e no **Windows** (WSL2). Por isso:
+tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `python3`, Docker e `make`.
+
+## Regras do app
+
+* **Só a biblioteca padrão do Python, 3.8 ou mais novo.** Nada de `pip install`. Sem anotações que
+  quebram no 3.8 em tempo de execução (`list[str]` fora de `from __future__ import annotations`, `match`).
+* **Front sem build:** JavaScript puro em `jornada/web/app.js`. Bibliotecas de terceiros só em
+  `jornada/web/vendor/` (marked, DOMPurify, xterm.js), com licença.
+* **Simples.** Não complicar o app. Preferir o que o repositório da disciplina já tem a inventar
+  configuração nova.
+* **Segurança:** o servidor executa comandos na máquina do aluno. Só escuta em `127.0.0.1`, exige o
+  token de `~/.jornada/token`, confere `Host` e `Origin`; a página escolhe um comando da lista, nunca
+  manda o texto dele; o Markdown passa pelo DOMPurify.
+* **Texto para o aluno:** português claro, frases curtas, sem jargão sem explicação.
+* **Moedas não são dinheiro e não são nota.** A nota é do Cogno. O app só mostra uma prévia; o Cogno
+  recalcula o saldo oficial a partir da chave, com os códigos que ele mesmo emitiu.
+* **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`), o de bônus (`BONUS-…`), a
+  chave de entrega (`LIGA1-…`) e o código de herói (`LIGA-…`). `tests/cogno_teste.py` é uma
+  implementação independente do lado do Cogno. Mudou um formato ou a conta das moedas: mude os dois
+  lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
+
+## Mapa do código
+
+| Arquivo | O que faz |
+|---|---|
+| `jornada/servidor.py` | o servidor HTTP e as rotas `/api/…` |
+| `jornada/trabalho.py` | Meu trabalho: cadastro, códigos, moedas, chamados, dicas, missões, chave de entrega |
+| `jornada/disciplinas.py` | o catálogo, a instalação (`git clone` em `~/jornada`) e a leitura do `Makefile` |
+| `jornada/sessoes.py` | os terminais (PTY), com os eventos por SSE |
+| `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
+| `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
+| `jornada/web/` | a página: `index.html`, `app.js`, `app.css` |
+| `catalogo.json` | as disciplinas, as trilhas e os artigos da tela inicial |
+| `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
+| `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
+
+## Rodar e testar
+
+```bash
+python3 -m unittest discover -s tests          # os testes de unidade
+python3 tests/navegador_trabalho.py            # o caminho do aluno num Chrome (precisa do playwright)
+
+# uma Jornada de teste, sem tocar na sua: disciplinas de ~/git, estado numa pasta temporária
+JORNADA_HOME=~/git JORNADA_CONFIG=/tmp/jornada-teste python3 -m jornada --porta 8766
+```
+
+Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 3 etapas e os 9 chamados se conferem em segundos.
+Para gerar códigos sem o Cogno: `python3 tests/cogno_teste.py abertura --email … --disciplina … --nivel junior --prazo 2027-05-24`.
+Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele roda `git pull` nos clones.
+
+O GitHub Actions roda os testes em Linux (Python 3.8 e 3.13), Mac (3.9 e 3.13) e o caminho do aluno em
+Linux, Mac e Windows (WSL). Mudanças entram por pull request; o histórico usa merge commits.
+
+## Como criar o repositório de uma disciplina
+
+Uma disciplina é um repositório git comum (organização `sudoers-ai`). A Jornada não exige nada
+especial: ela lê o que o repositório já tem. Mas, para funcionar bem, ele precisa seguir isto.
+
+### Princípios
+
+1. **Autocontido.** Roda sozinho. Nunca depende de outro repositório para ser concluído. Dados,
+   gerador, DDL e ETL ficam dentro dele (cópia, não submódulo). Integração com outro repositório é
+   opcional, numa pasta `integracao/`.
+2. **100% Docker.** Tudo roda em container. Na máquina do aluno, só Docker, `make` e `git`: scripts
+   Python rodam num container de ferramentas, comandos de banco via `docker exec`.
+3. **Windows primeiro.** O caminho WSL2 + Docker Desktop + `make` dentro do Ubuntu, com o repositório
+   clonado em `~` (não em `/mnt/c`), é o principal na documentação, não uma nota.
+4. **Passo a passo.** O README guia o aluno a fazer a tarefa inteira. Cada etapa explica o **porquê**
+   antes do comando, e toda parada tem o comando, a saída esperada e "se deu errado".
+5. **Portas só em `127.0.0.1`**, sem colidir com as outras disciplinas, e com troca por `.env`
+   (o `Makefile` faz `-include .env`). Conflito na máquina de alguém (porta ocupada por outro programa)
+   se resolve na máquina, nunca mudando o compose.
+6. **Imagens com versão fixa**, nunca `latest`. Para S3 local, `pgsty/minio` (as imagens oficiais do
+   MinIO saíram do ar em 2026).
+7. **Números exatos.** Se os dados forem gerados, prefira uma foto fixa (data e semente), para o
+   roteiro e as conferências poderem citar números. Se mudarem com o dia, as conferências não podem
+   depender de data fixa.
+
+### O que a Jornada lê
+
+| No repositório | Vira |
+|---|---|
+| `README.md` e os `.md` ligados a ele | o roteiro |
+| link do YouTube em qualquer `.md` | vídeo ao lado do roteiro |
+| `alvo: ## descrição` no `Makefile` | botão em Comandos |
+| `$(e)`, `$(t)`, `$(c)`… (minúsculas) na receita | campo para preencher |
+| descrição que diz que **apaga** algo | pedido de confirmação |
+| receita com `docker compose up` | aviso antes de subir a segunda disciplina |
+| `<!-- rodar: oltp -->` antes de um bloco | botão que cola o bloco no lugar certo |
+| seção do README com "Já usava", "Leia antes" ou "Já atualizei" | aviso que o aluno precisa ler ao atualizar |
+
+### O mínimo
+
+* `README.md`: o que se aprende, pré-requisitos (Windows primeiro), "Começando em 5 minutos", a trilha,
+  "Onde eu parei? Fiz certo?", comandos do dia a dia, e no fim "➡️ Comece em …".
+* Uma pasta por etapa (por exemplo `trilha/01_…/README.md`), cada roteiro com o número no título,
+  "Anterior · README principal · Etapa N de M", "Antes de seguir" e "➡️ Continue em …".
+* `Makefile` com `ajuda`, `verificar` (Docker, portas e memória antes de subir), `subir`, `status`
+  (onde eu parei), `conferir e=N`, `derruba` ou `parar` (mantém os dados), `limpar` (apaga; pede
+  confirmação), `logs s=…` e `diagnostico`.
+* `make conferir e=N` olha o **estado do ambiente** (tabelas, arquivos, conectores), e não o que o aluno
+  digitou. Não altera nada. Sai com 0 quando está certo, e a **última linha** diz, em português, o que
+  falta: é ela que a Jornada mostra.
+* `docs/checklist.md`, `docs/comandos.md` (o que cada `make` faz por baixo), desafios e FAQ.
+* `.gitignore` com o que é do aluno (estado local, saídas).
+
+### Avaliação (Meu trabalho)
+
+No `catalogo.json`, `avaliacao.etapas` lista as etapas que contam, cada uma com `e`, `titulo` e
+`roteiro`. A conta das moedas é do app, a partir do código de abertura; o repositório não sabe de moedas.
+
+Os **chamados do dia a dia** são 9 por disciplina: 🟢 `j1` a `j3`, 🟡 `p1` a `p3` e 🔴 `s1` a `s3`.
+Alguém da empresa pede algo, e o problema aparece no ambiente do aluno.
+
+| Peça | O que é |
+|---|---|
+| `cenarios/j1/chamado.md` | `# Título`, `**De:** quem pediu`, o pedido, "Está resolvido quando" e "Como resolver" |
+| `cenarios/j1/dica1.md` a `dica3.md` | onde olhar, o que está errado, como resolver |
+| `make cenario c=j1` e `make cenario c=0` | cria o problema (o relógio do app começa) e desfaz os abertos |
+| `make dica c=j1` | a próxima dica, para quem usa sem o app |
+| `make cenarios` | abertos, resolvidos e as dicas vistas |
+| `make conferir c=j1` | sai com 0 quando está resolvido; a última linha diz o que falta |
+
+Regras dos chamados:
+
+* **Nenhum atalho resolve.** Gabarito, recarga ou reiniciar os serviços não fecham chamado: o defeito fica
+  numa peça nova, criada pelo chamado.
+* **Só vale com o chamado aberto,** e sempre dá para desfazer sem perder o trabalho da trilha.
+* **Sem estragar o resto:** a conferência reprova quem "resolve" mexendo nos dados de origem.
+* **Sem solução no repositório,** que é público. As soluções ficam num lugar privado, e um alvo de
+  manutenção (`make testar-cenarios s=PASTA`) abre, reprova, pede as dicas, aplica a solução e desfaz cada um.
+* Pode ser lido por quem procurar: é um jogo, não uma prova.
+
+Há dois motores prontos para copiar. Use o que combina com o repositório:
+
+* **Python no container** (`jornada_dados_modelagem_ds`): `liga/cenarios.py`, com o defeito em
+  `consulta.sql` e a conferência em `conferir.sql`, que devolve linhas `(ok, texto)`.
+* **Bash puro** (`jornada_dados`): `scripts/cenario.sh`, com `abrir.sh`, `desfazer.sh` e
+  `conferir.sh` (que chama `passou` e `falhou`) em cada pasta. Serve para repositórios sem Python
+  em container.
+
+O `cenarios/README.md` de cada um explica o contrato em detalhe.
+
+### Entrada no catálogo
+
+```json
+{
+  "id": "jornada_dados_exemplo",
+  "trilha": "engenharia",
+  "titulo": "Exemplo",
+  "resumo": "Uma frase que vende a disciplina.",
+  "repo": "https://github.com/sudoers-ai/jornada_dados_exemplo.git",
+  "inicio": "README.md",
+  "ram_gb": 2, "disco_gb": 2, "tempo": "4 a 6 horas", "docker": true,
+  "avaliacao": {"etapas": [{"e": "3", "titulo": "…", "roteiro": "trilha/03_…/README.md"}]}
+}
+```
+
+`"repo": null` mostra "Em breve".
+
+### Antes de entrar no catálogo
+
+1. A trilha inteira roda do zero (`make limpar` e seguir o README), com `make conferir e=N` certo em cada etapa.
+2. Os testes do repositório passam (links e alvos `make` citados nos `.md` existem, quando houver um teste para isso).
+3. Os chamados passam no `make testar-cenarios` com as soluções.
+4. Alguém testa no Windows (WSL).
+5. O professor da disciplina faz a trilha e os chamados.
+6. Pull request para o coordenador aprovar; só então a disciplina entra no `catalogo.json`.
+
+## O que não fazer
+
+* Não pôr no repositório planos internos, documentos do MEC (PPC) nem dados pessoais. Os planos ficam fora dos repositórios.
+* Não mudar o compose de uma disciplina para contornar um problema de uma máquina.
+* Não fazer push direto no `main`: tudo por pull request.
