@@ -778,6 +778,30 @@ class Site(Ambiente):
         self.assertEqual(r["total"], sum(i["maximo"] for i in r["disciplinas"]))
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))
 
+    def test_site_do_arquivo_publico_do_mestre_nao_leva_email(self):
+        from jornada import site
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        mestre = site.exportar_mestre()
+        self.assertNotIn(EMAIL, json.dumps(mestre))
+        self.assertEqual(mestre["aluno"]["codigo"], trabalho.codigo_heroi(EMAIL))
+        # outra maquina, sem cadastro nenhum: so o arquivo publico
+        cfg = os.environ["JORNADA_CONFIG"]
+        os.environ["JORNADA_CONFIG"] = str(Path(self._tmp.name) / "outra")
+        saida = Path(self._tmp.name) / "site"
+        site.gerar(saida, Path(os.environ["JORNADA_HOME"]), json.loads(json.dumps(mestre)))
+        self.assertEqual(os.environ["JORNADA_CONFIG"], str(Path(self._tmp.name) / "outra"))   # volta como estava
+        self.assertFalse((Path(self._tmp.name) / "outra").exists())                          # e nao escreve la
+        os.environ["JORNADA_CONFIG"] = cfg
+        inicio = json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))
+        self.assertEqual(inicio["aluno"], mestre["aluno"])
+        for f in (saida / "dados").glob("*.json"):
+            texto = f.read_text(encoding="utf-8")
+            self.assertNotIn(site.FICTICIO, texto, f)
+            self.assertNotIn(trabalho.codigo_heroi(site.FICTICIO), texto, f)
+        r = json.loads((saida / "dados" / "trabalho.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["aluno"]["codigo"], trabalho.codigo_heroi(EMAIL))
+        self.assertTrue(all(i["ganhou"] for i in r["insignias"]))
+
     def test_jornada_instalada_nunca_esta_em_modo_site(self):
         # quem instala comeca como aluno novo: o modo site so existe na pagina que o gerador escreve
         self.assertNotIn("JORNADA_SITE", (caminhos.WEB / "index.html").read_text(encoding="utf-8"))

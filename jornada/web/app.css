@@ -1152,3 +1152,7 @@ body.site #j-noar, body.site #j-alternar-bancada, body.site #j-terminais, body.s
   .destaque-pp-etapas { columns: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .destaque-pp, .cartao.comece { animation: none; } }
+/* o grupo da Liga no WhatsApp */
+a.whatsapp { color: #25D366 !important; }
+.botao-2.whatsapp { border-color: rgba(37, 211, 102, .55); }
+.botao-2.whatsapp:hover { border-color: #25D366; background: rgba(37, 211, 102, .08); }
