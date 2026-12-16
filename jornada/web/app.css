@@ -972,3 +972,15 @@ a.ev-ir.externo::after { content: ' ↗'; color: var(--tinta-3); }
 .cartao.em-breve:hover { opacity: .92; box-shadow: none; border-color: var(--linha); }
 .etiqueta.sigla { color: var(--destaque); border-color: #26603f; }
 .etiqueta.em-breve-selo { color: var(--tinta-2); }
+
+/* as insignias em sub-grupos: uma aba por grupo, com quantas ja foram ganhas */
+.insignias-abas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.insignias-aba { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 7px 14px; cursor: pointer;
+  border: 1px solid var(--linha); border-radius: 10px; background: transparent; color: var(--tinta-2); font: inherit; }
+.insignias-aba b { font: 650 13px var(--mono); color: var(--tinta); }
+.insignias-aba small { font-size: 12px; color: var(--tinta-3); }
+.insignias-aba.tem small { color: var(--destaque); }
+.insignias-aba:hover { border-color: #26603f; }
+.insignias-aba[aria-selected="true"] { border-color: var(--destaque); background: var(--destaque-fundo); }
+.insignias-aba[aria-selected="true"] b { color: var(--destaque); }
+.insignias-grupos .grupo-insignias { margin-top: 12px; }

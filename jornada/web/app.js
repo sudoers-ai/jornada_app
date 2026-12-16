@@ -2610,6 +2610,34 @@
     ['jornadas', 'Badges das jornadas', 'Um por jornada de carreira: acende quando o passo a passo de todas as disciplinas da jornada está concluído e confirmado pelo Cogno.'],
     ['redes', 'Nas redes da Liga', 'Siga a Liga, comente com o seu # de herói e mande o link ao Cogno. Ele confere e manda a insígnia.'],
     ['professor', 'Dos professores', 'Raras por natureza: chegam quando professores de duas disciplinas diferentes, ou mais, indicam você por uma apresentação ou um boletim.']];
+  const ABA_INSIGNIA = { missoes: 'Missões', resiliencia: 'Resiliência', jornadas: 'Jornadas', redes: 'Redes', professor: 'Professores' };
+
+  /** As insignias em sub-grupos, uma aba por grupo (missoes, resiliencia, jornadas, redes e professores), com
+   * quantas ja foram ganhas. Uma aba aberta por vez; o app lembra a ultima. */
+  function gruposInsignias(r) {
+    const grupos = GRUPOS_INSIGNIA.filter(([g]) => r.insignias.some((i) => i.grupo === g));
+    const guardada = memoria.ler('grupo_insignias', null);
+    let aberta = grupos.some(([g]) => g === guardada) ? guardada : (grupos[0] || [])[0];
+    const abas = h('div', { class: 'insignias-abas', role: 'tablist', 'aria-label': 'Grupos de insígnias' });
+    const paineis = grupos.map(([g, , texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g, role: 'tabpanel', id: 'insignias-' + g, 'aria-labelledby': 'aba-insignias-' + g },
+      h('small', null, texto),
+      h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
+        h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como)))))));
+    const pintar = () => {
+      for (const b of abas.children) { const sim = b.dataset.grupo === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
+      for (const p of paineis) p.hidden = p.dataset.grupo !== aberta;
+    };
+    for (const [g, titulo] of grupos) {
+      const lista = r.insignias.filter((i) => i.grupo === g);
+      const ganhas = lista.filter((i) => i.ganhou).length;
+      abas.append(h('button', { type: 'button', role: 'tab', class: 'insignias-aba' + (ganhas ? ' tem' : ''), id: 'aba-insignias-' + g, 'data-grupo': g, 'aria-controls': 'insignias-' + g, title: titulo,
+        onclick: () => { aberta = g; memoria.gravar('grupo_insignias', g); pintar(); } },
+        h('b', null, ABA_INSIGNIA[g] || titulo), h('small', null, ganhas + ' de ' + lista.length)));
+    }
+    pintar();
+    return h('div', { class: 'insignias-grupos' }, abas, ...paineis);
+  }
+
   /** O # de heroi: o codigo LIGA-XXXXXX sem o traco, que as redes cortam. */
   const hashtag = () => (W.resumo && W.resumo.missoes && W.resumo.missoes.codigo ? '#' + W.resumo.missoes.codigo.replace('-', '') : null);
 
@@ -2758,10 +2786,7 @@
       troca,
       h('h3', { class: 'brasao-h3' }, 'Insígnias'),
       h('p', null, 'As insígnias mostram a sua resiliência: errar, voltar e não largar o problema. ', h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. As apagadas, com cadeado, ainda faltam; as que você ganha aparecem no seu cartão.'),
-      ...GRUPOS_INSIGNIA.filter(([g]) => r.insignias.some((i) => i.grupo === g)).map(([g, titulo, texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g },
-        h('h4', null, titulo), h('small', null, texto),
-        h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
-          h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como))))))),
+      gruposInsignias(r),
       h('div', { class: 'colar-brasao' }, h('b', null, 'Recebeu um código BRASAO- do Cogno?'), h('small', null, ' Insígnia, pontos de resiliência ou borda: copie a resposta inteira e cole aqui.'), caixaBrasao()),
       h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
       h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda quando você fecha um nível e cola o crédito do Cogno, em qualquer disciplina. Resolveu os 3 chamados do Júnior e colou o crédito? A borda dupla aparece.'),

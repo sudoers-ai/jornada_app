@@ -234,6 +234,13 @@ def main(fotos=None):
             baixou.value.save_as(str(pasta / "cartao-guardiao.png"))
         expect(pg.locator("#sala-identidade .secao-brasao")).to_be_visible()
         foto(pg, "brasao-e-insignias")
+        # as insignias em sub-grupos: uma aba por grupo, com quantas ja foram ganhas
+        expect(pg.locator(".insignias-aba")).to_have_count(4)
+        expect(pg.get_by_role("tab", name=re.compile("Resiliência"))).to_contain_text("1 de")
+        expect(pg.locator(".grupo-insignias:visible")).to_have_count(1)
+        pg.get_by_role("tab", name=re.compile("Jornadas")).click()
+        expect(pg.locator("#insignias-jornadas")).to_contain_text("Data Engineer")
+        pg.get_by_role("tab", name=re.compile("Redes")).click()
         # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
         pg.locator(".insignia-botao", has_text="YouTube").click()
         expect(pg.locator(".dialogo-insignia")).to_contain_text("comente num episódio")
