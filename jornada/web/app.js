@@ -1413,7 +1413,6 @@
     return { botao, texto: p };
   }
 
-  /** A chuva de caracteres do topo. Para sozinha quando o canvas sai da pagina. */
   /** O som da entrada, sintetizado aqui mesmo (nenhum arquivo de audio): um zumbido grave, os bipes da chuva de
    *  dados e, no mergulho, um whoosh com uma queda grave. Devolve null se o navegador nao tem Web Audio. */
   function somDaEntrada() {
@@ -1646,6 +1645,7 @@
     return true;
   }
 
+  /** A chuva de caracteres do topo. Para sozinha quando o canvas sai da pagina. */
   function chuva(canvas) {
     const ctx = canvas.getContext('2d');
     const simbolos = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ01234567890$_<>{}=+*'.split('');
