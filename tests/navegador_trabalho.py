@@ -89,7 +89,28 @@ def main(fotos=None):
         expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
         pg.get_by_role("button", name="Próximo ▶").click()
         pg.get_by_role("button", name="Começar ▶").click()
+        # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
+        expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
+        pg.get_by_role("link", name="Ajude-nos a evoluir", exact=True).click()
+        expect(pg.locator(".evoluir h1")).to_have_text("Ajude-nos a evoluir")
+        expect(pg.locator(".ev-jeitos > li")).to_have_count(6)
+        expect(pg.locator(".ev-principios > li")).to_have_count(7)
+        expect(pg.locator(".ev-repo-app a", has_text="Abrir issue")).to_have_attribute("href", "https://github.com/sudoers-ai/jornada_app/issues/new")
+        pg.get_by_role("button", name="Ver o padrão ▾").click()
+        expect(pg.locator("#ev-padrao")).to_be_in_viewport()
+        foto(pg, "evoluir")
+        pg.locator("#j-voltar").click()
         pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-titulo span")).to_have_text("Liga de teste")
+        expect(pg.locator(".entrada-carga")).to_contain_text("%")
+        foto(pg, "entrada-matrix")
+        pg.locator(".entrada-som").click()  # desliga o som e nao pula a entrada; a escolha fica guardada
+        expect(pg.locator(".entrada-som")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-matrix")).to_have_count(0, timeout=8000)  # de 3 a 5 s
+        assert pg.evaluate("localStorage.getItem('jornada.som_entrada')") == "false"
 
         # o codigo de abertura do passo a passo
         expect(pg.locator(".proximo")).to_contain_text("código de abertura")
@@ -117,6 +138,13 @@ def main(fotos=None):
             criar("feito/" + e)
             pg.locator(".item", has_text="e=" + e).get_by_role("button", name="Conferir").click()
             expect(pg.locator(".resultado.ok")).to_contain_text("Etapa %s certa" % e)
+        # a trilha 100%: a comemoracao abre sozinha, uma vez, com a imagem para baixar
+        expect(pg.locator("dialog")).to_contain_text("Trilha 100% concluída")
+        expect(pg.locator("dialog .trilha-imagem")).to_be_visible()
+        expect(pg.locator("dialog").get_by_role("link", name="Baixar a imagem")).to_have_attribute("href", re.compile("^data:image/png"))
+        foto(pg, "trilha-100")
+        pg.locator("dialog").get_by_role("button", name="Continuar").click()
+        expect(pg.locator(".trilha-100-faixa")).to_contain_text("Trilha 100% concluída")
         expect(pg.locator(".proximo")).to_contain_text("código de abertura do Júnior")
 
         # o Junior e o primeiro chamado
@@ -186,9 +214,21 @@ def main(fotos=None):
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 16 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
+        expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         foto(pg, "inicio-aluno")
+        # quem pediu menos movimento ao sistema entra direto, sem a chuva
+        pg.emulate_media(reduced_motion="reduce")
+        pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        expect(pg.locator(".entrada-matrix")).to_have_count(0)
+        pg.emulate_media(reduced_motion="no-preference")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
+        # a central: o HUD e as salas em abas; quem tem cadastro comeca pela Identidade
+        expect(pg.locator(".liga-hud")).to_contain_text("Guardião · Iniciante")
+        expect(pg.get_by_role("tab", name=re.compile("Identidade"))).to_have_attribute("aria-selected", "true")
         expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
         expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Iniciante")  # o Junior ainda nao fechou
         # so o que o Cogno ja confirmou: Recruta e Treino completo; um chamado e uma pergunta ainda nao bastam
@@ -199,7 +239,7 @@ def main(fotos=None):
         assert baixou.value.suggested_filename == "cartao-guardiao.png"
         if pasta:
             baixou.value.save_as(str(pasta / "cartao-guardiao.png"))
-        expect(pg.locator(".liga-heroi + .secao-brasao")).to_be_visible()  # logo abaixo do titulo
+        expect(pg.locator("#sala-identidade .secao-brasao")).to_be_visible()
         foto(pg, "brasao-e-insignias")
         # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
         pg.locator(".insignia-botao", has_text="YouTube").click()
@@ -220,6 +260,9 @@ def main(fotos=None):
         foto(pg, "insignia-ganha")
         pg.get_by_role("button", name="Fechar", exact=True).click()
         # os mandamentos: cada um pede uma insignia, obrigatorias para Mestre dos Dados; o 1 e selado
+        pg.get_by_role("tab", name=re.compile("Mandamentos")).click()
+        expect(pg).to_have_url(re.compile("#/liga/mandamentos$"))
+        expect(pg.locator(".liga-hud")).to_contain_text("0 / 8")
         expect(pg.locator(".liga-mandamentos > li")).to_have_count(8)
         expect(pg.locator(".liga-mandamentos > li.selado")).to_contain_text("segredo")
         # o 4 pede as 7 redes: so o YouTube ainda nao cumpre
@@ -233,8 +276,35 @@ def main(fotos=None):
         pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".secao-mandamentos").scroll_into_view_if_needed()
         foto(pg, "mandamentos")
+        # o complemento do mandamento selado leva a forja da Liga (Evoluir), sem contar o segredo
+        pg.get_by_role("button", name="Ajudar a Liga a evoluir ▶").click()
+        expect(pg.get_by_role("tab", name=re.compile("Evoluir"))).to_have_attribute("aria-selected", "true")
+        expect(pg.locator("#sala-evoluir .ev-forja")).to_contain_text("complemento")
+        expect(pg.locator("#sala-evoluir .ev-jeitos > li")).to_have_count(6)
+        # os certificados: a trilha confirmada pelo Cogno, com o codigo do aluno e um token unico
+        expect(pg.locator(".liga-hud")).to_contain_text("📜 1")
+        pg.get_by_role("tab", name=re.compile("Certificados")).click()
+        expect(pg.locator(".cert")).to_have_count(1)
+        heroi = cogno_teste.codigo_heroi(EMAIL)
+        token = pg.locator(".cert-token").inner_text()
+        assert re.match(r"^CERT-[0-9A-Z]{6}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}$", token) and token[5:11] == heroi[5:], token
+        assert cogno_teste.ler_certificado(token, [disciplina_teste.ID])["disciplina"] == disciplina_teste.ID
+        expect(pg.locator(".cert")).to_contain_text(heroi)
+        pg.get_by_role("button", name="Ver e baixar").click()
+        expect(pg.locator(".certificado-imagem")).to_be_visible()
+        expect(pg.get_by_role("link", name="Baixar o certificado")).to_have_attribute("href", re.compile("^data:image/png"))
+        pg.wait_for_timeout(300)
+        foto(pg, "certificado")
+        pg.get_by_role("button", name="Fechar", exact=True).click()
+        pg.get_by_role("tab", name=re.compile("A lenda")).click()
+        expect(pg.locator(".versus")).to_contain_text("Capitão Manza")
+        expect(pg.locator(".lado-sombra")).to_contain_text("Pai da Mentira")
+        foto(pg, "liga-lenda")
+        pg.get_by_role("tab", name=re.compile("A saga")).click()
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
+        expect(pg.locator(".liga-hud")).to_contain_text("⭐ 10 / 410")
+        pg.get_by_role("tab", name=re.compile("Missões")).click()
         expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 410 pontos de herói")
         expect(pg.locator('.missoes li[data-missao="ep0"]')).to_have_class("feita")
         expect(pg.locator(".codigo-heroi code")).to_have_text(re.compile(r"^LIGA-[0-9A-Z]{6}$"))

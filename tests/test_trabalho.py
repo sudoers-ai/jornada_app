@@ -405,6 +405,42 @@ class Caminho(Ambiente):
             trabalho.colar_codigo(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, n, "pergunta", 10), self.cat, DIA)
         self.assertIn("reconhecido", {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]})
 
+    def test_certificado_com_o_codigo_do_aluno_e_token_unico(self):
+        """A trilha inteira vira certificado; o token sai quando o Cogno confirma e o Cogno de teste le de volta."""
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        self.conferir(DIA, e="1")
+        c = trabalho.resumo(self.cat, pasta, DIA)["certificados"]
+        self.assertEqual([(x["estado"], x["feitas"], x["token"]) for x in c], [("andamento", 1, None)])
+        for e in "23":
+            self.conferir(DIA, e=e)
+        c = trabalho.resumo(self.cat, pasta, DIA)["certificados"][0]
+        self.assertEqual((c["estado"], c["dia"], c["token"]), ("a_confirmar", "2027-04-20", None))  # falta o Cogno
+        etapas = [str(e["e"]) for e in self.d["avaliacao"]["etapas"]]
+        for cred in self.cogno.creditar(trabalho.chave(self.d, self.raiz, DIA)["chave"], EMAIL, etapas)["creditos"]:
+            trabalho.colar_codigo(self.d, cred, self.cat, DIA)
+        c = trabalho.resumo(self.cat, pasta, DIA)["certificados"][0]
+        tok = c["token"]
+        self.assertEqual(c["estado"], "emitido")
+        self.assertRegex(tok, r"^CERT-[0-9A-Z]{6}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}$")
+        heroi = cogno_teste.codigo_heroi(EMAIL)
+        self.assertEqual(tok[5:11], heroi[5:])  # o codigo do aluno esta no token
+        self.assertEqual(cogno_teste.ler_certificado(tok, [disciplina_teste.ID]),
+                         {"heroi": heroi, "disciplina": disciplina_teste.ID, "dia": "2027-04-20"})
+        self.assertEqual(trabalho.ler_certificado(" " + tok.lower().replace("-", " "))["heroi"], heroi)
+        # unico: outro dia, outra disciplina ou outro aluno dao outro token; uma letra trocada nao confere
+        outros = {trabalho.token_certificado(EMAIL, disciplina_teste.ID, "2027-04-21"),
+                  trabalho.token_certificado(EMAIL, "jornada_dados", "2027-04-20"),
+                  trabalho.token_certificado("bia@email.com", disciplina_teste.ID, "2027-04-20")}
+        self.assertEqual(len(outros | {tok}), 4)
+        trocado = tok[:-1] + ("A" if tok[-1] != "A" else "B")
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.ler_certificado(trocado)
+        with self.assertRaises(ValueError):
+            cogno_teste.ler_certificado(trocado)
+        # a disciplina tirada da maquina continua com o certificado
+        self.assertEqual(trabalho.resumo(self.cat, lambda i: self.raiz / "nada", DIA)["certificados"][0]["token"], tok)
+
     def test_recruta_vem_das_missoes(self):
         """A Recruta e a porta de entrada: o cadastro e os 3 episodios de A Guerra dos Dados."""
         self.montar()
