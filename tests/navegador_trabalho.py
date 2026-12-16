@@ -89,6 +89,17 @@ def main(fotos=None):
         expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
         pg.get_by_role("button", name="Próximo ▶").click()
         pg.get_by_role("button", name="Começar ▶").click()
+        # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
+        expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
+        pg.get_by_role("link", name="Ajude-nos a evoluir", exact=True).click()
+        expect(pg.locator(".evoluir h1")).to_have_text("Ajude-nos a evoluir")
+        expect(pg.locator(".ev-jeitos > li")).to_have_count(6)
+        expect(pg.locator(".ev-principios > li")).to_have_count(7)
+        expect(pg.locator(".ev-repo-app a", has_text="Abrir issue")).to_have_attribute("href", "https://github.com/sudoers-ai/jornada_app/issues/new")
+        pg.get_by_role("button", name="Ver o padrão ▾").click()
+        expect(pg.locator("#ev-padrao")).to_be_in_viewport()
+        foto(pg, "evoluir")
+        pg.locator("#j-voltar").click()
         pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
 
         # o codigo de abertura do passo a passo
