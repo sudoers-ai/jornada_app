@@ -93,8 +93,13 @@ def main(fotos=None):
         # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
         expect(pg.locator(".entrada-matrix")).to_be_attached()
         expect(pg.locator(".entrada-titulo span")).to_have_text("Liga de teste")
+        expect(pg.locator(".entrada-carga")).to_contain_text("%")
         foto(pg, "entrada-matrix")
-        expect(pg.locator(".entrada-matrix")).to_have_count(0)
+        pg.locator(".entrada-som").click()  # desliga o som e nao pula a entrada; a escolha fica guardada
+        expect(pg.locator(".entrada-som")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-matrix")).to_have_count(0, timeout=8000)  # de 3 a 5 s
+        assert pg.evaluate("localStorage.getItem('jornada.som_entrada')") == "false"
 
         # o codigo de abertura do passo a passo
         expect(pg.locator(".proximo")).to_contain_text("código de abertura")

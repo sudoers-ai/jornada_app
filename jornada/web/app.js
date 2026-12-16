@@ -1414,18 +1414,153 @@
   }
 
   /** A chuva de caracteres do topo. Para sozinha quando o canvas sai da pagina. */
-  /** Entrar numa disciplina pela tela inicial: a chuva de codigo cai, o nome dela se decifra no meio e a tela mergulha
-   *  para dentro. Dura cerca de 1,6 s, e um clique ou uma tecla pula. cobriu() desenha a disciplina por baixo quando a
+  /** O som da entrada, sintetizado aqui mesmo (nenhum arquivo de audio): um zumbido grave, os bipes da chuva de
+   *  dados e, no mergulho, um whoosh com uma queda grave. Devolve null se o navegador nao tem Web Audio. */
+  function somDaEntrada() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    let ac;
+    try { ac = new AC(); } catch { return null; }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    const VOLUME = 0.22;
+    const t0 = ac.currentTime;
+    const mestre = ac.createGain();
+    mestre.gain.setValueAtTime(0, t0);
+    mestre.gain.linearRampToValueAtTime(VOLUME, t0 + 0.4);
+    mestre.connect(ac.destination);
+    // o zumbido: tres ondas graves, um pouco desafinadas, abafadas por um filtro que respira devagar
+    const filtro = ac.createBiquadFilter();
+    filtro.type = 'lowpass';
+    filtro.frequency.value = 320;
+    const zumbido = ac.createGain();
+    zumbido.gain.value = 0.35;
+    filtro.connect(zumbido);
+    zumbido.connect(mestre);
+    const ondas = [55, 82.4, 110.6].map((f, i) => {
+      const o = ac.createOscillator();
+      o.type = i === 2 ? 'sine' : 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = (i - 1) * 7;
+      o.connect(filtro);
+      o.start(t0);
+      return o;
+    });
+    const respiro = ac.createOscillator();
+    const fundo = ac.createGain();
+    respiro.frequency.value = 0.35;
+    fundo.gain.value = 120;
+    respiro.connect(fundo);
+    fundo.connect(filtro.frequency);
+    respiro.start(t0);
+    // os bipes da chuva: curtos, agudos, cada um num lado
+    let vivo = true;
+    const bipe = () => {
+      if (!vivo) return;
+      const t = ac.currentTime;
+      const o = ac.createOscillator();
+      o.type = 'square';
+      o.frequency.setValueAtTime(700 + Math.random() * 2300, t);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.04 + Math.random() * 0.05, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 + Math.random() * 0.05);
+      o.connect(g);
+      if (ac.createStereoPanner) {
+        const lado = ac.createStereoPanner();
+        lado.pan.value = Math.random() * 2 - 1;
+        g.connect(lado);
+        lado.connect(mestre);
+      } else g.connect(mestre);
+      o.start(t);
+      o.stop(t + 0.12);
+      setTimeout(bipe, 40 + Math.random() * 110);
+    };
+    bipe();
+    return {
+      mudo(sim) {
+        const t = ac.currentTime;
+        mestre.gain.cancelScheduledValues(t);
+        mestre.gain.setTargetAtTime(sim ? 0 : VOLUME, t, 0.05);
+      },
+      mergulho() {
+        vivo = false;
+        const t = ac.currentTime;
+        const ruido = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.9), ac.sampleRate);
+        const d = ruido.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const fonte = ac.createBufferSource();
+        fonte.buffer = ruido;
+        const faixa = ac.createBiquadFilter();
+        faixa.type = 'bandpass';
+        faixa.Q.value = 1.2;
+        faixa.frequency.setValueAtTime(300, t);
+        faixa.frequency.exponentialRampToValueAtTime(5000, t + 0.6);
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.9, t + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+        fonte.connect(faixa);
+        faixa.connect(g);
+        g.connect(mestre);
+        fonte.start(t);
+        const queda = ac.createOscillator();
+        queda.frequency.setValueAtTime(220, t);
+        queda.frequency.exponentialRampToValueAtTime(40, t + 0.7);
+        const g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.6, t);
+        g2.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+        queda.connect(g2);
+        g2.connect(mestre);
+        queda.start(t);
+        queda.stop(t + 0.85);
+        zumbido.gain.setTargetAtTime(0, t, 0.15);
+      },
+      parar() {
+        vivo = false;
+        const t = ac.currentTime;
+        mestre.gain.cancelScheduledValues(t);
+        mestre.gain.setTargetAtTime(0, t, 0.08);
+        setTimeout(() => {
+          for (const o of [...ondas, respiro]) { try { o.stop(); } catch { /* ja parou */ } }
+          ac.close().catch(() => {});
+        }, 500);
+      },
+    };
+  }
+
+  /** Entrar numa disciplina pela tela inicial: a chuva de codigo cai, o nome dela se decifra no meio, uma barra
+   *  mostra a missao carregando e a tela mergulha para dentro. Dura de 3 a 5 s (sorteado), com som; um clique ou uma
+   *  tecla pula, e o botao do canto desliga o som (fica guardado). cobriu() desenha a disciplina por baixo quando a
    *  tela ja esta escura. Devolve false para quem pediu menos movimento ao sistema: ai a tela troca direto. */
   function entrarNaMatrix(titulo, cobriu) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     const velha = document.querySelector('.entrada-matrix');
     if (velha) velha.remove();
-    const cv = h('canvas');
+    const DURA = 3000 + Math.floor(Math.random() * 2001);
+    const cv = h('canvas', { 'aria-hidden': 'true' });
     const texto = h('span');
-    const caixa = h('div', { class: 'entrada-matrix', 'aria-hidden': 'true' }, cv,
-      h('div', { class: 'entrada-titulo' }, h('small', null, 'conectando à missão'), texto));
+    const carga = h('div', { class: 'entrada-carga' });
+    let comSom = memoria.ler('som_entrada', true) !== false;
+    const botaoSom = h('button', { class: 'entrada-som', type: 'button' });
+    const pintarBotao = () => {
+      botaoSom.textContent = comSom ? '🔊 som' : '🔇 sem som';
+      botaoSom.setAttribute('aria-label', comSom ? 'Desligar o som da entrada' : 'Ligar o som da entrada');
+      botaoSom.setAttribute('aria-pressed', comSom ? 'false' : 'true');
+    };
+    pintarBotao();
+    const caixa = h('div', { class: 'entrada-matrix' }, cv,
+      h('div', { class: 'entrada-titulo', 'aria-hidden': 'true' }, h('small', null, 'conectando à missão'), texto, carga),
+      h('span', { class: 'entrada-pular', 'aria-hidden': 'true' }, 'clique ou tecle para pular'), botaoSom);
     document.body.append(caixa);
+    let som = comSom ? somDaEntrada() : null;
+    botaoSom.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      comSom = !comSom;
+      memoria.gravar('som_entrada', comSom);
+      pintarBotao();
+      if (comSom && !som) som = somDaEntrada();
+      if (som) som.mudo(!comSom);
+    });
     const ctx = cv.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.floor(window.innerWidth * dpr));
@@ -1459,9 +1594,16 @@
       }
     };
     const t0 = performance.now();
+    let pronto = 0;
     const decifrar = (agora) => {
-      const k = Math.max(0, Math.min(titulo.length, Math.floor((agora - t0 - 120) / 720 * titulo.length)));
+      const k = Math.max(0, Math.min(titulo.length, Math.floor((agora - t0 - 150) / (DURA * 0.5) * titulo.length)));
       texto.textContent = titulo.slice(0, k) + Array.from(titulo.slice(k), (ch) => (ch === ' ' ? ' ' : sorteio())).join('');
+      // a barra anda aos trancos, como um carregamento de verdade, e chega a 100% antes do mergulho
+      const alvo = Math.min(1, (agora - t0) / (DURA - 700));
+      if (pronto < alvo && Math.random() < 0.6) pronto += (alvo - pronto) * (0.2 + Math.random() * 0.5);
+      if (alvo >= 1) pronto = 1;
+      const cheios = Math.round(pronto * 16);
+      carga.textContent = '▰'.repeat(cheios) + '▱'.repeat(16 - cheios) + ' ' + String(Math.floor(pronto * 100)).padStart(3) + '%';
     };
     let antes = 0;
     let fim = false;
@@ -1476,21 +1618,31 @@
       pintar();
       decifrar(agora);
     };
-    const acabar = () => { fim = true; caixa.remove(); window.removeEventListener('keydown', pular, true); };
+    const acabar = () => {
+      if (fim) return;
+      fim = true;
+      caixa.remove();
+      window.removeEventListener('keydown', aoTeclar, true);
+      if (som) som.parar();
+    };
     const mergulhar = (rapido) => {
       avisar();
       if (rapido) caixa.classList.add('rapido');
       if (mergulhou) return;
       mergulhou = true;
       caixa.classList.add('mergulho');
+      if (som) som.mergulho();
       setTimeout(acabar, rapido ? 300 : 620);
     };
-    const pular = () => mergulhar(true);
-    caixa.addEventListener('click', pular);
-    window.addEventListener('keydown', pular, true);
+    const aoTeclar = (ev) => {
+      if (ev.target === botaoSom || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) return;
+      mergulhar(true);
+    };
+    caixa.addEventListener('click', () => mergulhar(true));
+    window.addEventListener('keydown', aoTeclar, true);
     requestAnimationFrame(quadro);
     setTimeout(avisar, 260);
-    setTimeout(() => mergulhar(false), 1000);
+    setTimeout(() => mergulhar(false), DURA - 620);
     return true;
   }
 
