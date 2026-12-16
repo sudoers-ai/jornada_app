@@ -1,6 +1,8 @@
 """O site da Jornada: a vitrine estatica, so de leitura, que vai para a internet.
 
     JORNADA_CONFIG=<cadastro do Mestre> python3 -m jornada.site --saida site --fontes /tmp/fontes
+    JORNADA_CONFIG=<cadastro do Mestre> python3 -m jornada.site --exportar-mestre mestre.json
+    python3 -m jornada.site --mestre mestre.json --saida site --fontes /tmp/fontes   # sem o e-mail
 
 Mostra a Jornada de quem esta cadastrado em JORNADA_CONFIG no nivel maximo: todas as insignias,
 todas as paginas concluidas e os niveis fechados. Os roteiros vem de um clone novo de cada
@@ -20,6 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -35,6 +38,8 @@ TEXTO = re.compile(r"(\.(py|sql|sh|ya?ml|toml|dbml|txt)|(^|/)(Makefile|Dockerfil
 # o que vai para a pagina do cadastro: sem o e-mail
 PUBLICO = ("nome", "brasao", "desde")
 PESOS = {"iniciante": 5, "junior": 3, "pleno": 1, "senior": 1}
+# com --mestre, o site sai de um arquivo so com o que ja e publico; o cadastro da conta e este, de mentira
+FICTICIO = "vitrine@jornada.invalid"
 
 
 def _git(*args: str, cwd: Path = None) -> str:
@@ -71,10 +76,10 @@ def _arquivos(raiz: Path) -> List[str]:
     return sorted(p.relative_to(raiz).as_posix() for p in raiz.rglob("*") if p.is_file() and ".git" not in p.relative_to(raiz).parts)
 
 
-def _vitrine(r: Dict[str, Any], al: Dict[str, Any]) -> Dict[str, Any]:
+def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
     """O resumo no nivel maximo: os niveis fechados, todas as insignias e as missoes cumpridas.
     Os certificados ficam so os de verdade: um token CERT- e uma prova que o Cogno confere."""
-    r = dict(r, aluno=_publico(al), a_confirmar=0, nivel_brasao=3, resiliencia=max(r.get("resiliencia") or 0, 120))
+    r = dict(r, aluno=publico, a_confirmar=0, nivel_brasao=3, resiliencia=max(r.get("resiliencia") or 0, 120))
     for i in r["disciplinas"]:
         i["saldo"], i["a_confirmar"] = i["maximo"], 0
         resto = i["maximo"]
@@ -93,6 +98,8 @@ def _vitrine(r: Dict[str, Any], al: Dict[str, Any]) -> Dict[str, Any]:
                            "como": "Rara por natureza: professores de disciplinas diferentes indicaram você."})
     m = dict(r.get("missoes") or {})
     m["feitas"] = sorted(trabalho.MISSOES)
+    if "codigo" in m:
+        m["codigo"] = publico.get("codigo")
     if "pontos" in m:
         m["pontos"] = sum(trabalho.MISSOES.values())
     r["missoes"] = m
@@ -116,14 +123,41 @@ def _pagina(saida: Path) -> None:
     (saida / ".nojekyll").write_text("", encoding="utf-8")
 
 
-def gerar(saida: Path, fontes: Path) -> Dict[str, int]:
-    """Escreve o site em saida, a partir dos clones em fontes e do cadastro em JORNADA_CONFIG."""
+def exportar_mestre() -> Dict[str, Any]:
+    """O que o site mostra de quem esta em JORNADA_CONFIG, so o que ja e publico (nome, brasao, codigo de
+    heroi e os certificados emitidos): para gerar o site em outro lugar, como o GitHub Actions, sem o e-mail."""
+    al = trabalho.aluno()
+    if not al or not al.get("email"):
+        raise SystemExit("jornada.site: ninguém cadastrado em JORNADA_CONFIG (o site mostra a Jornada de quem está lá)")
+    r = trabalho.resumo(disciplinas.carregar_catalogo(), disciplinas.pasta_da)
+    return {"aluno": _publico(al), "certificados": [c for c in r["certificados"] if c["estado"] == "emitido"],
+            "resiliencia": r.get("resiliencia") or 0}
+
+
+def gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None) -> Dict[str, int]:
+    """Escreve o site em saida, a partir dos clones em fontes e do cadastro em JORNADA_CONFIG, ou do
+    arquivo publico do Mestre (exportar_mestre), sem e-mail nenhum."""
+    if mestre is None:
+        return _gerar(Path(saida), Path(fontes), None)
+    antes = os.environ.get("JORNADA_CONFIG")
+    with tempfile.TemporaryDirectory(prefix="jornada-site-") as cfg:
+        os.environ["JORNADA_CONFIG"] = cfg
+        try:
+            trabalho.cadastrar(mestre["aluno"]["nome"], FICTICIO)
+            return _gerar(Path(saida), Path(fontes), mestre)
+        finally:
+            os.environ.pop("JORNADA_CONFIG", None)
+            if antes is not None:
+                os.environ["JORNADA_CONFIG"] = antes
+
+
+def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None) -> Dict[str, int]:
     os.environ["JORNADA_HOME"] = str(Path(fontes).resolve())
     cat = disciplinas.carregar_catalogo()
     al = trabalho.aluno()
     if not al or not al.get("email"):
         raise SystemExit("jornada.site: ninguém cadastrado em JORNADA_CONFIG (o site mostra a Jornada de quem está lá)")
-    saida = Path(saida)
+    publico = dict(mestre["aluno"]) if mestre else _publico(al)
     if saida.exists():
         shutil.rmtree(saida)
     saida.mkdir(parents=True)
@@ -164,9 +198,15 @@ def gerar(saida: Path, fontes: Path) -> Dict[str, int]:
         itens.append(item)
     _escrever(dados / "inicio.json", {"versao": __version__, "pasta": "~/jornada", "trilhas": cat["trilhas"],
                                       "em_breve": cat.get("em_breve", []), "disciplinas": itens, "artigos": cat.get("artigos"),
-                                      "progresso": progresso, "aluno": _publico(al)})
-    _escrever(dados / "trabalho.json", _vitrine(trabalho.resumo(cat, disciplinas.pasta_da), al))
-    _conferir(saida, [al["email"], str(Path.home()), str(caminhos.config())])
+                                      "progresso": progresso, "aluno": publico})
+    r = trabalho.resumo(cat, disciplinas.pasta_da)
+    if mestre:
+        r["certificados"], r["resiliencia"] = list(mestre.get("certificados") or []), mestre.get("resiliencia") or 0
+    _escrever(dados / "trabalho.json", _vitrine(r, publico))
+    proibidos = [al["email"], str(Path.home()), str(caminhos.config())]
+    if mestre:
+        proibidos.append(trabalho.codigo_heroi(al["email"]))   # o codigo do cadastro de mentira
+    _conferir(saida, proibidos)
     return conta
 
 
@@ -182,13 +222,22 @@ def _conferir(saida: Path, proibidos: List[str]) -> None:
 
 def main(argv: List[str] = None) -> int:
     ap = argparse.ArgumentParser(prog="python3 -m jornada.site", description="Gera o site da Jornada (a vitrine, só de leitura).")
-    ap.add_argument("--saida", required=True, help="a pasta do site (é apagada e escrita de novo)")
-    ap.add_argument("--fontes", required=True, help="onde ficam os clones das disciplinas")
+    ap.add_argument("--saida", help="a pasta do site (é apagada e escrita de novo)")
+    ap.add_argument("--fontes", help="onde ficam os clones das disciplinas")
     ap.add_argument("--sem-baixar", action="store_true", help="usa os clones que já estão em --fontes")
+    ap.add_argument("--mestre", help="gera a partir deste arquivo público (feito com --exportar-mestre), sem JORNADA_CONFIG")
+    ap.add_argument("--exportar-mestre", metavar="ARQUIVO", help="escreve o arquivo público de quem está em JORNADA_CONFIG e sai")
     a = ap.parse_args(argv)
+    if a.exportar_mestre:
+        Path(a.exportar_mestre).write_text(json.dumps(exportar_mestre(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("arquivo público do Mestre em %s (sem e-mail)" % a.exportar_mestre)
+        return 0
+    if not a.saida or not a.fontes:
+        ap.error("--saida e --fontes são obrigatórios para gerar o site")
+    mestre = json.loads(Path(a.mestre).read_text(encoding="utf-8")) if a.mestre else None
     if not a.sem_baixar:
         baixar(disciplinas.carregar_catalogo(), Path(a.fontes))
-    conta = gerar(Path(a.saida), Path(a.fontes))
+    conta = gerar(Path(a.saida), Path(a.fontes), mestre)
     print("site gerado em %s: %d roteiros, %d imagens, %d arquivos" % (a.saida, conta["roteiros"], conta["imagens"], conta["arquivos"]))
     return 0
 

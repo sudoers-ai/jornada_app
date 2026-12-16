@@ -95,6 +95,12 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   não há terminal, comandos, eventos nem o que está no ar. A bancada só abre para os vídeos.
 - O gerador tira o e-mail do cadastro e para se o e-mail ou as pastas da máquina aparecerem em `dados/`. O token
   do servidor nunca entra. Os certificados são só os de verdade (o do Mestre); o resto é o nível máximo, para mostrar.
+- O site publicado mora no repositório `sudoers-ai/sudoers-ai.github.io` (https://sudoers-ai.github.io/): um GitHub
+  Actions gera e publica a cada push lá, todo dia e no botão "Run workflow". Ele não tem o e-mail do Mestre: usa o
+  `mestre.json`, só com o que já é público, feito aqui com
+  `JORNADA_CONFIG=<cadastro do Mestre> python3 -m jornada.site --exportar-mestre mestre.json`, e gera com `--mestre mestre.json`.
+- O grupo da Liga no WhatsApp (`GRUPO_WHATSAPP` no `app.js`) aparece na faixa do site, no destaque de Primeiros passos
+  e no convite "Entrar na Liga" da Jornada instalada.
 
 ## Como criar o repositório de uma disciplina
 

@@ -583,13 +583,15 @@
         h('div', { class: 'destaque-pp-acoes' },
           h('a', { class: 'botao', href: rotaEtapa1(), style: 'text-decoration:none' }, 'Começar pela etapa 1 ▶'),
           h('a', { class: 'botao-2', href: rotaDoc(PRIMEIROS_PASSOS, ''), style: 'text-decoration:none' }, 'Ver o roteiro'),
+          linkWhatsapp('botao-2 whatsapp', '💬 Grupo da Liga no WhatsApp'),
           h('span', { class: 'destaque-pp-tempo' }, [d.tempo && '⏱ ' + d.tempo, d.docker === false && 'sem Docker'].filter(Boolean).join(' · ')))));
   }
 
   function painelAluno() {
     if (!ehAluno()) {
       return h('div', { class: 'convite' }, h('span', null, h('b', null, 'É da Liga Sudoers (Os escolhidos)? '), 'Alunos e mentorandos entram aqui para entregar o trabalho pelo app e ganhar moedas da Liga.'),
-        h('button', { class: 'botao-2', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga (Os escolhidos)'));
+        h('button', { class: 'botao-2', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga (Os escolhidos)'),
+        linkWhatsapp('botao-2 whatsapp', '💬 Grupo da Liga no WhatsApp'));
     }
     const r = W.resumo;
     const itens = r ? r.disciplinas : [];
@@ -3266,6 +3268,9 @@
     ],
   };
   // As redes da Liga: cada uma vale uma insignia, que o Cogno entrega depois de conferir o comentario com o # do aluno.
+  // o grupo da Liga no WhatsApp: por onde o aluno entra
+  const GRUPO_WHATSAPP = 'https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf';
+  const linkWhatsapp = (classe, texto) => h('a', { class: classe, href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, texto);
   const REDES = {
     youtube: { url: SAGA.canal, tarefa: 'comente num episódio' },
     medium: { url: 'https://medium.com/@aquino.vale', tarefa: 'comente num capítulo' },
@@ -3884,7 +3889,8 @@
       document.body.classList.add('site');
       document.querySelector('.topo').after(h('div', { class: 'site-faixa', role: 'note' },
         h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
-        h('a', { href: rotaEtapa1() }, 'Instale a Jornada na sua máquina ▶')));
+        h('a', { href: rotaEtapa1() }, 'Instale a Jornada na sua máquina ▶'),
+        linkWhatsapp('whatsapp', '💬 Entre no grupo da Liga no WhatsApp')));
     }
     $('j-principal').addEventListener('click', aoClicarNoConteudo);
     $('j-lateral').addEventListener('click', aoClicarNoConteudo);
