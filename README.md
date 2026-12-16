@@ -53,7 +53,7 @@ a Jornada e os terminais dela (os containers continuam no ar, e ela avisa quais)
 | **Marcar como concluída** | guarda o seu progresso em `~/.jornada` |
 
 Na tela inicial, as disciplinas estão em **jornadas**: comece pelos Fundamentos e escolha a sua
-(Data Engineer, Analytics Engineer, Data Analyst, Data Scientist ou Machine Learning). Quem é da Liga
+(Data Engineer, Analytics Engineer, Data Analyst, Data Scientist, Machine Learning ou DBRE). Quem é da Liga
 ganha o **badge da jornada** quando conclui o passo a passo de todas as disciplinas dela, confirmado pelo
 Cogno. As disciplinas que ainda estão sendo construídas aparecem com 🔒 em breve.
 
