@@ -68,7 +68,7 @@ python3 tests/navegador_trabalho.py            # o caminho do aluno num Chrome (
 JORNADA_HOME=~/git JORNADA_CONFIG=/tmp/jornada-teste python3 -m jornada --porta 8766
 ```
 
-Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 3 etapas e os 9 chamados se conferem em segundos.
+Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 4 etapas e os 9 chamados se conferem em segundos.
 Para gerar códigos sem o Cogno: `python3 tests/cogno_teste.py abertura --email … --disciplina … --nivel junior --prazo 2027-05-24`.
 Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele roda `git pull` nos clones.
 
