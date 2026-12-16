@@ -387,6 +387,23 @@ class Caminho(Ambiente):
             trabalho.ler_chave(trocada)
         self.assertEqual(trabalho.ler_chave(" " + r["chave"].lower().replace("-", " ") + "\n")["heroi"], lida["heroi"])
 
+    def test_humildade_pede_as_duas_do_zero(self):
+        """A Humildade (19) acende so com o passo a passo de SQL do zero e de Python do zero, fechado e confirmado."""
+        def painel(disc, fechado=True, confirmado=True):
+            nivel = lambda n: {"nivel": n, "estado": "feito" if fechado and n == "iniciante" else "aberto",  # noqa: E731
+                               "calculado": 10 if n == "iniciante" else 0,
+                               "a_confirmar": 0 if confirmado else 10, "prazo": None}
+            return {"disciplina": disc, "niveis": [nivel(n) for n in trabalho.NIVEIS],
+                    "etapas": [{"certo_em": "2027-04-12T10:00:00"}], "chamados": [], "creditos": []}
+        ganhas = lambda ps: {i["id"] for i in trabalho.insignias(ps) if i["ganhou"]}  # noqa: E731
+        sql, py = trabalho.DO_ZERO
+        self.assertEqual(ganhas([painel(sql)]), {"treino"})
+        self.assertEqual(ganhas([painel(sql), painel(py, fechado=False)]), {"treino"})
+        self.assertEqual(ganhas([painel(sql), painel(py, confirmado=False)]), {"treino"})
+        self.assertEqual(ganhas([painel(sql), painel("jornada_dados_sql")]), {"treino"})
+        self.assertEqual(ganhas([painel(sql), painel(py)]), {"treino", "humildade"})
+        self.assertEqual(trabalho._NOME_INSIGNIA[19], ("humildade", "Humildade"))
+
     def test_insignias_e_borda_so_com_o_cogno(self):
         """Nada acende antes de o Cogno confirmar; a borda muda com o nivel fechado e confirmado, nao com o codigo colado."""
         self.montar()

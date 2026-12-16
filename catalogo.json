@@ -42,6 +42,48 @@
       }
     },
     {
+      "id": "jornada_sql_do_zero",
+      "trilha": "fundamentos",
+      "titulo": "SQL do zero",
+      "resumo": "A primeira de SQL, para quem nunca escreveu uma consulta: SELECT, WHERE, ORDER BY, GROUP BY e JOIN no PostgreSQL, em 5 etapas e 9 chamados do dia a dia da Liga.",
+      "repo": "https://github.com/sudoers-ai/jornada_sql_do_zero.git",
+      "inicio": "README.md",
+      "tempo": "4 a 6 horas",
+      "disco_gb": 1,
+      "docker": true,
+      "comandos": [
+        {"nome": "psql", "descricao": "abre o psql no banco liga (saia com \\q)", "comando": "docker exec -it postgres_sql_do_zero psql -P pager=off -U sudoers -d liga"}
+      ],
+      "avaliacao": {
+        "etapas": [
+          {"e": "1", "titulo": "O banco no ar e a primeira consulta", "roteiro": "trilha/01_primeira_consulta/README.md"},
+          {"e": "2", "titulo": "SELECT e WHERE: escolher colunas e filtrar linhas", "roteiro": "trilha/02_select_where/README.md"},
+          {"e": "3", "titulo": "ORDER BY e LIMIT: ordenar e pegar os primeiros", "roteiro": "trilha/03_order_by_limit/README.md"},
+          {"e": "4", "titulo": "COUNT, SUM e GROUP BY: contar e somar por grupo", "roteiro": "trilha/04_count_sum_group_by/README.md"},
+          {"e": "5", "titulo": "JOIN: juntar tabelas", "roteiro": "trilha/05_join/README.md"}
+        ]
+      }
+    },
+    {
+      "id": "jornada_python_do_zero",
+      "trilha": "fundamentos",
+      "titulo": "Python do zero",
+      "resumo": "A primeira de Python, para quem nunca programou: variáveis, if, listas, for, funções e um relatório a partir de um CSV, em 5 etapas e 9 chamados. Não precisa de Docker.",
+      "repo": "https://github.com/sudoers-ai/jornada_python_do_zero.git",
+      "inicio": "README.md",
+      "tempo": "6 a 8 horas",
+      "docker": false,
+      "avaliacao": {
+        "etapas": [
+          {"e": "1", "titulo": "O primeiro programa: print e variáveis", "roteiro": "trilha/01_primeiro_programa/README.md"},
+          {"e": "2", "titulo": "Decisões e listas: if e listas", "roteiro": "trilha/02_decisoes_e_listas/README.md"},
+          {"e": "3", "titulo": "Repetição: for, somar e contar", "roteiro": "trilha/03_repeticao/README.md"},
+          {"e": "4", "titulo": "Funções: def, parâmetros e return", "roteiro": "trilha/04_funcoes/README.md"},
+          {"e": "5", "titulo": "O relatório por estado: CSV e dicionários", "roteiro": "trilha/05_relatorio_por_estado/README.md"}
+        ]
+      }
+    },
+    {
       "id": "jornada_dados_sql",
       "trilha": "fundamentos",
       "titulo": "SQL",

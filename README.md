@@ -96,7 +96,9 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   topo da página da Liga, com o cartão para baixar. O escudo no topo da tela e a
   linha "Seu brasão e suas insígnias", na tela inicial, levam até lá. Clicar numa
   insígnia mostra a tarefa que a conquista:
-  * as de **resiliência** acendem depois que o Cogno confirma o nível;
+  * as de **resiliência** acendem depois que o Cogno confirma o nível. A **Humildade**
+    (começou do zero) pede o passo a passo inteiro das duas disciplinas do zero, SQL do zero
+    e Python do zero;
   * as das **redes da Liga** (YouTube, Medium, LinkedIn, X, Facebook, Instagram e
     TikTok) pedem um comentário com o **# de herói** (`#LIGA` e os 6 caracteres do
     código de herói); o aluno manda o link ao Cogno, que confere e responde com um

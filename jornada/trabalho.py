@@ -1013,6 +1013,8 @@ INSIGNIAS = (
     ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
      "missoes", 9),
     ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno.", "resiliencia", 1),
+    ("humildade", "Humildade", "Começou do zero: fez o passo a passo inteiro de SQL do zero e de Python do zero, confirmado pelo Cogno.",
+     "resiliencia", 19),
     ("sozinho", "Por conta própria", "Fechou um nível inteiro sem pedir nenhuma dica.", "resiliencia", 2),
     ("maratona", "Maratona", "Passou do dobro do tempo previsto num chamado e não largou até resolver.", "resiliencia", 3),
     ("recuperacao", "Recuperação", "O prazo de um nível passou, e mesmo assim fechou o nível inteiro.", "resiliencia", 4),
@@ -1037,6 +1039,8 @@ _SO_COGNO = {
 _NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
 _NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
 DIAS_CONSTANCIA = 10
+# a Humildade: quem fecha o passo a passo das duas disciplinas do zero (começou do zero)
+DO_ZERO = ("jornada_sql_do_zero", "jornada_python_do_zero")
 
 
 def _nivel_confirmado(n: Dict[str, Any]) -> bool:
@@ -1067,7 +1071,7 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
     # a Recruta e a porta de entrada: quem entrou na Liga e atendeu ao chamado (os episodios da saga)
     if missoes_feitas is not None and all(m in missoes_feitas for m in ("ep0", "ep1", "ep2")):
         ganhou.add("recruta")
-    dias, perguntas = set(), set()
+    dias, perguntas, treinos = set(), set(), set()
     for p in paineis:
         nv = {n["nivel"]: n for n in p["niveis"]}
         ok = {n: _nivel_confirmado(nv[n]) for n in NIVEIS}
@@ -1083,6 +1087,7 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
             if n == "iniciante":
                 if fechado:
                     ganhou.add("treino")
+                    treinos.add(p["disciplina"])
             else:
                 if any(c["previsto"] and c["segundos"] > 2 * c["previsto"] for c in feitos):
                     ganhou.add("maratona")
@@ -1095,6 +1100,8 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
             ganhou.add("mestre")
     if len(dias) >= DIAS_CONSTANCIA:
         ganhou.add("constancia")
+    if all(d in treinos for d in DO_ZERO):
+        ganhou.add("humildade")
     if len(perguntas) >= 3:
         ganhou.add("reconhecido")
     cogno: Dict[int, Dict[str, Any]] = {}
