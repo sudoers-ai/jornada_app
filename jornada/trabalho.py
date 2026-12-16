@@ -23,7 +23,6 @@ import base64
 import datetime as dt
 import hashlib
 import json
-import os
 import re
 import threading
 import zlib
@@ -198,23 +197,11 @@ def _vazio() -> Dict[str, Any]:
 
 
 def _ler() -> Dict[str, Any]:
-    try:
-        with open(_arquivo(), encoding="utf-8") as f:
-            dados = json.load(f)
-        if isinstance(dados, dict) and isinstance(dados.get("disciplinas"), dict):
-            return dados
-    except (OSError, ValueError):
-        pass
-    return _vazio()
+    return caminhos.ler_json(_arquivo(), lambda d: isinstance(d.get("disciplinas"), dict), _vazio)
 
 
 def _gravar(dados: Dict[str, Any]) -> None:
-    destino = _arquivo()
-    tmp = destino.with_suffix(".tmp")
-    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # nome e e-mail: so o aluno le
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=1)
-    os.replace(str(tmp), str(destino))
+    caminhos.gravar_json(_arquivo(), dados)
 
 
 def _disc(dados: Dict[str, Any], id_: str) -> Dict[str, Any]:
@@ -708,12 +695,13 @@ def missoes() -> Dict[str, Any]:
 def cumprir_missao(m: Any, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     if m not in MISSOES:
         raise Recusa("Missão desconhecida.")
-    dados = _ler()
-    feitas = dados.setdefault("missoes", {})
-    nova = m not in feitas
-    if nova:
-        feitas[m] = _iso(agora or _agora())
-        _gravar(dados)
+    with _trava:
+        dados = _ler()
+        feitas = dados.setdefault("missoes", {})
+        nova = m not in feitas
+        if nova:
+            feitas[m] = _iso(agora or _agora())
+            _gravar(dados)
     r = missoes()
     r.update(nova=nova, ganhou=MISSOES[m] if nova else 0)
     return r

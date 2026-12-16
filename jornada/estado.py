@@ -5,8 +5,6 @@ que `git pull` e `git status` deles nunca sejam afetados.
 """
 from __future__ import annotations
 
-import json
-import os
 import threading
 from typing import Any, Dict
 
@@ -20,22 +18,11 @@ def _arquivo():
 
 
 def ler() -> Dict[str, Any]:
-    try:
-        with open(_arquivo(), encoding="utf-8") as f:
-            dados = json.load(f)
-        if isinstance(dados, dict) and isinstance(dados.get("disciplinas"), dict):
-            return dados
-    except (OSError, ValueError):
-        pass
-    return {"disciplinas": {}}
+    return caminhos.ler_json(_arquivo(), lambda d: isinstance(d.get("disciplinas"), dict), lambda: {"disciplinas": {}})
 
 
 def _gravar(dados: Dict[str, Any]) -> None:
-    destino = _arquivo()
-    tmp = destino.with_suffix(".tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, destino)
+    caminhos.gravar_json(_arquivo(), dados)
 
 
 def atualizar(id_: str, mudanca: Dict[str, Any]) -> Dict[str, Any]:
