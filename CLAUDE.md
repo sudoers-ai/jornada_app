@@ -52,6 +52,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
 | `jornada/disciplinas.py` | o catálogo, a instalação (`git clone` em `~/jornada`) e a leitura do `Makefile` |
 | `jornada/sessoes.py` | os terminais (PTY), com os eventos por SSE |
 | `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
+| `jornada/site.py` | o site da Jornada: a vitrine estática, só de leitura, para a internet (ver abaixo) |
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
 | `jornada/web/` | a página: `index.html`, `app.js`, `app.css` |
 | `catalogo.json` | as disciplinas, as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
@@ -68,12 +69,32 @@ python3 tests/navegador_trabalho.py            # o caminho do aluno num Chrome (
 JORNADA_HOME=~/git JORNADA_CONFIG=/tmp/jornada-teste python3 -m jornada --porta 8766
 ```
 
-Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 4 etapas e os 9 chamados se conferem em segundos.
+Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 5 etapas e os 9 chamados se conferem em segundos.
 Para gerar códigos sem o Cogno: `python3 tests/cogno_teste.py abertura --email … --disciplina … --nivel junior --prazo 2027-05-24`.
 Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele roda `git pull` nos clones.
 
 O GitHub Actions roda os testes em Linux (Python 3.8 e 3.13), Mac (3.9 e 3.13) e o caminho do aluno em
 Linux, Mac e Windows (WSL). Mudanças entram por pull request; o histórico usa merge commits.
+
+## O site da Jornada (a vitrine)
+
+O site na internet é só para apresentação: mostra a Jornada de um Mestre dos Dados no nível máximo, para o aluno
+ver a interface e ler o passo a passo de casa. O oficial continua sendo a Jornada instalada na máquina do aluno
+(etapa 1 de Primeiros passos): é lá que roda o terminal, o Docker, o `make conferir` e a entrega.
+
+```bash
+JORNADA_CONFIG=<pasta com o cadastro do Mestre> python3 -m jornada.site --saida /tmp/site --fontes /tmp/site-fontes
+python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
+```
+
+- O gerador clona de novo cada disciplina do catálogo (raso, só roteiros, imagens e arquivos de texto): nada da
+  pasta de trabalho de ninguém vai para o site.
+- O `app.js` tem o modo site (`SITE`), que só liga quando a página traz `window.JORNADA_SITE`, e só o gerador
+  põe isso. Na Jornada instalada ele fica desligado e nada muda.
+- No modo site as leituras vêm de `dados/*.json`; o que gravaria algo responde "No site da Jornada você só olha";
+  não há terminal, comandos, eventos nem o que está no ar. A bancada só abre para os vídeos.
+- O gerador tira o e-mail do cadastro e para se o e-mail ou as pastas da máquina aparecerem em `dados/`. O token
+  do servidor nunca entra. Os certificados são só os de verdade (o do Mestre); o resto é o nível máximo, para mostrar.
 
 ## Como criar o repositório de uma disciplina
 

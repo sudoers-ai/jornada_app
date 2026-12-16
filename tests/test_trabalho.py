@@ -737,5 +737,54 @@ class Http(Ambiente):
         self.assertEqual(self.pedir("GET", "/api/trabalho/jornada_dados_sql")[0], 404)
 
 
+
+class Site(Ambiente):
+    """O site da Jornada (python3 -m jornada.site): a vitrine so de leitura, no nivel maximo."""
+
+    def gerar(self):
+        from jornada import site
+        saida = Path(self._tmp.name) / "site"
+        site.gerar(saida, Path(os.environ["JORNADA_HOME"]))
+        return saida
+
+    def test_site_mostra_tudo_concluido_sem_email_nem_pasta(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        saida = self.gerar()
+        html = (saida / "index.html").read_text(encoding="utf-8")
+        self.assertIn("window.JORNADA_SITE", html)
+        self.assertNotIn('src="/', html)      # caminhos relativos: o site pode morar numa subpasta
+        self.assertNotIn('href="/', html)
+        for f in saida.rglob("*.json"):
+            texto = f.read_text(encoding="utf-8")
+            self.assertNotIn(EMAIL, texto, f)
+            self.assertNotIn(self._tmp.name, texto, f)
+        dados = saida / "dados"
+        inicio = json.loads((dados / "inicio.json").read_text(encoding="utf-8"))
+        self.assertEqual(inicio["aluno"]["nome"], "Ana Souza")
+        self.assertNotIn("email", inicio["aluno"])
+        self.assertEqual(inicio["aluno"]["codigo"], trabalho.codigo_heroi(EMAIL))
+        d = next(x for x in inicio["disciplinas"] if x["id"] == disciplina_teste.ID)
+        self.assertEqual(d["caminho"], "~/jornada/" + disciplina_teste.ID)
+        self.assertIn("trilha/2/README.md", inicio["progresso"][disciplina_teste.ID]["concluidas"])
+        doc = json.loads((dados / "doc" / disciplina_teste.ID / "trilha/2/README.md.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc["tipo"], "markdown")
+        self.assertTrue((dados / "doc" / disciplina_teste.ID / "trilha.json").is_file())   # a pasta tambem abre
+        r = json.loads((dados / "trabalho.json").read_text(encoding="utf-8"))
+        self.assertNotIn("email", r["aluno"])
+        self.assertTrue(all(i["ganhou"] for i in r["insignias"]))
+        self.assertIn("mestre_dados", {i["id"] for i in r["insignias"]})
+        self.assertEqual(r["nivel_brasao"], 3)
+        self.assertTrue(all(n["estado"] == "feito" for i in r["disciplinas"] for n in i["niveis"]))
+        self.assertEqual(r["total"], sum(i["maximo"] for i in r["disciplinas"]))
+        self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))
+
+    def test_jornada_instalada_nunca_esta_em_modo_site(self):
+        # quem instala comeca como aluno novo: o modo site so existe na pagina que o gerador escreve
+        self.assertNotIn("JORNADA_SITE", (caminhos.WEB / "index.html").read_text(encoding="utf-8"))
+
+    def test_site_sem_cadastro_nao_gera(self):
+        with self.assertRaises(SystemExit):
+            self.gerar()
+
 if __name__ == "__main__":
     unittest.main()

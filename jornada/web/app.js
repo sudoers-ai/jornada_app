@@ -28,12 +28,34 @@
     return el;
   }
 
+  // O site da Jornada (a vitrine na internet): so leitura. Os dados vem de arquivos que o gerador
+  // (python3 -m jornada.site) escreve; nada roda, e o que mudaria algo explica como instalar a Jornada.
+  const SITE = window.JORNADA_SITE || null;
+  const SO_OLHAR = 'No site da Jornada você só olha. Para fazer, instale a Jornada na sua máquina: é a etapa 1 de Primeiros passos.';
+  const segmentos = (s) => String(s).split('/').map(encodeURIComponent).join('/');
+  function arquivoSite(caminho) {
+    const [base, consulta = ''] = caminho.split('?');
+    const p = base.split('/').map(decodeURIComponent);
+    if (p.length === 1) return 'dados/' + p[0] + '.json';
+    if (p[0] === 'disciplinas' && p[2] === 'doc') return 'dados/doc/' + encodeURIComponent(p[1]) + '/' + segmentos(new URLSearchParams(consulta).get('c') || 'README.md') + '.json';
+    return null;
+  }
+  async function apiSite(metodo, caminho) {
+    const arq = metodo === 'GET' && arquivoSite(caminho);
+    if (!arq) throw Object.assign(new Error(SO_OLHAR), { status: 403 });
+    const r = await fetch(arq);
+    if (!r.ok) throw Object.assign(new Error('Este arquivo só abre na Jornada instalada na sua máquina.'), { status: r.status });
+    return r.json();
+  }
+  const rotaEtapa1 = () => '#/d/' + encodeURIComponent((SITE && SITE.etapa1 && SITE.etapa1[0]) || 'jornada_primeiros_passos') + '/' + segmentos((SITE && SITE.etapa1 && SITE.etapa1[1]) || 'README.md');
+
   const memoria = {
     ler(chave, padrao) { try { const v = localStorage.getItem('jornada.' + chave); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } },
     gravar(chave, valor) { try { localStorage.setItem('jornada.' + chave, JSON.stringify(valor)); } catch { /* modo privado */ } },
   };
 
   async function api(metodo, caminho, corpo, texto) {
+    if (SITE) return apiSite(metodo, caminho);
     const op = { method: metodo, headers: {} };
     if (texto != null) { op.body = texto; op.headers['Content-Type'] = 'text/plain; charset=utf-8'; }
     else if (corpo !== undefined) { op.body = JSON.stringify(corpo); op.headers['Content-Type'] = 'application/json'; }
@@ -60,6 +82,7 @@
   }
 
   function servidorFora(fora, semSessao) {
+    if (SITE) return;
     const el = $('j-aviso');
     if (!fora) { el.hidden = true; return; }
     el.replaceChildren(semSessao
@@ -193,7 +216,7 @@
       img.setAttribute('loading', 'lazy');
       if (/^(https?:|data:image\/)/i.test(src)) continue;
       const alvo = /^[a-z][a-z0-9+.-]*:/i.test(src) ? null : resolver(ctx.caminho, dec(src.split(/[?#]/)[0]));
-      if (alvo) img.setAttribute('src', '/api/disciplinas/' + encodeURIComponent(ctx.id) + '/arquivo?c=' + encodeURIComponent(alvo));
+      if (alvo) img.setAttribute('src', SITE ? 'dados/arquivo/' + encodeURIComponent(ctx.id) + '/' + segmentos(alvo) : '/api/disciplinas/' + encodeURIComponent(ctx.id) + '/arquivo?c=' + encodeURIComponent(alvo));
       else img.removeAttribute('src');
     }
 
@@ -245,9 +268,9 @@
       // o clone desta disciplina ja foi feito pela Jornada: colar de novo clonaria o repo dentro dele mesmo
       const clone = new RegExp('^\\s*(?:\\$ )?git clone\\b.*/' + ctx.id.replace(/[.]/g, '\\.') + '(?:\\.git)?(?:\\s|$)', 'm').test(pre.textContent);
       const acoes = h('div', { class: 'bloco-acoes' },
-        rodar && h('button', { type: 'button', class: 'rodar', hidden: true, dataset: { acao: 'destino', destino: rodar } }),
-        !rodar && lingua.toLowerCase() === 'sql' && h('button', { type: 'button', class: 'rodar so-psql', dataset: { acao: 'psql' }, title: 'Cola a consulta no psql desta disciplina; você confere e aperta Enter' }, 'no psql'),
-        !rodar && TERMINAL.has(lingua.toLowerCase()) && !clone && h('button', { type: 'button', class: 'rodar', dataset: { acao: 'terminal' }, title: 'Cola o comando no terminal ao lado; você confere e aperta Enter' }, 'no terminal'),
+        !SITE && rodar && h('button', { type: 'button', class: 'rodar', hidden: true, dataset: { acao: 'destino', destino: rodar } }),
+        !SITE && !rodar && lingua.toLowerCase() === 'sql' && h('button', { type: 'button', class: 'rodar so-psql', dataset: { acao: 'psql' }, title: 'Cola a consulta no psql desta disciplina; você confere e aperta Enter' }, 'no psql'),
+        !SITE && !rodar && TERMINAL.has(lingua.toLowerCase()) && !clone && h('button', { type: 'button', class: 'rodar', dataset: { acao: 'terminal' }, title: 'Cola o comando no terminal ao lado; você confere e aperta Enter' }, 'no terminal'),
         h('button', { type: 'button', dataset: { acao: 'copiar' } }, 'copiar'));
       const bloco = h('div', { class: 'bloco' });
       pre.replaceWith(bloco);
@@ -304,10 +327,12 @@
     const heroi = h('div', { class: 'heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       chamadaLiga(),
       h('h1', null, 'Escolha por onde começar'),
-      h('p', { class: 'abre' }, instaladas
+      SITE ? h('p', { class: 'abre' }, 'Esta é a Jornada de um Mestre dos Dados, com tudo concluído: as jornadas, os roteiros, a Liga e as insígnias. Aqui você só olha. ',
+        h('a', { href: rotaEtapa1() }, 'Para fazer, instale a Jornada na sua máquina ▶'))
+      : h('p', { class: 'abre' }, instaladas
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
         : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
-    const caixa = h('div', { class: 'inicio' }, heroi, painelAluno(), h('div', { id: 'j-maquina' }));
+    const caixa = h('div', { class: 'inicio' }, heroi, SITE ? destaquePrimeirosPassos() : null, painelAluno(), SITE ? null : h('div', { id: 'j-maquina' }));
     // as jornadas, em abas proprias: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
     // Uma disciplina pode estar em mais de uma; a que ainda nao tem repositorio aparece em breve.
     const breve = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
@@ -539,6 +564,28 @@
       h('div', { class: 'proximo' }, h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Agora: ' + p.t), h('p', null, ...[].concat(p.diz))), p.acao ? p.acao() : null));
   }
 
+  // No site, Primeiros passos em destaque: a etapa 1 instala a Jornada na maquina, e e la que o laboratorio existe
+  const PRIMEIROS_PASSOS = 'jornada_primeiros_passos';
+  function destaquePrimeirosPassos() {
+    const d = disciplina(PRIMEIROS_PASSOS);
+    if (!d) return null;
+    const etapas = (d.avaliacao && d.avaliacao.etapas) || [];
+    return h('section', { class: 'destaque-pp', 'aria-label': 'Comece aqui: ' + d.titulo },
+      h('a', { class: 'destaque-pp-selo', href: rotaEtapa1(), title: 'A etapa 1 vale a insígnia Base própria' },
+        svgDe(svgInsignia('base_propria', true), 'destaque-pp-icone', 96), h('span', null, 'Base própria')),
+      h('div', { class: 'destaque-pp-texto' },
+        h('span', { class: 'destaque-pp-rotulo' }, '▶ Comece aqui'),
+        h('h2', null, d.titulo),
+        h('p', null, d.resumo),
+        etapas.length ? h('ol', { class: 'destaque-pp-etapas' }, etapas.map((e, i) =>
+          h('li', { class: i === 0 ? 'primeira' : null }, h('a', { href: rotaDoc(PRIMEIROS_PASSOS, e.roteiro) }, e.titulo),
+            i === 0 ? h('span', null, ' · vale a insígnia Base própria') : null))) : null,
+        h('div', { class: 'destaque-pp-acoes' },
+          h('a', { class: 'botao', href: rotaEtapa1(), style: 'text-decoration:none' }, 'Começar pela etapa 1 ▶'),
+          h('a', { class: 'botao-2', href: rotaDoc(PRIMEIROS_PASSOS, ''), style: 'text-decoration:none' }, 'Ver o roteiro'),
+          h('span', { class: 'destaque-pp-tempo' }, [d.tempo && '⏱ ' + d.tempo, d.docker === false && 'sem Docker'].filter(Boolean).join(' · ')))));
+  }
+
   function painelAluno() {
     if (!ehAluno()) {
       return h('div', { class: 'convite' }, h('span', null, h('b', null, 'É da Liga Sudoers (Os escolhidos)? '), 'Alunos e mentorandos entram aqui para entregar o trabalho pelo app e ganhar moedas da Liga.'),
@@ -653,7 +700,13 @@
     ];
     let situacao = null;
     let pe;
-    if (d.instalada) {
+    if (SITE && d.id === PRIMEIROS_PASSOS) {
+      etiquetas.unshift(h('span', { class: 'etiqueta comece' }, '▶ Comece aqui'));
+      pe = [h('a', { class: 'botao', href: rotaEtapa1(), style: 'text-decoration:none' }, 'Começar pela etapa 1 ▶'),
+        h('a', { class: 'botao-2', href: rotaDoc(d.id, ''), style: 'text-decoration:none' }, 'Ver o roteiro')];
+    } else if (SITE && d.instalada) {
+      pe = h('a', { class: 'botao', href: rotaDoc(d.id, ''), style: 'text-decoration:none' }, 'Ver o roteiro');
+    } else if (d.instalada) {
       const feitas = (p.concluidas || []).length;
       const vistos = (p.videos || []).length;
       situacao = h('div', { class: 'situacao' },
@@ -667,7 +720,7 @@
     } else {
       pe = h('span', { class: 'etiqueta' }, 'Em breve');
     }
-    return h('article', { class: 'cartao' + (d.instalada ? ' instalada' : '') },
+    return h('article', { class: 'cartao' + (d.instalada ? ' instalada' : '') + (SITE && d.id === PRIMEIROS_PASSOS ? ' comece' : '') },
       h('div', null, h('h3', null, d.titulo), h('span', { class: 'id' }, d.id)),
       h('p', null, d.resumo),
       h('div', { class: 'etiquetas' }, etiquetas),
@@ -777,6 +830,7 @@
   }
 
   async function instalar(d, botao) {
+    if (SITE) { recado(SO_OLHAR); return; }
     if (botao) { botao.disabled = true; botao.textContent = 'Baixando…'; }
     try {
       await abrirSessao({ tipo: 'instalar', disciplina: d.id });
@@ -828,7 +882,7 @@
     if (atual.id !== rota.id || (atual.caminho || inicioDe(d)) !== caminho) return;   // o aluno ja foi para outro lugar
 
     const ctx = { id: d.id, caminho: doc.tipo === 'pasta' ? doc.caminho : (doc.caminho || caminho) };
-    const arquivoBruto = '/api/disciplinas/' + encodeURIComponent(d.id) + '/arquivo?c=' + encodeURIComponent(ctx.caminho);
+    const arquivoBruto = SITE ? 'dados/arquivo/' + encodeURIComponent(d.id) + '/' + segmentos(ctx.caminho) : '/api/disciplinas/' + encodeURIComponent(d.id) + '/arquivo?c=' + encodeURIComponent(ctx.caminho);
     let r = { raiz: h('div', { class: 'md' }), sumario: [], videos: [] };
     if (doc.tipo === 'markdown') r = renderMarkdown(doc.texto, ctx);
     else if (doc.tipo === 'notebook') {
@@ -924,7 +978,7 @@
         ehAluno() && comEntrega(d) && h('li', { class: E.rota.tela === 'trabalho' ? 'atual' : '' }, h('a', { href: rotaTrabalho(d.id) }, 'Meu trabalho')),
         p.ultima && p.ultima !== d.inicio && (!doc || doc.caminho !== p.ultima)
           && h('li', null, h('a', { href: rotaDoc(d.id, p.ultima) }, 'Onde parei: ' + p.ultima)),
-        h('li', null, h('button', { type: 'button', onclick: (ev) => atualizarDisciplina(d, ev.currentTarget) }, 'Atualizar (git pull)'))),
+        !SITE && h('li', null, h('button', { type: 'button', onclick: (ev) => atualizarDisciplina(d, ev.currentTarget) }, 'Atualizar (git pull)'))),
     ];
     if (doc && doc.sumario.length) {
       partes.push(h('h2', null, 'Nesta página'), h('ul', null, doc.sumario.map((s) =>
@@ -934,7 +988,8 @@
       partes.push(h('h2', null, 'Vídeos desta página'), h('ul', { id: 'j-lista-videos' }, doc.videos.map((v, i) =>
         h('li', null, h('button', { type: 'button', dataset: { video: String(i) }, onclick: () => tocar(v) }, v.titulo)))));
     }
-    partes.push(h('p', { class: 'nota' }, 'Arquivos em ', h('code', null, d.caminho)));
+    partes.push(SITE ? h('p', { class: 'nota' }, h('a', { href: rotaEtapa1() }, 'Instale a Jornada'), ' para rodar os comandos desta disciplina.')
+      : h('p', { class: 'nota' }, 'Arquivos em ', h('code', null, d.caminho)));
     lateral.replaceChildren(...partes);
     lateral.hidden = false;
   }
@@ -1008,6 +1063,11 @@
   function renderPe() {
     const pe = $('j-pe');
     if (!pe || !E.doc) return;
+    if (SITE) {
+      pe.replaceChildren(h('a', { class: 'botao', href: rotaEtapa1(), style: 'text-decoration:none' }, 'Instale a Jornada para fazer'),
+        'No site você só lê. Na sua Jornada, você marca as páginas, roda os comandos e confere o trabalho.');
+      return;
+    }
     const { id, caminho } = E.doc;
     const feita = (progresso(id).concluidas || []).includes(caminho);
     pe.replaceChildren(
@@ -1057,6 +1117,7 @@
 
   // -------------------------------------------------------------- comandos
   async function renderComandos(d) {
+    if (SITE) return;
     const caixa = $('j-comandos');
     const id = d && d.instalada ? d.id : null;
     if (E.comandosDe === id) return;
@@ -1316,6 +1377,7 @@
   }
 
   async function abrirSessao(pedido) {
+    if (SITE) throw new Error(SO_OLHAR);
     const s = await api('POST', 'sessoes', { ...pedido, ...tamanhoAtual() });
     const r = garantirSessao(s);
     mostrarBancada();
@@ -1469,6 +1531,7 @@
   }
 
   function ligarEventos() {
+    if (SITE) return;
     const fonte = new EventSource('/api/eventos');
     fonte.onopen = () => servidorFora(false);
     fonte.onerror = () => {
@@ -1519,6 +1582,7 @@
 
   let noArAntes = '';
   async function atualizarNoAr() {
+    if (SITE) return;
     try { E.noar = await api('GET', 'agora'); } catch { return; }
     const retrato = JSON.stringify([E.noar.docker, E.noar.disciplinas, E.noar.outros]);
     if (retrato === noArAntes) return;     // nada mudou: nao mexe na tela
@@ -1688,7 +1752,8 @@
   // --------------------------------------------------------------- bancada
   function atualizarBancada() {
     const automatico = E.rota.tela === 'disciplina' || E.rota.tela === 'trabalho' || T.mapa.size > 0 || !!E.video;
-    const aberta = E.bancada == null ? automatico : E.bancada;
+    // no site, a bancada so abre para o video: nao ha terminal nem comandos
+    const aberta = SITE ? !!E.video : E.bancada == null ? automatico : E.bancada;
     $('j-bancada').hidden = !aberta;
     $('j-divisor').hidden = !aberta;
     $('j-alternar-bancada').setAttribute('aria-pressed', String(aberta));
@@ -2149,6 +2214,15 @@
   async function renderTrabalho(rota) {
     const d = disciplina(rota.id);
     if (!d) { location.hash = '#/'; return; }
+    if (SITE) {
+      E.doc = null;
+      migalhas(d, '');
+      $('j-principal').replaceChildren(h('div', { class: 'roteiro' }, h('div', { class: 'md' },
+        h('h1', null, 'Meu trabalho'),
+        h('p', null, 'O Meu trabalho é onde você confere as etapas, resolve os chamados e entrega ao Cogno. Ele só existe na Jornada instalada na sua máquina.'),
+        h('p', null, h('a', { class: 'botao', href: rotaEtapa1(), style: 'text-decoration:none' }, 'Instale a Jornada na sua máquina ▶')))));
+      return;
+    }
     if (!d.instalada) { location.hash = rotaDoc(d.id, ''); return; }
     E.doc = null;
     migalhasTrabalho(d, rota);
@@ -3297,7 +3371,7 @@
     document.querySelectorAll('.grupo-progresso').forEach((el) => { el.textContent = ' · ' + hist.filter(feita).length + ' de ' + hist.length + ' missões'; });
   }
   async function cumprir(m) {
-    if (feita(m)) return;
+    if (feita(m) || SITE) return;
     try {
       const r = await api('POST', 'trabalho/missao', { m });
       W.missoes = r;
@@ -3805,6 +3879,13 @@
   }
 
   async function iniciar() {
+    if (SITE) {
+      // a faixa do site: o que e esta pagina e o caminho para fazer de verdade
+      document.body.classList.add('site');
+      document.querySelector('.topo').after(h('div', { class: 'site-faixa', role: 'note' },
+        h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
+        h('a', { href: rotaEtapa1() }, 'Instale a Jornada na sua máquina ▶')));
+    }
     $('j-principal').addEventListener('click', aoClicarNoConteudo);
     $('j-lateral').addEventListener('click', aoClicarNoConteudo);
     $('j-alternar-bancada').addEventListener('click', () => {
@@ -3831,7 +3912,7 @@
     navegar();
     ligarEventos();
     ligarNoAr();
-    carregarAmbiente(false);
+    if (!SITE) carregarAmbiente(false);
     if (ehAluno()) carregarResumo();
     carregarMissoes();
     $('j-tutorial').addEventListener('click', tutorial);
@@ -3854,7 +3935,7 @@
       location.hash = antes;
     });
     mostrarVoltar();
-    if (!memoria.ler('tutorial', 0) && !$('j-dialogo').open) tutorial();
+    if (!SITE && !memoria.ler('tutorial', 0) && !$('j-dialogo').open) tutorial();
     setInterval(atualizarRelogios, 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && E.rota.tela === 'trabalho') renderTrabalho(E.rota); });
   }

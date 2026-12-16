@@ -1117,3 +1117,38 @@ a.ev-ir.externo::after { content: ' ↗'; color: var(--tinta-3); }
 .cert.mestre .cert-folha { border-color: #b8943f; box-shadow: 0 0 22px rgba(255, 209, 102, .12); }
 .cert.mestre .cert-titulo { color: #ffd166; }
 .cert.mestre .cert-rotulo { color: #e0bf6a; }
+
+/* o site da Jornada (a vitrine na internet): so leitura, sem terminal, comandos nem o que esta no ar */
+.site-faixa { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 8px 18px; font-size: 13px; color: var(--tinta-2);
+  background: rgba(61, 255, 143, .07); border-bottom: 1px solid var(--linha); }
+.site-faixa span { flex: 1; min-width: 260px; }
+.site-faixa a { color: var(--destaque); font-weight: 650; white-space: nowrap; }
+body.site #j-noar, body.site #j-alternar-bancada, body.site #j-terminais, body.site #j-comandos, body.site #j-estado { display: none !important; }
+/* no site: Primeiros passos em destaque, para o aluno comecar pela etapa 1 (instalar a Jornada) */
+.destaque-pp { display: flex; gap: 24px; align-items: center; margin: 0 0 24px; padding: 22px 26px; border: 1px solid var(--destaque);
+  border-radius: var(--raio); background: radial-gradient(120% 160% at 0% 0%, rgba(61, 255, 143, .17), rgba(61, 255, 143, .03) 55%, transparent), var(--papel);
+  box-shadow: 0 0 0 1px rgba(61, 255, 143, .12), 0 0 30px rgba(61, 255, 143, .12); animation: pp-brilho 3.2s ease-in-out infinite; }
+@keyframes pp-brilho { 50% { box-shadow: 0 0 0 1px rgba(61, 255, 143, .32), 0 0 48px rgba(61, 255, 143, .26); } }
+.destaque-pp-selo { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none;
+  font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--destaque); }
+.destaque-pp-selo svg { filter: drop-shadow(0 0 14px rgba(61, 255, 143, .45)); }
+.destaque-pp-texto { flex: 1; min-width: 0; }
+.destaque-pp-rotulo { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--destaque); }
+.destaque-pp h2 { margin: 4px 0 6px; font-size: 24px; color: var(--tinta); }
+.destaque-pp p { margin: 0 0 10px; color: var(--tinta-2); }
+.destaque-pp-etapas { margin: 0 0 14px; padding-left: 22px; color: var(--tinta-2); font-size: 14px; columns: 2; column-gap: 28px; }
+.destaque-pp-etapas li { break-inside: avoid; margin: 2px 0; }
+.destaque-pp-etapas a { color: var(--tinta); text-decoration: none; }
+.destaque-pp-etapas a:hover { color: var(--destaque); text-decoration: underline; }
+.destaque-pp-etapas li.primeira { column-span: all; margin-bottom: 4px; }
+.destaque-pp-etapas li.primeira a { color: var(--destaque); font-weight: 700; }
+.destaque-pp-etapas li.primeira span { color: var(--tinta-3); font-size: 13px; }
+.destaque-pp-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.destaque-pp-tempo { font-size: 13px; color: var(--tinta-3); }
+.cartao.comece { border-color: var(--destaque); box-shadow: 0 0 26px rgba(61, 255, 143, .16); animation: pp-brilho 3.2s ease-in-out infinite; }
+.etiqueta.comece { color: var(--sobre-destaque); background: var(--destaque); border-color: var(--destaque); font-weight: 700; }
+@media (max-width: 700px) {
+  .destaque-pp { flex-direction: column; align-items: flex-start; padding: 18px; }
+  .destaque-pp-etapas { columns: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .destaque-pp, .cartao.comece { animation: none; } }
