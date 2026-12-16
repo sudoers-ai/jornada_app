@@ -207,6 +207,18 @@ def main(fotos=None):
         expect(pg.locator(".insignia-frase")).to_contain_text("Comentário certeiro")
         foto(pg, "insignia-ganha")
         pg.get_by_role("button", name="Fechar", exact=True).click()
+        # os mandamentos: cada um pede uma insignia, obrigatorias para Mestre dos Dados; o 1 e selado
+        expect(pg.locator(".liga-mandamentos > li")).to_have_count(8)
+        expect(pg.locator(".liga-mandamentos > li.selado")).to_contain_text("segredo")
+        expect(pg.locator(".mestre-progresso")).to_have_text("Rumo a Mestre dos Dados: 1 de 8")  # o YouTube cumpre o 4
+        expect(pg.locator(".liga-mandamentos > li.cumprido")).to_contain_text("Sempre revelar nossos ensinamentos")
+        pg.locator(".chip-insignia", has_text="Honra e dignidade").click()
+        expect(pg.locator(".dialogo-insignia")).to_contain_text("duas disciplinas diferentes")
+        expect(pg.locator(".insignia-mandamento")).to_contain_text("Mandamento 5")
+        foto(pg, "mandamento-insignia")
+        pg.get_by_role("button", name="Fechar", exact=True).click()
+        pg.locator(".secao-mandamentos").scroll_into_view_if_needed()
+        foto(pg, "mandamentos")
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
         expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 410 pontos de herói")

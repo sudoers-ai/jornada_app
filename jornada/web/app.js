@@ -1515,7 +1515,7 @@
     };
     const corpos = [
       () => [h('h2', null, 'Bem-vindo à Liga Sudoers'),
-        h('p', null, 'A Liga Sudoers está formando Guardiões, e você entra como recruta: primeiro faz o passo a passo da disciplina, depois resolve chamados de verdade, como no dia a dia de uma empresa.'),
+        h('p', null, 'A Liga Sudoers está formando Guardiões para reconstruir o Pergaminho Sagrado, e você entra como recruta: primeiro faz o passo a passo da disciplina, depois resolve chamados de verdade, como no dia a dia de uma empresa.'),
         h('div', { class: 'mini-caminho' }, [['Iniciante', 'passo a passo'], ['Júnior', '3 chamados'], ['Pleno', '3 chamados'], ['Sênior', '3 chamados']]
           .map(([n, s]) => h('div', null, h('b', null, n), h('small', null, s)))),
         h('p', null, 'Cada tarefa rende ', h('span', { class: 'm' }, '🪙 moedas da Liga'), ', que o Cogno confirma quando você entrega. Elas não são dinheiro e não mudam a sua nota: mostram o quanto você trabalhou.'),
@@ -2075,8 +2075,8 @@
     const caixas = (...nomes) => h('div', { class: 'esquema' }, nomes.map(([t, s, destaque]) => h('div', { class: destaque ? 'destaque' : '' }, h('b', null, t), s ? h('small', null, s) : null)));
     const passos = [
       ['A Liga Sudoers precisa de você', () => [
-        h('p', null, 'Todo sistema guarda uma história em camadas. Na superfície, o painel e o relatório. Por baixo, o dado que ninguém olha, até o dia em que ele erra.'),
-        h('p', null, 'A Guerra dos Dados começou. A ', h('b', null, 'Legião do Dado Sujo'), ' invadiu a ', h('b', null, 'Liga Sudoers'), ', um e-commerce de SP, MG e RJ, roubou o Pergaminho Sagrado e anda distorcendo os números. A Liga procura o novo ', h('b', null, 'Mestre dos Dados'), ' e está formando Guardiões: gente que não tem medo do terminal e desce até a última camada para entender o que aconteceu.'),
+        h('p', null, 'Quando o Bit Inicial brilhou pela primeira vez, a criação se abriu em doze camadas. Com cada bit que despertava, nascia também a sombra que buscava corrompê-lo.'),
+        h('p', null, 'A Guerra dos Dados começou: a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, fragmentou o Pergaminho Sagrado e anda distorcendo os números. A ', h('b', null, 'Liga Sudoers'), ' procura o novo ', h('b', null, 'Mestre dos Dados'), ' e está formando Guardiões: gente que não tem medo do terminal e desce até a última camada para entender o que aconteceu.'),
         episodio('A Guerra dos Dados', SAGA.guerra[0]),
         h('p', null, 'Assista ao episódio 00, se quiser, e siga: em um minuto, este tutorial mostra como a sua jornada funciona.')]],
       ['Cada disciplina é uma missão', () => [
@@ -2097,7 +2097,7 @@
         h('div', { class: 'mini-insignias' }, insignia({ id: 'treino', ganhou: true }, 56), insignia({ id: 'maratona', ganhou: false }, 56), insignia({ id: 'youtube', ganhou: false }, 56)),
         h('p', null, 'Na Liga, as ', h('span', { class: 'm' }, '🪙 moedas'), ' mostram o valor do seu trabalho. O ', h('b', null, 'brasão'), ' e as ', h('b', null, 'insígnias'), ' mostram a sua resiliência: errar, voltar e não largar o problema.'),
         h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. A Recruta vem das missões: assista aos 3 episódios de A Guerra dos Dados. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram e TikTok) pedem um comentário com o seu ', h('b', null, '# de herói'), ': você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
-        h('p', null, 'A borda do brasão cresce quando você fecha um nível e o Cogno confirma. Tudo fica na página ', h('a', { href: '#/liga', onclick: () => dlg.close() }, 'A Liga Sudoers'), '.')]],
+        h('p', null, 'Cada ', h('b', null, 'mandamento do Guardião'), ' pede uma insígnia, e as dos 8 mandamentos são obrigatórias para se tornar Mestre dos Dados. A borda do brasão cresce quando você fecha um nível e o Cogno confirma. Tudo fica na página ', h('a', { href: '#/liga', onclick: () => dlg.close() }, 'A Liga Sudoers'), '.')]],
       ['Escolha o seu caminho', () => [
         h('div', { class: 'mini-caminho' }, [['Iniciante', 'o recruta'], ['Júnior', 'o 1º chamado'], ['Pleno', 'o que se esconde'], ['Sênior', 'rumo a Mestre']]
           .map(([n, s]) => h('div', null, h('b', null, n), h('small', null, s)))),
@@ -2250,11 +2250,12 @@
     guardiao: '<path d="M7 4h11a2 2 0 0 1 0 4H7"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11"/><path d="M9 12h7M9 16h5"/>',
     decisao: '<circle cx="12" cy="14.5" r="6"/><path d="M8.5 3h2l1.5 5.5M15.5 3h-2L12 8.5"/><path d="M12 11.8l.9 1.8 2 .3-1.45 1.4.35 2L12 16.4l-1.8.9.35-2-1.45-1.4 2-.3z"/>',
     nova: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5M12 16v.1"/>',
+    segredo: '<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M12 12.6V17"/>',
   };
   const GRUPOS_INSIGNIA = [['missoes', 'Missões da Liga', 'Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.'],
     ['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
     ['redes', 'Nas redes da Liga', 'Siga a Liga, comente com o seu # de herói e mande o link ao Cogno. Ele confere e manda a insígnia.'],
-    ['professor', 'Dos professores', 'Um professor da Liga deu, por uma apresentação ou um boletim.']];
+    ['professor', 'Dos professores', 'Raras por natureza: chegam quando professores de duas disciplinas diferentes, ou mais, indicam você por uma apresentação ou um boletim.']];
   /** O # de heroi: o codigo LIGA-XXXXXX sem o traco, que as redes cortam. */
   const hashtag = () => (W.resumo && W.resumo.missoes && W.resumo.missoes.codigo ? '#' + W.resumo.missoes.codigo.replace('-', '') : null);
 
@@ -2299,6 +2300,14 @@
         h('li', null, 'No chat, peça ao Cogno a pergunta sobre a saga.'),
         h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.id === 'segredo') {
+      passos.push(h('p', { class: 'noar-nota' }, 'Não há tarefa escrita. Quem cumpre o primeiro mandamento recebe a insígnia do Cogno, e o segredo continua guardado.'));
+    } else if (!i.ganhou && i.id === 'segunda') {
+      passos.push(h('p', { class: 'noar-nota' }, 'Errou a pergunta do Cogno? Estude e tente de novo. Acertando na segunda tentativa, ele responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
+        caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.id === 'decisao') {
+      passos.push(h('p', { class: 'noar-nota' }, 'Cada professor pode indicar você por uma apresentação ou um boletim. Quando professores de duas disciplinas diferentes indicarem, o Cogno manda um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
+        caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou) {
       passos.push(h('p', { class: 'noar-nota' }, 'Esta acende sozinha: quando o Cogno confirma o nível, com o crédito colado, o app confere e acende.'));
     }
@@ -2306,6 +2315,8 @@
       h('div', { class: 'insignia-cabeca' }, insignia(i, 88), h('div', null, h('h2', null, i.nome),
         h('p', { class: i.ganhou ? 'insignia-ganhou' : 'insignia-falta' }, i.ganhou ? '✓ Você ganhou esta insígnia.' : 'Ainda falta.'))),
       h('p', null, i.como),
+      mandamentoDe(i.id) ? (([n, titulo, , citacao, , ids]) => h('div', { class: 'insignia-mandamento' }, h('b', null, 'Mandamento ' + n + ' · ' + titulo), citacao ? h('p', null, citacao) : null,
+        h('small', null, (ids.length > 1 ? 'Uma das insígnias das redes cumpre este mandamento. ' : '') + 'As insígnias dos 8 mandamentos são obrigatórias para se tornar Mestre dos Dados.')))(mandamentoDe(i.id)) : null,
       i.frase ? h('blockquote', { class: 'insignia-frase' }, '«' + i.frase + '»', h('small', null, 'mensagem do Cogno')) : null,
       ...passos,
       h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Fechar'))));
@@ -2450,6 +2461,70 @@
   const veja = (id) => 'https://www.youtube.com/watch?v=' + id;
   const fora = (href, texto, aoAbrir) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer', onclick: aoAbrir }, texto);
   const feita = (m) => !!(W.missoes && W.missoes.feitas.includes(m));
+  const SITE_LIGA = 'https://a-liga-sudoers-herois-do-6y167n9.gamma.site/';
+
+  /** Os Mandamentos do Guardiao, do site da Liga (la estao as historias inteiras).
+   *  Cada um pede uma insignia, e as dos 8 sao obrigatorias para se tornar Mestre dos Dados.
+   *  O primeiro e selado: um segredo, sem texto nem tarefa; so o Cogno entrega (insignia 18).
+   *  [numero, titulo, subtitulo, citacao, licao, insignias que cumprem (no 4, qualquer uma das redes)] */
+  const MANDAMENTOS = [
+    [1, '🔒 Selado', '', '', 'O primeiro mandamento é um segredo da Liga. Ele se revela a quem o cumpre.', ['segredo']],
+    [2, 'Eu posso', '', '«Quando a muralha se ergueu, o Guardião não fugiu. Ele firmou os pés no chão e disse: Eu posso.»',
+      'O mandamento da decisão. O pior inimigo é o de dentro, o que sussurra «você não consegue». Eu posso não é arrogância: é coragem com propósito.', ['sozinho']],
+    [3, 'Eu consigo', '', '«Ninguém queria descer ao pântano. Mas ele foi. E quando voltou, os dados brilhavam como ouro.»',
+      'Não é sobre facilidade, é sobre entrega. O Guardião entra onde ninguém entra, porque um dado esquecido pode decidir um crédito, um diagnóstico, um futuro.', ['maratona']],
+    [4, 'Sempre revelar nossos ensinamentos', '', '«O Guardião que guardou, isolou-se. O Guardião que compartilhou, multiplicou-se.»',
+      'Compartilhar não é perder, é multiplicar. Nada ameaça mais a desinformação do que a educação verdadeira.', ['youtube', 'medium', 'linkedin', 'x', 'facebook', 'instagram', 'tiktok']],
+    [5, 'Ter honra e dignidade', '', '«Nem todos são Guardiões. Mas quem o é carrega a verdade na alma e a postura na presença.»',
+      'A postura fala antes do código: corrigir com firmeza, sem humilhar. O Guardião é uma ponte, não um pedestal.', ['decisao']],
+    [6, 'Paz na mente, serenidade no espírito', '', '«Enquanto a torre ruía e os logs gritavam, ele apenas respirava.»',
+      'A mente confusa não limpa dado algum. O Pai da Mentira age no barulho; o Guardião responde com calma, mesmo com o prazo estourado.', ['recuperacao']],
+    [7, 'Treinar sem perguntas', 'praticar antes de ter todas as respostas', '«Quem treina sem perguntas, um dia responde sem hesitar.»',
+      'Não é calar a mente crítica: é praticar mesmo sem entender tudo ainda. O entendimento vem da repetição.', ['constancia']],
+    [8, 'Ser firme como a rocha, flexível como a água', '', '«O Guardião não se quebra. Ele molda. Ele resiste. E flui.»',
+      'Firme nos princípios, flexível na prática: não quebra no erro, ajusta; não desmorona no feedback, aprende. Nem sempre vence o mais rápido; vence o mais constante.', ['segunda']],
+  ];
+  /** As insignias que so aparecem na lista quando chegam: o mandamento mostra apagadas, com a tarefa. */
+  const INSIGNIA_FALTA = {
+    segredo: { id: 'segredo', nome: 'Segredo', como: 'Um segredo da Liga. Ninguém conta como se conquista.', grupo: 'resiliencia' },
+    segunda: { id: 'segunda', nome: 'Segunda chance', como: 'Acertou a pergunta do Cogno na segunda tentativa.', grupo: 'resiliencia' },
+    decisao: { id: 'decisao', nome: 'Honra e dignidade', como: 'Rara por natureza: professores de duas disciplinas diferentes, ou mais, indicaram você por uma apresentação ou um boletim.', grupo: 'professor' },
+  };
+  const NOME_MANDAMENTO = { sozinho: 'Por conta própria', maratona: 'Maratona', recuperacao: 'Recuperação', constancia: 'Constância' };
+  const mandamentoDe = (id) => MANDAMENTOS.find((m) => m[5].includes(id));
+  const ganhouInsignia = (id) => !!(W.resumo && W.resumo.insignias && W.resumo.insignias.some((i) => i.id === id && i.ganhou));
+  const cumprido = (m) => m[5].some(ganhouInsignia);
+
+  /** Na pagina da Liga: os mandamentos, cada um com a insignia que o cumpre, e o caminho ate Mestre dos Dados. */
+  function secaoMandamentos() {
+    const aluno = !!(W.resumo && W.resumo.aluno);
+    const lista = (W.resumo && W.resumo.insignias) || [];
+    const chip = (ids) => {
+      const rede = ids.length > 1;
+      const achada = lista.find((x) => ids.includes(x.id) && x.ganhou) || lista.find((x) => x.id === ids[0]);
+      const i = achada || Object.assign({ ganhou: false }, INSIGNIA_FALTA[ids[0]] || { id: ids[0], nome: NOME_MANDAMENTO[ids[0]] || ids[0], como: '' });
+      const rotulo = rede && !i.ganhou ? 'uma das 7 redes da Liga' : i.nome;
+      const corpo = [insignia({ id: i.id, ganhou: i.ganhou }, 26), h('span', null, rotulo)];
+      return aluno ? h('button', { class: 'chip-insignia' + (i.ganhou ? ' ganhou' : ''), type: 'button', onclick: () => abrirInsignia(i) }, ...corpo)
+        : h('span', { class: 'chip-insignia' }, ...corpo);
+    };
+    const feitos = MANDAMENTOS.filter(cumprido).length;
+    return h('section', { class: 'secao-mandamentos' },
+      h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Os Mandamentos do Guardião'),
+        aluno ? h('span', { class: 'mestre-progresso' }, 'Rumo a Mestre dos Dados: ' + feitos + ' de ' + MANDAMENTOS.length) : null),
+      h('p', null, 'No capítulo 3 de O Despertar do Bit, Sudoers proclama os 8 mandamentos do Mestre dos Dados. Cada um guarda uma história e pede uma insígnia. ',
+        h('b', null, 'As insígnias dos 8 mandamentos abaixo são obrigatórias para se tornar Mestre dos Dados.')),
+      h('ol', { class: 'liga-mandamentos' }, MANDAMENTOS.map((m) => {
+        const [n, titulo, sub, citacao, licao, ids] = m;
+        const ok = aluno && cumprido(m);
+        return h('li', { class: [ok ? 'cumprido' : '', n === 1 ? 'selado' : ''].join(' ').trim() },
+          h('span', { class: 'mandamento-num' }, 'Mandamento ' + n + (ok ? ' · ✓ cumprido' : '')),
+          h('b', null, titulo), sub ? h('small', { class: 'sub' }, sub) : null,
+          citacao ? h('blockquote', null, citacao) : null, h('p', null, licao),
+          h('div', { class: 'mandamento-insignias' }, chip(ids)));
+      })),
+      h('p', { class: 'noar-nota' }, 'As histórias completas dos mandamentos estão no ', fora(SITE_LIGA, 'site da Liga Sudoers'), '.'));
+  }
 
   async function carregarMissoes() {
     try {
@@ -2560,15 +2635,33 @@
       ['Iniciante', 'O recruta', 'Você recebe o mapa e aprende o caminho, etapa por etapa: subir o ambiente, consultar, transformar, conferir. Errar faz parte do treino.'],
       ['Júnior', 'O primeiro chamado', 'Alguém da Liga pede ajuda com um problema de verdade. Você investiga sozinho e, se travar, pede uma dica.'],
       ['Pleno', 'O que se esconde', 'O erro não está onde parece. O relatório bate, mas o número mente. Você aprende a desconfiar e a provar.'],
-      ['Sênior', 'Rumo a Mestre dos Dados', 'Você protege a Liga do que ainda não quebrou: testes, processos que se refazem sozinhos, dados que não enganam o modelo.'],
+      ['Sênior', 'Rumo a Mestre dos Dados', 'Você protege a Liga do que ainda não quebrou: testes, processos que se refazem sozinhos, dados que não enganam o modelo. Para ser Mestre, faltam as insígnias dos 8 mandamentos.'],
     ];
     const raiz = h('div', { class: 'trabalho liga' }, topo,
       secaoBrasao(),
       h('div', { class: 'liga-texto' },
-        h('p', { class: 'liga-abre' }, 'Todo sistema guarda uma história em camadas. Na superfície fica o que todo mundo vê: o painel, o relatório, o número da reunião. Por baixo, camada após camada, mora o dado que ninguém olha, até o dia em que ele erra.'),
-        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
-        h('p', null, 'A Guerra dos Dados começou: a ', h('b', null, 'Legião do Dado Sujo'), ' invadiu a Liga, roubou o Pergaminho Sagrado e anda distorcendo os números. A Liga procura o novo ', h('b', null, 'Mestre dos Dados'), ' e, para isso, está formando ', h('b', null, 'Guardiões'), ': gente que não tem medo do terminal, que lê o erro até o fim e que desce até a última camada para entender o que aconteceu.'),
-        h('p', null, 'Você entra como recruta. Cada disciplina é uma missão; cada missão termina numa entrega.')),
+        h('p', { class: 'liga-abre' }, '«Quando o Bit Inicial brilhou pela primeira vez, a criação se abriu em doze camadas. Mas, à medida que cada bit despertava, também nascia a sombra que buscava corrompê-lo.»'),
+        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda as técnicas para dominar os dados.'),
+        h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. Aelthar, o Estrategista da Lógica, foi a primeira perda. O antigo Mestre desapareceu, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
+        h('p', null, 'Nas disciplinas, a Liga também é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
+        h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é o Cogno, o Oráculo da Liga.')),
+      h('h2', { class: 'liga-h2' }, 'A sombra: o Pai da Mentira'),
+      h('p', null, 'Ele não destrói os dados: ele os contamina. Sutilmente, silenciosamente, injeta falsos positivos, esconde os nulos e manipula os filtros. Seu maior truque é fazer parecer que tudo está certo, quando tudo está corrompido.'),
+      h('p', { class: 'liga-citacao' }, '«Não é necessário apagar a verdade, basta poluí-la com dúvidas.»'),
+      h('p', null, 'A Legião do Dado Sujo trabalha para ele de três jeitos:'),
+      h('ul', { class: 'liga-cartoes liga-sombra' }, [
+        ['Manipulação de dados', 'Corrompem informações críticas para vender soluções falsas, com promessas vazias.'],
+        ['Infiltração silenciosa', 'Agem nas sombras do sistema e deixam portas dos fundos que olhos destreinados não veem.'],
+        ['Atalhos falsos', 'Vendem atalhos para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
+      ].map(([t, p]) => h('li', null, h('b', null, t), h('p', null, p)))),
+      h('h2', { class: 'liga-h2' }, 'Os heróis'),
+      h('ul', { class: 'liga-cartoes liga-herois' }, [
+        ['Sudoers', 'Guardião Supremo dos Dados e fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.'],
+        ['Capitão Manza', 'Estrategista de Dados. Prevê bugs antes que aconteçam e cria contramedidas.'],
+        ['A Fera', 'Especialista em Dados. Força bruta contra invasores: rastreia ameaças em tempo real.'],
+        ['Thalyra', 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.'],
+        ['Aelthar', 'O Estrategista da Lógica. A primeira perda da Liga na Guerra dos Dados.'],
+      ].map(([t, p]) => h('li', null, h('b', null, t), h('p', null, p)))),
       h('h2', { class: 'liga-h2' }, 'A Guerra dos Dados'),
       h('p', null, 'A série em vídeo, gravada em campo: a Liga em missão, atrás do novo Mestre dos Dados.'),
       h('div', { class: 'liga-episodios' }, SAGA.guerra.map((ep) => episodio('A Guerra dos Dados', ep))),
@@ -2580,6 +2673,7 @@
       h('p', null, 'Da tábua de argila à inteligência artificial: a história do dado, em capítulos no Medium. Os primeiros também viraram vídeo.'),
       h('div', { class: 'liga-episodios' }, SAGA.historia.filter((c) => c[2]).map((ep) => episodio('A História do Bit', ep))),
       h('ul', { class: 'liga-capitulos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t)))),
+      secaoMandamentos(),
       h('h2', { class: 'liga-h2' }, 'A sua jornada na Liga'),
       h('ol', { class: 'liga-niveis' }, niveis.map(([n, papel, texto]) => h('li', null,
         h('span', { class: 'liga-nivel' }, n), h('b', null, papel), h('p', null, texto)))),
@@ -2602,6 +2696,8 @@
       const novo = secaoBrasao();
       const velho = raiz.querySelector('.secao-brasao');
       if (novo && raiz.isConnected) { if (velho) velho.replaceWith(novo); else topo.after(novo); }
+      const mand = raiz.querySelector('.secao-mandamentos');
+      if (mand && raiz.isConnected) mand.replaceWith(secaoMandamentos());
       pintarPontos();
     });
   }
