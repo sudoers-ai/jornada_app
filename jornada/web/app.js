@@ -392,18 +392,74 @@
   }
 
   /** Os artigos do Medium (catalogo.json): abrem no navegador, fora da Jornada. */
+  /** Para ler, contado como uma descida: a superficie (leitura geral), as camadas da Historia do Bit (um capitulo
+   *  por camada, da caverna a inteligencia que evolui) e as inscricoes nas paredes (os outros artigos dos roteiros).
+   *  Ler um capitulo e uma missao da Liga: o aluno abre no Medium e marca; a camada acende. */
   function artigos({ perfil, grupos }, disciplinas) {
     const titulo = (id) => (disciplinas.find((d) => d.id === id) || {}).titulo || id;
     const fora = (href, ...filhos) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer' }, ...filhos);
-    return h('section', { class: 'trilha artigos' },
-      h('h2', null, 'Para ler'),
-      h('p', null, 'Artigos no Medium que acompanham as disciplinas.', perfil ? [' ', fora(perfil, 'Ver todos')] : ''),
-      h('div', { class: 'artigos-grupos' }, grupos.map((g) => h('div', { class: 'grupo' },
-        h('h3', null, g.titulo),
-        g.descricao ? h('p', null, g.descricao) : null,
-        h('ul', null, g.itens.map((a) => h('li', null,
-          fora(a.url, a.titulo),
-          (a.disciplinas || []).length ? h('span', { class: 'onde' }, a.disciplinas.map((id) => h('span', { class: 'etiqueta' }, titulo(id)))) : null)))))));
+    const chave = (u) => String(u || '').toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '');
+    // cada capitulo da Historia do Bit e uma camada; o catalogo diz que disciplina cita qual
+    const doCatalogo = new Map();
+    for (const g of grupos) for (const a of g.itens) doCatalogo.set(chave(a.url), a);
+    const camadas = SAGA.historia.map(([m, t, video, url], i) => {
+      const a = doCatalogo.get(chave(url));
+      return { n: i + 1, ler: 'hl' + m.slice(2), ver: m, video, url, titulo: ((a && a.titulo) || t).replace(/^Cap[íi]tulo\s*0?\d+\s*[:—–-]\s*/i, ''), disciplinas: (a && a.disciplinas) || [] };
+    });
+    const naSerie = new Set(camadas.map((c) => chave(c.url)));
+    const [geral, , ...resto] = grupos;
+    const superficie = (geral ? geral.itens : []).filter((a) => !naSerie.has(chave(a.url)));
+    const paredes = resto.flatMap((g) => g.itens).filter((a) => !naSerie.has(chave(a.url)));
+    const onde = (ids) => (ids.length ? h('span', { class: 'onde' }, h('small', null, 'usado em'), ids.map((id) => h('span', { class: 'etiqueta' }, titulo(id)))) : null);
+    const camada = (c) => {
+      const li = h('button', { class: 'botao-leve', type: 'button', disabled: feita(c.ler) ? '' : null, onclick: async (ev) => {
+        await cumprir(c.ler);
+        ev.currentTarget.disabled = true;
+        no.classList.add('lida');
+        medidor.atualizar();
+      } }, feita(c.ler) ? '✓ lida' : '✓ Li');
+      const no = h('li', { class: 'camada' + (feita(c.ler) ? ' lida' : ''), style: '--n:' + c.n, 'data-missao': c.ler },
+        h('span', { class: 'camada-prof', 'aria-hidden': 'true' }, '−' + String(c.n).padStart(2, '0')),
+        h('div', { class: 'camada-corpo' },
+          h('small', { class: 'camada-num' }, 'Camada ' + c.n + (c.n === camadas.length ? ' · o fundo, por enquanto' : '')),
+          h('b', null, c.titulo),
+          onde(c.disciplinas),
+          h('span', { class: 'camada-acoes' },
+            fora(c.url, 'Ler no Medium'),
+            c.video ? h('button', { class: 'botao-leve', type: 'button', onclick: () => { tocar({ id: c.video, titulo: 'A História do Bit · ' + c.titulo }); cumprir(c.ver); } }, '▶ vídeo') : null,
+            li)));
+      return no;
+    };
+    const barra = h('i');
+    const texto = h('span');
+    const medidor = h('div', { class: 'toca-medidor', 'aria-live': 'polite' }, h('span', { class: 'toca-barra', 'aria-hidden': 'true' }, barra), texto);
+    medidor.atualizar = () => {
+      const n = camadas.filter((c) => feita(c.ler)).length;
+      barra.style.width = Math.round(100 * n / camadas.length) + '%';
+      texto.textContent = n ? 'Você já desceu ' + n + ' de ' + camadas.length + ' camadas.' : 'Você ainda está na superfície: ' + camadas.length + ' camadas abaixo.';
+    };
+    medidor.atualizar();
+    const lista = h('ol', { class: 'toca-descida' }, camadas.map(camada));
+    const caixa = h('section', { class: 'trilha toca', id: 'j-toca' },
+      h('p', { class: 'toca-rotulo' }, '🕳️ Para ler · a toca do coelho'),
+      h('h2', null, 'Até onde vai a toca?'),
+      h('p', { class: 'toca-abre' }, 'Todo Guardião começa na superfície, achando que dado é só uma tabela. ',
+        h('b', null, 'Desça.'), ' A cada camada, a história do dado fica mais funda: da fogueira na caverna à inteligência que aprende a evoluir. Quem chega ao fundo entende por que as disciplinas são do jeito que são.'),
+      medidor,
+      superficie.length ? h('div', { class: 'toca-superficie' }, h('h3', null, 'Na superfície'), h('p', null, 'Para ler antes de qualquer disciplina.'),
+        h('ul', null, superficie.map((a) => h('li', null, fora(a.url, a.titulo), onde(a.disciplinas || []))))) : null,
+      h('h3', { class: 'toca-h3' }, 'A descida: A História do Bit, camada por camada'),
+      lista,
+      paredes.length ? h('div', { class: 'toca-paredes' }, h('h3', null, 'Inscrições nas paredes'), h('p', null, 'Os outros textos que os roteiros citam no caminho.'),
+        h('ul', null, paredes.map((a) => h('li', null, fora(a.url, a.titulo), onde(a.disciplinas || []))))) : null,
+      perfil ? h('p', { class: 'toca-fim' }, 'Tudo no Medium: ', fora(perfil, perfil.replace(/^https:\/\//, ''))) : null);
+    // as camadas acendem quando entram na tela, uma depois da outra (quem pediu menos movimento ve tudo parado)
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      lista.classList.add('animada');
+      const ob = new IntersectionObserver((vistas) => vistas.forEach((v) => { if (v.isIntersecting) { v.target.classList.add('visivel'); ob.unobserve(v.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      setTimeout(() => lista.querySelectorAll('.camada').forEach((c) => ob.observe(c)), 0);
+    }
+    return caixa;
   }
 
   function cartao(d) {
@@ -2546,6 +2602,7 @@
       el.textContent = m ? '⭐ ' + m.pontos + ' de ' + m.maximo + ' pontos de herói' : '⭐ pontos de herói';
     });
     document.querySelectorAll('[data-missao]').forEach((el) => el.classList.toggle('feita', feita(el.dataset.missao)));
+    document.querySelectorAll('.toca-medidor').forEach((el) => el.atualizar && el.atualizar());
     const hist = SAGA.historia.flatMap(([m, t, id]) => (id ? [m] : []).concat('hl' + m.slice(2)));
     document.querySelectorAll('.grupo-progresso').forEach((el) => { el.textContent = ' · ' + hist.filter(feita).length + ' de ' + hist.length + ' missões'; });
   }
