@@ -1679,6 +1679,10 @@
 
   function caixaCodigo(d) {
     const entrada = h('input', { id: 'j-codigo', placeholder: 'cole aqui: OS-… ou BONUS-…', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Código do Cogno' });
+    // o painel se redesenha sozinho (fim de uma conferencia, relogio): o que o aluno colou nao pode sumir
+    W.digitado = W.digitado || {};
+    entrada.value = W.digitado[d.id] || '';
+    entrada.addEventListener('input', () => { W.digitado[d.id] = entrada.value; });
     const erro = h('p', { class: 'codigo-erro', role: 'alert', hidden: true });
     const aj = ajuda('O Cogno manda dois tipos de código no chat: o de abertura (começa com OS-) libera um nível e traz o prazo; o de bônus (BONUS-) soma moedas quando você acerta as perguntas dele.');
     const colar = async () => {
@@ -1689,6 +1693,7 @@
         W.painel = r.painel;
         W.recebido = Date.now() / 1000;
         W.ganhou = r.tipo === 'bonus';
+        W.digitado[d.id] = '';
         recado(r.mensagem);
         carregarResumo();
         desenharTrabalho();
