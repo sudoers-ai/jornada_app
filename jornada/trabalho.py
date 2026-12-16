@@ -1123,6 +1123,9 @@ INSIGNIAS = (
      "jornadas", 23),
     ("machine_learning", "Machine Learning", "Concluiu a Jornada Machine Learning: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
      "jornadas", 24),
+    # 25 e o Mestre dos Dados (_SO_COGNO)
+    ("dbre", "DBRE", "Concluiu a Jornada DBRE: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 26),
 )
 # so aparecem quando o Cogno entrega
 _SO_COGNO = {

@@ -562,19 +562,22 @@ class Repositorio(Ambiente):
                 disciplinas._validar_avaliacao({"id": "x", "avaliacao": ruim})
 
     def test_jornadas_no_catalogo_de_verdade(self):
-        """Fundamentos, as 5 jornadas de carreira (cada uma com o seu badge, 20 a 24) e os outros laboratorios."""
+        """Fundamentos, as 6 jornadas de carreira (cada uma com o seu badge, 20 a 24 e 26) e os outros laboratorios."""
         os.environ.pop("JORNADA_CATALOGO")
         cat = disciplinas.carregar_catalogo()
         ids = [t["id"] for t in cat["trilhas"]]
         self.assertEqual(ids, ["fundamentos", "data_engineer", "analytics_engineer", "data_analyst", "data_scientist",
-                               "machine_learning", "laboratorios"])
+                               "machine_learning", "dbre", "laboratorios"])
         numero = {i: num for i, _, _, grupo, num in trabalho.INSIGNIAS if grupo == "jornadas"}
-        self.assertEqual(sorted(numero.values()), [20, 21, 22, 23, 24])
+        self.assertEqual(sorted(numero.values()), [20, 21, 22, 23, 24, 26])
         self.assertEqual({t["insignia"] for t in cat["trilhas"] if t.get("insignia")}, set(numero))
         reais = {d["id"] for d in cat["disciplinas"]}
         self.assertFalse(reais & {e["id"] for e in cat["em_breve"]})
         de = next(t for t in cat["trilhas"] if t["id"] == "data_engineer")["disciplinas"]
         self.assertEqual((de[0], len(de)), ("jornada_dados", 13))
+        # a DBRE so com as disciplinas que ja existem, nada em breve
+        dbre = next(t for t in cat["trilhas"] if t["id"] == "dbre")["disciplinas"]
+        self.assertEqual((len(dbre), set(dbre) <= reais), (5, True))
 
     def test_catalogo_recusa_jornada_errada(self):
         base = lambda: {"disciplinas": [{"id": "a"}, {"id": "b"}], "em_breve": [{"id": "c", "titulo": "C"}, {"id": "a", "titulo": "velha"}],  # noqa: E731

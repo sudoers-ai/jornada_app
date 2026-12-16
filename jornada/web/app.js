@@ -677,7 +677,7 @@
 
   // a cor de cada jornada: o destaque da aba, do painel e do titulo
   const COR_JORNADA = { fundamentos: '#3DFF8F', data_engineer: '#38D6FF', analytics_engineer: '#B98CFF', data_analyst: '#FFD166',
-    data_scientist: '#FF6FB5', machine_learning: '#FF9F43', laboratorios: '#94C4A8' };
+    data_scientist: '#FF6FB5', machine_learning: '#FF9F43', dbre: '#FF6B6B', laboratorios: '#94C4A8' };
   const ICONE_JORNADA = { fundamentos: '🧭', laboratorios: '🧪' };
 
   /** As jornadas em abas proprias. Cada uma abre com o seu destaque: o badge grande, o que a jornada faz,
@@ -2937,6 +2937,7 @@
     data_analyst: '<path d="M3 21h18"/><path d="M6 21v-6M10 21v-9M14 21v-5"/><circle cx="17" cy="7" r="3.2"/><path d="M19.3 9.3L21.5 11.5"/>',
     data_scientist: '<path d="M9 3h6M10 3v6.5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-8.5V3"/><path d="M7.3 15h9.4"/>',
     machine_learning: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M6.8 8l3.4 3M6.8 16l3.4-3M13.8 11l3.4-3M13.8 13l3.4 3"/>',
+    dbre: '<ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/><path d="M8 13h2l1.2-2.5 2 5 1.3-2.5H16"/>',
   };
   const GRUPOS_INSIGNIA = [['missoes', 'Missões da Liga', 'Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.'],
     ['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
