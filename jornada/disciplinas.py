@@ -100,6 +100,8 @@ def _validar_avaliacao(d: Dict[str, Any]) -> None:
         if e["e"] in vistas:
             raise ValueError(erro + "etapa repetida: %s" % e["e"])
         vistas.add(e["e"])
+        if e.get("insignia") is not None and not re.match(r"^[a-z_]{1,30}$", str(e["insignia"])):
+            raise ValueError(erro + "insignia invalida na etapa %s: %r" % (e["e"], e["insignia"]))
         r = e.get("roteiro")
         if r is not None and (not str(r).endswith(".md") or str(r).startswith("/") or ".." in str(r).split("/")):
             raise ValueError(erro + "roteiro invalido: %r" % r)

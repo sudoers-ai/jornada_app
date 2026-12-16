@@ -729,7 +729,7 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
         et = x.get("etapas", {}).get(e, {})
         r = regras["iniciante"]
         etapas.append({
-            "id": e, "titulo": item.get("titulo") or "Etapa " + e, "roteiro": item.get("roteiro"),
+            "id": e, "titulo": item.get("titulo") or "Etapa " + e, "roteiro": item.get("roteiro"), "insignia": item.get("insignia"),
             "certo_em": et.get("certo_em"), "tentativas": et.get("tentativas", 0), "mensagem": et.get("mensagem"),
             "moedas": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], et["certo_em"])) if r and et.get("certo_em") else None,
             "vale": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], iso)) if r else PADRAO["iniciante"]["hora"],
@@ -1097,6 +1097,9 @@ INSIGNIAS = (
     ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
     ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
      "missoes", 9),
+    # a etapa do catalogo com "insignia": em Primeiros passos, instalar a Jornada com os proprios comandos
+    ("base_propria", "Base própria", "Instalou a Jornada na própria máquina, com os próprios comandos: a etapa 1 de Primeiros passos, conferida.",
+     "missoes", 27),
     ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno.", "resiliencia", 1),
     ("sozinho", "Por conta própria", "Fechou um nível inteiro sem pedir nenhuma dica.", "resiliencia", 2),
     ("maratona", "Maratona", "Passou do dobro do tempo previsto num chamado e não largou até resolver.", "resiliencia", 3),
@@ -1172,6 +1175,8 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         ganhou.add("recruta")
     dias, perguntas = set(), set()
     for p in paineis:
+        # a etapa que da insignia (no catalogo, "insignia"): vale quando conferida
+        ganhou.update(e["insignia"] for e in p["etapas"] if e.get("insignia") and e.get("certo_em"))
         nv = {n["nivel"]: n for n in p["niveis"]}
         ok = {n: _nivel_confirmado(nv[n]) for n in NIVEIS}
         itens = {"iniciante": p["etapas"]}
