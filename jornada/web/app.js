@@ -569,6 +569,13 @@
           (a.disciplinas || []).length ? h('span', { class: 'onde' }, a.disciplinas.map((id) => h('span', { class: 'etiqueta' }, titulo(id)))) : null)))))));
   }
 
+  /** Na tela inicial: o passo a passo da disciplina esta todo certo (pelo resumo do Meu trabalho). */
+  function trilhaCheia(id) {
+    const x = W.resumo && (W.resumo.disciplinas || []).find((i) => i.id === id);
+    const n = x && x.niveis.find((i) => i.nivel === 'iniciante');
+    return !!(n && n.total && n.feitos >= n.total);
+  }
+
   function cartao(d) {
     const p = progresso(d.id);
     const livre = E.ambiente && E.ambiente.memoria_livre_gb;
@@ -579,6 +586,7 @@
       d.disco_gb && h('span', { class: 'etiqueta' }, '~' + d.disco_gb + ' GB de disco'),
       d.docker === false && h('span', { class: 'etiqueta' }, 'sem Docker'),
       ehAluno() && comEntrega(d) && h('span', { class: 'etiqueta' }, 'com entrega'),
+      trilhaCheia(d.id) && h('span', { class: 'etiqueta trilha-cheia' }, '🏁 trilha 100%'),
     ];
     let situacao = null;
     let pe;
@@ -1925,6 +1933,128 @@
       h('div', { class: 'codigo-linha' }, entrada, h('button', { class: 'botao-2', type: 'button', onclick: colar }, 'Colar')), erro);
   }
 
+  // ------------------------------------------------------- trilha concluida
+  /** O passo a passo inteiro certo: a trilha da disciplina esta 100% concluida. */
+  const trilhaCompleta = (p) => p.etapas.length > 0 && p.etapas.every((e) => e.certo_em);
+  const fimDaTrilha = (p) => p.etapas.map((e) => e.certo_em).sort().pop() || '';
+
+  /** Quebra o texto em ate max linhas que cabem na largura; a ultima ganha reticencias se sobrar. */
+  function linhasQueCabem(g, texto, largura, max) {
+    const linhas = [];
+    let atual = '';
+    for (const p of texto.split(/\s+/)) {
+      const tenta = atual ? atual + ' ' + p : p;
+      if (g.measureText(tenta).width <= largura || !atual) atual = tenta;
+      else { linhas.push(atual); atual = p; }
+    }
+    if (atual) linhas.push(atual);
+    if (linhas.length > max) {
+      linhas.length = max;
+      let u = linhas[max - 1];
+      while (u && g.measureText(u + '…').width > largura) u = u.slice(0, -1);
+      linhas[max - 1] = u + '…';
+    }
+    return linhas;
+  }
+
+  /** A imagem da trilha concluida, 1200x630 (o tamanho que as redes mostram inteiro), para guardar e postar. */
+  async function imagemTrilha(d, p) {
+    const W_ = 1200, H_ = 630;
+    const cv = h('canvas', { width: W_, height: H_ });
+    const g = cv.getContext('2d');
+    const mono = 'ui-monospace, "DejaVu Sans Mono", monospace', sans = 'system-ui, "DejaVu Sans", sans-serif';
+    const fundo = g.createRadialGradient(290, 315, 0, 290, 315, 950);
+    fundo.addColorStop(0, '#0d3320'); fundo.addColorStop(0.55, '#04100a'); fundo.addColorStop(1, '#020A05');
+    g.fillStyle = fundo; g.fillRect(0, 0, W_, H_);
+    // a chuva de codigo ao fundo, bem apagada (fixa: a mesma imagem toda vez)
+    const simbolos = '01ｱｲｳｴｵｶｷｸｹｺｻｼｽ$<>{}=+*';
+    g.font = '18px ' + mono;
+    for (let x = 12, i = 0; x < W_; x += 28, i++) {
+      const n = 5 + (i * 7) % 11;
+      for (let k = 0, y = ((i * 97) % 420) - 60; k < n; k++, y += 24) {
+        g.fillStyle = 'rgba(61, 255, 143, ' + (0.025 + 0.09 * k / n).toFixed(3) + ')';
+        g.fillText(simbolos[(i * 5 + k * 3) % simbolos.length], x, y);
+      }
+    }
+    g.strokeStyle = '#2a6e48'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W_ - 3, H_ - 3);
+    // o anel cheio, com 100% no meio
+    const cx = 290, cy = 315, raio = 170;
+    g.lineWidth = 26; g.strokeStyle = '#11331f'; g.beginPath(); g.arc(cx, cy, raio, 0, Math.PI * 2); g.stroke();
+    g.save();
+    g.shadowColor = 'rgba(61, 255, 143, .85)'; g.shadowBlur = 34; g.strokeStyle = '#3DFF8F';
+    g.beginPath(); g.arc(cx, cy, raio, 0, Math.PI * 2); g.stroke();
+    g.shadowBlur = 26; g.fillStyle = '#E8FFF0'; g.textAlign = 'center'; g.font = 'bold 100px ' + mono; g.fillText('100%', cx, cy + 20);
+    g.restore();
+    g.textAlign = 'center'; g.fillStyle = '#3DFF8F'; g.font = '22px ' + mono; g.fillText('CONCLUÍDA', cx, cy + 66);
+    // o texto
+    g.textAlign = 'right'; g.fillStyle = '#3DFF8F'; g.font = '20px ' + mono; g.fillText('LIGA SUDOERS', W_ - 40, 50);
+    g.textAlign = 'left';
+    const x0 = 535, largura = W_ - x0 - 50;
+    g.fillStyle = '#3DFF8F'; g.font = '22px ' + mono; g.fillText('TRILHA CONCLUÍDA', x0, 150);
+    g.fillStyle = '#E8FFF0'; g.font = 'bold 48px ' + mono;
+    const titulo = linhasQueCabem(g, d.titulo, largura, 2);
+    titulo.forEach((l, i) => g.fillText(l, x0, 214 + i * 58));
+    let y = 214 + titulo.length * 58 + 6;
+    g.fillStyle = '#9cc7ad'; g.font = '24px ' + sans;
+    const n = p.etapas.length;
+    g.fillText((n === 1 ? 'A etapa' : 'As ' + n + ' etapas') + ' do passo a passo, conferidas', x0, y);
+    const fim = fimDaTrilha(p);
+    if (fim) g.fillText('concluída em ' + fim.slice(8, 10) + '/' + fim.slice(5, 7) + '/' + fim.slice(0, 4), x0, y + 34);
+    // quem concluiu, com o brasao
+    const r = W.resumo;
+    const img = (texto) => new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(texto); });
+    const b = dadosBrasao(p.aluno, r ? r.nivel_brasao : 0);
+    try { g.drawImage(await img(svgTexto(b.cor, b.emblema, b.nivel, b.ini)), x0, 432, 86, 106); } catch { /* sem o brasao, a imagem continua */ }
+    g.fillStyle = '#E8FFF0'; g.font = 'bold 32px ' + sans;
+    g.fillText(linhasQueCabem(g, p.aluno.nome, largura - 110, 1)[0], x0 + 108, 482);
+    g.fillStyle = b.cor; g.font = '22px ' + sans; g.fillText('Guardião da Liga Sudoers', x0 + 108, 516);
+    const codigo = r && r.missoes && r.missoes.codigo;
+    if (codigo) {
+      g.fillStyle = '#78AA8C'; g.font = '18px ' + mono; g.textAlign = 'right';
+      g.fillText('#' + codigo.replace('-', ''), W_ - 40, H_ - 30);
+    }
+    return cv;
+  }
+
+  /** A comemoracao: a imagem da trilha 100% concluida, para baixar. */
+  async function celebrarTrilha(d, p) {
+    const dlg = $('j-dialogo');
+    if (dlg.open) return false;
+    let url = null;
+    try { url = (await imagemTrilha(d, p)).toDataURL('image/png'); } catch { /* o navegador nao gerou: fica so o texto */ }
+    if (dlg.open) return false;
+    const n = p.etapas.length;
+    dlg.classList.add('largo');
+    dlg.addEventListener('close', () => dlg.classList.remove('largo'), { once: true });
+    dlg.replaceChildren(h('div', { class: 'trilha-100' },
+      h('h2', null, '🏁 Trilha 100% concluída!'),
+      url ? h('img', { class: 'trilha-imagem', src: url, alt: 'Trilha 100% concluída: ' + d.titulo + ', ' + p.aluno.nome }) : null,
+      h('p', null, 'Você fez ' + (n === 1 ? 'a etapa' : 'as ' + n + ' etapas') + ' do passo a passo de ', h('b', null, d.titulo), '. ',
+        p.a_confirmar ? 'Entregue a chave ao Cogno para confirmar as moedas.' : ''),
+      h('p', { class: 'noar-nota' }, 'Baixe a imagem e poste com o seu # de herói: a Liga gosta de ver quem chega ao fim.'),
+      h('div', { class: 'acoes' },
+        url ? h('a', { class: 'botao', href: url, download: 'trilha-concluida-' + d.id + '.png', style: 'text-decoration:none' }, 'Baixar a imagem') : null,
+        h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Continuar'))));
+    dlg.showModal();
+    return true;
+  }
+
+  /** No Meu trabalho: a faixa da trilha concluida. A comemoracao abre sozinha uma vez, na primeira vez que o app ve os 100%. */
+  function faixaTrilha(d, p) {
+    if (!trilhaCompleta(p)) return null;
+    const vistas = memoria.ler('trilha_100', {});
+    if (!vistas[d.id]) {
+      setTimeout(() => celebrarTrilha(d, p).then((abriu) => {
+        if (abriu) memoria.gravar('trilha_100', Object.assign(memoria.ler('trilha_100', {}), { [d.id]: true }));
+      }), 0);
+    }
+    return h('div', { class: 'trilha-100-faixa' },
+      h('span', { class: 'trilha-100-selo', 'aria-hidden': 'true' }, '100%'),
+      h('div', { class: 'cresce' }, h('b', null, 'Trilha 100% concluída'),
+        h('small', null, (p.etapas.length === 1 ? 'a etapa' : 'as ' + p.etapas.length + ' etapas') + ' do passo a passo · concluída em ' + dataBR(fimDaTrilha(p)))),
+      h('button', { class: 'botao-2', type: 'button', onclick: () => celebrarTrilha(d, p) }, 'Ver a imagem'));
+  }
+
   function telaPainel(d, p) {
     const aj = ajuda('As moedas da Liga mostram o quanto você trabalhou. Não são dinheiro e não mudam a nota. O app calcula o que você fez; as moedas entram no saldo quando você entrega a chave e cola o crédito que o Cogno devolve.');
     const raiz = h('div', { class: 'trabalho' }, avisoAmbiente(d),
@@ -1934,7 +2064,7 @@
           h('strong', null, moeda(p.saldo)),
           p.a_confirmar ? h('a', { class: 'saldo-falta', href: rotaTrabalho(d.id, 'entregar'), title: 'Entregue a chave ao Cogno para confirmar' }, '+ ', moeda(p.a_confirmar), ' a confirmar · como confirmar?') : null,
           h('span', { class: 'saldo-max' }, 'o máximo é ' + fmt(p.maximo)))),
-      aj.texto, caminhoNiveis(p), situacao(p));
+      aj.texto, caminhoNiveis(p), faixaTrilha(d, p), situacao(p));
     const r = W.resultado;
     if (r && r.disciplina === d.id && r.tipo === 'etapa') raiz.append(resultado(r));
     raiz.append(h('section', { class: 'proximo', 'aria-label': 'Próximo passo' },
