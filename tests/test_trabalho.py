@@ -62,7 +62,7 @@ class Missoes(Ambiente):
         r = trabalho.cumprir_missao("ep0")
         self.assertEqual((r["nova"], r["ganhou"], r["pontos"]), (False, 0, 10))
         trabalho.cumprir_missao("comentar")
-        self.assertEqual(trabalho.missoes(), {"feitas": ["comentar", "ep0"], "pontos": 40, "maximo": 220, "codigo": None})
+        self.assertEqual(trabalho.missoes(), {"feitas": ["comentar", "ep0"], "pontos": 40, "maximo": 410, "codigo": None})
         with self.assertRaises(trabalho.Recusa):
             trabalho.cumprir_missao("curtir-tudo")
 
@@ -387,6 +387,74 @@ class Caminho(Ambiente):
             trabalho.ler_chave(trocada)
         self.assertEqual(trabalho.ler_chave(" " + r["chave"].lower().replace("-", " ") + "\n")["heroi"], lida["heroi"])
 
+    def test_insignias_e_borda_so_com_o_cogno(self):
+        """Nada acende antes de o Cogno confirmar; a borda muda com o nivel fechado e confirmado, nao com o codigo colado."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        r = trabalho.resumo(self.cat, pasta, DIA)
+        self.assertEqual(([i["id"] for i in r["insignias"] if i["ganhou"]], r["nivel_brasao"]), ([], 0))
+        etapas = [str(e["e"]) for e in self.d["avaliacao"]["etapas"]]
+        for cred in self.cogno.creditar(trabalho.chave(self.d, self.raiz, DIA)["chave"], EMAIL, etapas)["creditos"]:
+            trabalho.colar_codigo(self.d, cred, self.cat, DIA)
+        r = trabalho.resumo(self.cat, pasta, DIA)
+        # Junior fechado e confirmado: borda dupla; j3 passou do dobro do tempo; o Pleno (so p1) ainda nao fecha
+        self.assertEqual({i["id"] for i in r["insignias"] if i["ganhou"]}, {"treino", "maratona"})
+        self.assertEqual(r["nivel_brasao"], 1)
+        # tres perguntas certas, em tres niveis: Reconhecido
+        for n in ("iniciante", "junior", "pleno"):
+            trabalho.colar_codigo(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, n, "pergunta", 10), self.cat, DIA)
+        self.assertIn("reconhecido", {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]})
+
+    def test_recruta_vem_das_missoes(self):
+        """A Recruta e a porta de entrada: o cadastro e os 3 episodios de A Guerra dos Dados."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        recruta = lambda: next(i for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["id"] == "recruta")["ganhou"]  # noqa: E731
+        for m in ("ep0", "ep1"):
+            trabalho.cumprir_missao(m, DIA)
+        self.assertFalse(recruta())
+        trabalho.cumprir_missao("ep2", DIA)
+        self.assertTrue(recruta())
+
+    def test_brasao_do_cogno(self):
+        """O BRASAO-: insignia das redes, a frase, a borda, os pontos e o que o app ainda nao conhece."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        ganhas = lambda: {i["id"]: i for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]}  # noqa: E731
+        yt = self.cogno.brasao(EMAIL, "regra", 11, frase="Comentário certeiro,   Guardiã!")
+        r = trabalho.colar_brasao("O Cogno disse: " + yt + " Até a próxima.", DIA)
+        self.assertEqual((r["brasao"], r["mensagem"]), ("regra", "Insígnia YouTube! O Cogno confirmou."))
+        self.assertEqual(ganhas()["youtube"]["frase"], "Comentário certeiro, Guardiã!")
+        with self.assertRaisesRegex(trabalho.Recusa, "já foi usado"):
+            trabalho.colar_brasao(yt, DIA)
+        # frase trocada: a insignia vale, a frase nao aparece
+        li = self.cogno.brasao(EMAIL, "regra", 13, frase="Mensagem original")
+        r = trabalho.colar_brasao(li.split("«")[0] + "«Mensagem trocada»", DIA)
+        self.assertIn("não veio inteira", r["mensagem"])
+        self.assertIsNone(ganhas()["linkedin"]["frase"])
+        with self.assertRaisesRegex(trabalho.Recusa, "outro e-mail"):
+            trabalho.colar_brasao(self.cogno.brasao("bia@email.com", "regra", 14), DIA)
+        with self.assertRaisesRegex(trabalho.Recusa, "BRASAO-"):
+            trabalho.ler_brasao("CREDITO-123")
+        with self.assertRaisesRegex(trabalho.Recusa, "inteiro|cortad|copie"):
+            trabalho.ler_brasao(yt[:20])
+        # a caixa do Meu trabalho tambem aceita; a borda e os pontos vem do Cogno; o que o app nao conhece aparece mesmo assim
+        trabalho.colar_codigo(self.d, self.cogno.brasao(EMAIL, "borda", 0, nivel="pleno"), self.cat, DIA)
+        for v in (30, 12):
+            trabalho.colar_brasao(self.cogno.brasao(EMAIL, "resiliencia", v, disciplina=disciplina_teste.ID), DIA)
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 8), DIA)
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 99), DIA)
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 0, frase="Que apresentação!"), DIA)
+        r = trabalho.resumo(self.cat, pasta, DIA)
+        self.assertEqual((r["nivel_brasao"], r["resiliencia"]), (2, 30))
+        g = ganhas()
+        self.assertEqual(set(g), {"youtube", "linkedin", "recrutador", "nova", "decisao"})
+        self.assertEqual((g["decisao"]["nome"], g["decisao"]["grupo"], g["decisao"]["frase"]),
+                         ("Destaque na apresentação", "professor", "Que apresentação!"))
+        # as das redes sao pelo menos 40% da lista
+        base = [i for i in r["insignias"] if i["grupo"] != "professor" and i["id"] not in ("recrutador", "nova")]
+        self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
+
     def test_chave_com_etapa_antes_do_codigo_e_brasao(self):
         trabalho.cadastrar("Ana Souza", EMAIL, indicado=trabalho.codigo_heroi("bia@email.com"), brasao={"emblema": 7, "cor": 1})
         antes = DIA - dt.timedelta(days=4)
@@ -499,7 +567,10 @@ class Http(Ambiente):
             self.assertEqual(self.pedir("POST", "/api/trabalho/%s/codigo" % disciplina_teste.ID, {"codigo": cred})[0], 200)
         st, g = self.pedir("GET", "/api/trabalho")
         self.assertEqual((g["total"], g["a_confirmar"], g["disciplinas"][0]["id"]), (60, 0, disciplina_teste.ID))
-        self.assertEqual({i["id"] for i in g["insignias"] if i["ganhou"]}, {"recruta", "chamado", "sozinho", "relampago"})
+        self.assertEqual({i["id"] for i in g["insignias"] if i["ganhou"]}, set())  # um chamado so nao fecha nivel
+        st, x = self.pedir("POST", "/api/trabalho/insignia", {"codigo": self.cogno.brasao(EMAIL, "regra", 16)})
+        self.assertEqual((st, x["mensagem"]), (200, "Insígnia Instagram! O Cogno confirmou."))
+        self.assertIn("instagram", {i["id"] for i in x["resumo"]["insignias"] if i["ganhou"]})
         st, b = self.pedir("POST", "/api/trabalho/brasao", {"brasao": {"emblema": 3, "cor": 5}})
         self.assertEqual((st, b["aluno"]["brasao"]), (200, {"emblema": 3, "cor": 5}))
         self.assertEqual(self.pedir("POST", "/api/trabalho/brasao", {"brasao": {"emblema": 9, "cor": 0}})[0], 409)

@@ -23,6 +23,7 @@ import datetime as dt
 import hashlib
 import re
 import threading
+import unicodedata
 import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -68,6 +69,13 @@ class Recusa(Exception):
 _ABERTURA = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("abertura", 15),
              ("prazo", 15), ("hora", 10), ("minutos", 10), ("dica", 7), ("numero", 24))
 _CREDITO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("classe", 2), ("valor", 14), ("numero", 24))
+# BRASAO-: o Cogno entrega insignias, pontos de resiliencia e a borda. disciplina 0 = de mais de uma disciplina.
+# tipo: 0 pontos de resiliencia (total da disciplina), 1 insignia por regra (valor = numero da insignia),
+# 2 insignia dada por um professor (valor = motivo), 3 borda (nivel). frase: conferencia da frase entre « ».
+_BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tipo", 2), ("valor", 14), ("numero", 24),
+           ("frase", 16))
+TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
+MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
 MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
 
 
@@ -405,10 +413,83 @@ def _pausar_todos(dados: Dict[str, Any], t: float, menos: Optional[Tuple[str, st
                 ch["tique"] = None
 
 
+# ----------------------------------------------------------------- brasoes
+def conferencia_frase(frase: str) -> int:
+    """16 bits da frase do Cogno: NFC, sem espacos nas pontas, espacos seguidos viram um so. 0 = sem frase."""
+    f = " ".join(unicodedata.normalize("NFC", frase or "").split())
+    return ((zlib.crc32(b"brasao:frase:" + f.encode("utf-8")) & 0xFFFF) or 1) if f else 0
+
+
+def ler_brasao(texto: str) -> Dict[str, Any]:
+    """A resposta do Cogno, colada inteira: o codigo BRASAO- e, se houver, a frase entre « »."""
+    bruto = str(texto or "")
+    achou = bruto.upper().find("BRASAO")
+    if achou < 0:
+        raise Recusa("Isso não parece um código de insígnia: ele começa com BRASAO-. Copie de novo do Cogno.")
+    bits = sum(tam for _, tam in _BRASAO)
+    tam = (bits + 16 + 4) // 5
+    corpo = re.sub(r"[\s\-_.]", "", bruto[achou + 6:].split("«")[0]).upper()
+    corpo = re.match(r"[0-9A-Z]*", corpo).group(0)[:tam].translate(str.maketrans("OIL", "011"))
+    try:
+        total = _de_b32(corpo, bits + 16)
+    except ValueError:
+        raise Recusa(MSG_CORTADO)
+    n, crc = total >> 16, total & 0xFFFF
+    if _crc("BRASAO", n, bits) != crc:
+        raise Recusa(MSG_CORTADO)
+    ler = _Leitor(n, bits)
+    v: Dict[str, Any] = {nome: ler.tirar(t) for nome, t in _BRASAO}
+    if v["versao"] != 1:
+        raise Recusa("Este código é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar) e cole de novo.")
+    achada = re.search(r"«([^»]{1,300})»", bruto)
+    frase = " ".join(unicodedata.normalize("NFC", achada.group(1)).split()) if achada else ""
+    v["frase_ok"] = bool(v["frase"]) and conferencia_frase(frase) == v["frase"]
+    v["texto_frase"] = frase if v["frase_ok"] else ""
+    return v
+
+
+def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    """Guarda o que o Cogno entregou. Insignia, pontos e borda valem mesmo se a frase nao conferir."""
+    agora = agora or _agora()
+    info = ler_brasao(texto)
+    with _trava:
+        dados = _ler()
+        al = dados.get("aluno")
+        if not al:
+            raise Recusa("Faça o seu cadastro antes de colar um código.")
+        if info["email"] != codigo_email(al["email"]):
+            raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
+                         "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
+        bs = dados.setdefault("brasoes", [])
+        if any(b["numero"] == info["numero"] for b in bs):
+            raise Recusa("Este código já foi usado.")
+        item = {k: info[k] for k in ("numero", "disciplina", "nivel", "tipo", "valor")}
+        item["colado_em"] = _iso(agora)
+        if info["frase_ok"]:
+            item["frase"] = info["texto_frase"]
+        bs.append(item)
+        _gravar(dados)
+    tipo = TIPOS_BRASAO[info["tipo"]]
+    if tipo == "regra":
+        nome = _NOME_INSIGNIA.get(info["valor"], ("", "nova"))[1]
+        mensagem = "Insígnia %s! O Cogno confirmou." % nome
+    elif tipo == "decisao":
+        mensagem = "Insígnia %s! Presente de um professor." % (MOTIVOS[info["valor"]] if info["valor"] < len(MOTIVOS) else "nova")
+    elif tipo == "resiliencia":
+        mensagem = "Pontos de resiliência: agora são %d nesta disciplina." % info["valor"]
+    else:
+        mensagem = "Borda %s confirmada pelo Cogno." % NOME[NIVEIS[info["nivel"]]]
+    if info["frase"] and not info["frase_ok"]:
+        mensagem += " A mensagem do Cogno não veio inteira: para vê-la, copie a resposta toda e cole de novo."
+    return {"tipo": "brasao", "brasao": tipo, "mensagem": mensagem}
+
+
 # ------------------------------------------------------------------ acoes
 def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any]] = None,
                  agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     agora = agora or _agora()
+    if "BRASAO" in str(texto or "").upper():
+        return colar_brasao(texto, agora)
     info = ler_codigo(texto)
     with _trava:
         dados = _ler()
@@ -763,11 +844,10 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
                                      for n in p["niveis"]],
                           "proximo": p["proximo"]})
     m = missoes()
-    # a borda do brasao: o nivel mais alto que o aluno ja abriu, em qualquer disciplina
-    nivel = max((NIVEIS.index(i["atual"]) for i in itens if i["atual"]), default=0)
+    bs = (_ler().get("brasoes") or []) if al else []
     return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
-            "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel,
-            "insignias": insignias(paineis, m["feitas"], bool(al))}
+            "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
+            "resiliencia": resiliencia(bs), "insignias": insignias(paineis, bs, m["feitas"] if al else None)}
 
 
 # -------------------------------------------------------------------- missoes da liga
@@ -776,6 +856,8 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
 # nao entram no saldo nem na troca. A lista vai na chave, para o Cogno perguntar no chat.
 MISSOES = {
     "ep0": 10, "ep1": 10, "ep2": 10, "bit1": 10,
+    "hb1": 10, "hb2": 10, "hb3": 10, "hb4": 10, "hb5": 10, "hb6": 10, "hb7": 10, "hb8": 10,
+    **{"hl%d" % n: 10 for n in range(1, 12)},
     "ler1": 20, "ler2": 20, "ler3": 20, "ler4": 20,
     "inscrever": 30, "curtir": 10, "comentar": 30, "compartilhar": 30,
 }
@@ -922,53 +1004,111 @@ def ler_chave(texto: str) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------- insignias
-# Saem do que o app ja guarda (e do que vai na chave): o Cogno chega as mesmas sem dado a mais.
+# Ate o Cogno mandar os brasoes (BRASAO-), o app calcula uma versao dificil, com o que ja guarda:
+# nada acende antes de o Cogno confirmar o nivel (o credito de trabalho colado cobre o que foi feito).
+# As das redes so o Cogno entrega: o aluno comenta com o seu # de heroi e o Cogno confere.
+# (id no app, nome, como ganhar, grupo, numero no BRASAO-). Os numeros sao contrato com o Cogno.
 INSIGNIAS = (
-    ("recruta", "Recruta", "Fez o cadastro na Liga."),
-    ("treino", "Treino completo", "Fez todas as etapas do passo a passo de uma disciplina."),
-    ("junior", "Júnior", "Resolveu os 3 chamados do Júnior."),
-    ("pleno", "Pleno", "Resolveu os 3 chamados do Pleno."),
-    ("senior", "Sênior", "Resolveu os 3 chamados do Sênior."),
-    ("chamado", "Primeiro chamado", "Resolveu o primeiro chamado."),
-    ("sozinho", "Por conta própria", "Resolveu um chamado sem dica paga."),
-    ("relampago", "Relâmpago", "Resolveu um chamado dentro do tempo previsto."),
-    ("pontual", "Pontual", "Fechou um nível inteiro dentro do prazo."),
-    ("reconhecido", "Reconhecido", "Ganhou um crédito extra do Cogno."),
-    ("leitor", "Leitor do Pergaminho", "Viu os episódios e leu os capítulos da saga."),
-    ("mestre", "Mestre da disciplina", "Fechou os 4 níveis de uma disciplina."),
+    ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
+    ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
+     "missoes", 9),
+    ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno.", "resiliencia", 1),
+    ("sozinho", "Por conta própria", "Fechou um nível inteiro sem pedir nenhuma dica.", "resiliencia", 2),
+    ("maratona", "Maratona", "Passou do dobro do tempo previsto num chamado e não largou até resolver.", "resiliencia", 3),
+    ("recuperacao", "Recuperação", "O prazo de um nível passou, e mesmo assim fechou o nível inteiro.", "resiliencia", 4),
+    ("constancia", "Constância", "Acertou etapas ou resolveu chamados em 10 dias diferentes.", "resiliencia", 5),
+    ("reconhecido", "Reconhecido", "Acertou a pergunta do Cogno em 3 níveis.", "resiliencia", 6),
+    ("mestre", "Mestre da disciplina", "Fechou os 4 níveis de uma disciplina.", "resiliencia", 10),
+    ("youtube", "YouTube", "Inscreva-se no canal da Liga e comente num episódio com o seu #.", "redes", 11),
+    ("medium", "Medium", "Siga a Liga no Medium e comente num capítulo com o seu #.", "redes", 12),
+    ("linkedin", "LinkedIn", "Siga a Liga no LinkedIn e comente num post com o seu #.", "redes", 13),
+    ("x", "X", "Siga a Liga no X e responda a um post com o seu #.", "redes", 14),
+    ("facebook", "Facebook", "Siga a Liga no Facebook e comente num post com o seu #.", "redes", 15),
+    ("instagram", "Instagram", "Siga a Liga no Instagram e comente num post com o seu #.", "redes", 16),
+    ("tiktok", "TikTok", "Siga a Liga no TikTok e comente num vídeo com o seu #.", "redes", 17),
 )
-_SAGA = ("ep0", "ep1", "ep2", "bit1", "ler1", "ler2", "ler3", "ler4")
+# so aparecem quando o Cogno entrega
+_SO_COGNO = {
+    7: ("segunda", "Segunda chance", "Acertou a pergunta do Cogno na segunda tentativa."),
+    8: ("recrutador", "Recrutador", "Um colega que você indicou entregou a primeira chave."),
+}
+_NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
+_NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
+DIAS_CONSTANCIA = 10
 
 
-def insignias(paineis: List[Dict[str, Any]], feitas: List[str], tem_aluno: bool) -> List[Dict[str, Any]]:
+def _nivel_confirmado(n: Dict[str, Any]) -> bool:
+    """O Cogno ja confirmou o que foi feito no nivel: tem trabalho, e nada falta confirmar."""
+    return n["calculado"] > 0 and n["a_confirmar"] == 0
+
+
+def nivel_brasao(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None) -> int:
+    """A borda do brasao: o nivel mais alto (Junior 1, Pleno 2, Senior 3) fechado e confirmado, em qualquer
+    disciplina, ou a borda que o Cogno mandou."""
+    calculado = max((i for p in paineis for i, n in enumerate(p["niveis"])
+                     if i and n["estado"] == "feito" and _nivel_confirmado(n)), default=0)
+    return max([calculado] + [b["nivel"] for b in brasoes or [] if b["tipo"] == 3])
+
+
+def resiliencia(brasoes: List[Dict[str, Any]]) -> int:
+    """Pontos de resiliencia: o Cogno manda o total de cada disciplina; vale o maior de cada uma."""
+    por: Dict[int, int] = {}
+    for b in brasoes:
+        if b["tipo"] == 0:
+            por[b["disciplina"]] = max(por.get(b["disciplina"], 0), b["valor"])
+    return sum(por.values())
+
+
+def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None,
+              missoes_feitas: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     ganhou = set()
-    if tem_aluno:
+    # a Recruta e a porta de entrada: quem entrou na Liga e atendeu ao chamado (os episodios da saga)
+    if missoes_feitas is not None and all(m in missoes_feitas for m in ("ep0", "ep1", "ep2")):
         ganhou.add("recruta")
-    if all(m in feitas for m in _SAGA):
-        ganhou.add("leitor")
+    dias, perguntas = set(), set()
     for p in paineis:
         nv = {n["nivel"]: n for n in p["niveis"]}
-        if p["etapas"] and all(e["certo_em"] for e in p["etapas"]):
-            ganhou.add("treino")
-        for n in ("junior", "pleno", "senior"):
-            itens = [c for c in p["chamados"] if c["nivel"] == n]
-            if itens and all(c["resolvido_em"] for c in itens):
-                ganhou.add(n)
-        for c in p["chamados"]:
-            if c["resolvido_em"]:
-                ganhou.add("chamado")
-                if int(c.get("dicas_contam", c["dicas"])) <= 1:
-                    ganhou.add("sozinho")
-                if c["previsto"] and c["segundos"] <= c["previsto"]:
-                    ganhou.add("relampago")
+        ok = {n: _nivel_confirmado(nv[n]) for n in NIVEIS}
+        itens = {"iniciante": p["etapas"]}
+        itens.update({n: [c for c in p["chamados"] if c["nivel"] == n] for n in NIVEIS[1:]})
+        data = {n: (lambda i, n=n: i.get("certo_em") if n == "iniciante" else i.get("resolvido_em")) for n in NIVEIS}
         for n in NIVEIS:
-            prazo = nv[n]["prazo"]
-            itens = p["etapas"] if n == "iniciante" else [c for c in p["chamados"] if c["nivel"] == n]
-            datas = [i.get("certo_em") if n == "iniciante" else i.get("resolvido_em") for i in itens]
-            if prazo and itens and all(datas) and all(q[:10] <= prazo for q in datas):
-                ganhou.add("pontual")
-        if any(c["classe"] != "trabalho" for c in p["creditos"]):
-            ganhou.add("reconhecido")
-        if p["chamados"] and all(nv[n]["estado"] == "feito" for n in NIVEIS):
+            if not ok[n]:
+                continue
+            feitos = [i for i in itens[n] if data[n](i)]
+            dias.update(data[n](i)[:10] for i in feitos)
+            fechado = nv[n]["estado"] == "feito"
+            if n == "iniciante":
+                if fechado:
+                    ganhou.add("treino")
+            else:
+                if any(c["previsto"] and c["segundos"] > 2 * c["previsto"] for c in feitos):
+                    ganhou.add("maratona")
+                if fechado and all(int(c.get("dicas_contam", c["dicas"])) == 0 for c in itens[n]):
+                    ganhou.add("sozinho")
+            if fechado and nv[n]["prazo"] and any(data[n](i)[:10] > nv[n]["prazo"] for i in feitos):
+                ganhou.add("recuperacao")
+        perguntas.update((p["disciplina"], c["nivel"]) for c in p["creditos"] if c["classe"] == "pergunta")
+        if p["chamados"] and all(nv[n]["estado"] == "feito" and ok[n] for n in NIVEIS):
             ganhou.add("mestre")
-    return [{"id": i, "nome": nome, "como": como, "ganhou": i in ganhou} for i, nome, como in INSIGNIAS]
+    if len(dias) >= DIAS_CONSTANCIA:
+        ganhou.add("constancia")
+    if len(perguntas) >= 3:
+        ganhou.add("reconhecido")
+    cogno: Dict[int, Dict[str, Any]] = {}
+    for b in brasoes or []:
+        if b["tipo"] == 1:
+            cogno.setdefault(b["valor"], b)
+    lista = []
+    for i, nome, como, grupo, num in INSIGNIAS:
+        b = cogno.pop(num, None)
+        lista.append({"id": i, "nome": nome, "como": como, "grupo": grupo, "ganhou": i in ganhou or b is not None,
+                      "frase": (b or {}).get("frase")})
+    for num, b in sorted(cogno.items()):
+        i, nome, como = _SO_COGNO.get(num, ("nova", "Insígnia nova", "Atualize a Jornada (jornada atualizar) para ver o nome."))
+        lista.append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": b.get("frase")})
+    for b in brasoes or []:
+        if b["tipo"] == 2:
+            lista.append({"id": "decisao", "nome": MOTIVOS[b["valor"]] if b["valor"] < len(MOTIVOS) else "Insígnia de professor",
+                          "como": "Dada por um professor da Liga.", "grupo": "professor", "ganhou": True, "frase": b.get("frase")})
+    return lista

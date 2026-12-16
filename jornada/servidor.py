@@ -314,6 +314,10 @@ class Tratador(BaseHTTPRequestHandler):
         if p == ["brasao"] and metodo == "POST":
             self._json({"aluno": trabalho.escolher_brasao(self._corpo_json().get("brasao"))})
             return
+        if p == ["insignia"] and metodo == "POST":
+            r = trabalho.colar_brasao(str(self._corpo_json().get("codigo", ""))[:600])
+            self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
+            return
         if p == ["missao"] and metodo == "POST":
             self._json(trabalho.cumprir_missao(self._corpo_json().get("m")))
             return

@@ -19,6 +19,7 @@ import math
 import random
 import re
 import sys
+import unicodedata
 import zlib
 from fractions import Fraction
 
@@ -29,6 +30,7 @@ CLASSES = ["trabalho", "pergunta", "extra"]
 # moedas por hora, tempo previsto em minutos (0: nao conta), desconto por dica paga em %
 TABELA = {"iniciante": (20, 0, 0), "junior": (40, 60, 10), "pleno": (70, 120, 20), "senior": (120, 180, 30)}
 EPOCA = dt.date(2026, 1, 1)
+TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
 
 
 def email_id(email):
@@ -165,6 +167,16 @@ class Cogno:
         return _codigo("CREDITO", [(1, 4), (email_id(email), 30), (disciplina_id(disciplina), 20), (NIVEIS.index(nivel), 2),
                                    (CLASSES.index(classe), 2), (valor, 14), (numero, 24)])
 
+    def brasao(self, email, tipo, valor, disciplina=None, nivel="iniciante", frase="", numero=None):
+        """BRASAO-: tipo resiliencia, regra (valor = numero da insignia), decisao (valor = motivo) ou borda.
+        A frase vai entre « » depois do codigo, como o Cogno responde."""
+        numero = numero or self._numero()
+        f = " ".join(unicodedata.normalize("NFC", frase).split())
+        conf = ((zlib.crc32(b"brasao:frase:" + f.encode("utf-8")) & 0xFFFF) or 1) if f else 0
+        cod = _codigo("BRASAO", [(1, 4), (email_id(email), 30), (disciplina_id(disciplina) if disciplina else 0, 20),
+                                 (NIVEIS.index(nivel), 2), (TIPOS_BRASAO.index(tipo), 2), (valor, 14), (numero, 24), (conf, 16)])
+        return cod + (" «%s»" % f if f else "")
+
     def avaliar(self, chave, email, etapas=None):
         """Confere o dono e refaz as moedas só com os códigos que ESTE Cogno emitiu."""
         c = ler_chave(chave)
@@ -227,6 +239,13 @@ def main(argv=None):
     p.add_argument("--nivel", required=True, choices=NIVEIS)
     p.add_argument("--classe", required=True, choices=CLASSES)
     p.add_argument("--valor", required=True, type=int)
+    p = sub.add_parser("brasao", help="insígnia (regra/decisao), pontos de resiliência ou borda")
+    p.add_argument("--email", required=True)
+    p.add_argument("--tipo", required=True, choices=TIPOS_BRASAO)
+    p.add_argument("--valor", type=int, default=0, help="regra: número da insígnia; decisao: motivo; resiliencia: pontos")
+    p.add_argument("--disciplina", help="vazio = de mais de uma disciplina")
+    p.add_argument("--nivel", default="iniciante", choices=NIVEIS, help="borda: junior, pleno ou senior")
+    p.add_argument("--frase", default="", help="a mensagem do Cogno, que vai entre « »")
     p = sub.add_parser("ler")
     p.add_argument("chave")
     a = ap.parse_args(argv)
@@ -235,6 +254,8 @@ def main(argv=None):
         print(c.abertura(None if a.turma else a.email, a.disciplina, a.nivel, a.prazo))
     elif a.cmd == "credito":
         print(c.credito(a.email, a.disciplina, a.nivel, a.classe, a.valor))
+    elif a.cmd == "brasao":
+        print(c.brasao(a.email, a.tipo, a.valor, a.disciplina, a.nivel, a.frase))
     else:
         print(json.dumps(ler_chave(a.chave), ensure_ascii=False, indent=1))
     return 0

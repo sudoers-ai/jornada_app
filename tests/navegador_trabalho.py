@@ -67,7 +67,7 @@ def main(fotos=None):
         foto(pg, "tutorial-1")
         pg.get_by_role("button", name="Começar o tutorial ▶").click()
         foto(pg, "tutorial-2")
-        for i in range(4):
+        for i in range(5):
             pg.get_by_role("button", name="Próximo ▶").click()
             pg.wait_for_timeout(300)
             foto(pg, "tutorial-%d" % (i + 3))
@@ -177,29 +177,44 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
+        expect(pg.locator(".linha-brasao")).to_contain_text("1 de 16 insígnias")
+        expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         foto(pg, "inicio-aluno")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
-        expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Júnior")
-        # recruta, treino, primeiro chamado, relampago (j1 no tempo), pontual (etapas no prazo), reconhecido (pergunta)
-        expect(pg.locator(".insignias li.ganhou")).to_have_count(6)
-        expect(pg.locator(".insignias li.ganhou", has_text="Por conta própria")).to_have_count(0)  # j1 teve dica paga
+        expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Iniciante")  # o Junior ainda nao fechou
+        # so o que o Cogno ja confirmou: Recruta e Treino completo; um chamado e uma pergunta ainda nao bastam
+        expect(pg.locator(".insignias li.ganhou")).to_have_count(1)
+        expect(pg.locator(".insignias li.ganhou", has_text="Treino completo")).to_have_count(1)
         with pg.expect_download() as baixou:
             pg.get_by_role("button", name="Baixar meu cartão").click()
         assert baixou.value.suggested_filename == "cartao-guardiao.png"
         if pasta:
             baixou.value.save_as(str(pasta / "cartao-guardiao.png"))
-        pg.locator(".secao-brasao").scroll_into_view_if_needed()
+        expect(pg.locator(".liga-heroi + .secao-brasao")).to_be_visible()  # logo abaixo do titulo
         foto(pg, "brasao-e-insignias")
+        # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
+        pg.locator(".insignia-botao", has_text="YouTube").click()
+        expect(pg.locator(".dialogo-insignia")).to_contain_text("comente num episódio")
+        tag = pg.locator(".dialogo-insignia .chip-heroi").inner_text()
+        assert tag.startswith("#LIGA") and "-" not in tag, tag
+        foto(pg, "insignia-tarefa")
+        pg.fill(".dialogo-insignia .campo-brasao", cogno.brasao(EMAIL, "regra", 11, frase="Comentário certeiro, Guardiã!"))
+        pg.locator(".dialogo-insignia .caixa-brasao .botao").click()
+        expect(pg.locator(".insignias li.ganhou")).to_have_count(2)
+        pg.locator(".insignia-botao", has_text="YouTube").click()
+        expect(pg.locator(".insignia-frase")).to_contain_text("Comentário certeiro")
+        foto(pg, "insignia-ganha")
+        pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
-        expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 220 pontos de herói")
+        expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 410 pontos de herói")
         expect(pg.locator('.missoes li[data-missao="ep0"]')).to_have_class("feita")
         expect(pg.locator(".codigo-heroi code")).to_have_text(re.compile(r"^LIGA-[0-9A-Z]{6}$"))
         pg.wait_for_timeout(500)
         foto(pg, "liga")
-        pg.locator(".missoes").scroll_into_view_if_needed()
+        pg.locator(".missoes-caixa > .missoes").scroll_into_view_if_needed()
         foto(pg, "missoes")
         pg.locator("#j-voltar").click()  # volta para a tela anterior
         expect(pg.locator("#j-voltar")).to_be_hidden()

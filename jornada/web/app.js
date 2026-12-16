@@ -356,7 +356,7 @@
         diz: ['No chat do Cogno, peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem moedas.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.total > 0),
-        diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa vira moeda na hora.',
+        diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende moedas, que o Cogno confirma quando você entrega a chave.',
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
     ].filter(Boolean);
     const atual = r ? passos.findIndex((p) => !p.ok) : -1;
@@ -380,6 +380,10 @@
     return h('section', { class: 'painel-aluno', 'aria-label': 'Meu trabalho' },
       h('header', null, h('h2', null, 'Olá, ' + E.inicio.aluno.nome.split(' ')[0]), r ? h('a', { href: '#/moedas', class: 'moedas' }, moeda(r.total)) : null),
       r ? caminhoMoedas(r) : null,
+      r ? h('a', { class: 'linha-brasao', href: '#/liga' }, brasao(r.aluno, r.nivel_brasao, 30),
+        h('span', { class: 'cresce' }, h('b', null, 'Seu brasão e suas insígnias'),
+          h('small', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + r.insignias.filter((i) => i.ganhou).length + ' de ' + r.insignias.length + ' insígnias')),
+        h('span', { class: 'botao-2' }, 'Ver ▶')) : null,
       itens.length ? itens.map((x) => h('div', { class: 'linha' },
         h('div', { class: 'cresce' }, h('b', null, x.titulo), h('small', null, x.proximo.texto)),
         moeda(x.saldo),
@@ -1463,10 +1467,13 @@
 
   function pintarMoedas() {
     const el = $('j-moedas');
-    el.hidden = !W.resumo || !W.resumo.aluno;
+    const br = $('j-brasao');
+    el.hidden = br.hidden = !W.resumo || !W.resumo.aluno;
     if (!el.hidden) {
       const falta = W.resumo.a_confirmar || 0;
-      el.replaceChildren(brasaoMini(W.resumo), moeda(W.resumo.total),
+      br.replaceChildren(brasao(W.resumo.aluno, W.resumo.nivel_brasao, 22));
+      br.title = 'Seu brasão e insígnias: ' + W.resumo.insignias.filter((i) => i.ganhou).length + ' de ' + W.resumo.insignias.length;
+      el.replaceChildren(moeda(W.resumo.total),
         falta ? h('small', { class: 'a-confirmar' }, '+' + fmt(falta)) : '');
       el.title = 'Suas moedas da Liga confirmadas pelo Cogno' + (falta ? '; +' + fmt(falta) + ' a confirmar: entregue a chave' : '');
     }
@@ -1519,7 +1526,7 @@
         h('label', { class: 'campo' }, h('span', null, 'E-mail'), email, erroEmail),
         h('label', { class: 'campo' }, h('span', null, 'Código de quem indicou você (se alguém indicou)'), indicado, erroIndicado),
         h('div', { class: 'campo' }, h('span', null, 'Seu brasão de Guardião (dá para trocar depois)'), seletor,
-          h('p', { class: 'noar-nota' }, 'É a sua marca na Liga: aparece no topo da tela, no cartão que você pode baixar e na chave de entrega. Escolha um emblema e uma cor; as suas iniciais vão no centro. A borda cresce a cada nível que você abre.')),
+          h('p', { class: 'noar-nota' }, 'É a sua marca na Liga: aparece no topo da tela, no cartão que você pode baixar e na chave de entrega. Escolha um emblema e uma cor; as suas iniciais vão no centro. A borda cresce quando você fecha um nível e o Cogno confirma.')),
         h('p', { class: 'noar-nota' }, 'Fica só na sua máquina, em ~/.jornada. A chave de entrega leva só o seu código de herói, feito a partir do e-mail, para o Cogno saber que o trabalho é seu.'),
         botoes(voltar(), seguir('Salvar e continuar ▶', salvar))],
       () => [h('h2', null, 'O código de abertura'),
@@ -2060,7 +2067,7 @@
 
 
   // ------------------------------------------------------------ tutorial
-  /** A primeira vez de qualquer pessoa: a historia da Liga e como usar a tela, em 6 passos. */
+  /** A primeira vez de qualquer pessoa: a historia da Liga e como usar a tela, em 7 passos. */
   function tutorial() {
     const dlg = $('j-dialogo');
     let passo = 0;
@@ -2086,6 +2093,11 @@
       ['Uma missão por vez', () => [
         caixas(['● Nada no ar', 'botão no topo', true], ['Parar', 'mantém os seus dados']),
         h('p', null, 'O botão no topo mostra o que está rodando na sua máquina. Rode ', h('b', null, 'uma disciplina por vez'), ': juntas, elas disputam memória e portas. Antes de subir a segunda, o app avisa e oferece parar a primeira.')]],
+      ['Brasão, moedas e insígnias', () => [
+        h('div', { class: 'mini-insignias' }, insignia({ id: 'treino', ganhou: true }, 56), insignia({ id: 'maratona', ganhou: false }, 56), insignia({ id: 'youtube', ganhou: false }, 56)),
+        h('p', null, 'Na Liga, as ', h('span', { class: 'm' }, '🪙 moedas'), ' mostram o valor do seu trabalho. O ', h('b', null, 'brasão'), ' e as ', h('b', null, 'insígnias'), ' mostram a sua resiliência: errar, voltar e não largar o problema.'),
+        h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. A Recruta vem das missões: assista aos 3 episódios de A Guerra dos Dados. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram e TikTok) pedem um comentário com o seu ', h('b', null, '# de herói'), ': você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
+        h('p', null, 'A borda do brasão cresce quando você fecha um nível e o Cogno confirma. Tudo fica na página ', h('a', { href: '#/liga', onclick: () => dlg.close() }, 'A Liga Sudoers'), '.')]],
       ['Escolha o seu caminho', () => [
         h('div', { class: 'mini-caminho' }, [['Iniciante', 'o recruta'], ['Júnior', 'o 1º chamado'], ['Pleno', 'o que se esconde'], ['Sênior', 'rumo a Mestre']]
           .map(([n, s]) => h('div', null, h('b', null, n), h('small', null, s)))),
@@ -2220,17 +2232,85 @@
   const ICONE_INSIGNIA = {
     recruta: '<path d="M5 11l7-5 7 5"/><path d="M5 17l7-5 7 5"/>',
     treino: '<path d="M4 12.5l5 5L20 6.5"/>',
-    junior: 'E12,12,.8',
-    pleno: 'E7,12,.55;17,12,.55',
-    senior: 'E12,7,.5;6.5,16,.5;17.5,16,.5',
-    chamado: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     sozinho: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/>',
-    relampago: '<circle cx="12" cy="13.5" r="8"/><path d="M12 2.5v3M9 2.5h6"/><path d="M13 9l-3 5h4l-2 4"/>',
-    pontual: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15.5l2 2 4-4"/>',
+    maratona: '<path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+    recuperacao: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
+    constancia: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 18h2M11 18h2"/>',
     reconhecido: 'E12,12,1',
-    leitor: '<path d="M2 5h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/>',
     mestre: '<path d="M3 18h18l-2-11-5 5-2-7-2 7-5-5z"/><path d="M3 21h18"/>',
+    youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.3v5.4l4.6-2.7z"/>',
+    medium: '<circle cx="7" cy="12" r="4.5"/><ellipse cx="15.6" cy="12" rx="2.2" ry="4.3"/><path d="M21 7.8v8.4"/>',
+    linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V17M8 7.3v.1M12 17v-6.5M12 13.6c0-2 1.2-3 2.6-3s2.4 1 2.4 3V17"/>',
+    x: '<path d="M5 4l14 16M19 4L5 20"/>',
+    facebook: '<path d="M14.5 21v-8h2.7l.4-3h-3.1V8.2c0-.9.3-1.5 1.6-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4V10H9v3h2.5v8"/>',
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.1"/>',
+    tiktok: '<path d="M13 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M13 3c.5 2.6 2.2 4.3 5 4.6"/>',
+    segunda: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+    recrutador: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 8v6M15 11h6"/>',
+    guardiao: '<path d="M7 4h11a2 2 0 0 1 0 4H7"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11"/><path d="M9 12h7M9 16h5"/>',
+    decisao: '<circle cx="12" cy="14.5" r="6"/><path d="M8.5 3h2l1.5 5.5M15.5 3h-2L12 8.5"/><path d="M12 11.8l.9 1.8 2 .3-1.45 1.4.35 2L12 16.4l-1.8.9.35-2-1.45-1.4 2-.3z"/>',
+    nova: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5M12 16v.1"/>',
   };
+  const GRUPOS_INSIGNIA = [['missoes', 'Missões da Liga', 'Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.'],
+    ['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
+    ['redes', 'Nas redes da Liga', 'Siga a Liga, comente com o seu # de herói e mande o link ao Cogno. Ele confere e manda a insígnia.'],
+    ['professor', 'Dos professores', 'Um professor da Liga deu, por uma apresentação ou um boletim.']];
+  /** O # de heroi: o codigo LIGA-XXXXXX sem o traco, que as redes cortam. */
+  const hashtag = () => (W.resumo && W.resumo.missoes && W.resumo.missoes.codigo ? '#' + W.resumo.missoes.codigo.replace('-', '') : null);
+
+  /** A caixa onde o aluno cola a resposta do Cogno com o BRASAO- (insignia, pontos ou borda). */
+  function caixaBrasao(depois) {
+    const campo = h('textarea', { class: 'campo-brasao', rows: '2', placeholder: 'BRASAO-…  «mensagem do Cogno»', 'aria-label': 'Resposta do Cogno com o código BRASAO-' });
+    return h('div', { class: 'caixa-brasao' }, campo, h('button', { class: 'botao', type: 'button', onclick: async () => {
+      try {
+        const x = await api('POST', 'trabalho/insignia', { codigo: campo.value });
+        W.resumo = x.resumo; if (E.inicio) E.inicio.aluno = x.resumo.aluno;
+        recado(x.mensagem);
+        if (depois) depois();
+        pintarMoedas();
+        if (location.hash.startsWith('#/liga')) renderLiga();
+      } catch (e) { recado(e.message, true); }
+    } }, 'Colar'));
+  }
+
+  /** Clicou na insignia: o que ela mostra, a tarefa que a conquista e, se o Cogno escreveu, a mensagem dele. */
+  function abrirInsignia(i) {
+    const dlg = $('j-dialogo');
+    const tag = hashtag();
+    const rede = REDES[i.id];
+    const passos = [];
+    if (rede && !i.ganhou) {
+      passos.push(h('ol', { class: 'insignia-passos' },
+        h('li', null, rede.url ? ['Abra a Liga no ' + i.nome + ': ', fora(rede.url, rede.url.replace(/^https:\/\/(www\.)?/, ''))]
+          : 'O endereço da Liga no ' + i.nome + ' entra aqui em breve.'),
+        h('li', null, 'Siga a Liga e ' + rede.tarefa + ' com o seu # de herói: ',
+          tag ? [h('code', { class: 'chip-heroi' }, tag), ' ', h('button', { class: 'botao-leve', type: 'button', onclick: () => copiarParaColar(tag, 'Seu # copiado.') }, 'Copiar')]
+            : 'ele aparece depois do cadastro na Liga.'),
+        h('li', null, 'Mande no chat do Cogno o link do seu comentário.'),
+        h('li', null, 'O Cogno confere e responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
+      caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.id === 'recruta') {
+      const eps = SAGA.guerra.map(([m, t]) => h('li', { class: feita(m) ? 'feita' : '' }, (feita(m) ? '✓ ' : '') + t));
+      passos.push(h('ul', { class: 'insignia-passos' }, ...eps),
+        h('p', { class: 'noar-nota' }, 'Os episódios estão aqui na página da Liga. Cada um conta quando você dá o play.'));
+    } else if (!i.ganhou && i.id === 'guardiao') {
+      passos.push(h('ol', { class: 'insignia-passos' },
+        h('li', null, 'Leia os 4 capítulos de O Despertar do Bit, aqui na página da Liga.'),
+        h('li', null, 'No chat, peça ao Cogno a pergunta sobre a saga.'),
+        h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
+      caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou) {
+      passos.push(h('p', { class: 'noar-nota' }, 'Esta acende sozinha: quando o Cogno confirma o nível, com o crédito colado, o app confere e acende.'));
+    }
+    dlg.replaceChildren(h('div', { class: 'dialogo-insignia' },
+      h('div', { class: 'insignia-cabeca' }, insignia(i, 88), h('div', null, h('h2', null, i.nome),
+        h('p', { class: i.ganhou ? 'insignia-ganhou' : 'insignia-falta' }, i.ganhou ? '✓ Você ganhou esta insígnia.' : 'Ainda falta.'))),
+      h('p', null, i.como),
+      i.frase ? h('blockquote', { class: 'insignia-frase' }, '«' + i.frase + '»', h('small', null, 'mensagem do Cogno')) : null,
+      ...passos,
+      h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Fechar'))));
+    dlg.showModal();
+  }
   const ESTRELA = 'M12 2l3 6.5 7 .9-5.1 4.8 1.3 7L12 17.8 5.8 21.2l1.3-7L2 9.4l7-.9z';
 
   function svgInsignia(id, ganhou) {
@@ -2305,19 +2385,23 @@
     return h('section', { class: 'secao-brasao' },
       h('div', { class: 'brasao-cabeca' }, grande,
         h('div', { class: 'cresce' }, h('p', { class: 'sobre' }, 'Seu brasão'), h('h2', { class: 'liga-h2' }, r.aluno.nome),
-          h('p', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias.'),
+          h('p', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias' +
+            (r.resiliencia ? ' · ' + r.resiliencia + ' pontos de resiliência' : '') + '.'),
           h('p', { class: 'brasao-explica' }, 'O brasão é a sua marca na Liga Sudoers. Ele aparece no topo da tela, no cartão que você baixa para postar e vai junto na chave de entrega, para o Cogno saber quem é você. Não vale moedas nem nota: mostra quem você é e até onde já chegou.'),
           h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: abrirTroca }, 'Trocar o brasão'),
             h('button', { class: 'botao-2', type: 'button', onclick: () => baixarCartao(r).catch(() => recado('Não consegui gerar o cartão neste navegador.', true)) }, 'Baixar meu cartão')))),
       troca,
-      h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
-      h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda com o nível mais alto que você já abriu, em qualquer disciplina. Colou o código de abertura do Júnior? A borda dupla aparece.'),
-      h('ol', { class: 'brasao-niveis' }, BRASAO.niveis.map((nome, i) => h('li', { class: i === r.nivel_brasao ? 'atual' : i > r.nivel_brasao ? 'falta' : 'feito' },
-        brasao(r.aluno, i, 56), h('b', null, nome), h('small', null, ['o escudo', 'borda dupla', 'três estrelas', 'louros e coroa'][i] + (i === r.nivel_brasao ? ' · você está aqui' : ''))))),
       h('h3', { class: 'brasao-h3' }, 'Insígnias'),
-      h('p', null, 'As insígnias contam o que você já fez na Liga. Cada uma diz como ganhar; as apagadas, com cadeado, ainda faltam. Elas aparecem no seu cartão.'),
-      h('ul', { class: 'insignias' }, r.insignias.map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
-        insignia(i, 64), h('b', null, i.nome), h('small', null, i.como)))));
+      h('p', null, 'As insígnias mostram a sua resiliência: errar, voltar e não largar o problema. ', h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. As apagadas, com cadeado, ainda faltam; as que você ganha aparecem no seu cartão.'),
+      ...GRUPOS_INSIGNIA.filter(([g]) => r.insignias.some((i) => i.grupo === g)).map(([g, titulo, texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g },
+        h('h4', null, titulo), h('small', null, texto),
+        h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
+          h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como))))))),
+      h('div', { class: 'colar-brasao' }, h('b', null, 'Recebeu um código BRASAO- do Cogno?'), h('small', null, ' Insígnia, pontos de resiliência ou borda: copie a resposta inteira e cole aqui.'), caixaBrasao()),
+      h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
+      h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda quando você fecha um nível e cola o crédito do Cogno, em qualquer disciplina. Resolveu os 3 chamados do Júnior e colou o crédito? A borda dupla aparece.'),
+      h('ol', { class: 'brasao-niveis' }, BRASAO.niveis.map((nome, i) => h('li', { class: i === r.nivel_brasao ? 'atual' : i > r.nivel_brasao ? 'falta' : 'feito' },
+        brasao(r.aluno, i, 56), h('b', null, nome), h('small', null, ['o escudo', 'borda dupla', 'três estrelas', 'louros e coroa'][i] + (i === r.nivel_brasao ? ' · você está aqui' : ''))))));
   }
 
   // ------------------------------------------------------------ a liga
@@ -2330,6 +2414,21 @@
       ['ep2', 'Episódio 02 · O Desafio para se tornar Mestre dos Dados', 'PDId5bGoqTg'],
     ],
     bit: ['bit1', 'Capítulo 01', 'VRCMEM_8PVQ'],
+    // A Historia do Bit: a historia do dado, da tabua de argila a IA. [missao, titulo, video ou null, Medium]
+    // Assistir conta hbN; ler conta hlN.
+    historia: [
+      ['hb1', 'Capítulo 01 — A Energia da Informação e o Alvorecer da Linguagem', 'mLJqlp5fVeM', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-1-a-energia-da-informa%C3%A7%C3%A3o-e-o-alvorecer-da-linguagem-7da25ad2c771'],
+      ['hb2', 'Capítulo 02 — As Rotas do Comércio e os Protocolos da Conexão', 'GS_rhAobD1E', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-2-as-rotas-do-com%C3%A9rcio-e-os-protocolos-da-conex%C3%A3o-5638d79707ac'],
+      ['hb3', 'Capítulo 03 — O Grão, o Dado e a Máquina: a nova cadeia produtiva digital', 'G5k9r8bG_yQ', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-3-o-gr%C3%A3o-o-dado-e-a-m%C3%A1quina-a-nova-cadeia-produtiva-digital-8bac3aab6705'],
+      ['hb4', 'Capítulo 04 — A Forma do Conhecimento: da Tábua de Argila ao Data Vault', 'N4nfVag-UWY', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-4-a-forma-do-conhecimento-da-t%C3%A1bua-de-argila-ao-data-vault-7ab29ea18c50'],
+      ['hb5', 'Capítulo 05 — A Indústria da Transformação: do Petróleo ao SQL', 'LEXKfVSdZ2c', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-05-a-ind%C3%BAstria-da-transforma%C3%A7%C3%A3o-do-petr%C3%B3leo-ao-sql-fce91374c7b0'],
+      ['hb6', 'Capítulo 06 — A Era da Análise: quando os dados se tornaram território', 'IIWcsmJIFgw', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-06-a-era-da-an%C3%A1lise-quando-os-dados-se-tornaram-territ%C3%B3rio-30b7c5f8585e'],
+      ['hb7', 'Capítulo 07 — A Era da Previsão: quando os dados aprenderam a antecipar', 'jgKQvyZ1Lco', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-07-a-era-da-previs%C3%A3o-quando-os-dados-aprenderam-a-antecipar-419e235acc4f'],
+      ['hb8', 'Capítulo 08 — A Era da Inteligência: quando os sistemas começaram a decidir', 'ocJKaszdTgA', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-08-a-era-da-intelig%C3%AAncia-quando-os-sistemas-come%C3%A7aram-a-decidir-2d597759678c'],
+      ['hb9', 'Capítulo 09 — A Era dos Agentes: quando a inteligência aprendeu a agir', null, 'https://medium.com/@aquino.vale/cap%C3%ADtulo-09-a-era-dos-agentes-quando-a-intelig%C3%AAncia-aprendeu-a-agir-57b36771e457'],
+      ['hb10', 'Capítulo 10 — A Inteligência Distribuída: quando a civilização aprendeu a pensar', null, 'https://medium.com/@aquino.vale/cap%C3%ADtulo-10-a-intelig%C3%AAncia-distribu%C3%ADda-quando-a-civiliza%C3%A7%C3%A3o-aprendeu-a-pensar-172bf7d74f24'],
+      ['hb11', 'Capítulo 11 — A Célula Inteligente: quando as máquinas aprenderam a evoluir', null, 'https://medium.com/@aquino.vale/cap%C3%ADtulo-11-a-c%C3%A9lula-inteligente-quando-as-m%C3%A1quinas-aprenderam-a-evoluir-7c64a1560619'],
+    ],
     // O Despertar do Bit, em texto. [missao, titulo, Medium]
     capitulos: [
       ['ler1', 'Capítulo 1: A Última Camada', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-1-a-%C3%BAltima-camada-5a15c8c3da73'],
@@ -2337,6 +2436,16 @@
       ['ler3', 'Capítulo 2: As Camadas Esquecidas', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-2-as-camadas-esquecidas-8d3a2ff38174'],
       ['ler4', 'Capítulo 3: O Despertar Abaixo dos Ecos', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-3-o-despertar-abaixo-dos-ecos-edc667d8541c'],
     ],
+  };
+  // As redes da Liga: cada uma vale uma insignia, que o Cogno entrega depois de conferir o comentario com o # do aluno.
+  const REDES = {
+    youtube: { url: SAGA.canal, tarefa: 'comente num episódio' },
+    medium: { url: 'https://medium.com/@aquino.vale', tarefa: 'comente num capítulo' },
+    linkedin: { url: '', tarefa: 'comente num post' },
+    x: { url: '', tarefa: 'responda a um post' },
+    facebook: { url: '', tarefa: 'comente num post' },
+    instagram: { url: '', tarefa: 'comente num post' },
+    tiktok: { url: '', tarefa: 'comente num vídeo' },
   };
   const veja = (id) => 'https://www.youtube.com/watch?v=' + id;
   const fora = (href, texto, aoAbrir) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer', onclick: aoAbrir }, texto);
@@ -2356,6 +2465,8 @@
       el.textContent = m ? '⭐ ' + m.pontos + ' de ' + m.maximo + ' pontos de herói' : '⭐ pontos de herói';
     });
     document.querySelectorAll('[data-missao]').forEach((el) => el.classList.toggle('feita', feita(el.dataset.missao)));
+    const hist = SAGA.historia.flatMap(([m, t, id]) => (id ? [m] : []).concat('hl' + m.slice(2)));
+    document.querySelectorAll('.grupo-progresso').forEach((el) => { el.textContent = ' · ' + hist.filter(feita).length + ' de ' + hist.length + ' missões'; });
   }
   async function cumprir(m) {
     if (feita(m)) return;
@@ -2417,7 +2528,13 @@
           cod ? ['Escreva ', chip, ' no comentário. O Cogno acha o seu comentário pelo código.'] : semCodigo,
           comLink('comentar', veja(SAGA.guerra[1][2]), 'Abrir o vídeo', '✓ Comentei')),
         linha('compartilhar', 'Indique um colega', 'Ele digita o seu código no cadastro. Conta quando ele entregar o primeiro trabalho.',
-          h('button', { class: 'botao-2', type: 'button', onclick: async () => { if (await copiarParaColar(convite, 'Convite copiado. Cole para um colega.')) cumprir('compartilhar'); } }, 'Copiar convite'))));
+          h('button', { class: 'botao-2', type: 'button', onclick: async () => { if (await copiarParaColar(convite, 'Convite copiado. Cole para um colega.')) cumprir('compartilhar'); } }, 'Copiar convite'))),
+      h('details', { class: 'missoes-grupo' },
+        h('summary', null, h('b', null, 'A História do Bit'), h('small', { class: 'grupo-progresso' })),
+        h('ul', { class: 'missoes' }, SAGA.historia.flatMap(([m, t, id, u]) => [
+          id ? linha(m, 'Assista: ' + t, 'Conta sozinho quando você dá o play.',
+            h('button', { class: 'botao-2', type: 'button', onclick: () => { tocar({ id, titulo: t }); cumprir(m); } }, '▶ Assistir')) : null,
+          linha('hl' + m.slice(2), 'Leia: ' + t, 'Abra no Medium e marque quando terminar.', comLink('hl' + m.slice(2), u, 'Abrir no Medium', '✓ Li'))].filter(Boolean)))));
   }
 
   /** Na tela inicial: o chamado da Liga, com o caminho para a historia. */
@@ -2446,22 +2563,26 @@
       ['Sênior', 'Rumo a Mestre dos Dados', 'Você protege a Liga do que ainda não quebrou: testes, processos que se refazem sozinhos, dados que não enganam o modelo.'],
     ];
     const raiz = h('div', { class: 'trabalho liga' }, topo,
+      secaoBrasao(),
       h('div', { class: 'liga-texto' },
         h('p', { class: 'liga-abre' }, 'Todo sistema guarda uma história em camadas. Na superfície fica o que todo mundo vê: o painel, o relatório, o número da reunião. Por baixo, camada após camada, mora o dado que ninguém olha, até o dia em que ele erra.'),
         h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
         h('p', null, 'A Guerra dos Dados começou: a ', h('b', null, 'Legião do Dado Sujo'), ' invadiu a Liga, roubou o Pergaminho Sagrado e anda distorcendo os números. A Liga procura o novo ', h('b', null, 'Mestre dos Dados'), ' e, para isso, está formando ', h('b', null, 'Guardiões'), ': gente que não tem medo do terminal, que lê o erro até o fim e que desce até a última camada para entender o que aconteceu.'),
         h('p', null, 'Você entra como recruta. Cada disciplina é uma missão; cada missão termina numa entrega.')),
       h('h2', { class: 'liga-h2' }, 'A Guerra dos Dados'),
-      h('p', null, 'A saga gravada em campo: a Liga em missão, atrás do novo Mestre dos Dados.'),
+      h('p', null, 'A série em vídeo, gravada em campo: a Liga em missão, atrás do novo Mestre dos Dados.'),
       h('div', { class: 'liga-episodios' }, SAGA.guerra.map((ep) => episodio('A Guerra dos Dados', ep))),
       h('h2', { class: 'liga-h2' }, 'O Despertar do Bit'),
-      h('p', null, 'A origem da Liga, em vídeo e em capítulos.'),
+      h('p', null, 'O livro da Liga: como o Pergaminho Sagrado foi fragmentado e por que a Liga procura um novo Mestre. Os capítulos estão no Medium; o primeiro também virou vídeo.'),
       h('div', { class: 'liga-episodios' }, episodio('O Despertar do Bit', SAGA.bit),
         h('ul', { class: 'liga-capitulos' }, SAGA.capitulos.map(([m, t, u]) => h('li', { 'data-missao': m }, fora(u, t))))),
+      h('h2', { class: 'liga-h2' }, 'A História do Bit'),
+      h('p', null, 'Da tábua de argila à inteligência artificial: a história do dado, em capítulos no Medium. Os primeiros também viraram vídeo.'),
+      h('div', { class: 'liga-episodios' }, SAGA.historia.filter((c) => c[2]).map((ep) => episodio('A História do Bit', ep))),
+      h('ul', { class: 'liga-capitulos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t)))),
       h('h2', { class: 'liga-h2' }, 'A sua jornada na Liga'),
       h('ol', { class: 'liga-niveis' }, niveis.map(([n, papel, texto]) => h('li', null,
         h('span', { class: 'liga-nivel' }, n), h('b', null, papel), h('p', null, texto)))),
-      secaoBrasao(),
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Missões da Liga'), h('span', { class: 'pontos-total' })),
       h('p', null, 'Desafios fora das disciplinas. Os ', h('b', null, 'pontos de herói'), ' mostram o quanto você vive a Liga: não são moedas e não mudam a sua nota. Cada missão diz como é conferida.'),
       missoesDaLiga(),
@@ -2480,7 +2601,7 @@
       if (caixa && raiz.isConnected) caixa.replaceWith(missoesDaLiga());
       const novo = secaoBrasao();
       const velho = raiz.querySelector('.secao-brasao');
-      if (novo && raiz.isConnected) { if (velho) velho.replaceWith(novo); else raiz.querySelector('.missoes-topo').before(novo); }
+      if (novo && raiz.isConnected) { if (velho) velho.replaceWith(novo); else topo.after(novo); }
       pintarPontos();
     });
   }

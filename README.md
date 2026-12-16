@@ -92,8 +92,18 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   que o aluno cola no chat do Cogno. Quem dá a nota é o Cogno;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma as moedas do nível;
   perguntas certas no chat rendem créditos extras, que somam;
-* o **brasão** (emblema e cor, escolhidos no cadastro) e as **insígnias** ficam na
-  página da Liga, com o cartão para baixar.
+* o **brasão** (emblema e cor, escolhidos no cadastro) e as **insígnias** ficam no
+  topo da página da Liga, com o cartão para baixar. O escudo no topo da tela e a
+  linha "Seu brasão e suas insígnias", na tela inicial, levam até lá. Clicar numa
+  insígnia mostra a tarefa que a conquista:
+  * as de **resiliência** acendem depois que o Cogno confirma o nível;
+  * as das **redes da Liga** (YouTube, Medium, LinkedIn, X, Facebook, Instagram e
+    TikTok) pedem um comentário com o **# de herói** (`#LIGA` e os 6 caracteres do
+    código de herói); o aluno manda o link ao Cogno, que confere e responde com um
+    código `BRASAO-…`;
+* o **`BRASAO-…`** entrega insígnias, insígnias dadas por um professor, pontos de
+  resiliência e a borda do brasão; a mensagem do Cogno vem entre « » e aparece na
+  insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se
@@ -105,6 +115,7 @@ Para testar sem o Cogno, `tests/cogno_teste.py` gera os códigos e lê a chave:
 python3 tests/cogno_teste.py abertura --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel iniciante --prazo 2027-05-24
 python3 tests/cogno_teste.py abertura --turma --disciplina jornada_dados_modelagem_ds --nivel junior --prazo 2027-06-07
 python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel junior --classe pergunta --valor 20
+python3 tests/cogno_teste.py brasao --email ana@email.com --tipo regra --valor 11 --frase "Comentário certeiro, Guardiã!"
 python3 tests/cogno_teste.py ler LIGA2-...
 ```
 
