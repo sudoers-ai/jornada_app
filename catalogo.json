@@ -5,28 +5,54 @@
     {
       "id": "fundamentos",
       "titulo": "Fundamentos",
-      "descricao": "A base que as outras disciplinas pressupõem: SQL e o ambiente transacional e dimensional da Liga Sudoers."
+      "descricao": "Por onde todo mundo começa, seja qual for a jornada: a Jornada e o Git, o primeiro SQL e o primeiro Python.",
+      "disciplinas": ["jornada_primeiros_passos", "jornada_sql_do_zero", "jornada_python_do_zero"]
     },
     {
-      "id": "engenharia",
-      "titulo": "Engenharia de Dados",
-      "descricao": "Dar forma ao dado, movê-lo do transacional ao lake e escolher onde ele deve morar."
+      "id": "data_engineer",
+      "titulo": "Jornada Data Engineer",
+      "descricao": "Levar o dado da origem ao lake e aos produtos de IA: pipelines, Spark, lakehouse, streaming e DataOps.",
+      "insignia": "data_engineer",
+      "disciplinas": ["jornada_dados", "jornada_dados_modelagem", "jornada_dados_cloud", "jornada_dados_python", "jornada_dados_spark", "jornada_dados_lakehouse", "jornada_dados_nosql", "jornada_dados_ingestao", "jornada_dados_microsservicos", "jornada_dados_streaming", "jornada_dados_dataops", "jornada_dados_rag", "jornada_dados_capstone"]
     },
     {
-      "id": "ciencia",
-      "titulo": "Ciência de Dados",
-      "descricao": "Transformar o Data Warehouse em tabelas que um modelo consegue usar sem ser enganado."
+      "id": "analytics_engineer",
+      "titulo": "Jornada Analytics Engineer",
+      "descricao": "A ponte entre a engenharia e a análise: modelagem, métricas, governança e qualidade, e o dbt em produção.",
+      "insignia": "analytics_engineer",
+      "disciplinas": ["jornada_dados_modelagem", "jornada_dados_modelagem_ds", "jornada_dados_governanca", "jornada_dados_lakehouse", "jornada_dados_dataops"]
     },
     {
-      "id": "plataforma",
-      "titulo": "Banco de Dados e Arquitetura",
-      "descricao": "Operar o banco em produção e projetar o sistema em volta dele."
+      "id": "data_analyst",
+      "titulo": "Jornada Data Analyst",
+      "descricao": "Fazer a pergunta certa aos dados e responder com clareza: métricas, estatística, exploração e storytelling.",
+      "insignia": "data_analyst",
+      "disciplinas": ["jornada_dados_ds_fundamentos", "jornada_dados_modelagem_ds", "jornada_dados_ds_estatistica", "jornada_dados_ds_eda", "jornada_dados_ds_ia_analytics", "jornada_dados_ds_storytelling"]
+    },
+    {
+      "id": "data_scientist",
+      "titulo": "Jornada Data Scientist",
+      "descricao": "Do dado ao modelo, com método e sem se enganar: estatística, exploração, escala e Machine Learning.",
+      "insignia": "data_scientist",
+      "disciplinas": ["jornada_dados_ds_fundamentos", "jornada_dados_ds_escala", "jornada_dados_ds_cloud", "jornada_dados_ds_estatistica", "jornada_dados_ds_eda", "jornada_dados_ds_plataformas", "jornada_dados_ds_python", "jornada_dados_ml", "jornada_dados_ds_capstone"]
+    },
+    {
+      "id": "machine_learning",
+      "titulo": "Jornada Machine Learning",
+      "descricao": "Modelos que aprendem e continuam certos em produção: ML, deep learning, séries temporais e MLOps.",
+      "insignia": "machine_learning",
+      "disciplinas": ["jornada_dados_ml", "jornada_dados_ds_deep_learning", "jornada_dados_ds_series_temporais", "jornada_dados_mlops"]
+    },
+    {
+      "id": "laboratorios",
+      "titulo": "Mais laboratórios",
+      "descricao": "Laboratórios de apoio e das mentorias, sem passo a passo que conta no Meu trabalho: SQL, o ambiente da Liga, o banco em produção e o system design.",
+      "disciplinas": ["jornada_dados_sql", "liga_sudoers", "database_engineer", "database_engineer_banco", "system_design_banco"]
     }
   ],
   "disciplinas": [
     {
       "id": "jornada_primeiros_passos",
-      "trilha": "fundamentos",
       "titulo": "Primeiros passos na Jornada",
       "resumo": "O treino antes de tudo: a Jornada, o terminal, o make e o Git do dia a dia, em 3 etapas e 9 chamados curtos. Não precisa de Docker.",
       "repo": "https://github.com/sudoers-ai/jornada_primeiros_passos.git",
@@ -43,7 +69,6 @@
     },
     {
       "id": "jornada_dados_sql",
-      "trilha": "fundamentos",
       "titulo": "SQL",
       "resumo": "Oito aulas de SQL no PostgreSQL, cada uma com vídeo e roteiro em cinco níveis, do Júnior ao Sudoers.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_sql.git",
@@ -60,7 +85,6 @@
     },
     {
       "id": "liga_sudoers",
-      "trilha": "fundamentos",
       "titulo": "Do transacional ao dimensional",
       "resumo": "O ambiente original da Liga Sudoers: PostgreSQL em 3FN, star schema, ETL com Apache Hop e dashboards no Metabase.",
       "repo": "https://github.com/sudoers-ai/liga_sudoers.git",
@@ -86,7 +110,8 @@
     },
     {
       "id": "jornada_dados_modelagem",
-      "trilha": "engenharia",
+      "sigla": "DE 2",
+      "modulo": 1,
       "titulo": "Modelagem de Dados",
       "resumo": "Três demandas da diretoria que o modelo atual não responde: você evolui o transacional, o dimensional, o ETL e os dashboards.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem.git",
@@ -122,7 +147,8 @@
     },
     {
       "id": "jornada_dados",
-      "trilha": "engenharia",
+      "sigla": "DE 1",
+      "modulo": 1,
       "titulo": "Do OLTP ao Delta Lake",
       "resumo": "A stack completa: PostgreSQL, Debezium, Kafka, Spark, Airflow, dbt e MinIO, com pipelines ponta a ponta e detecção de fraude.",
       "repo": "https://github.com/sudoers-ai/jornada_dados.git",
@@ -160,7 +186,8 @@
     },
     {
       "id": "jornada_dados_nosql",
-      "trilha": "engenharia",
+      "sigla": "DE 8",
+      "modulo": 2,
       "titulo": "O lado NoSQL",
       "resumo": "MongoDB, Redis, Neo4j, Cassandra e ClickHouse com o mesmo universo de dados: por que cada um existe e onde cada um falha.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_nosql.git",
@@ -196,7 +223,8 @@
     },
     {
       "id": "jornada_dados_modelagem_ds",
-      "trilha": "ciencia",
+      "sigla": "DS 4",
+      "modulo": 1,
       "titulo": "Modelagem para Cientistas de Dados",
       "resumo": "Um notebook de antifraude com AUC de 0,99 que falha em produção. O algoritmo estava certo; a tabela estava errada.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem_ds.git",
@@ -237,7 +265,8 @@
     },
     {
       "id": "jornada_dados_ml",
-      "trilha": "ciencia",
+      "sigla": "DS 9",
+      "modulo": 2,
       "titulo": "Machine Learning",
       "resumo": "O antifraude da Liga Sudoers, do baseline à API em produção: features, modelos, threshold, MLflow, FastAPI e monitoramento.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_ml.git",
@@ -293,7 +322,8 @@
     },
     {
       "id": "jornada_dados_mlops",
-      "trilha": "ciencia",
+      "sigla": "DS 13",
+      "modulo": 3,
       "titulo": "MLOps",
       "resumo": "A continuação de Machine Learning: o antifraude vira um sistema em produção, com imagem Docker, testes, deploy, monitoramento, governança, segurança e o valor para o negócio.",
       "repo": "https://github.com/sudoers-ai/jornada_dados_mlops.git",
@@ -359,7 +389,6 @@
     },
     {
       "id": "database_engineer",
-      "trilha": "plataforma",
       "titulo": "Database Engineering",
       "resumo": "O banco de produção roda num servidor só, sem backup e sem réplica. Você o transforma num cluster que sobrevive a falhas.",
       "repo": "https://github.com/sudoers-ai/database_engineer.git",
@@ -371,7 +400,6 @@
     },
     {
       "id": "database_engineer_banco",
-      "trilha": "plataforma",
       "titulo": "Database Engineering — Banco Sudoers",
       "resumo": "Três laboratórios: modelar contas e transferências, recuperar tudo depois de um incidente e governar quem vê o quê.",
       "repo": "https://github.com/sudoers-ai/database_engineer_banco.git",
@@ -383,7 +411,6 @@
     },
     {
       "id": "system_design_banco",
-      "trilha": "plataforma",
       "titulo": "System Design — Banco Sudoers",
       "resumo": "Projetar, documentar e defender a arquitetura do produto de transferências. Não precisa de Docker.",
       "repo": "https://github.com/sudoers-ai/system_design_banco.git",
@@ -391,6 +418,33 @@
       "tempo": "6 encontros de 3 horas",
       "docker": false
     }
+  ],
+  "em_breve": [
+    {"id": "jornada_sql_do_zero", "titulo": "SQL do zero", "resumo": "A primeira de SQL, para quem nunca escreveu uma consulta: SELECT, WHERE, ORDER BY, GROUP BY e JOIN no PostgreSQL, em 5 etapas e 9 chamados do dia a dia da Liga."},
+    {"id": "jornada_python_do_zero", "titulo": "Python do zero", "resumo": "A primeira de Python, para quem nunca programou: variáveis, if, listas, for, funções e um relatório a partir de um CSV, em 5 etapas e 9 chamados. Não precisa de Docker."},
+    {"id": "jornada_dados_governanca", "sigla": "DE 3", "modulo": 1, "titulo": "Governança, catálogo, contratos e qualidade de dados", "resumo": "Dois relatórios da Liga mostram faturamentos diferentes, e ninguém sabe quem é o dono do número."},
+    {"id": "jornada_dados_cloud", "sigla": "DE 4", "modulo": 1, "titulo": "Fundamentos de cloud e decisões de arquitetura", "resumo": "A Liga vai sair do servidor da sala ao lado. O que vai para a nuvem, em que serviço e quanto custa?"},
+    {"id": "jornada_dados_python", "sigla": "DE 5", "modulo": 2, "titulo": "Python para pipelines confiáveis", "resumo": "Um script herdado carrega os pedidos da Liga. Quando falha no meio, alguém apaga tudo e roda de novo."},
+    {"id": "jornada_dados_spark", "sigla": "DE 6", "modulo": 2, "titulo": "Processamento distribuído com Spark", "resumo": "A Liga cresceu, e o job noturno do antifraude não cabe mais na memória da máquina."},
+    {"id": "jornada_dados_lakehouse", "sigla": "DE 7", "modulo": 2, "titulo": "Lakehouse, warehouses e plataformas modernas", "resumo": "O data lake da Liga virou um pântano: duas cargas ao mesmo tempo, e o relatório leu metade de cada uma."},
+    {"id": "jornada_dados_ingestao", "sigla": "DE 9", "modulo": 2, "titulo": "Web crawling e ingestão de dados", "resumo": "A Liga quer acompanhar o preço dos concorrentes. O primeiro robô derrubou o site de um parceiro."},
+    {"id": "jornada_dados_microsservicos", "sigla": "DE 10", "modulo": 3, "titulo": "Microsserviços e integração por API e eventos", "resumo": "O pedido da Liga chama estoque, pagamento e entrega em fila. O pagamento cai, e ninguém compra nada."},
+    {"id": "jornada_dados_streaming", "sigla": "DE 11", "modulo": 3, "titulo": "Engenharia de dados em tempo real", "resumo": "A fraude é descoberta no dia seguinte. A diretoria quer o alerta em segundos."},
+    {"id": "jornada_dados_dataops", "sigla": "DE 12", "modulo": 3, "titulo": "DataOps, CI/CD, orquestração e confiabilidade", "resumo": "São 8h, o painel está vazio e ninguém sabe se a carga falhou, atrasou ou nem começou."},
+    {"id": "jornada_dados_rag", "sigla": "DE 13", "modulo": 4, "titulo": "Engenharia de dados para RAG e IA", "resumo": "O atendimento da Liga ganhou um assistente. Ele respondeu a um cliente com a política de troca do ano passado."},
+    {"id": "jornada_dados_capstone", "sigla": "DE 14", "modulo": 4, "titulo": "Capstone: a plataforma de dados para IA", "resumo": "A Liga contrata a equipe para montar a plataforma de dados que vai alimentar os produtos de IA."},
+    {"id": "jornada_dados_ds_fundamentos", "sigla": "DS 1", "modulo": 1, "titulo": "Fundamentos de Data Science para analytics e IA", "resumo": "A diretoria pede 'uma IA para vender mais'. Qual é a pergunta que dá para responder?"},
+    {"id": "jornada_dados_ds_escala", "sigla": "DS 2", "modulo": 1, "titulo": "Analytics avançado em escala", "resumo": "A análise de seis meses de cliques trava o notebook do analista. Comprar memória, mudar de ferramenta ou mudar a pergunta?"},
+    {"id": "jornada_dados_ds_cloud", "sigla": "DS 3", "modulo": 1, "titulo": "Cloud para Data Science e IA", "resumo": "O modelo do cientista só roda no notebook dele. O próximo treino precisa de uma máquina que a Liga não tem."},
+    {"id": "jornada_dados_ds_estatistica", "sigla": "DS 5", "modulo": 1, "titulo": "Estatística aplicada e pensamento experimental", "resumo": "O botão novo da loja 'aumentou as vendas em 8%'. Aumentou mesmo, ou foi sorte?"},
+    {"id": "jornada_dados_ds_eda", "sigla": "DS 6", "modulo": 1, "titulo": "Análise exploratória e enquadramento do problema", "resumo": "As devoluções subiram, e cada diretor tem uma explicação. O que os dados dizem?"},
+    {"id": "jornada_dados_ds_plataformas", "sigla": "DS 7", "modulo": 2, "titulo": "Plataformas de dados integradas e pipelines com IA", "resumo": "O cientista espera uma semana por uma tabela, porque ninguém sabe o que cada coluna quer dizer."},
+    {"id": "jornada_dados_ds_python", "sigla": "DS 8", "modulo": 2, "titulo": "Python para Data Science e análise reproduzível", "resumo": "O relatório de julho não pode ser refeito: o notebook só rodava na ordem que o autor lembrava."},
+    {"id": "jornada_dados_ds_deep_learning", "sigla": "DS 10", "modulo": 2, "titulo": "Deep learning e analytics multimodal", "resumo": "A Liga recebe fotos de produtos devolvidos e milhares de comentários. Ninguém consegue ler tudo."},
+    {"id": "jornada_dados_ds_series_temporais", "sigla": "DS 11", "modulo": 2, "titulo": "ML avançado e séries temporais", "resumo": "O caminhão sai meio vazio na segunda e falta caminhão na sexta. Quanto peso a Liga vai transportar na semana que vem?"},
+    {"id": "jornada_dados_ds_ia_analytics", "sigla": "DS 12", "modulo": 3, "titulo": "IA generativa para analytics e decisão", "resumo": "A diretora pergunta em português e a IA responde com um número bonito. E errado."},
+    {"id": "jornada_dados_ds_storytelling", "sigla": "DS 14", "modulo": 4, "titulo": "Data storytelling e analytics executivo", "resumo": "A análise estava certa, a reunião durou dez minutos e a diretoria decidiu o contrário."},
+    {"id": "jornada_dados_ds_capstone", "sigla": "DS 15", "modulo": 4, "titulo": "Capstone: um produto de decisão com IA", "resumo": "Cada equipe escolhe uma decisão real da Liga e entrega a recomendação, com o impacto esperado."}
   ],
   "artigos": {
     "perfil": "https://medium.com/@aquino.vale",

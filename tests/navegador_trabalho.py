@@ -202,10 +202,21 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
-        expect(pg.locator(".linha-brasao")).to_contain_text("1 de 16 insígnias")
+        expect(pg.locator(".linha-brasao")).to_contain_text("1 de 21 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         foto(pg, "inicio-aluno")
+        # as jornadas: Fundamentos, as 5 de carreira (cada uma com o seu badge) e os outros laboratorios;
+        # o que ainda nao tem repositorio aparece em breve, sem instalar
+        expect(pg.locator(".jornadas-mapa button")).to_have_count(7)
+        expect(pg.locator("#jornada-data_engineer h2")).to_have_text("Jornada Data Engineer")
+        expect(pg.locator(".jornada-badge")).to_have_count(5)
+        expect(pg.locator("#jornada-machine_learning .jornada-badge")).to_contain_text("Badge Machine Learning")
+        expect(pg.locator("#jornada-machine_learning .cartao.em-breve", has_text="Deep learning")).to_have_count(1)
+        expect(pg.locator("#jornada-machine_learning .cartao.em-breve button")).to_have_count(0)
+        pg.locator(".jornadas-mapa button", has_text="Machine Learning").click()
+        pg.wait_for_timeout(700)
+        foto(pg, "jornadas")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         # a central: o HUD e as salas em abas; quem tem cadastro comeca pela Identidade

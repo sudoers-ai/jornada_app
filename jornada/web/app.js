@@ -307,11 +307,17 @@
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
         : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
     const caixa = h('div', { class: 'inicio' }, heroi, chamadaLiga(), painelAluno(), h('div', { id: 'j-maquina' }));
-    for (const t of trilhas) {
-      const itens = disciplinas.filter((d) => d.trilha === t.id);
-      if (!itens.length) continue;
-      caixa.append(h('section', { class: 'trilha' }, h('h2', null, t.titulo), h('p', null, t.descricao),
-        h('div', { class: 'cartoes' }, itens.map(cartao))));
+    // as jornadas: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
+    // Uma disciplina pode estar em mais de uma; a que ainda nao tem repositorio aparece em breve.
+    const breve = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
+    const achar = (id) => disciplinas.find((d) => d.id === id) || breve.find((e) => e.id === id);
+    const jornadas = trilhas.map((t) => ({ t, itens: (t.disciplinas || []).map(achar).filter(Boolean) })).filter((j) => j.itens.length);
+    caixa.append(mapaJornadas(jornadas.map((j) => j.t)));
+    for (const { t, itens } of jornadas) {
+      caixa.append(h('section', { class: 'trilha' + (t.insignia ? ' jornada' : ''), id: 'jornada-' + t.id },
+        h('div', { class: 'jornada-cab' }, h('div', { class: 'jornada-texto' }, h('h2', null, t.titulo), h('p', null, t.descricao)),
+          t.insignia ? badgeJornada(t, itens) : null),
+        h('div', { class: 'cartoes' }, itens.map((d) => (d.emBreve ? cartaoEmBreve(d) : cartao(d))))));
     }
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(chamadaEvoluir());
@@ -586,6 +592,7 @@
     const livre = E.ambiente && E.ambiente.memoria_livre_gb;
     const apertado = d.ram_gb && livre != null && livre < d.ram_gb;
     const etiquetas = [
+      d.sigla && h('span', { class: 'etiqueta sigla', title: 'Disciplina do MBA' }, d.sigla + (d.modulo ? ' · Módulo ' + d.modulo : '')),
       d.tempo && h('span', { class: 'etiqueta' }, d.tempo),
       d.ram_gb && h('span', { class: 'etiqueta' + (apertado ? ' alerta' : ''), title: apertado ? 'Sua máquina tem ' + livre + ' GB livres agora' : null }, '~' + d.ram_gb + ' GB de RAM'),
       d.disco_gb && h('span', { class: 'etiqueta' }, '~' + d.disco_gb + ' GB de disco'),
@@ -615,6 +622,39 @@
       h('div', { class: 'etiquetas' }, etiquetas),
       situacao,
       h('div', { class: 'pe' }, pe));
+  }
+
+  /** Na tela inicial, logo abaixo da maquina: o atalho para cada jornada. */
+  function mapaJornadas(lista) {
+    const ir = (id) => () => { const alvo = document.getElementById('jornada-' + id); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    return h('nav', { class: 'jornadas-mapa', 'aria-label': 'As jornadas' },
+      h('small', null, 'Comece pelos Fundamentos e escolha a sua jornada. Cada jornada de carreira termina num badge:'),
+      lista.map((t) => h('button', { type: 'button', class: t.insignia ? 'tem-badge' : '', onclick: ir(t.id) }, t.titulo.replace(/^Jornada /, ''))));
+  }
+
+  /** O badge da jornada: acende quando o passo a passo de todas as disciplinas dela esta confirmado pelo Cogno. */
+  function badgeJornada(t, itens) {
+    const ins = W.resumo && (W.resumo.insignias || []).find((i) => i.id === t.insignia);
+    const ganhou = !!(ins && ins.ganhou);
+    const nome = t.titulo.replace(/^Jornada /, '');
+    const noAr = itens.filter((d) => !d.emBreve).length;
+    const feitas = itens.filter((d) => !d.emBreve && trilhaCheia(d.id)).length;
+    const linha = ganhou ? 'Conquistado!'
+      : ehAluno() && W.resumo ? 'Você concluiu ' + feitas + ' de ' + itens.length + ' disciplinas'
+      : 'Conclua as ' + itens.length + ' disciplinas da jornada';
+    return h('div', { class: 'jornada-badge' + (ganhou ? ' ganhou' : ''), 'data-insignia': t.insignia },
+      insignia({ id: t.insignia, ganhou }, 52),
+      h('div', null, h('b', null, 'Badge ' + nome), h('small', null, linha),
+        h('small', null, noAr + ' no ar' + (noAr < itens.length ? ' · ' + (itens.length - noAr) + ' em breve' : ''))));
+  }
+
+  /** A disciplina que ainda nao tem repositorio: aparece na jornada, sem instalar. */
+  function cartaoEmBreve(e) {
+    return h('article', { class: 'cartao em-breve' },
+      h('div', null, h('h3', null, e.titulo), h('span', { class: 'id' }, e.id)),
+      h('p', null, e.resumo),
+      h('div', { class: 'etiquetas' }, e.sigla ? h('span', { class: 'etiqueta sigla' }, e.sigla + (e.modulo ? ' · Módulo ' + e.modulo : '')) : null),
+      h('div', { class: 'pe' }, h('span', { class: 'etiqueta em-breve-selo' }, '🔒 em breve')));
   }
 
   function renderMaquina() {
@@ -2558,9 +2598,16 @@
     decisao: '<circle cx="12" cy="14.5" r="6"/><path d="M8.5 3h2l1.5 5.5M15.5 3h-2L12 8.5"/><path d="M12 11.8l.9 1.8 2 .3-1.45 1.4.35 2L12 16.4l-1.8.9.35-2-1.45-1.4 2-.3z"/>',
     nova: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5M12 16v.1"/>',
     segredo: '<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M12 12.6V17"/>',
+    // os badges das jornadas
+    data_engineer: '<ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/><path d="M12 13.5V21M8.5 17.5L12 21l3.5-3.5"/>',
+    analytics_engineer: '<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/>',
+    data_analyst: '<path d="M3 21h18"/><path d="M6 21v-6M10 21v-9M14 21v-5"/><circle cx="17" cy="7" r="3.2"/><path d="M19.3 9.3L21.5 11.5"/>',
+    data_scientist: '<path d="M9 3h6M10 3v6.5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-8.5V3"/><path d="M7.3 15h9.4"/>',
+    machine_learning: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M6.8 8l3.4 3M6.8 16l3.4-3M13.8 11l3.4-3M13.8 13l3.4 3"/>',
   };
   const GRUPOS_INSIGNIA = [['missoes', 'Missões da Liga', 'Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.'],
     ['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
+    ['jornadas', 'Badges das jornadas', 'Um por jornada de carreira: acende quando o passo a passo de todas as disciplinas da jornada está concluído e confirmado pelo Cogno.'],
     ['redes', 'Nas redes da Liga', 'Siga a Liga, comente com o seu # de herói e mande o link ao Cogno. Ele confere e manda a insígnia.'],
     ['professor', 'Dos professores', 'Raras por natureza: chegam quando professores de duas disciplinas diferentes, ou mais, indicam você por uma apresentação ou um boletim.']];
   /** O # de heroi: o codigo LIGA-XXXXXX sem o traco, que as redes cortam. */

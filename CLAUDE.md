@@ -35,7 +35,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
   (`CERT-…`: o código de herói, a disciplina e o dia em que a trilha fechou, com 16 bits de conferência) e o
   `BRASAO-…` (insígnia, pontos de resiliência ou borda, com a frase do Cogno entre « » conferida por 16
-  bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato; que insígnia
+  bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato, inclusive os badges das jornadas, de 20 a 24; que insígnia
   cumpre cada mandamento está em `MANDAMENTOS`, no `app.js`). `tests/cogno_teste.py` é uma
   implementação independente do lado do Cogno. Mudou um formato ou a conta das moedas: mude os dois
   lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
@@ -54,7 +54,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
 | `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
 | `jornada/web/` | a página: `index.html`, `app.js`, `app.css` |
-| `catalogo.json` | as disciplinas, as trilhas e os artigos da tela inicial |
+| `catalogo.json` | as disciplinas, as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
 | `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
 | `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
 
@@ -170,7 +170,7 @@ O `cenarios/README.md` de cada um explica o contrato em detalhe.
 ```json
 {
   "id": "jornada_dados_exemplo",
-  "trilha": "engenharia",
+  "sigla": "DE 4", "modulo": 1,
   "titulo": "Exemplo",
   "resumo": "Uma frase que vende a disciplina.",
   "repo": "https://github.com/sudoers-ai/jornada_dados_exemplo.git",
@@ -181,6 +181,14 @@ O `cenarios/README.md` de cada um explica o contrato em detalhe.
 ```
 
 `"repo": null` mostra "Em breve".
+
+Na tela inicial, a disciplina aparece pelas **jornadas** (`trilhas` no `catalogo.json`): Fundamentos, as
+jornadas de carreira (Data Engineer, Analytics Engineer, Data Analyst, Data Scientist e Machine Learning) e
+Mais laboratórios. Cada jornada lista as suas disciplinas em `disciplinas`, e uma disciplina pode estar em
+mais de uma. A jornada com `insignia` dá um badge quando o passo a passo de todas as disciplinas dela está
+confirmado pelo Cogno. A disciplina que ainda não tem repositório vai em `em_breve` (`id`, `titulo`,
+`resumo`, `sigla`, `modulo`) e aparece com cadeado; quando ela entra em `disciplinas`, a de `em_breve` sai
+sozinha. `sigla` e `modulo` mostram o lugar da disciplina na grade do MBA.
 
 ### Antes de entrar no catálogo
 

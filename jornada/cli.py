@@ -150,12 +150,15 @@ def _abrir_navegador(url: str) -> None:
 # --------------------------------------------------------------------- lista
 def _lista() -> int:
     cat = disciplinas.carregar_catalogo()
-    itens = disciplinas.situacao(cat)
+    itens = {d["id"]: d for d in disciplinas.situacao(cat)}
+    breve = {e["id"]: e for e in cat.get("em_breve", [])}
     print("\n  Disciplinas em %s\n" % caminhos.pasta())
     for t in cat["trilhas"]:
         print("  %s" % t["titulo"])
-        for d in itens:
-            if d["trilha"] != t["id"]:
+        for i in t["disciplinas"]:
+            d = itens.get(i)
+            if d is None:
+                print("    %-34s %-10s %s" % (i, "em breve", breve[i]["titulo"]))
                 continue
             if d["instalada"]:
                 marca = "instalada"
@@ -163,7 +166,7 @@ def _lista() -> int:
                 marca = "-"
             else:
                 marca = "em breve"
-            print("    %-28s %-10s %s" % (d["id"], marca, d["titulo"]))
+            print("    %-34s %-10s %s" % (d["id"], marca, d["titulo"]))
         print()
     print("  Para baixar: jornada instalar ID     Para estudar: jornada\n")
     return 0
