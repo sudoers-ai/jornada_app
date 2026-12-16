@@ -108,7 +108,10 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
     disciplinas diferentes, ou mais, indicam o mesmo aluno;
 * o **`BRASAO-…`** entrega insígnias, insígnias dos professores, pontos de
   resiliência e a borda do brasão; a mensagem do Cogno vem entre « » e aparece na
-  insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito.
+  insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito;
+* a trilha inteira certa e confirmada pelo Cogno vira um **certificado** de conclusão, na
+  sala Certificados da página da Liga, com o código de herói do aluno e um **token único**
+  (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se
@@ -122,6 +125,7 @@ python3 tests/cogno_teste.py abertura --turma --disciplina jornada_dados_modelag
 python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel junior --classe pergunta --valor 20
 python3 tests/cogno_teste.py brasao --email ana@email.com --tipo regra --valor 11 --frase "Comentário certeiro, Guardiã!"
 python3 tests/cogno_teste.py ler LIGA2-...
+python3 tests/cogno_teste.py certificado CERT-... --disciplina jornada_dados_modelagem_ds
 ```
 
 ### O combinado com os repositórios

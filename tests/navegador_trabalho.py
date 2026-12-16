@@ -258,6 +258,26 @@ def main(fotos=None):
         pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".secao-mandamentos").scroll_into_view_if_needed()
         foto(pg, "mandamentos")
+        # o complemento do mandamento selado leva a forja da Liga (Evoluir), sem contar o segredo
+        pg.get_by_role("button", name="Ajudar a Liga a evoluir ▶").click()
+        expect(pg.get_by_role("tab", name=re.compile("Evoluir"))).to_have_attribute("aria-selected", "true")
+        expect(pg.locator("#sala-evoluir .ev-forja")).to_contain_text("complemento")
+        expect(pg.locator("#sala-evoluir .ev-jeitos > li")).to_have_count(6)
+        # os certificados: a trilha confirmada pelo Cogno, com o codigo do aluno e um token unico
+        expect(pg.locator(".liga-hud")).to_contain_text("📜 1")
+        pg.get_by_role("tab", name=re.compile("Certificados")).click()
+        expect(pg.locator(".cert")).to_have_count(1)
+        heroi = cogno_teste.codigo_heroi(EMAIL)
+        token = pg.locator(".cert-token").inner_text()
+        assert re.match(r"^CERT-[0-9A-Z]{6}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}$", token) and token[5:11] == heroi[5:], token
+        assert cogno_teste.ler_certificado(token, [disciplina_teste.ID])["disciplina"] == disciplina_teste.ID
+        expect(pg.locator(".cert")).to_contain_text(heroi)
+        pg.get_by_role("button", name="Ver e baixar").click()
+        expect(pg.locator(".certificado-imagem")).to_be_visible()
+        expect(pg.get_by_role("link", name="Baixar o certificado")).to_have_attribute("href", re.compile("^data:image/png"))
+        pg.wait_for_timeout(300)
+        foto(pg, "certificado")
+        pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.get_by_role("tab", name=re.compile("A lenda")).click()
         expect(pg.locator(".versus")).to_contain_text("Capitão Manza")
         expect(pg.locator(".lado-sombra")).to_contain_text("Pai da Mentira")
