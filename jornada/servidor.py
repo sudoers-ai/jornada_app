@@ -308,7 +308,11 @@ class Tratador(BaseHTTPRequestHandler):
             return
         if p == ["cadastro"] and metodo == "POST":
             c = self._corpo_json()
-            self._json({"aluno": trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"))})
+            self._json({"aluno": trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"),
+                                                    brasao=c.get("brasao"))})
+            return
+        if p == ["brasao"] and metodo == "POST":
+            self._json({"aluno": trabalho.escolher_brasao(self._corpo_json().get("brasao"))})
             return
         if p == ["missao"] and metodo == "POST":
             self._json(trabalho.cumprir_missao(self._corpo_json().get("m")))

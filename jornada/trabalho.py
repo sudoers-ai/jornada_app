@@ -3,33 +3,31 @@
 O app so gera os dados. Quem avalia e da a nota e o Cogno:
 
   * o Cogno manda o CODIGO DE ABERTURA de cada nivel (OS-...), com o prazo e
-    as regras das moedas daquele nivel;
+    as regras das moedas daquele nivel; pode ser um so para a turma (e-mail 0);
   * o app registra cada `make conferir` feito pela tela, o relogio e as dicas
-    de cada chamado, e mostra uma previa das moedas;
-  * no fim, o app gera a CHAVE DE ENTREGA (LIGA1-...), que o aluno cola no
-    chat do Cogno. O Cogno confere o dono, da a nota e as moedas oficiais;
-  * perguntas certas no chat rendem um CODIGO DE BONUS (BONUS-...).
+    de cada chamado, e calcula as moedas "a confirmar";
+  * o aluno gera a CHAVE DE ENTREGA (LIGA2-..., curta) e cola no grupo do
+    Cogno. O Cogno refaz a conta, da a nota e devolve um CREDITO (CREDITO-...)
+    com o total confirmado do nivel; perguntas e extras vem em creditos a parte.
+    So as moedas dos creditos colados entram no saldo.
 
 As moedas nao sao dinheiro e nao mudam a nota. Tudo fica em
 ~/.jornada/trabalho.json, fora dos repositorios das disciplinas.
 
 Os codigos nao sao assinados: quem le este arquivo consegue fabricar um. Por
-isso o saldo do app e so uma previa. O oficial e o do Cogno, que so aceita os
-numeros de codigo que ele mesmo emitiu para aquele e-mail.
+isso o saldo oficial e o do Cogno, que guarda o que emitiu.
 """
 from __future__ import annotations
 
-import base64
 import datetime as dt
 import hashlib
-import json
 import re
 import threading
 import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import __version__, caminhos
+from . import caminhos
 
 NIVEIS = ("iniciante", "junior", "pleno", "senior")
 NOME = {"iniciante": "Iniciante", "junior": "Júnior", "pleno": "Pleno", "senior": "Sênior"}
@@ -37,7 +35,11 @@ LETRA = {"iniciante": "i", "junior": "j", "pleno": "p", "senior": "s"}
 DA_LETRA = {v: k for k, v in LETRA.items()}
 CHAMADOS = tuple(l + str(n) for l in "jps" for n in (1, 2, 3))
 DICAS = 3
-BONUS_POR_NIVEL = 3
+# o credito do Cogno: o total do trabalho confirmado no nivel, ou um extra que soma
+CLASSES = ("trabalho", "pergunta", "extra")
+# o brasao do aluno: so enfeite, vai na chave para o Cogno mostrar
+EMBLEMAS = ("Terminal", "Banco de dados", "Gráfico", "Chave", "Raio", "Engrenagem", "Pergaminho", "Camadas")
+CORES = ("Verde Liga", "Ciano", "Azul", "Roxo", "Magenta", "Vermelho", "Laranja", "Amarelo")
 # a tabela aprovada em 15/12/2026; vale ate o codigo de abertura trazer a regra do nivel
 PADRAO = {
     "iniciante": {"hora": 20, "minutos": 0, "dica": 0},
@@ -65,7 +67,7 @@ class Recusa(Exception):
 # ------------------------------------------------------------------ codigos
 _ABERTURA = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("abertura", 15),
              ("prazo", 15), ("hora", 10), ("minutos", 10), ("dica", 7), ("numero", 24))
-_BONUS = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("valor", 10), ("numero", 24))
+_CREDITO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("classe", 2), ("valor", 14), ("numero", 24))
 MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
 
 
@@ -106,9 +108,36 @@ def _crc(tipo: str, n: int, bits: int) -> int:
     return zlib.crc32(tipo.encode("ascii") + n.to_bytes((bits + 7) // 8, "big")) & 0xFFFF
 
 
+class _Bits:
+    """Escreve campos de tamanho fixo, um atras do outro, num inteiro so."""
+
+    def __init__(self) -> None:
+        self.n, self.tam = 0, 0
+
+    def por(self, valor: int, bits: int) -> None:
+        if not 0 <= valor < (1 << bits):
+            raise ValueError("fora da faixa: %r em %d bits" % (valor, bits))
+        self.n, self.tam = (self.n << bits) | valor, self.tam + bits
+
+
+class _Leitor:
+    def __init__(self, n: int, tam: int) -> None:
+        self.n, self.resto = n, tam
+
+    def tirar(self, bits: int) -> int:
+        if bits > self.resto:
+            raise ValueError("curto")
+        self.resto -= bits
+        return (self.n >> self.resto) & ((1 << bits) - 1)
+
+
+def _texto(tipo: str, b: _Bits) -> str:
+    return tipo + "-" + _b32((b.n << 16) | _crc(tipo, b.n, b.tam), b.tam + 16)
+
+
 def montar_codigo(tipo: str, valores: Dict[str, int]) -> str:
-    """tipo OS (abertura) ou BONUS. Quem monta de verdade e o Cogno; aqui serve aos testes."""
-    campos = _ABERTURA if tipo == "OS" else _BONUS
+    """tipo OS (abertura) ou CREDITO. Quem monta de verdade e o Cogno; aqui serve aos testes."""
+    campos = _ABERTURA if tipo == "OS" else _CREDITO
     n, bits = 0, 0
     for nome, tam in campos:
         v = 1 if nome == "versao" else int(valores[nome])
@@ -121,15 +150,18 @@ def montar_codigo(tipo: str, valores: Dict[str, int]) -> str:
 def ler_codigo(texto: str) -> Dict[str, Any]:
     """Codigo colado pelo aluno -> campos. Recusa com a mensagem certa para cada engano."""
     t = re.sub(r"[\s\-_.]", "", str(texto or "").upper())
-    if t.startswith("LIGA1"):
+    if t.startswith("LIGA1") or t.startswith("LIGA2"):
         raise Recusa("Isso é uma chave de entrega: ela vai para o chat do Cogno, não para cá.")
     if t.startswith("BONUS"):
-        tipo, campos, corpo = "BONUS", _BONUS, t[5:]
+        raise Recusa("Este é um código de bônus antigo. Agora o Cogno manda créditos que começam com CREDITO-: "
+                     "peça de novo no chat.")
+    if t.startswith("CREDITO"):
+        tipo, campos, corpo = "CREDITO", _CREDITO, t[7:]
     elif t.startswith("OS"):
         tipo, campos, corpo = "OS", _ABERTURA, t[2:]
     else:
-        raise Recusa("Isso não parece um código do Cogno. O código de abertura começa com OS- e o de bônus com "
-                     "BONUS-. Copie de novo do chat do Cogno.")
+        raise Recusa("Isso não parece um código do Cogno. O código de abertura começa com OS- e o crédito com "
+                     "CREDITO-. Copie de novo do chat do Cogno.")
     corpo = corpo.translate(str.maketrans("OIL", "011"))
     bits = sum(tam for _, tam in campos)
     try:
@@ -146,7 +178,11 @@ def ler_codigo(texto: str) -> Dict[str, Any]:
         valores[nome] = (n >> resto) & ((1 << tam) - 1)
     if valores["versao"] != 1:
         raise Recusa("Este código é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar) e cole de novo.")
-    valores["tipo"] = "abertura" if tipo == "OS" else "bonus"
+    if tipo == "CREDITO":
+        if valores["classe"] >= len(CLASSES):
+            raise Recusa("Este código é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar) e cole de novo.")
+        valores["classe"] = CLASSES[valores["classe"]]
+    valores["tipo"] = "abertura" if tipo == "OS" else "credito"
     valores["nivel"] = NIVEIS[valores["nivel"]]
     if tipo == "OS":
         valores["abertura"] = (EPOCA + dt.timedelta(days=valores["abertura"])).isoformat()
@@ -206,7 +242,7 @@ def _gravar(dados: Dict[str, Any]) -> None:
 
 def _disc(dados: Dict[str, Any], id_: str) -> Dict[str, Any]:
     x = dados["disciplinas"].setdefault(id_, {})
-    for chave, vazio in (("codigos", {}), ("usados", []), ("etapas", {}), ("chamados", {}), ("bonus", [])):
+    for chave, vazio in (("codigos", {}), ("usados", []), ("etapas", {}), ("chamados", {}), ("creditos", [])):
         x.setdefault(chave, vazio)
     return x
 
@@ -244,7 +280,32 @@ def _ler_indicado(texto: Any) -> str:
     return "LIGA-" + t.translate(str.maketrans("OIL", "011")) if t else ""
 
 
-def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indicado: Any = None) -> Dict[str, Any]:
+def _ler_brasao(brasao: Any) -> Optional[Dict[str, int]]:
+    if brasao is None:
+        return None
+    try:
+        e, c = int(brasao.get("emblema")), int(brasao.get("cor"))
+    except (AttributeError, TypeError, ValueError):
+        raise Recusa("Escolha um emblema e uma cor para o seu brasão.", campo="brasao")
+    if not (0 <= e < len(EMBLEMAS) and 0 <= c < len(CORES)):
+        raise Recusa("Escolha um emblema e uma cor para o seu brasão.", campo="brasao")
+    return {"emblema": e, "cor": c}
+
+
+def escolher_brasao(brasao: Any) -> Dict[str, Any]:
+    """O brasao muda quando o aluno quiser (o e-mail, nao)."""
+    b = _ler_brasao(brasao)
+    with _trava:
+        dados = _ler()
+        if not dados.get("aluno"):
+            raise Recusa("Faça o seu cadastro antes de escolher o brasão.")
+        dados["aluno"]["brasao"] = b
+        _gravar(dados)
+        return dados["aluno"]
+
+
+def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indicado: Any = None,
+              brasao: Any = None) -> Dict[str, Any]:
     nome = " ".join(str(nome or "").split())
     email = normalizar_email(email)
     indicado = _ler_indicado(indicado)
@@ -258,6 +319,7 @@ def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indica
         raise Recusa("O código de quem indicou tem este formato: LIGA-K7Q2M9. Confira com o colega.", campo="indicado")
     if indicado and indicado == codigo_heroi(email):
         raise Recusa("Esse é o seu próprio código. Aqui vai o código do colega que indicou você.", campo="indicado")
+    novo_brasao = _ler_brasao(brasao)
     with _trava:
         dados = _ler()
         antigo = dados.get("aluno") or {}
@@ -267,6 +329,8 @@ def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indica
         dados["aluno"] = {"nome": nome, "email": email, "desde": antigo.get("desde") or _iso(agora or _agora())}
         if antigo.get("indicado") or indicado:
             dados["aluno"]["indicado"] = antigo.get("indicado") or indicado  # a primeira indicacao vale
+        if novo_brasao or antigo.get("brasao"):
+            dados["aluno"]["brasao"] = novo_brasao or antigo["brasao"]
         _gravar(dados)
         return dados["aluno"]
 
@@ -351,7 +415,9 @@ def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any
         al = dados.get("aluno")
         if not al:
             raise Recusa("Faça o seu cadastro antes de colar um código.")
-        if info["email"] != codigo_email(al["email"]):
+        # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
+        turma = info["tipo"] == "abertura" and info["email"] == 0
+        if not turma and info["email"] != codigo_email(al["email"]):
             raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
                          "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
         if info["disciplina"] != codigo_disciplina(d["id"]):
@@ -368,17 +434,34 @@ def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any
             x["codigos"][nivel]["colado_em"] = _iso(agora)
             mensagem = ("%s atualizado. O prazo agora é %s." if antes else "%s liberado! O prazo é %s.") % (NOME[nivel], data_br(info["prazo"]))
         else:
-            # recusar antes de marcar como usado: depois do codigo de abertura, o mesmo bonus entra
-            if not _regra(x, nivel):
-                raise Recusa("O %s ainda está trancado. Cole antes o código de abertura do %s; depois, este bônus entra."
-                             % (NOME[nivel], NOME[nivel]))
-            if sum(1 for b in x["bonus"] if b["nivel"] == nivel) >= BONUS_POR_NIVEL:
-                raise Recusa("Você já usou os %d códigos de bônus do %s nesta disciplina." % (BONUS_POR_NIVEL, NOME[nivel]))
-            x["bonus"].append({"numero": info["numero"], "nivel": nivel, "valor": info["valor"], "colado_em": _iso(agora)})
-            mensagem = "Bônus de 🪙 %d somado. Boa resposta no chat!" % info["valor"]
+            # o credito vem do Cogno: entra mesmo com o nivel trancado; o limite de extras e ele quem aplica
+            antes = _confirmado(x, nivel)["trabalho"]
+            x["creditos"].append({"numero": info["numero"], "nivel": nivel, "classe": info["classe"], "valor": info["valor"],
+                                  "colado_em": _iso(agora)})
+            if info["classe"] == "trabalho":
+                total = _confirmado(x, nivel)["trabalho"]
+                mensagem = ("Crédito confirmado: o %s tem agora 🪙 %d confirmadas." % (NOME[nivel], total) if total > antes
+                            else "Este crédito já estava somado: o %s continua com 🪙 %d confirmadas." % (NOME[nivel], total))
+            elif info["classe"] == "pergunta":
+                mensagem = "Crédito de 🪙 %d somado. Boa resposta no chat!" % info["valor"]
+            else:
+                mensagem = "Crédito extra de 🪙 %d somado." % info["valor"]
         x["usados"].append(info["numero"])
         _gravar(dados)
     return {"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}
+
+
+def _confirmado(x: Dict[str, Any], nivel: str) -> Dict[str, int]:
+    """O que o Cogno ja confirmou no nivel: o maior total de trabalho colado e a soma dos extras.
+
+    O credito de trabalho leva o total acumulado, entao colar duas vezes, fora de ordem ou
+    perder um credito nao muda nada: vale o maior. Os BONUS- de antes contam como extra.
+    """
+    cs = [c for c in x.get("creditos", []) if c["nivel"] == nivel]
+    trab = max([c["valor"] for c in cs if c["classe"] == "trabalho"], default=0)
+    extras = sum(c["valor"] for c in cs if c["classe"] != "trabalho")
+    extras += sum(b["valor"] for b in x.get("bonus", []) if b["nivel"] == nivel)
+    return {"trabalho": trab, "extras": extras}
 
 
 def pode_abrir(d: Dict[str, Any], raiz: Path, c: str) -> Optional[str]:
@@ -505,7 +588,7 @@ def registrar_conferencia(d: Dict[str, Any], raiz: Path, e: Optional[str] = None
     p = painel(d, raiz, agora)
     achado = next((i for i in (p["chamados"] if c else p["etapas"]) if i["id"] == item["id"]), {})
     return dict(item, certo=certo, contou=True, primeira=primeira, mensagem=mensagem,
-                moedas=achado.get("moedas") if primeira else None, saldo=p["saldo"])
+                moedas=achado.get("moedas") if primeira else None, saldo=p["saldo"], a_confirmar=p["a_confirmar"])
 
 
 def pedir_dica(d: Dict[str, Any], raiz: Path, c: str, custo: Any = None,
@@ -597,19 +680,23 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
             info["vale"] = _valor(r, dicas, seg, iso)
         chamados.append(info)
 
-    bonus = [dict(b, nome=NOME[b["nivel"]]) for b in x.get("bonus", [])]
+    creditos = [dict(c, nome=NOME[c["nivel"]]) for c in x.get("creditos", [])]
+    creditos += [dict(b, classe="extra", nome=NOME[b["nivel"]]) for b in x.get("bonus", [])]
     niveis = []
     for n in NIVEIS:
         r = regras[n]
         itens = etapas if n == "iniciante" else [c for c in chamados if c["nivel"] == n]
         feitos = sum(1 for i in itens if (i.get("certo_em") if n == "iniciante" else i.get("resolvido_em")))
-        ganho = sum(i["moedas"] or 0 for i in itens) + sum(b["valor"] for b in bonus if b["nivel"] == n)
+        calculado = sum(i["moedas"] or 0 for i in itens)
+        conf = _confirmado(x, n)
         estado = ("sem_codigo" if not r else "feito" if itens and feitos == len(itens) else "aberto")
         niveis.append({
-            "nivel": n, "nome": NOME[n], "estado": estado, "feitos": feitos, "total": len(itens), "moedas": ganho,
+            "nivel": n, "nome": NOME[n], "estado": estado, "feitos": feitos, "total": len(itens),
+            # moedas: as confirmadas pelo Cogno; a_confirmar: o que o app calculou e o Cogno ainda nao creditou
+            "moedas": conf["trabalho"] + conf["extras"], "calculado": calculado,
+            "a_confirmar": max(0, calculado - conf["trabalho"]), "extras": conf["extras"],
             "prazo": r["prazo"] if r else None, "faltam": (dt.date.fromisoformat(r["prazo"]) - hoje).days if r else None,
             "regra": {k: (r or PADRAO[n])[k] for k in ("hora", "minutos", "dica")},
-            "bonus": sum(1 for b in bonus if b["nivel"] == n),
         })
     saldo = sum(nv["moedas"] for nv in niveis)
     maximo = len(etapas) * (regras["iniciante"] or PADRAO["iniciante"])["hora"] + sum(
@@ -617,8 +704,9 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
     atual = next((nv for nv in reversed(niveis) if nv["estado"] != "sem_codigo"), None)
     return {
         "aluno": dados.get("aluno"), "disciplina": d["id"], "titulo": d.get("titulo", d["id"]),
-        "saldo": saldo, "maximo": maximo, "niveis": niveis, "atual": atual["nivel"] if atual else None,
-        "etapas": etapas, "chamados": chamados, "tem_chamados": bool(chamados), "bonus": bonus,
+        "saldo": saldo, "a_confirmar": sum(nv["a_confirmar"] for nv in niveis), "maximo": maximo, "niveis": niveis,
+        "atual": atual["nivel"] if atual else None,
+        "etapas": etapas, "chamados": chamados, "tem_chamados": bool(chamados), "creditos": creditos,
         "proximo": _proximo(d, niveis, etapas, chamados), "agora": iso, "relogio": t,
     }
 
@@ -660,17 +748,26 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
 def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     """O saldo de todas as disciplinas com entrega que estao instaladas."""
     al = aluno()
-    itens = []
+    itens: List[Dict[str, Any]] = []
+    paineis: List[Dict[str, Any]] = []
     if al:
         for d in cat["disciplinas"]:
             raiz = pasta_da(d["id"])
             if not d.get("avaliacao") or not raiz.is_dir():
                 continue
             p = painel(d, raiz, agora)
-            itens.append({"id": d["id"], "titulo": d["titulo"], "saldo": p["saldo"], "maximo": p["maximo"],
-                          "atual": p["atual"], "niveis": [{k: n[k] for k in ("nivel", "nome", "estado", "feitos", "total", "moedas")} for n in p["niveis"]],
+            paineis.append(p)
+            itens.append({"id": d["id"], "titulo": d["titulo"], "saldo": p["saldo"], "a_confirmar": p["a_confirmar"],
+                          "maximo": p["maximo"], "atual": p["atual"],
+                          "niveis": [{k: n[k] for k in ("nivel", "nome", "estado", "feitos", "total", "moedas", "a_confirmar")}
+                                     for n in p["niveis"]],
                           "proximo": p["proximo"]})
-    return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens), "missoes": missoes()}
+    m = missoes()
+    # a borda do brasao: o nivel mais alto que o aluno ja abriu, em qualquer disciplina
+    nivel = max((NIVEIS.index(i["atual"]) for i in itens if i["atual"]), default=0)
+    return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
+            "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel,
+            "insignias": insignias(paineis, m["feitas"], bool(al))}
 
 
 # -------------------------------------------------------------------- missoes da liga
@@ -708,39 +805,170 @@ def cumprir_missao(m: Any, agora: Optional[dt.datetime] = None) -> Dict[str, Any
 
 
 # -------------------------------------------------------------------- chave
+# A chave de entrega LIGA2: curta, para colar no grupo. So numeros e datas do trabalho;
+# nome, e-mail e horas exatas ficam na maquina. O formato esta escrito igual no Cogno:
+#   versao 4 | heroi 30 | disciplina 20 | n etapas 5 | conferencia 8 | base 15 (dias desde EPOCA)
+#   | por nivel i, j, p, s: 1 + [numero do codigo 24]
+#   | por etapa, na ordem do catalogo: 1 + [dia 9]
+#   | por chamado j1..s3: 2 (0 nao aberto, 1 aberto, 2 resolvido) + [se resolvido: dia 9, dicas 2, minutos 12]
+#   | indicado: 1 + [30] | brasao: emblema 3, cor 3 | CRC-16
+# Os dias contam a partir da base, o dia mais antigo entre as datas da chave. Os minutos sao
+# arredondados para cima: o app compara segundos <= 60 * previsto, e assim a conta fecha igual.
+def conferencia_etapas(ids: List[str]) -> int:
+    return hashlib.sha256(("liga2:etapas:" + ",".join(ids)).encode("utf-8")).digest()[0]
+
+
+def _em_grupos(texto: str) -> str:
+    tipo, _, corpo = texto.partition("-")
+    return tipo + "-" + "-".join(corpo[i:i + 5] for i in range(0, len(corpo), 5))
+
+
 def chave(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
-    """A chave de entrega: tudo o que o Cogno precisa, num texto so, com controle contra corte."""
+    """A chave de entrega: o que o Cogno precisa para refazer as moedas, num texto curto."""
     agora = agora or _agora()
     p = painel(d, raiz, agora)
-    if not p["aluno"]:
+    al = p["aluno"]
+    if not al:
         raise Recusa("Faça o seu cadastro antes de entregar.")
     x = _ler()["disciplinas"].get(d["id"]) or {}
-    m = lambda s: s[:16] if s else None  # noqa: E731 - minutos bastam
-    carga = {
-        "v": 1, "app": __version__, "g": m(_iso(agora)), "n": p["aluno"]["nome"], "m": p["aluno"]["email"], "d": d["id"],
-        "a": [[LETRA[n], cod["numero"]] for n, cod in x.get("codigos", {}).items()],
-        "e": [[e["id"], m(e["certo_em"]), e["tentativas"]] for e in p["etapas"] if e["tentativas"]],
-        "c": [[c["id"], m(c["aberto_em"]), m(c["resolvido_em"]), c["segundos"],
-               c.get("dicas_contam", c["dicas"]), c["tentativas"]] for c in p["chamados"] if c["aberto_em"]],
-        "b": [b["numero"] for b in p["bonus"]],
-        "s": p["saldo"],
-        "x": missoes()["feitas"],
-        "i": p["aluno"].get("indicado"),
-    }
-    z = zlib.compress(json.dumps(carga, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9)
-    texto = "LIGA1-" + base64.urlsafe_b64encode(z).decode("ascii").rstrip("=") + "." + "%08X" % zlib.crc32(z)
-    return {"chave": texto, "painel": p}
+    ids = [e["id"] for e in p["etapas"]]
+    if len(ids) > 31:
+        raise Recusa("Esta disciplina tem etapas demais para a chave. Avise o professor.")
+    dias = [dia_numero(e["certo_em"][:10]) for e in p["etapas"] if e["certo_em"]]
+    dias += [dia_numero(c["resolvido_em"][:10]) for c in p["chamados"] if c["resolvido_em"]]
+    base = min(dias) if dias else dia_numero(_iso(agora)[:10])
+    if dias and max(dias) - base > 511:
+        raise Recusa("O seu trabalho nesta disciplina passa de 511 dias entre a primeira e a última data, e a chave "
+                     "não comporta. Fale com o professor.")
+    b = _Bits()
+    b.por(1, 4)
+    b.por(codigo_email(al["email"]), 30)
+    b.por(codigo_disciplina(d["id"]), 20)
+    b.por(len(ids), 5)
+    b.por(conferencia_etapas(ids), 8)
+    b.por(base, 15)
+    for n in NIVEIS:
+        cod = x.get("codigos", {}).get(n)
+        b.por(1 if cod else 0, 1)
+        if cod:
+            b.por(int(cod["numero"]), 24)
+    for e in p["etapas"]:
+        b.por(1 if e["certo_em"] else 0, 1)
+        if e["certo_em"]:
+            b.por(dia_numero(e["certo_em"][:10]) - base, 9)
+    chs = {c["id"]: c for c in p["chamados"]}
+    for c in CHAMADOS:
+        ch = chs.get(c)
+        estado = 0 if not ch or not ch["aberto_em"] else 2 if ch["resolvido_em"] else 1
+        b.por(estado, 2)
+        if estado == 2:
+            b.por(dia_numero(ch["resolvido_em"][:10]) - base, 9)
+            b.por(min(DICAS, int(ch.get("dicas_contam", ch["dicas"]))), 2)
+            b.por(min(4095, -(-int(ch["segundos"]) // 60)), 12)
+    ind = al.get("indicado")
+    b.por(1 if ind else 0, 1)
+    if ind:
+        b.por(_de_b32(ind[5:], 30), 30)
+    br = al.get("brasao") or {}
+    b.por(int(br.get("emblema") or 0), 3)
+    b.por(int(br.get("cor") or 0), 3)
+    return {"chave": _em_grupos(_texto("LIGA2", b)), "painel": p}
 
 
 def ler_chave(texto: str) -> Dict[str, Any]:
-    t = re.sub(r"\s", "", str(texto or ""))
-    if not t.startswith("LIGA1-") or "." not in t:
-        raise Recusa("Isso não parece uma chave de entrega. Ela começa com LIGA1-.")
-    corpo, _, crc = t[6:].rpartition(".")
+    """A chave LIGA2 de volta em campos (para os testes e como referencia para o Cogno)."""
+    t = re.sub(r"[\s\-_.]", "", str(texto or "")).upper()
+    if not t.startswith("LIGA2"):
+        raise Recusa("Isso não parece uma chave de entrega. Ela começa com LIGA2-.")
+    corpo = t[5:].translate(str.maketrans("OIL", "011"))
     try:
-        z = base64.urlsafe_b64decode(corpo + "=" * (-len(corpo) % 4))
-        if "%08X" % zlib.crc32(z) != crc.upper():
-            raise ValueError
-        return json.loads(zlib.decompress(z).decode("utf-8"))
-    except (ValueError, zlib.error, UnicodeDecodeError):
+        total = 0
+        for ch in corpo:
+            total = total * 32 + _ALFABETO.index(ch)
+        ler = _Leitor(total, 5 * len(corpo))
+        v: Dict[str, Any] = {"versao": ler.tirar(4)}
+        if v["versao"] != 1:
+            raise Recusa("Esta chave é de uma versão mais nova do app.")
+        v["heroi"] = "LIGA-" + _b32(ler.tirar(30), 30)
+        v["disciplina"] = ler.tirar(20)
+        n = ler.tirar(5)
+        v["conferencia"] = ler.tirar(8)
+        base = ler.tirar(15)
+        dia = lambda k: (EPOCA + dt.timedelta(days=base + k)).isoformat()  # noqa: E731
+        v["base"] = dia(0)
+        v["codigos"] = {}
+        for nv in NIVEIS:
+            v["codigos"][nv] = ler.tirar(24) if ler.tirar(1) else None
+        v["etapas"] = [dia(ler.tirar(9)) if ler.tirar(1) else None for _ in range(n)]
+        v["chamados"] = {}
+        for c in CHAMADOS:
+            estado = ler.tirar(2)
+            item: Dict[str, Any] = {"estado": ("novo", "aberto", "resolvido", "?")[estado]}
+            if estado == 2:
+                item.update(dia=dia(ler.tirar(9)), dicas=ler.tirar(2), minutos=ler.tirar(12))
+            v["chamados"][c] = item
+        v["indicado"] = "LIGA-" + _b32(ler.tirar(30), 30) if ler.tirar(1) else None
+        v["brasao"] = {"emblema": ler.tirar(3), "cor": ler.tirar(3)}
+        crc = ler.tirar(16)
+        sobra = ler.resto
+        if sobra >= 5 or total & ((1 << sobra) - 1):
+            raise ValueError("sobra")
+        bits = 5 * len(corpo) - sobra - 16
+        if _crc("LIGA2", total >> (sobra + 16), bits) != crc:
+            raise ValueError("crc")
+    except ValueError:
         raise Recusa("A chave está incompleta. Copie de novo pelo botão Copiar, no app.")
+    return v
+
+
+# ---------------------------------------------------------------- insignias
+# Saem do que o app ja guarda (e do que vai na chave): o Cogno chega as mesmas sem dado a mais.
+INSIGNIAS = (
+    ("recruta", "Recruta", "Fez o cadastro na Liga."),
+    ("treino", "Treino completo", "Fez todas as etapas do passo a passo de uma disciplina."),
+    ("junior", "Júnior", "Resolveu os 3 chamados do Júnior."),
+    ("pleno", "Pleno", "Resolveu os 3 chamados do Pleno."),
+    ("senior", "Sênior", "Resolveu os 3 chamados do Sênior."),
+    ("chamado", "Primeiro chamado", "Resolveu o primeiro chamado."),
+    ("sozinho", "Por conta própria", "Resolveu um chamado sem dica paga."),
+    ("relampago", "Relâmpago", "Resolveu um chamado dentro do tempo previsto."),
+    ("pontual", "Pontual", "Fechou um nível inteiro dentro do prazo."),
+    ("reconhecido", "Reconhecido", "Ganhou um crédito extra do Cogno."),
+    ("leitor", "Leitor do Pergaminho", "Viu os episódios e leu os capítulos da saga."),
+    ("mestre", "Mestre da disciplina", "Fechou os 4 níveis de uma disciplina."),
+)
+_SAGA = ("ep0", "ep1", "ep2", "bit1", "ler1", "ler2", "ler3", "ler4")
+
+
+def insignias(paineis: List[Dict[str, Any]], feitas: List[str], tem_aluno: bool) -> List[Dict[str, Any]]:
+    ganhou = set()
+    if tem_aluno:
+        ganhou.add("recruta")
+    if all(m in feitas for m in _SAGA):
+        ganhou.add("leitor")
+    for p in paineis:
+        nv = {n["nivel"]: n for n in p["niveis"]}
+        if p["etapas"] and all(e["certo_em"] for e in p["etapas"]):
+            ganhou.add("treino")
+        for n in ("junior", "pleno", "senior"):
+            itens = [c for c in p["chamados"] if c["nivel"] == n]
+            if itens and all(c["resolvido_em"] for c in itens):
+                ganhou.add(n)
+        for c in p["chamados"]:
+            if c["resolvido_em"]:
+                ganhou.add("chamado")
+                if int(c.get("dicas_contam", c["dicas"])) <= 1:
+                    ganhou.add("sozinho")
+                if c["previsto"] and c["segundos"] <= c["previsto"]:
+                    ganhou.add("relampago")
+        for n in NIVEIS:
+            prazo = nv[n]["prazo"]
+            itens = p["etapas"] if n == "iniciante" else [c for c in p["chamados"] if c["nivel"] == n]
+            datas = [i.get("certo_em") if n == "iniciante" else i.get("resolvido_em") for i in itens]
+            if prazo and itens and all(datas) and all(q[:10] <= prazo for q in datas):
+                ganhou.add("pontual")
+        if any(c["classe"] != "trabalho" for c in p["creditos"]):
+            ganhou.add("reconhecido")
+        if p["chamados"] and all(nv[n]["estado"] == "feito" for n in NIVEIS):
+            ganhou.add("mestre")
+    return [{"id": i, "nome": nome, "como": como, "ganhou": i in ganhou} for i, nome, como in INSIGNIAS]
