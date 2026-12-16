@@ -2795,7 +2795,7 @@
       ['Brasão, moedas e insígnias', () => [
         h('div', { class: 'mini-insignias' }, insignia({ id: 'treino', ganhou: true }, 56), insignia({ id: 'maratona', ganhou: false }, 56), insignia({ id: 'youtube', ganhou: false }, 56)),
         h('p', null, 'Na Liga, as ', h('span', { class: 'm' }, '🪙 moedas'), ' mostram o valor do seu trabalho. O ', h('b', null, 'brasão'), ' e as ', h('b', null, 'insígnias'), ' mostram a sua resiliência: errar, voltar e não largar o problema.'),
-        h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. A Recruta vem das missões: assista aos 3 episódios de A Guerra dos Dados. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram e TikTok) pedem um comentário com o seu ', h('b', null, '# de herói'), ': você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
+        h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. A Recruta vem das missões: assista aos 3 episódios de A Guerra dos Dados. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram, TikTok e GitHub) pedem o seu ', h('b', null, '# de herói'), ' num comentário (no GitHub, na bio do perfil): você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
         h('p', null, 'Cada ', h('b', null, 'mandamento do Guardião'), ' pede uma insígnia, e as dos 8 mandamentos são obrigatórias para se tornar Mestre dos Dados. A borda do brasão cresce quando você fecha um nível e o Cogno confirma. Tudo fica na página ', h('a', { href: '#/liga', onclick: () => dlg.close() }, 'A Liga Sudoers'), '.')]],
       ['Escolha o seu caminho', () => [
         h('div', { class: 'mini-caminho' }, [['Iniciante', 'o recruta'], ['Júnior', 'o 1º chamado'], ['Pleno', 'o que se esconde'], ['Sênior', 'rumo a Mestre']]
@@ -2940,6 +2940,7 @@
     recruta: '<path d="M5 11l7-5 7 5"/><path d="M5 17l7-5 7 5"/>',
     base_propria: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 14l2 2-2 2M13 18h3"/>',
     treino: '<path d="M4 12.5l5 5L20 6.5"/>',
+    humildade: '<path d="M12 21v-9"/><path d="M12 12C12 8 9.5 6 5 6c0 4 2.5 6 7 6z"/><path d="M12 14.5c0-3.6 2.4-5.5 6.5-5.5 0 3.6-2.4 5.5-6.5 5.5z"/><path d="M7 21h10"/>',
     sozinho: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/>',
     maratona: '<path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
     recuperacao: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
@@ -2953,6 +2954,7 @@
     facebook: '<path d="M14.5 21v-8h2.7l.4-3h-3.1V8.2c0-.9.3-1.5 1.6-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4V10H9v3h2.5v8"/>',
     instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.1"/>',
     tiktok: '<path d="M13 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M13 3c.5 2.6 2.2 4.3 5 4.6"/>',
+    github: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10"/><path d="M18 9v1a4 4 0 0 1-4 4H9a3 3 0 0 0-3 3"/>',
     segunda: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
     recrutador: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 8v6M15 11h6"/>',
     guardiao: '<path d="M7 4h11a2 2 0 0 1 0 4H7"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11"/><path d="M9 12h7M9 16h5"/>',
@@ -3028,10 +3030,10 @@
       passos.push(h('ol', { class: 'insignia-passos' },
         h('li', null, rede.url ? ['Abra a Liga no ' + i.nome + ': ', fora(rede.url, rede.url.replace(/^https:\/\/(www\.)?/, ''))]
           : 'O endereço da Liga no ' + i.nome + ' entra aqui em breve.'),
-        h('li', null, 'Siga a Liga e ' + rede.tarefa + ' com o seu # de herói: ',
+        h('li', null, (rede.passo || 'Siga a Liga e ' + rede.tarefa + ' com o seu # de herói') + ': ',
           tag ? [h('code', { class: 'chip-heroi' }, tag), ' ', h('button', { class: 'botao-leve', type: 'button', onclick: () => copiarParaColar(tag, 'Seu # copiado.') }, 'Copiar')]
             : 'ele aparece depois do cadastro na Liga.'),
-        h('li', null, 'Mande no chat do Cogno o link do seu comentário.'),
+        h('li', null, 'Mande no chat do Cogno ' + (rede.envio || 'o link do seu comentário') + '.'),
         h('li', null, 'O Cogno confere e responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'recruta') {
@@ -3198,6 +3200,9 @@
     facebook: { url: '', tarefa: 'comente num post' },
     instagram: { url: 'https://www.instagram.com/sudoers_ai/', tarefa: 'comente num post' },
     tiktok: { url: 'https://www.tiktok.com/@sudoers_ai', tarefa: 'comente num vídeo' },
+    // no GitHub nao ha comentario: o # vai na bio do perfil, e o Cogno confere a estrela e a bio
+    github: { url: 'https://github.com/sudoers-ai', tarefa: 'dê uma ⭐ no jornada_app',
+      passo: 'Siga a Liga, dê uma ⭐ no jornada_app e ponha o seu # de herói na bio do seu perfil', envio: 'o link do seu perfil no GitHub' },
   };
   const veja = (id) => 'https://www.youtube.com/watch?v=' + id;
   const fora = (href, texto, aoAbrir) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer', onclick: aoAbrir }, texto);
@@ -3232,7 +3237,7 @@
     decisao: { id: 'decisao', nome: 'Honra e dignidade', como: 'Rara por natureza: professores de duas disciplinas diferentes, ou mais, indicaram você por uma apresentação ou um boletim.', grupo: 'professor' },
   };
   const NOME_MANDAMENTO = { sozinho: 'Por conta própria', maratona: 'Maratona', recuperacao: 'Recuperação', constancia: 'Constância',
-    youtube: 'YouTube', medium: 'Medium', linkedin: 'LinkedIn', x: 'X', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
+    youtube: 'YouTube', medium: 'Medium', linkedin: 'LinkedIn', x: 'X', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', github: 'GitHub' };
   const mandamentoDe = (id) => MANDAMENTOS.find((m) => m[5].includes(id));
   const ganhouInsignia = (id) => !!(W.resumo && W.resumo.insignias && W.resumo.insignias.some((i) => i.id === id && i.ganhou));
   const cumprido = (m) => m[5].every(ganhouInsignia);

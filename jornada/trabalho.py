@@ -1101,6 +1101,8 @@ INSIGNIAS = (
     ("base_propria", "Base própria", "Instalou a Jornada na própria máquina, com os próprios comandos: a etapa 1 de Primeiros passos, conferida.",
      "missoes", 27),
     ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno.", "resiliencia", 1),
+    ("humildade", "Humildade", "Começou do zero: fez o passo a passo inteiro de SQL do zero e de Python do zero, confirmado pelo Cogno.",
+     "resiliencia", 19),
     ("sozinho", "Por conta própria", "Fechou um nível inteiro sem pedir nenhuma dica.", "resiliencia", 2),
     ("maratona", "Maratona", "Passou do dobro do tempo previsto num chamado e não largou até resolver.", "resiliencia", 3),
     ("recuperacao", "Recuperação", "O prazo de um nível passou, e mesmo assim fechou o nível inteiro.", "resiliencia", 4),
@@ -1114,6 +1116,7 @@ INSIGNIAS = (
     ("facebook", "Facebook", "Siga a Liga no Facebook e comente num post com o seu #.", "redes", 15),
     ("instagram", "Instagram", "Siga a Liga no Instagram e comente num post com o seu #.", "redes", 16),
     ("tiktok", "TikTok", "Siga a Liga no TikTok e comente num vídeo com o seu #.", "redes", 17),
+    ("github", "GitHub", "Siga a Liga no GitHub, dê uma ⭐ no jornada_app e ponha o seu # na bio do seu perfil.", "redes", 28),
     # o badge de cada jornada de carreira (no catalogo, a trilha com "insignia"): o passo a passo de todas as
     # disciplinas da jornada fechado e confirmado pelo Cogno. Enquanto uma delas vier em breve, ninguem ganha.
     ("data_engineer", "Data Engineer", "Concluiu a Jornada Data Engineer: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
@@ -1142,6 +1145,8 @@ _SO_COGNO = {
 _NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
 _NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
 DIAS_CONSTANCIA = 10
+# a Humildade: quem fecha o passo a passo das duas disciplinas do zero (começou do zero)
+DO_ZERO = ("jornada_sql_do_zero", "jornada_python_do_zero")
 
 
 def _nivel_confirmado(n: Dict[str, Any]) -> bool:
@@ -1173,7 +1178,7 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
     # a Recruta e a porta de entrada: quem entrou na Liga e atendeu ao chamado (os episodios da saga)
     if missoes_feitas is not None and all(m in missoes_feitas for m in ("ep0", "ep1", "ep2")):
         ganhou.add("recruta")
-    dias, perguntas = set(), set()
+    dias, perguntas, treinos = set(), set(), set()
     for p in paineis:
         # a etapa que da insignia (no catalogo, "insignia"): vale quando conferida
         ganhou.update(e["insignia"] for e in p["etapas"] if e.get("insignia") and e.get("certo_em"))
@@ -1191,6 +1196,7 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
             if n == "iniciante":
                 if fechado:
                     ganhou.add("treino")
+                    treinos.add(p["disciplina"])
             else:
                 if any(c["previsto"] and c["segundos"] > 2 * c["previsto"] for c in feitos):
                     ganhou.add("maratona")
@@ -1203,6 +1209,8 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
             ganhou.add("mestre")
     if len(dias) >= DIAS_CONSTANCIA:
         ganhou.add("constancia")
+    if all(d in treinos for d in DO_ZERO):
+        ganhou.add("humildade")
     if len(perguntas) >= 3:
         ganhou.add("reconhecido")
     # o badge da jornada: todas as disciplinas dela com o passo a passo fechado e confirmado (o certificado emitido)

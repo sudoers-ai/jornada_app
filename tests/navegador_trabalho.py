@@ -234,7 +234,7 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
-        expect(pg.locator(".linha-brasao")).to_contain_text("1 de 23 insígnias")
+        expect(pg.locator(".linha-brasao")).to_contain_text("1 de 25 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         # a identidade logo no inicio: o brasao leva o numero do Guardiao (o codigo de heroi sem o LIGA-)
