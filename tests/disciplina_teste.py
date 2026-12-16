@@ -70,6 +70,8 @@ você faz no terminal da bancada e clica em **Conferir**.
 
 Nesta disciplina de treino, o **Conferir** só vê se o arquivo da resposta existe. Nas disciplinas de verdade,
 ele confere item por item e diz exatamente o que falta.
+
+## ➡️ Comece em [trilha/1/README.md](./trilha/1/README.md)
 """
 
 ROTEIRO = {

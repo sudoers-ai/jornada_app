@@ -35,7 +35,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
   (`CERT-…`: o código de herói, a disciplina e o dia em que a trilha fechou, com 16 bits de conferência; o título de Mestre dos Dados, o `BRASAO-` regra 25, também vira um `CERT-`, com a disciplina reservada `0xFFFFF`) e o
   `BRASAO-…` (insígnia, pontos de resiliência ou borda, com a frase do Cogno entre « » conferida por 16
-  bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato, inclusive os badges das jornadas, de 20 a 24; que insígnia
+  bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato, inclusive os badges das jornadas, de 20 a 24 e o 26 (DBRE), a Base própria, 27, e a GitHub, 28; que insígnia
   cumpre cada mandamento está em `MANDAMENTOS`, no `app.js`). `tests/cogno_teste.py` é uma
   implementação independente do lado do Cogno. Mudou um formato ou a conta das moedas: mude os dois
   lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
@@ -180,10 +180,12 @@ O `cenarios/README.md` de cada um explica o contrato em detalhe.
 }
 ```
 
-`"repo": null` mostra "Em breve".
+`"repo": null` mostra "Em breve". Uma etapa pode ter `insignia` (o id de uma das `INSIGNIAS`): a insígnia
+acende quando a etapa é conferida. É assim que a etapa 1 de Primeiros passos, instalar a Jornada na própria
+máquina com os próprios comandos, dá a Base própria.
 
 Na tela inicial, a disciplina aparece pelas **jornadas** (`trilhas` no `catalogo.json`): Fundamentos, as
-jornadas de carreira (Data Engineer, Analytics Engineer, Data Analyst, Data Scientist e Machine Learning) e
+jornadas de carreira (Data Engineer, Analytics Engineer, Data Analyst, Data Scientist, Machine Learning e DBRE) e
 Mais laboratórios. Cada jornada lista as suas disciplinas em `disciplinas`, e uma disciplina pode estar em
 mais de uma. A jornada com `insignia` dá um badge quando o passo a passo de todas as disciplinas dela está
 confirmado pelo Cogno. A disciplina que ainda não tem repositório vai em `em_breve` (`id`, `titulo`,

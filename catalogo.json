@@ -6,65 +6,128 @@
       "id": "fundamentos",
       "titulo": "Fundamentos",
       "descricao": "Por onde todo mundo começa, seja qual for a jornada: a Jornada e o Git, o primeiro SQL e o primeiro Python.",
-      "disciplinas": ["jornada_primeiros_passos", "jornada_sql_do_zero", "jornada_python_do_zero"]
+      "disciplinas": [
+        "jornada_primeiros_passos",
+        "jornada_sql_do_zero",
+        "jornada_python_do_zero"
+      ]
     },
     {
       "id": "data_engineer",
       "titulo": "Jornada Data Engineer",
       "descricao": "Levar o dado da origem ao lake e aos produtos de IA: pipelines, Spark, lakehouse, streaming e DataOps.",
       "insignia": "data_engineer",
-      "disciplinas": ["jornada_dados", "jornada_dados_modelagem", "jornada_dados_cloud", "jornada_dados_python", "jornada_dados_spark", "jornada_dados_lakehouse", "jornada_dados_nosql", "jornada_dados_ingestao", "jornada_dados_microsservicos", "jornada_dados_streaming", "jornada_dados_dataops", "jornada_dados_rag", "jornada_dados_capstone"]
+      "disciplinas": [
+        "jornada_dados",
+        "jornada_dados_modelagem",
+        "jornada_dados_cloud",
+        "jornada_dados_python",
+        "jornada_dados_spark",
+        "jornada_dados_lakehouse",
+        "jornada_dados_nosql",
+        "jornada_dados_ingestao",
+        "jornada_dados_microsservicos",
+        "jornada_dados_streaming",
+        "jornada_dados_dataops",
+        "jornada_dados_rag",
+        "jornada_dados_capstone"
+      ]
     },
     {
       "id": "analytics_engineer",
       "titulo": "Jornada Analytics Engineer",
       "descricao": "A ponte entre a engenharia e a análise: modelagem, métricas, governança e qualidade, e o dbt em produção.",
       "insignia": "analytics_engineer",
-      "disciplinas": ["jornada_dados_modelagem", "jornada_dados_modelagem_ds", "jornada_dados_governanca", "jornada_dados_lakehouse", "jornada_dados_dataops"]
+      "disciplinas": [
+        "jornada_dados_modelagem",
+        "jornada_dados_modelagem_ds",
+        "jornada_dados_governanca",
+        "jornada_dados_lakehouse",
+        "jornada_dados_dataops"
+      ]
     },
     {
       "id": "data_analyst",
       "titulo": "Jornada Data Analyst",
       "descricao": "Fazer a pergunta certa aos dados e responder com clareza: métricas, estatística, exploração e storytelling.",
       "insignia": "data_analyst",
-      "disciplinas": ["jornada_dados_ds_fundamentos", "jornada_dados_modelagem_ds", "jornada_dados_ds_estatistica", "jornada_dados_ds_eda", "jornada_dados_ds_ia_analytics", "jornada_dados_ds_storytelling"]
+      "disciplinas": [
+        "jornada_dados_ds_fundamentos",
+        "jornada_dados_modelagem_ds",
+        "jornada_dados_ds_estatistica",
+        "jornada_dados_ds_eda",
+        "jornada_dados_ds_ia_analytics",
+        "jornada_dados_ds_storytelling"
+      ]
     },
     {
       "id": "data_scientist",
       "titulo": "Jornada Data Scientist",
       "descricao": "Do dado ao modelo, com método e sem se enganar: estatística, exploração, escala e Machine Learning.",
       "insignia": "data_scientist",
-      "disciplinas": ["jornada_dados_ds_fundamentos", "jornada_dados_ds_escala", "jornada_dados_ds_cloud", "jornada_dados_ds_estatistica", "jornada_dados_ds_eda", "jornada_dados_ds_plataformas", "jornada_dados_ds_python", "jornada_dados_ml", "jornada_dados_ds_capstone"]
+      "disciplinas": [
+        "jornada_dados_ds_fundamentos",
+        "jornada_dados_ds_escala",
+        "jornada_dados_ds_cloud",
+        "jornada_dados_ds_estatistica",
+        "jornada_dados_ds_eda",
+        "jornada_dados_ds_plataformas",
+        "jornada_dados_ds_python",
+        "jornada_dados_ml",
+        "jornada_dados_ds_capstone"
+      ]
     },
     {
       "id": "machine_learning",
       "titulo": "Jornada Machine Learning",
       "descricao": "Modelos que aprendem e continuam certos em produção: ML, deep learning, séries temporais e MLOps.",
       "insignia": "machine_learning",
-      "disciplinas": ["jornada_dados_ml", "jornada_dados_ds_deep_learning", "jornada_dados_ds_series_temporais", "jornada_dados_mlops"]
+      "disciplinas": [
+        "jornada_dados_ml",
+        "jornada_dados_ds_deep_learning",
+        "jornada_dados_ds_series_temporais",
+        "jornada_dados_mlops"
+      ]
+    },
+    {
+      "id": "dbre",
+      "titulo": "Jornada DBRE",
+      "descricao": "Database Reliability Engineering: bancos que não podem cair. Modelagem, NoSQL e bancos distribuídos, o banco de produção em cluster com backup e réplica, a recuperação depois de um incidente e o system design do Banco Sudoers.",
+      "insignia": "dbre",
+      "disciplinas": [
+        "jornada_dados_modelagem",
+        "jornada_dados_nosql",
+        "database_engineer",
+        "database_engineer_banco",
+        "system_design_banco"
+      ]
     },
     {
       "id": "laboratorios",
       "titulo": "Mais laboratórios",
-      "descricao": "Laboratórios de apoio e das mentorias, sem passo a passo que conta no Meu trabalho: SQL, o ambiente da Liga, o banco em produção e o system design.",
-      "disciplinas": ["jornada_dados_sql", "liga_sudoers", "database_engineer", "database_engineer_banco", "system_design_banco"]
+      "descricao": "Laboratórios de apoio e das mentorias, sem passo a passo que conta no Meu trabalho: SQL e o ambiente da Liga.",
+      "disciplinas": [
+        "jornada_dados_sql",
+        "liga_sudoers"
+      ]
     }
   ],
   "disciplinas": [
     {
       "id": "jornada_primeiros_passos",
       "titulo": "Primeiros passos na Jornada",
-      "resumo": "O treino antes de tudo: a Jornada, o terminal, o make e o Git do dia a dia, em 4 etapas e 9 chamados curtos. Não precisa de Docker.",
+      "resumo": "O treino antes de tudo: instalar a Jornada na sua máquina, o terminal, o make e o Git do dia a dia, em 5 etapas e 9 chamados curtos. Não precisa de Docker.",
       "repo": "https://github.com/sudoers-ai/jornada_primeiros_passos.git",
       "inicio": "README.md",
       "tempo": "1 a 2 horas",
       "docker": false,
       "avaliacao": {
         "etapas": [
-          {"e": "1", "titulo": "A Jornada e o terminal", "roteiro": "trilha/01_a_jornada/README.md"},
-          {"e": "2", "titulo": "Git: o repositório é do curso, o trabalho é seu", "roteiro": "trilha/02_git/README.md"},
-          {"e": "3", "titulo": "Comandos com campos", "roteiro": "trilha/03_comandos/README.md"},
-          {"e": "4", "titulo": "O seu repositório: status, diff, commit e push", "roteiro": "trilha/04_seu_repositorio/README.md"}
+          {"e": "1", "titulo": "Instale a Jornada na sua máquina", "roteiro": "trilha/01_sua_maquina/README.md", "insignia": "base_propria"},
+          {"e": "2", "titulo": "A Jornada e o terminal", "roteiro": "trilha/02_a_jornada/README.md"},
+          {"e": "3", "titulo": "Git: o repositório é do curso, o trabalho é seu", "roteiro": "trilha/03_git/README.md"},
+          {"e": "4", "titulo": "Comandos com campos", "roteiro": "trilha/04_comandos/README.md"},
+          {"e": "5", "titulo": "O seu repositório: status, diff, commit e push", "roteiro": "trilha/05_seu_repositorio/README.md"}
         ]
       }
     },

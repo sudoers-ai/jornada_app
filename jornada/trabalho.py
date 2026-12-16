@@ -729,7 +729,7 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
         et = x.get("etapas", {}).get(e, {})
         r = regras["iniciante"]
         etapas.append({
-            "id": e, "titulo": item.get("titulo") or "Etapa " + e, "roteiro": item.get("roteiro"),
+            "id": e, "titulo": item.get("titulo") or "Etapa " + e, "roteiro": item.get("roteiro"), "insignia": item.get("insignia"),
             "certo_em": et.get("certo_em"), "tentativas": et.get("tentativas", 0), "mensagem": et.get("mensagem"),
             "moedas": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], et["certo_em"])) if r and et.get("certo_em") else None,
             "vale": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], iso)) if r else PADRAO["iniciante"]["hora"],
@@ -1097,6 +1097,9 @@ INSIGNIAS = (
     ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
     ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
      "missoes", 9),
+    # a etapa do catalogo com "insignia": em Primeiros passos, instalar a Jornada com os proprios comandos
+    ("base_propria", "Base própria", "Instalou a Jornada na própria máquina, com os próprios comandos: a etapa 1 de Primeiros passos, conferida.",
+     "missoes", 27),
     ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno.", "resiliencia", 1),
     ("humildade", "Humildade", "Começou do zero: fez o passo a passo inteiro de SQL do zero e de Python do zero, confirmado pelo Cogno.",
      "resiliencia", 19),
@@ -1113,6 +1116,7 @@ INSIGNIAS = (
     ("facebook", "Facebook", "Siga a Liga no Facebook e comente num post com o seu #.", "redes", 15),
     ("instagram", "Instagram", "Siga a Liga no Instagram e comente num post com o seu #.", "redes", 16),
     ("tiktok", "TikTok", "Siga a Liga no TikTok e comente num vídeo com o seu #.", "redes", 17),
+    ("github", "GitHub", "Siga a Liga no GitHub, dê uma ⭐ no jornada_app e ponha o seu # na bio do seu perfil.", "redes", 28),
     # o badge de cada jornada de carreira (no catalogo, a trilha com "insignia"): o passo a passo de todas as
     # disciplinas da jornada fechado e confirmado pelo Cogno. Enquanto uma delas vier em breve, ninguem ganha.
     ("data_engineer", "Data Engineer", "Concluiu a Jornada Data Engineer: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
@@ -1125,6 +1129,9 @@ INSIGNIAS = (
      "jornadas", 23),
     ("machine_learning", "Machine Learning", "Concluiu a Jornada Machine Learning: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
      "jornadas", 24),
+    # 25 e o Mestre dos Dados (_SO_COGNO)
+    ("dbre", "DBRE", "Concluiu a Jornada DBRE: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 26),
 )
 # so aparecem quando o Cogno entrega
 _SO_COGNO = {
@@ -1173,6 +1180,8 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         ganhou.add("recruta")
     dias, perguntas, treinos = set(), set(), set()
     for p in paineis:
+        # a etapa que da insignia (no catalogo, "insignia"): vale quando conferida
+        ganhou.update(e["insignia"] for e in p["etapas"] if e.get("insignia") and e.get("certo_em"))
         nv = {n["nivel"]: n for n in p["niveis"]}
         ok = {n: _nivel_confirmado(nv[n]) for n in NIVEIS}
         itens = {"iniciante": p["etapas"]}

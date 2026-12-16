@@ -439,6 +439,21 @@ class Caminho(Ambiente):
         self.assertNotIn("data_analyst", ganhas())  # uma disciplina da jornada ainda vem em breve
         ins = {i["id"]: i for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"]}
         self.assertEqual((ins["data_engineer"]["grupo"], ins["machine_learning"]["ganhou"]), ("jornadas", False))
+
+    def test_etapa_com_insignia_da_a_insignia_quando_conferida(self):
+        """A etapa com "insignia" no catalogo (em Primeiros passos, instalar a Jornada) da a insignia quando e conferida."""
+        etapas = self.d["avaliacao"]["etapas"]
+        etapas[0]["insignia"] = "base_propria"
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        ganhas = lambda: {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]}  # noqa: E731
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        self.assertNotIn("base_propria", ganhas())
+        self.conferir(DIA, e=etapas[1]["e"])  # outra etapa nao vale
+        self.assertNotIn("base_propria", ganhas())
+        self.conferir(DIA, e=etapas[0]["e"])
+        self.assertIn("base_propria", ganhas())
+        ins = {i["id"]: i for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"]}
+        self.assertEqual(ins["base_propria"]["grupo"], "missoes")
         # o Cogno tambem pode mandar o badge, pelo numero (contrato): Machine Learning e o 24
         trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 24), DIA)
         self.assertIn("machine_learning", ganhas())
@@ -578,20 +593,34 @@ class Repositorio(Ambiente):
             with self.assertRaises(ValueError, msg=ruim):
                 disciplinas._validar_avaliacao({"id": "x", "avaliacao": ruim})
 
+    def test_etapa_com_insignia_no_catalogo_de_verdade(self):
+        """Em Primeiros passos, a etapa 1 (instalar a Jornada na propria maquina) da a Base propria (27)."""
+        os.environ.pop("JORNADA_CATALOGO")
+        cat = disciplinas.carregar_catalogo()
+        pp = disciplinas.buscar(cat, "jornada_primeiros_passos")["avaliacao"]["etapas"]
+        self.assertEqual((len(pp), pp[0]["e"], pp[0].get("insignia")), (5, "1", "base_propria"))
+        numero = {i: num for i, _, _, _, num in trabalho.INSIGNIAS}
+        self.assertEqual(numero["base_propria"], 27)
+        usadas = {e["insignia"] for d in cat["disciplinas"] for e in (d.get("avaliacao") or {}).get("etapas", []) if e.get("insignia")}
+        self.assertLessEqual(usadas, set(numero))
+
     def test_jornadas_no_catalogo_de_verdade(self):
-        """Fundamentos, as 5 jornadas de carreira (cada uma com o seu badge, 20 a 24) e os outros laboratorios."""
+        """Fundamentos, as 6 jornadas de carreira (cada uma com o seu badge, 20 a 24 e 26) e os outros laboratorios."""
         os.environ.pop("JORNADA_CATALOGO")
         cat = disciplinas.carregar_catalogo()
         ids = [t["id"] for t in cat["trilhas"]]
         self.assertEqual(ids, ["fundamentos", "data_engineer", "analytics_engineer", "data_analyst", "data_scientist",
-                               "machine_learning", "laboratorios"])
+                               "machine_learning", "dbre", "laboratorios"])
         numero = {i: num for i, _, _, grupo, num in trabalho.INSIGNIAS if grupo == "jornadas"}
-        self.assertEqual(sorted(numero.values()), [20, 21, 22, 23, 24])
+        self.assertEqual(sorted(numero.values()), [20, 21, 22, 23, 24, 26])
         self.assertEqual({t["insignia"] for t in cat["trilhas"] if t.get("insignia")}, set(numero))
         reais = {d["id"] for d in cat["disciplinas"]}
         self.assertFalse(reais & {e["id"] for e in cat["em_breve"]})
         de = next(t for t in cat["trilhas"] if t["id"] == "data_engineer")["disciplinas"]
         self.assertEqual((de[0], len(de)), ("jornada_dados", 13))
+        # a DBRE so com as disciplinas que ja existem, nada em breve
+        dbre = next(t for t in cat["trilhas"] if t["id"] == "dbre")["disciplinas"]
+        self.assertEqual((len(dbre), set(dbre) <= reais), (5, True))
 
     def test_catalogo_recusa_jornada_errada(self):
         base = lambda: {"disciplinas": [{"id": "a"}, {"id": "b"}], "em_breve": [{"id": "c", "titulo": "C"}, {"id": "a", "titulo": "velha"}],  # noqa: E731

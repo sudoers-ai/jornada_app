@@ -677,7 +677,7 @@
 
   // a cor de cada jornada: o destaque da aba, do painel e do titulo
   const COR_JORNADA = { fundamentos: '#3DFF8F', data_engineer: '#38D6FF', analytics_engineer: '#B98CFF', data_analyst: '#FFD166',
-    data_scientist: '#FF6FB5', machine_learning: '#FF9F43', laboratorios: '#94C4A8' };
+    data_scientist: '#FF6FB5', machine_learning: '#FF9F43', dbre: '#FF6B6B', laboratorios: '#94C4A8' };
   const ICONE_JORNADA = { fundamentos: '🧭', laboratorios: '🧪' };
 
   /** As jornadas em abas proprias. Cada uma abre com o seu destaque: o badge grande, o que a jornada faz,
@@ -821,6 +821,9 @@
       renderComandos(d);
       return;
     }
+    // o aluno ja foi para outra pagina enquanto esta carregava: a antiga nao toma o lugar da nova
+    const agora = lerRota();
+    if (agora.id !== rota.id || (agora.caminho || inicioDe(d)) !== caminho) return;
     const atual = lerRota();
     if (atual.id !== rota.id || (atual.caminho || inicioDe(d)) !== caminho) return;   // o aluno ja foi para outro lugar
 
@@ -860,8 +863,7 @@
     principal.focus({ preventScroll: true });
 
     if (ehRoteiro) {
-      api('PUT', 'progresso/' + encodeURIComponent(d.id), { ultima: ctx.caminho, visitada: ctx.caminho })
-        .then((p) => { E.inicio.progresso[d.id] = p; }).catch(() => {});
+      mudarProgresso(d.id, { ultima: ctx.caminho, visitada: ctx.caminho }).catch(() => {});
     }
   }
 
@@ -983,6 +985,26 @@
     }
   }
 
+  // O progresso da disciplina vem na resposta de cada mudanca. A resposta de uma mudanca mais antiga (a visita
+  // da pagina, que nao espera) nao apaga a de uma mais nova (marcar como concluida).
+  let ultimaMudanca = 0;
+  async function mudarProgresso(id, mudanca) {
+    const n = ++ultimaMudanca;
+    const p = await api('PUT', 'progresso/' + encodeURIComponent(id), mudanca);
+    if (n === ultimaMudanca) E.inicio.progresso[id] = p;
+    return p;
+  }
+
+  /** A proxima pagina do roteiro: o link do "➡️ Continue em" (ou "Comece em") do fim da pagina, se houver. */
+  function proximaPagina() {
+    const comSeta = [...E.doc.raiz.querySelectorAll('h1, h2, h3, h4, p')].filter((el) => el.textContent.includes('➡️'));
+    for (const el of comSeta.reverse()) {
+      const a = el.querySelector('a.interno[href^="#/d/"]');
+      if (a) return a.getAttribute('href');
+    }
+    return null;
+  }
+
   function renderPe() {
     const pe = $('j-pe');
     if (!pe || !E.doc) return;
@@ -991,11 +1013,17 @@
     pe.replaceChildren(
       h('button', { class: feita ? 'botao-2' : 'botao', type: 'button', onclick: async () => {
         try {
-          E.inicio.progresso[id] = await api('PUT', 'progresso/' + encodeURIComponent(id), { concluida: { caminho, valor: !feita } });
-          renderPe();
-        } catch (e) { recado(e.message, true); }
+          await mudarProgresso(id, { concluida: { caminho, valor: !feita } });
+        } catch (e) { recado(e.message, true); return; }
+        if (feita) { renderPe(); return; }
+        // concluiu: segue para a proxima pagina do roteiro; sem proxima, volta para a tela anterior
+        const proxima = proximaPagina();
+        recado(proxima ? 'Página concluída ✓ Seguindo para a próxima.' : 'Página concluída ✓');
+        if (proxima) location.hash = proxima;
+        else $('j-voltar').click();
       } }, feita ? 'Desmarcar' : 'Marcar esta página como concluída'),
-      feita ? 'Página concluída. Ela aparece com ✓ nos roteiros que apontam para cá.' : '');
+      feita ? 'Página concluída. Ela aparece com ✓ nos roteiros que apontam para cá.'
+        : proximaPagina() ? 'Ao marcar, você segue para a próxima página do roteiro.' : 'Ao marcar, você volta para a tela anterior.');
   }
 
   // ----------------------------------------------------------------- video
@@ -1016,8 +1044,7 @@
     mostrarBancada();
     if (E.doc) {
       const id = E.doc.id;
-      api('PUT', 'progresso/' + encodeURIComponent(id), { video: v.chave })
-        .then((p) => { E.inicio.progresso[id] = p; marcarFeitos(); }).catch(() => {});
+      mudarProgresso(id, { video: v.chave }).then(marcarFeitos).catch(() => {});
     }
   }
 
@@ -2768,7 +2795,7 @@
       ['Brasão, moedas e insígnias', () => [
         h('div', { class: 'mini-insignias' }, insignia({ id: 'treino', ganhou: true }, 56), insignia({ id: 'maratona', ganhou: false }, 56), insignia({ id: 'youtube', ganhou: false }, 56)),
         h('p', null, 'Na Liga, as ', h('span', { class: 'm' }, '🪙 moedas'), ' mostram o valor do seu trabalho. O ', h('b', null, 'brasão'), ' e as ', h('b', null, 'insígnias'), ' mostram a sua resiliência: errar, voltar e não largar o problema.'),
-        h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. A Recruta vem das missões: assista aos 3 episódios de A Guerra dos Dados. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram e TikTok) pedem um comentário com o seu ', h('b', null, '# de herói'), ': você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
+        h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. A Recruta vem das missões: assista aos 3 episódios de A Guerra dos Dados. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram, TikTok e GitHub) pedem o seu ', h('b', null, '# de herói'), ' num comentário (no GitHub, na bio do perfil): você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
         h('p', null, 'Cada ', h('b', null, 'mandamento do Guardião'), ' pede uma insígnia, e as dos 8 mandamentos são obrigatórias para se tornar Mestre dos Dados. A borda do brasão cresce quando você fecha um nível e o Cogno confirma. Tudo fica na página ', h('a', { href: '#/liga', onclick: () => dlg.close() }, 'A Liga Sudoers'), '.')]],
       ['Escolha o seu caminho', () => [
         h('div', { class: 'mini-caminho' }, [['Iniciante', 'o recruta'], ['Júnior', 'o 1º chamado'], ['Pleno', 'o que se esconde'], ['Sênior', 'rumo a Mestre']]
@@ -2911,6 +2938,7 @@
 
   const ICONE_INSIGNIA = {
     recruta: '<path d="M5 11l7-5 7 5"/><path d="M5 17l7-5 7 5"/>',
+    base_propria: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 14l2 2-2 2M13 18h3"/>',
     treino: '<path d="M4 12.5l5 5L20 6.5"/>',
     humildade: '<path d="M12 21v-9"/><path d="M12 12C12 8 9.5 6 5 6c0 4 2.5 6 7 6z"/><path d="M12 14.5c0-3.6 2.4-5.5 6.5-5.5 0 3.6-2.4 5.5-6.5 5.5z"/><path d="M7 21h10"/>',
     sozinho: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/>',
@@ -2926,6 +2954,7 @@
     facebook: '<path d="M14.5 21v-8h2.7l.4-3h-3.1V8.2c0-.9.3-1.5 1.6-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4V10H9v3h2.5v8"/>',
     instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.1"/>',
     tiktok: '<path d="M13 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M13 3c.5 2.6 2.2 4.3 5 4.6"/>',
+    github: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10"/><path d="M18 9v1a4 4 0 0 1-4 4H9a3 3 0 0 0-3 3"/>',
     segunda: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
     recrutador: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 8v6M15 11h6"/>',
     guardiao: '<path d="M7 4h11a2 2 0 0 1 0 4H7"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11"/><path d="M9 12h7M9 16h5"/>',
@@ -2938,6 +2967,7 @@
     data_analyst: '<path d="M3 21h18"/><path d="M6 21v-6M10 21v-9M14 21v-5"/><circle cx="17" cy="7" r="3.2"/><path d="M19.3 9.3L21.5 11.5"/>',
     data_scientist: '<path d="M9 3h6M10 3v6.5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-8.5V3"/><path d="M7.3 15h9.4"/>',
     machine_learning: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M6.8 8l3.4 3M6.8 16l3.4-3M13.8 11l3.4-3M13.8 13l3.4 3"/>',
+    dbre: '<ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/><path d="M8 13h2l1.2-2.5 2 5 1.3-2.5H16"/>',
   };
   const GRUPOS_INSIGNIA = [['missoes', 'Missões da Liga', 'Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.'],
     ['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
@@ -3000,10 +3030,10 @@
       passos.push(h('ol', { class: 'insignia-passos' },
         h('li', null, rede.url ? ['Abra a Liga no ' + i.nome + ': ', fora(rede.url, rede.url.replace(/^https:\/\/(www\.)?/, ''))]
           : 'O endereço da Liga no ' + i.nome + ' entra aqui em breve.'),
-        h('li', null, 'Siga a Liga e ' + rede.tarefa + ' com o seu # de herói: ',
+        h('li', null, (rede.passo || 'Siga a Liga e ' + rede.tarefa + ' com o seu # de herói') + ': ',
           tag ? [h('code', { class: 'chip-heroi' }, tag), ' ', h('button', { class: 'botao-leve', type: 'button', onclick: () => copiarParaColar(tag, 'Seu # copiado.') }, 'Copiar')]
             : 'ele aparece depois do cadastro na Liga.'),
-        h('li', null, 'Mande no chat do Cogno o link do seu comentário.'),
+        h('li', null, 'Mande no chat do Cogno ' + (rede.envio || 'o link do seu comentário') + '.'),
         h('li', null, 'O Cogno confere e responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'recruta') {
@@ -3170,6 +3200,9 @@
     facebook: { url: '', tarefa: 'comente num post' },
     instagram: { url: 'https://www.instagram.com/sudoers_ai/', tarefa: 'comente num post' },
     tiktok: { url: 'https://www.tiktok.com/@sudoers_ai', tarefa: 'comente num vídeo' },
+    // no GitHub nao ha comentario: o # vai na bio do perfil, e o Cogno confere a estrela e a bio
+    github: { url: 'https://github.com/sudoers-ai', tarefa: 'dê uma ⭐ no jornada_app',
+      passo: 'Siga a Liga, dê uma ⭐ no jornada_app e ponha o seu # de herói na bio do seu perfil', envio: 'o link do seu perfil no GitHub' },
   };
   const veja = (id) => 'https://www.youtube.com/watch?v=' + id;
   const fora = (href, texto, aoAbrir) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer', onclick: aoAbrir }, texto);
@@ -3204,7 +3237,7 @@
     decisao: { id: 'decisao', nome: 'Honra e dignidade', como: 'Rara por natureza: professores de duas disciplinas diferentes, ou mais, indicaram você por uma apresentação ou um boletim.', grupo: 'professor' },
   };
   const NOME_MANDAMENTO = { sozinho: 'Por conta própria', maratona: 'Maratona', recuperacao: 'Recuperação', constancia: 'Constância',
-    youtube: 'YouTube', medium: 'Medium', linkedin: 'LinkedIn', x: 'X', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
+    youtube: 'YouTube', medium: 'Medium', linkedin: 'LinkedIn', x: 'X', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', github: 'GitHub' };
   const mandamentoDe = (id) => MANDAMENTOS.find((m) => m[5].includes(id));
   const ganhouInsignia = (id) => !!(W.resumo && W.resumo.insignias && W.resumo.insignias.some((i) => i.id === id && i.ganhou));
   const cumprido = (m) => m[5].every(ganhouInsignia);
