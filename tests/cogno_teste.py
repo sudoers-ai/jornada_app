@@ -15,11 +15,12 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import random
 import re
 import sys
 import zlib
-from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
 
 ALFABETO = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 NIVEIS = ["iniciante", "junior", "pleno", "senior"]
@@ -55,16 +56,17 @@ def _codigo(tipo, campos):
 
 
 def conta(hora, minutos, dica, dicas, segundos, atraso):
-    """A regra das moedas, escrita de novo, com Decimal."""
+    """A regra das moedas, escrita de novo, com frações exatas (minutos/60 pode ser dízima: com Decimal,
+    um empate de meia moeda caía para baixo)."""
     pagas = max(0, min(dicas, 3) - 1)
-    base = Decimal(hora) * (Decimal(minutos) / 60 if minutos else 1)
-    f_dica = Decimal(100 - dica * pagas) / 100
+    base = Fraction(hora) * (Fraction(minutos, 60) if minutos else 1)
+    f_dica = Fraction(100 - dica * pagas, 100)
     if minutos:
-        f_tempo = Decimal(1) if segundos <= minutos * 60 else Decimal("0.8") if segundos <= 2 * minutos * 60 else Decimal("0.6")
+        f_tempo = Fraction(1) if segundos <= minutos * 60 else Fraction(4, 5) if segundos <= 2 * minutos * 60 else Fraction(3, 5)
     else:
-        f_tempo = Decimal(1)
-    f_prazo = Decimal(1) if atraso <= 0 else Decimal("0.75") if atraso <= 7 else Decimal("0.5")
-    return max(1, int((base * f_dica * f_tempo * f_prazo).quantize(Decimal("1"), ROUND_HALF_UP)))
+        f_tempo = Fraction(1)
+    f_prazo = Fraction(1) if atraso <= 0 else Fraction(3, 4) if atraso <= 7 else Fraction(1, 2)
+    return max(1, math.floor(base * f_dica * f_tempo * f_prazo + Fraction(1, 2)))
 
 
 def atraso(prazo, dia):

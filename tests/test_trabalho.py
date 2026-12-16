@@ -100,6 +100,11 @@ class Moedas(unittest.TestCase):
             self.assertEqual(obtido, esperado, nivel)
         self.assertEqual([trabalho.moedas(20, 0, 0, 0, 99999, a) for a in (0, 7, 8)], [20, 15, 10])
 
+    def test_empate_de_meia_moeda_com_dizima(self):
+        """550 * 815/60 * 0,6 = 4482,5 exatos: arredonda para cima nos dois lados (achado pela sessão do Cogno)."""
+        self.assertEqual(trabalho.moedas(550, 815, 58, 0, 303605, -1), 4483)
+        self.assertEqual(cogno_teste.conta(550, 815, 58, 0, 303605, -1), 4483)
+
     def test_o_maximo(self):
         maximo = 6 * 20 + sum(3 * self.TABELA[n][0] for n in self.TABELA)
         self.assertEqual(maximo, 1740)
