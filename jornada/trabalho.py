@@ -847,7 +847,70 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     bs = (_ler().get("brasoes") or []) if al else []
     return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
-            "resiliencia": resiliencia(bs), "insignias": insignias(paineis, bs, m["feitas"] if al else None)}
+            "resiliencia": resiliencia(bs), "insignias": insignias(paineis, bs, m["feitas"] if al else None),
+            "certificados": certificados(cat, pasta_da, agora)}
+
+
+# -------------------------------------------------------------------- certificados
+# A trilha inteira certa e confirmada pelo Cogno vira um certificado. O token e unico (o aluno, a
+# disciplina e o dia em que a trilha fechou) e se confere sozinho, com 16 bits de conferencia:
+# CERT-<codigo de heroi>-<disciplina, dia e conferencia>. Quem recebe um certificado cola o token no
+# chat do Cogno, que refaz a conta e acha o aluno pelo codigo de heroi. Tambem e contrato com o Cogno.
+CERT_EPOCA = dt.date(2026, 1, 1)
+
+
+def token_certificado(email: str, disciplina: str, dia: str) -> str:
+    heroi = codigo_email(email)
+    b = _Bits()
+    b.por(heroi, 30)
+    b.por(1, 3)  # versao
+    b.por(codigo_disciplina(disciplina), 20)
+    b.por(max(0, (dt.date.fromisoformat(dia[:10]) - CERT_EPOCA).days), 14)
+    corpo = _b32(((b.n & ((1 << 37) - 1)) << 16) | _crc("CERT", b.n, b.tam), 53)
+    return "CERT-%s-%s-%s-%s" % (_b32(heroi, 30), corpo[:4], corpo[4:8], corpo[8:])
+
+
+def ler_certificado(texto: Any) -> Dict[str, Any]:
+    """O token de um certificado, lido de volta: o codigo de heroi, o numero da disciplina e o dia."""
+    t = re.sub(r"[\s\-_.]", "", str(texto or "")).upper()
+    t = (t[4:] if t.startswith("CERT") else t).translate(str.maketrans("OIL", "011"))
+    try:
+        if len(t) != 17:
+            raise ValueError("tamanho")
+        heroi, total = _de_b32(t[:6], 30), _de_b32(t[6:], 53)
+    except ValueError:
+        raise Recusa("Isso não parece um token de certificado: ele começa com CERT- e tem 17 letras e números depois.")
+    resto, crc = total >> 16, total & 0xFFFF
+    if _crc("CERT", (heroi << 37) | resto, 67) != crc:
+        raise Recusa("Este token não confere: alguma letra foi trocada ou cortada.")
+    if resto >> 34 != 1:
+        raise Recusa("Este token é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
+    return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": (resto >> 14) & 0xFFFFF,
+            "dia": (CERT_EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
+
+
+def certificados(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> List[Dict[str, Any]]:
+    """Um por disciplina com etapa feita: em andamento, a confirmar (trilha inteira, falta o Cogno) ou
+    emitido (com o token). Vale tambem para a disciplina que o aluno ja tirou da maquina."""
+    al = aluno()
+    if not al:
+        return []
+    guardadas = _ler()["disciplinas"]
+    saida: List[Dict[str, Any]] = []
+    for d in cat["disciplinas"]:
+        if not (d.get("avaliacao") or {}).get("etapas") or d["id"] not in guardadas:
+            continue
+        p = painel(d, pasta_da(d["id"]), agora)
+        ini = p["niveis"][0]
+        if not ini["feitos"]:
+            continue
+        completa = ini["feitos"] >= ini["total"]
+        dia = max(e["certo_em"] for e in p["etapas"] if e["certo_em"])[:10] if completa else None
+        estado = "emitido" if completa and _nivel_confirmado(ini) else "a_confirmar" if completa else "andamento"
+        saida.append({"disciplina": d["id"], "titulo": d.get("titulo", d["id"]), "etapas": ini["total"],
+                      "feitas": ini["feitos"], "estado": estado, "dia": dia,
+                      "token": token_certificado(al["email"], d["id"], dia) if estado == "emitido" else None})
+    return saida
 
 
 # -------------------------------------------------------------------- missoes da liga
