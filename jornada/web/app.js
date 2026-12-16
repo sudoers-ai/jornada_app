@@ -302,23 +302,18 @@
     const { trilhas, disciplinas, pasta } = E.inicio;
     const instaladas = disciplinas.filter((d) => d.instalada).length;
     const heroi = h('div', { class: 'heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      chamadaLiga(),
       h('h1', null, 'Escolha por onde começar'),
       h('p', { class: 'abre' }, instaladas
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
         : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
-    const caixa = h('div', { class: 'inicio' }, heroi, chamadaLiga(), painelAluno(), h('div', { id: 'j-maquina' }));
-    // as jornadas: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
+    const caixa = h('div', { class: 'inicio' }, heroi, painelAluno(), h('div', { id: 'j-maquina' }));
+    // as jornadas, em abas proprias: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
     // Uma disciplina pode estar em mais de uma; a que ainda nao tem repositorio aparece em breve.
     const breve = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
     const achar = (id) => disciplinas.find((d) => d.id === id) || breve.find((e) => e.id === id);
     const jornadas = trilhas.map((t) => ({ t, itens: (t.disciplinas || []).map(achar).filter(Boolean) })).filter((j) => j.itens.length);
-    caixa.append(mapaJornadas(jornadas.map((j) => j.t)));
-    for (const { t, itens } of jornadas) {
-      caixa.append(h('section', { class: 'trilha' + (t.insignia ? ' jornada' : ''), id: 'jornada-' + t.id },
-        h('div', { class: 'jornada-cab' }, h('div', { class: 'jornada-texto' }, h('h2', null, t.titulo), h('p', null, t.descricao)),
-          t.insignia ? badgeJornada(t, itens) : null),
-        h('div', { class: 'cartoes' }, itens.map((d) => (d.emBreve ? cartaoEmBreve(d) : cartao(d))))));
-    }
+    if (jornadas.length) caixa.append(painelJornadas(jornadas));
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(chamadaEvoluir());
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
@@ -566,18 +561,74 @@
   }
 
   /** Os artigos do Medium (catalogo.json): abrem no navegador, fora da Jornada. */
+  /** Para ler, contado como uma descida: a superficie (leitura geral), as camadas da Historia do Bit (um capitulo
+   *  por camada, da caverna a inteligencia que evolui) e as inscricoes nas paredes (os outros artigos dos roteiros).
+   *  Ler um capitulo e uma missao da Liga: o aluno abre no Medium e marca; a camada acende. */
   function artigos({ perfil, grupos }, disciplinas) {
     const titulo = (id) => (disciplinas.find((d) => d.id === id) || {}).titulo || id;
     const fora = (href, ...filhos) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer' }, ...filhos);
-    return h('section', { class: 'trilha artigos' },
-      h('h2', null, 'Para ler'),
-      h('p', null, 'Artigos no Medium que acompanham as disciplinas.', perfil ? [' ', fora(perfil, 'Ver todos')] : ''),
-      h('div', { class: 'artigos-grupos' }, grupos.map((g) => h('div', { class: 'grupo' },
-        h('h3', null, g.titulo),
-        g.descricao ? h('p', null, g.descricao) : null,
-        h('ul', null, g.itens.map((a) => h('li', null,
-          fora(a.url, a.titulo),
-          (a.disciplinas || []).length ? h('span', { class: 'onde' }, a.disciplinas.map((id) => h('span', { class: 'etiqueta' }, titulo(id)))) : null)))))));
+    const chave = (u) => String(u || '').toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '');
+    // cada capitulo da Historia do Bit e uma camada; o catalogo diz que disciplina cita qual
+    const doCatalogo = new Map();
+    for (const g of grupos) for (const a of g.itens) doCatalogo.set(chave(a.url), a);
+    const camadas = SAGA.historia.map(([m, t, video, url], i) => {
+      const a = doCatalogo.get(chave(url));
+      return { n: i + 1, ler: 'hl' + m.slice(2), ver: m, video, url, titulo: ((a && a.titulo) || t).replace(/^Cap[íi]tulo\s*0?\d+\s*[:—–-]\s*/i, ''), disciplinas: (a && a.disciplinas) || [] };
+    });
+    const naSerie = new Set(camadas.map((c) => chave(c.url)));
+    const [geral, , ...resto] = grupos;
+    const superficie = (geral ? geral.itens : []).filter((a) => !naSerie.has(chave(a.url)));
+    const paredes = resto.flatMap((g) => g.itens).filter((a) => !naSerie.has(chave(a.url)));
+    const onde = (ids) => (ids.length ? h('span', { class: 'onde' }, h('small', null, 'usado em'), ids.map((id) => h('span', { class: 'etiqueta' }, titulo(id)))) : null);
+    const camada = (c) => {
+      const li = h('button', { class: 'botao-leve', type: 'button', disabled: feita(c.ler) ? '' : null, onclick: async (ev) => {
+        await cumprir(c.ler);
+        ev.currentTarget.disabled = true;
+        no.classList.add('lida');
+        medidor.atualizar();
+      } }, feita(c.ler) ? '✓ lida' : '✓ Li');
+      const no = h('li', { class: 'camada' + (feita(c.ler) ? ' lida' : ''), style: '--n:' + c.n, 'data-missao': c.ler },
+        h('span', { class: 'camada-prof', 'aria-hidden': 'true' }, '−' + String(c.n).padStart(2, '0')),
+        h('div', { class: 'camada-corpo' },
+          h('small', { class: 'camada-num' }, 'Camada ' + c.n + (c.n === camadas.length ? ' · o fundo, por enquanto' : '')),
+          h('b', null, c.titulo),
+          onde(c.disciplinas),
+          h('span', { class: 'camada-acoes' },
+            fora(c.url, 'Ler no Medium'),
+            c.video ? h('button', { class: 'botao-leve', type: 'button', onclick: () => { tocar({ id: c.video, titulo: 'A História do Bit · ' + c.titulo }); cumprir(c.ver); } }, '▶ vídeo') : null,
+            li)));
+      return no;
+    };
+    const barra = h('i');
+    const texto = h('span');
+    const medidor = h('div', { class: 'toca-medidor', 'aria-live': 'polite' }, h('span', { class: 'toca-barra', 'aria-hidden': 'true' }, barra), texto);
+    medidor.atualizar = () => {
+      const n = camadas.filter((c) => feita(c.ler)).length;
+      barra.style.width = Math.round(100 * n / camadas.length) + '%';
+      texto.textContent = n ? 'Você já desceu ' + n + ' de ' + camadas.length + ' camadas.' : 'Você ainda está na superfície: ' + camadas.length + ' camadas abaixo.';
+    };
+    medidor.atualizar();
+    const lista = h('ol', { class: 'toca-descida' }, camadas.map(camada));
+    const caixa = h('section', { class: 'trilha toca', id: 'j-toca' },
+      h('p', { class: 'toca-rotulo' }, '🕳️ Para ler · a toca do coelho'),
+      h('h2', null, 'Até onde vai a toca?'),
+      h('p', { class: 'toca-abre' }, 'Todo Guardião começa na superfície, achando que dado é só uma tabela. ',
+        h('b', null, 'Desça.'), ' A cada camada, a história do dado fica mais funda: da fogueira na caverna à inteligência que aprende a evoluir. Quem chega ao fundo entende por que as disciplinas são do jeito que são.'),
+      medidor,
+      superficie.length ? h('div', { class: 'toca-superficie' }, h('h3', null, 'Na superfície'), h('p', null, 'Para ler antes de qualquer disciplina.'),
+        h('ul', null, superficie.map((a) => h('li', null, fora(a.url, a.titulo), onde(a.disciplinas || []))))) : null,
+      h('h3', { class: 'toca-h3' }, 'A descida: A História do Bit, camada por camada'),
+      lista,
+      paredes.length ? h('div', { class: 'toca-paredes' }, h('h3', null, 'Inscrições nas paredes'), h('p', null, 'Os outros textos que os roteiros citam no caminho.'),
+        h('ul', null, paredes.map((a) => h('li', null, fora(a.url, a.titulo), onde(a.disciplinas || []))))) : null,
+      perfil ? h('p', { class: 'toca-fim' }, 'Tudo no Medium: ', fora(perfil, perfil.replace(/^https:\/\//, ''))) : null);
+    // as camadas acendem quando entram na tela, uma depois da outra (quem pediu menos movimento ve tudo parado)
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      lista.classList.add('animada');
+      const ob = new IntersectionObserver((vistas) => vistas.forEach((v) => { if (v.isIntersecting) { v.target.classList.add('visivel'); ob.unobserve(v.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      setTimeout(() => lista.querySelectorAll('.camada').forEach((c) => ob.observe(c)), 0);
+    }
+    return caixa;
   }
 
   /** Na tela inicial: o passo a passo da disciplina esta todo certo (pelo resumo do Meu trabalho). */
@@ -624,28 +675,70 @@
       h('div', { class: 'pe' }, pe));
   }
 
-  /** Na tela inicial, logo abaixo da maquina: o atalho para cada jornada. */
-  function mapaJornadas(lista) {
-    const ir = (id) => () => { const alvo = document.getElementById('jornada-' + id); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-    return h('nav', { class: 'jornadas-mapa', 'aria-label': 'As jornadas' },
-      h('small', null, 'Comece pelos Fundamentos e escolha a sua jornada. Cada jornada de carreira termina num badge:'),
-      lista.map((t) => h('button', { type: 'button', class: t.insignia ? 'tem-badge' : '', onclick: ir(t.id) }, t.titulo.replace(/^Jornada /, ''))));
+  // a cor de cada jornada: o destaque da aba, do painel e do titulo
+  const COR_JORNADA = { fundamentos: '#3DFF8F', data_engineer: '#38D6FF', analytics_engineer: '#B98CFF', data_analyst: '#FFD166',
+    data_scientist: '#FF6FB5', machine_learning: '#FF9F43', laboratorios: '#94C4A8' };
+  const ICONE_JORNADA = { fundamentos: '🧭', laboratorios: '🧪' };
+
+  /** As jornadas em abas proprias. Cada uma abre com o seu destaque: o badge grande, o que a jornada faz,
+   * quantas disciplinas ja estao no ar e o progresso do aluno; embaixo, as disciplinas. O app lembra a ultima aba. */
+  function painelJornadas(jornadas) {
+    const guardada = memoria.ler('jornada_aberta', null);
+    let aberta = jornadas.some((j) => j.t.id === guardada) ? guardada : jornadas[0].t.id;
+    const abas = h('div', { class: 'jornadas-abas', role: 'tablist', 'aria-label': 'As jornadas' });
+    const paineis = jornadas.map(({ t, itens }) => {
+      const noAr = itens.filter((d) => !d.emBreve).length;
+      const feitas = itens.filter((d) => !d.emBreve && trilhaCheia(d.id)).length;
+      const aluno = ehAluno() && W.resumo;
+      const numeros = [
+        itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas'),
+        noAr + ' no ar',
+        noAr < itens.length ? (itens.length - noAr) + ' em breve' : null,
+        aluno ? 'você concluiu ' + feitas : null,
+      ].filter(Boolean);
+      return h('section', { class: 'trilha jornada-painel', id: 'jornada-' + t.id, role: 'tabpanel', 'aria-labelledby': 'aba-jornada-' + t.id,
+        style: '--cor:' + (COR_JORNADA[t.id] || 'var(--destaque)') },
+        h('div', { class: 'jornada-destaque' },
+          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, ICONE_JORNADA[t.id] || '◆'),
+          h('div', { class: 'jornada-texto' },
+            h('small', { class: 'jornada-rotulo' }, t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
+            h('h2', null, t.titulo),
+            h('p', null, t.descricao),
+            h('div', { class: 'jornada-numeros' }, numeros.map((n) => h('span', null, n))),
+            t.insignia && aluno ? h('span', { class: 'jornada-barra', style: '--p:' + Math.round(100 * feitas / itens.length) + '%', 'aria-hidden': 'true' }) : null)),
+        h('div', { class: 'cartoes' }, itens.map((d) => (d.emBreve ? cartaoEmBreve(d) : cartao(d)))));
+    });
+    const pintar = () => {
+      for (const b of abas.children) { const sim = b.dataset.jornada === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
+      for (const p of paineis) p.hidden = p.id !== 'jornada-' + aberta;
+    };
+    for (const { t, itens } of jornadas) {
+      const ins = t.insignia && W.resumo && (W.resumo.insignias || []).find((i) => i.id === t.insignia);
+      abas.append(h('button', { type: 'button', role: 'tab', class: 'jornadas-aba', id: 'aba-jornada-' + t.id, 'data-jornada': t.id, 'aria-controls': 'jornada-' + t.id,
+        style: '--cor:' + (COR_JORNADA[t.id] || 'var(--destaque)'),
+        onclick: () => { aberta = t.id; memoria.gravar('jornada_aberta', t.id); pintar(); } },
+        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone', 'aria-hidden': 'true' }, ICONE_JORNADA[t.id] || '◆'),
+        h('span', null, h('b', null, t.titulo.replace(/^Jornada /, '')), h('small', null, itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas')))));
+    }
+    pintar();
+    return h('div', { class: 'jornadas' },
+      h('div', { class: 'jornadas-topo' }, h('h2', null, 'Escolha a sua jornada'),
+        h('p', null, 'Comece pelos Fundamentos. Cada jornada de carreira termina num badge, que acende quando o passo a passo de todas as disciplinas dela está confirmado pelo Cogno.')),
+      abas, ...paineis);
   }
 
-  /** O badge da jornada: acende quando o passo a passo de todas as disciplinas dela esta confirmado pelo Cogno. */
+  /** O badge da jornada, no destaque: acende quando o passo a passo de todas as disciplinas dela esta confirmado pelo Cogno. */
   function badgeJornada(t, itens) {
     const ins = W.resumo && (W.resumo.insignias || []).find((i) => i.id === t.insignia);
     const ganhou = !!(ins && ins.ganhou);
     const nome = t.titulo.replace(/^Jornada /, '');
-    const noAr = itens.filter((d) => !d.emBreve).length;
     const feitas = itens.filter((d) => !d.emBreve && trilhaCheia(d.id)).length;
     const linha = ganhou ? 'Conquistado!'
-      : ehAluno() && W.resumo ? 'Você concluiu ' + feitas + ' de ' + itens.length + ' disciplinas'
-      : 'Conclua as ' + itens.length + ' disciplinas da jornada';
+      : ehAluno() && W.resumo ? feitas + ' de ' + itens.length + ' disciplinas'
+      : 'Conclua as ' + itens.length + ' disciplinas';
     return h('div', { class: 'jornada-badge' + (ganhou ? ' ganhou' : ''), 'data-insignia': t.insignia },
-      insignia({ id: t.insignia, ganhou }, 52),
-      h('div', null, h('b', null, 'Badge ' + nome), h('small', null, linha),
-        h('small', null, noAr + ' no ar' + (noAr < itens.length ? ' · ' + (itens.length - noAr) + ' em breve' : ''))));
+      insignia({ id: t.insignia, ganhou }, 104),
+      h('b', null, 'Badge ' + nome), h('small', null, linha));
   }
 
   /** A disciplina que ainda nao tem repositorio: aparece na jornada, sem instalar. */
@@ -1629,6 +1722,238 @@
     return { botao, texto: p };
   }
 
+  /** O som da entrada, sintetizado aqui mesmo (nenhum arquivo de audio): um zumbido grave, os bipes da chuva de
+   *  dados e, no mergulho, um whoosh com uma queda grave. Devolve null se o navegador nao tem Web Audio. */
+  function somDaEntrada() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    let ac;
+    try { ac = new AC(); } catch { return null; }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    const VOLUME = 0.22;
+    const t0 = ac.currentTime;
+    const mestre = ac.createGain();
+    mestre.gain.setValueAtTime(0, t0);
+    mestre.gain.linearRampToValueAtTime(VOLUME, t0 + 0.4);
+    mestre.connect(ac.destination);
+    // o zumbido: tres ondas graves, um pouco desafinadas, abafadas por um filtro que respira devagar
+    const filtro = ac.createBiquadFilter();
+    filtro.type = 'lowpass';
+    filtro.frequency.value = 320;
+    const zumbido = ac.createGain();
+    zumbido.gain.value = 0.35;
+    filtro.connect(zumbido);
+    zumbido.connect(mestre);
+    const ondas = [55, 82.4, 110.6].map((f, i) => {
+      const o = ac.createOscillator();
+      o.type = i === 2 ? 'sine' : 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = (i - 1) * 7;
+      o.connect(filtro);
+      o.start(t0);
+      return o;
+    });
+    const respiro = ac.createOscillator();
+    const fundo = ac.createGain();
+    respiro.frequency.value = 0.35;
+    fundo.gain.value = 120;
+    respiro.connect(fundo);
+    fundo.connect(filtro.frequency);
+    respiro.start(t0);
+    // os bipes da chuva: curtos, agudos, cada um num lado
+    let vivo = true;
+    const bipe = () => {
+      if (!vivo) return;
+      const t = ac.currentTime;
+      const o = ac.createOscillator();
+      o.type = 'square';
+      o.frequency.setValueAtTime(700 + Math.random() * 2300, t);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.04 + Math.random() * 0.05, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 + Math.random() * 0.05);
+      o.connect(g);
+      if (ac.createStereoPanner) {
+        const lado = ac.createStereoPanner();
+        lado.pan.value = Math.random() * 2 - 1;
+        g.connect(lado);
+        lado.connect(mestre);
+      } else g.connect(mestre);
+      o.start(t);
+      o.stop(t + 0.12);
+      setTimeout(bipe, 40 + Math.random() * 110);
+    };
+    bipe();
+    return {
+      mudo(sim) {
+        const t = ac.currentTime;
+        mestre.gain.cancelScheduledValues(t);
+        mestre.gain.setTargetAtTime(sim ? 0 : VOLUME, t, 0.05);
+      },
+      mergulho() {
+        vivo = false;
+        const t = ac.currentTime;
+        const ruido = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.9), ac.sampleRate);
+        const d = ruido.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const fonte = ac.createBufferSource();
+        fonte.buffer = ruido;
+        const faixa = ac.createBiquadFilter();
+        faixa.type = 'bandpass';
+        faixa.Q.value = 1.2;
+        faixa.frequency.setValueAtTime(300, t);
+        faixa.frequency.exponentialRampToValueAtTime(5000, t + 0.6);
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.9, t + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+        fonte.connect(faixa);
+        faixa.connect(g);
+        g.connect(mestre);
+        fonte.start(t);
+        const queda = ac.createOscillator();
+        queda.frequency.setValueAtTime(220, t);
+        queda.frequency.exponentialRampToValueAtTime(40, t + 0.7);
+        const g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.6, t);
+        g2.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+        queda.connect(g2);
+        g2.connect(mestre);
+        queda.start(t);
+        queda.stop(t + 0.85);
+        zumbido.gain.setTargetAtTime(0, t, 0.15);
+      },
+      parar() {
+        vivo = false;
+        const t = ac.currentTime;
+        mestre.gain.cancelScheduledValues(t);
+        mestre.gain.setTargetAtTime(0, t, 0.08);
+        setTimeout(() => {
+          for (const o of [...ondas, respiro]) { try { o.stop(); } catch { /* ja parou */ } }
+          ac.close().catch(() => {});
+        }, 500);
+      },
+    };
+  }
+
+  /** Entrar numa disciplina pela tela inicial: a chuva de codigo cai, o nome dela se decifra no meio, uma barra
+   *  mostra a missao carregando e a tela mergulha para dentro. Dura de 3 a 5 s (sorteado), com som; um clique ou uma
+   *  tecla pula, e o botao do canto desliga o som (fica guardado). cobriu() desenha a disciplina por baixo quando a
+   *  tela ja esta escura. Devolve false para quem pediu menos movimento ao sistema: ai a tela troca direto. */
+  function entrarNaMatrix(titulo, cobriu) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const velha = document.querySelector('.entrada-matrix');
+    if (velha) velha.remove();
+    const DURA = 3000 + Math.floor(Math.random() * 2001);
+    const cv = h('canvas', { 'aria-hidden': 'true' });
+    const texto = h('span');
+    const carga = h('div', { class: 'entrada-carga' });
+    let comSom = memoria.ler('som_entrada', true) !== false;
+    const botaoSom = h('button', { class: 'entrada-som', type: 'button' });
+    const pintarBotao = () => {
+      botaoSom.textContent = comSom ? '🔊 som' : '🔇 sem som';
+      botaoSom.setAttribute('aria-label', comSom ? 'Desligar o som da entrada' : 'Ligar o som da entrada');
+      botaoSom.setAttribute('aria-pressed', comSom ? 'false' : 'true');
+    };
+    pintarBotao();
+    const caixa = h('div', { class: 'entrada-matrix' }, cv,
+      h('div', { class: 'entrada-titulo', 'aria-hidden': 'true' }, h('small', null, 'conectando à missão'), texto, carga),
+      h('span', { class: 'entrada-pular', 'aria-hidden': 'true' }, 'clique ou tecle para pular'), botaoSom);
+    document.body.append(caixa);
+    let som = comSom ? somDaEntrada() : null;
+    botaoSom.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      comSom = !comSom;
+      memoria.gravar('som_entrada', comSom);
+      pintarBotao();
+      if (comSom && !som) som = somDaEntrada();
+      if (som) som.mudo(!comSom);
+    });
+    const ctx = cv.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+    cv.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    const simbolos = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ01234567890$_<>{}=+*'.split('');
+    const sorteio = () => simbolos[(Math.random() * simbolos.length) | 0];
+    const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace';
+    // tres camadas dao a profundidade: longe (pequena, lenta, apagada), meio e perto (grande, rapida, clara)
+    const camadas = [[11, 0.8, 0.35], [16, 1.3, 0.7], [24, 2, 1]].map(([px, passo, luz]) => {
+      const f = Math.round(px * dpr);
+      const linhas = cv.height / f;
+      return { f, passo, luz, y: Array.from({ length: Math.ceil(cv.width / f) }, () => Math.random() * linhas * 1.2 - linhas * 0.9) };
+    });
+    const pintar = () => {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      for (const c of camadas) {
+        ctx.font = c.f + 'px ' + mono;
+        ctx.globalAlpha = c.luz;
+        for (let i = 0; i < c.y.length; i++) {
+          const y = c.y[i] * c.f;
+          if (y > 0) {
+            ctx.fillStyle = '#22c873';
+            ctx.fillText(sorteio(), i * c.f, y - c.f);
+            ctx.fillStyle = '#e2ffef';
+            ctx.fillText(sorteio(), i * c.f, y);
+          }
+          c.y[i] = y > cv.height && Math.random() > 0.9 ? Math.random() * -8 : c.y[i] + c.passo;
+        }
+      }
+    };
+    const t0 = performance.now();
+    let pronto = 0;
+    const decifrar = (agora) => {
+      const k = Math.max(0, Math.min(titulo.length, Math.floor((agora - t0 - 150) / (DURA * 0.5) * titulo.length)));
+      texto.textContent = titulo.slice(0, k) + Array.from(titulo.slice(k), (ch) => (ch === ' ' ? ' ' : sorteio())).join('');
+      // a barra anda aos trancos, como um carregamento de verdade, e chega a 100% antes do mergulho
+      const alvo = Math.min(1, (agora - t0) / (DURA - 700));
+      if (pronto < alvo && Math.random() < 0.6) pronto += (alvo - pronto) * (0.2 + Math.random() * 0.5);
+      if (alvo >= 1) pronto = 1;
+      const cheios = Math.round(pronto * 16);
+      carga.textContent = '▰'.repeat(cheios) + '▱'.repeat(16 - cheios) + ' ' + String(Math.floor(pronto * 100)).padStart(3) + '%';
+    };
+    let antes = 0;
+    let fim = false;
+    let avisou = false;
+    let mergulhou = false;
+    const avisar = () => { if (!avisou) { avisou = true; cobriu(); } };
+    const quadro = (agora) => {
+      if (fim) return;
+      requestAnimationFrame(quadro);
+      if (agora - antes < 33) return;
+      antes = agora;
+      pintar();
+      decifrar(agora);
+    };
+    const acabar = () => {
+      if (fim) return;
+      fim = true;
+      caixa.remove();
+      window.removeEventListener('keydown', aoTeclar, true);
+      if (som) som.parar();
+    };
+    const mergulhar = (rapido) => {
+      avisar();
+      if (rapido) caixa.classList.add('rapido');
+      if (mergulhou) return;
+      mergulhou = true;
+      caixa.classList.add('mergulho');
+      if (som) som.mergulho();
+      setTimeout(acabar, rapido ? 300 : 620);
+    };
+    const aoTeclar = (ev) => {
+      if (ev.target === botaoSom || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) return;
+      mergulhar(true);
+    };
+    caixa.addEventListener('click', () => mergulhar(true));
+    window.addEventListener('keydown', aoTeclar, true);
+    requestAnimationFrame(quadro);
+    setTimeout(avisar, 260);
+    setTimeout(() => mergulhar(false), DURA - 620);
+    return true;
+  }
+
   /** A chuva de caracteres do topo. Para sozinha quando o canvas sai da pagina. */
   function chuva(canvas) {
     const ctx = canvas.getContext('2d');
@@ -2503,6 +2828,12 @@
   const ESCUDO = 'M50 4 L92 18 V58 C92 88 72 106 50 116 C28 106 8 88 8 58 V18 Z';
   let svgSeq = 0;
 
+  /** O numero do Guardiao, que vai no brasao: o codigo de heroi sem o LIGA- (LIGA-BBD501 vira BBD501). */
+  function numeroBrasao(aluno) {
+    const c = (aluno && aluno.codigo) || (W.missoes && W.missoes.codigo) || '';
+    return c.replace(/^LIGA-/, '');
+  }
+
   function iniciais(nome) {
     const p = String(nome || '').normalize('NFD').replace(/[^A-Za-z ]/g, '').trim().split(/\s+/).filter(Boolean);
     return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
@@ -2527,7 +2858,8 @@
     if (nivel >= 3) s += '<path d="' + ESCUDO + '" ' + esc(0.75) + ' fill="none" stroke="' + cor + '" stroke-width="1" opacity=".55"/>';
     if (nivel >= 2) for (const [x, y] of [[31, 24], [50, 18.5], [69, 24]]) s += '<path d="M' + x + ' ' + (y - 3.2) + 'l.95 2.2 2.3.2-1.75 1.5.55 2.3-2.05-1.25-2.05 1.25.55-2.3-1.75-1.5 2.3-.2z" fill="' + cor + '"/>';
     s += '<g transform="translate(31 ' + (nivel >= 2 ? 34 : 30) + ') scale(1.6)" fill="none" stroke="' + cor + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + emblema + '</g>';
-    s += '<text x="50" y="' + (nivel >= 2 ? 92 : 90) + '" text-anchor="middle" font-family="ui-monospace, DejaVu Sans Mono, monospace" font-weight="bold" font-size="13" fill="' + cor + '" letter-spacing="1.5">' + ini + '</text></svg>';
+    const longo = String(ini).length > 3;  // o numero do Guardiao tem 6 caracteres: letra menor para caber no escudo
+    s += '<text x="50" y="' + (nivel >= 2 ? 92 : 90) + '" text-anchor="middle" font-family="ui-monospace, DejaVu Sans Mono, monospace" font-weight="bold" font-size="' + (longo ? 11 : 13) + '" fill="' + cor + '" letter-spacing="' + (longo ? 0.8 : 1.5) + '">' + ini + '</text></svg>';
     return s;
   }
 
@@ -2543,7 +2875,8 @@
 
   function dadosBrasao(aluno, nivel) {
     const b = (aluno && aluno.brasao) || { emblema: 0, cor: 0 };
-    return { cor: BRASAO.cores[b.cor][1], emblema: BRASAO.emblemas[b.emblema][1], nivel: nivel || 0, ini: iniciais(aluno && aluno.nome) };
+    // no escudo vai o numero do Guardiao (o codigo de heroi sem o LIGA-); sem ele, as iniciais
+    return { cor: BRASAO.cores[b.cor][1], emblema: BRASAO.emblemas[b.emblema][1], nivel: nivel || 0, ini: numeroBrasao(aluno) || iniciais(aluno && aluno.nome) };
   }
 
   function brasao(aluno, nivel, tam) {
@@ -2913,6 +3246,8 @@
       W.missoes = r.missoes;
       if (r.aluno) { W.resumo = r; pintarMoedas(); }
     } catch { /* sem pontos, a tela segue */ }
+    const t = $('j-transmissao');
+    if (t && E.rota && E.rota.tela === 'inicio' && !t.querySelector('iframe')) t.replaceWith(chamadaLiga());
     pintarPontos();
   }
   function pintarPontos() {
@@ -2921,6 +3256,7 @@
       el.textContent = m ? '⭐ ' + m.pontos + ' de ' + m.maximo + ' pontos de herói' : '⭐ pontos de herói';
     });
     document.querySelectorAll('[data-missao]').forEach((el) => el.classList.toggle('feita', feita(el.dataset.missao)));
+    document.querySelectorAll('.toca-medidor').forEach((el) => el.atualizar && el.atualizar());
     const hud = $('j-liga-hud');
     if (hud) hud.replaceWith(hudLiga());
     const hist = SAGA.historia.flatMap(([m, t, id]) => (id ? [m] : []).concat('hl' + m.slice(2)));
@@ -2995,13 +3331,79 @@
           linha('hl' + m.slice(2), 'Leia: ' + t, 'Abra no Medium e marque quando terminar.', comLink('hl' + m.slice(2), u, 'Abrir no Medium', '✓ Li'))].filter(Boolean)))));
   }
 
-  /** Na tela inicial: o chamado da Liga, com o caminho para a historia. */
+  /** A identidade do aluno na Liga, logo na tela inicial: o brasao com o numero do Guardiao, o nome e o posto. */
+  function carteiraGuardiao() {
+    if (!ehAluno()) {
+      return h('div', { class: 'carteira vazia' },
+        h('div', { class: 'carteira-escudo' }, svgDe(svgTexto('#4b5d52', '', 0, '?'), 'brasao', 86)),
+        h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'), h('b', null, 'Sem identidade ainda'),
+          h('span', null, 'Entre na Liga para receber o seu brasão e o seu número de Guardião. '),
+          h('button', { class: 'botao-leve', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga ▶')));
+    }
+    const al = E.inicio.aluno;
+    const r = W.resumo;
+    const nivel = r ? r.nivel_brasao : 0;
+    const num = numeroBrasao(al);
+    const ganhas = r ? r.insignias.filter((i) => i.ganhou).length : null;
+    return h('a', { class: 'carteira', href: '#/liga', title: 'Seu brasão e suas insígnias, na página da Liga' },
+      h('div', { class: 'carteira-escudo' }, brasao(al, nivel, 86)),
+      h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'),
+        h('b', null, al.nome),
+        h('span', null, 'Guardião · ' + BRASAO.niveis[nivel]),
+        h('span', { class: 'carteira-num' }, [num ? 'Nº ' + num : '', ganhas != null ? ganhas + ' de ' + r.insignias.length + ' insígnias' : ''].filter(Boolean).join(' · '))));
+  }
+
+  /** Na tela inicial: a transmissao do Oraculo da Liga. Entra no clima logo de cara: a mensagem se digita (so na
+   *  primeira vez de cada visita), a proxima missao de video toca ali mesmo e a primeira insignia mostra o caminho. */
   function chamadaLiga() {
-    return h('section', { class: 'chamada-liga' },
-      h('div', { class: 'cresce' }, h('b', null, 'A Guerra dos Dados começou.'),
-        h('span', null, ' A Legião do Dado Sujo invadiu a Liga Sudoers, e a Liga procura o novo Mestre dos Dados. Assista à saga, cumpra as missões e ganhe '),
-        h('span', { class: 'pontos-total' }, '⭐ pontos de herói'), h('span', null, '.')),
-      h('a', { class: 'botao-2', href: '#/liga', style: 'text-decoration:none' }, 'Conhecer a Liga ▶'));
+    const nome = ehAluno() ? E.inicio.aluno.nome.split(' ')[0] : 'Guardião';
+    const linhas = [
+      nome + ', aqui é o Oráculo da Liga Sudoers.',
+      'A Legião do Dado Sujo, a serviço do Pai da Mentira, invadiu a Liga e fragmentou o Pergaminho Sagrado dos Dados.',
+      'Os números estão sendo distorcidos, e o antigo Mestre desapareceu.',
+      'A Liga procura o novo Mestre dos Dados. Você foi convocado.',
+    ];
+    const tela = h('div', { class: 'transmissao-texto', role: 'text' }, linhas.map(() => h('p', null)));
+    const recruta = SAGA.guerra.map(([m]) => m);
+    const vistos = recruta.filter(feita).length;
+    const proxima = SAGA.guerra.concat([SAGA.bit]).find(([m]) => !feita(m));
+    const missao = !proxima ? h('div', { class: 'transmissao-fim' }, h('b', null, 'Todos os episódios assistidos.'),
+      h('span', null, ' A próxima missão é ler O Despertar do Bit, na página da Liga.'))
+      : episodio(proxima[0] === 'bit1' ? 'O Despertar do Bit · missão de vídeo' : 'A Guerra dos Dados · sua missão agora', proxima);
+    const caixa = h('section', { class: 'transmissao', id: 'j-transmissao', 'aria-label': 'Transmissão da Liga Sudoers' },
+      h('div', { class: 'transmissao-barra' },
+        h('span', { class: 'ao-vivo' }, h('i', { 'aria-hidden': 'true' }), 'Transmissão do Oráculo'),
+        h('span', { class: 'ameaca' }, '⚠ Invasão em curso · Legião do Dado Sujo')),
+      h('div', { class: 'transmissao-corpo' },
+        h('div', { class: 'cresce' },
+          h('h2', { class: 'transmissao-titulo', 'data-texto': 'A Guerra dos Dados começou' }, 'A Guerra dos Dados começou'),
+          tela,
+          h('div', { class: 'acoes' },
+            h('a', { class: 'botao', href: '#/liga', style: 'text-decoration:none' }, 'Conhecer a Liga ▶'),
+            h('span', { class: 'pontos-total' }, '⭐ pontos de herói'))),
+        h('div', { class: 'transmissao-missao' }, carteiraGuardiao(), missao,
+          h('div', { class: 'transmissao-recruta' },
+            h('span', null, h('b', null, 'Primeira insígnia: Recruta'), h('small', null, vistos + ' de ' + recruta.length + ' episódios de A Guerra dos Dados')),
+            h('span', { class: 'pontos-recruta', 'aria-hidden': 'true' }, recruta.map((m) => h('i', { 'data-missao': m })))))));
+    // a mensagem se digita uma vez por visita; quem pediu menos movimento, ou ja viu, le direto
+    const ps = tela.querySelectorAll('p');
+    const direto = () => linhas.forEach((l, i) => { ps[i].textContent = l; ps[i].classList.remove('digitando'); });
+    if (E.transmitiu || window.matchMedia('(prefers-reduced-motion: reduce)').matches) direto();
+    else {
+      E.transmitiu = true;
+      let i = 0, k = 0, parar = false;
+      tela.addEventListener('click', () => { parar = true; direto(); }, { once: true });
+      const passo = () => {
+        if (parar || !tela.isConnected) { if (!parar) direto(); return; }
+        ps[i].classList.add('digitando');
+        ps[i].textContent = linhas[i].slice(0, ++k);
+        if (k >= linhas[i].length) { ps[i].classList.remove('digitando'); i++; k = 0; if (i >= linhas.length) return; setTimeout(passo, 380); return; }
+        setTimeout(passo, 18 + Math.random() * 26);
+      };
+      setTimeout(passo, 500);
+    }
+    setTimeout(pintarPontos, 0);
+    return caixa;
   }
 
   // As salas da pagina da Liga: uma de cada vez, em abas de terminal. [id, nome, o que tem]
@@ -3309,7 +3711,16 @@
 
   function navegar() {
     if (!E.inicio) return;
+    const antes = E.rota;
     E.rota = lerRota();
+    // entrar numa disciplina pela tela inicial: a chuva de codigo cobre a tela, e a disciplina aparece por baixo
+    const d = antes && antes.tela === 'inicio' && (E.rota.tela === 'disciplina' || E.rota.tela === 'trabalho') && disciplina(E.rota.id);
+    if (d && d.instalada && entrarNaMatrix(d.titulo, desenharRota)) return;
+    desenharRota();
+  }
+
+  /** Desenha a tela da rota atual. */
+  function desenharRota() {
     if (E.rota.tela === 'inicio') renderInicio();
     else if (E.rota.tela === 'trabalho') renderTrabalho(E.rota);
     else if (E.rota.tela === 'moedas') renderMoedas();

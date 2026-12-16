@@ -101,6 +101,16 @@ def main(fotos=None):
         foto(pg, "evoluir")
         pg.locator("#j-voltar").click()
         pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-titulo span")).to_have_text("Liga de teste")
+        expect(pg.locator(".entrada-carga")).to_contain_text("%")
+        foto(pg, "entrada-matrix")
+        pg.locator(".entrada-som").click()  # desliga o som e nao pula a entrada; a escolha fica guardada
+        expect(pg.locator(".entrada-som")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-matrix")).to_have_count(0, timeout=8000)  # de 3 a 5 s
+        assert pg.evaluate("localStorage.getItem('jornada.som_entrada')") == "false"
 
         # o codigo de abertura do passo a passo
         expect(pg.locator(".proximo")).to_contain_text("código de abertura")
@@ -205,18 +215,33 @@ def main(fotos=None):
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 21 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
+        # a identidade logo no inicio: o brasao leva o numero do Guardiao (o codigo de heroi sem o LIGA-)
+        numero = cogno_teste.codigo_heroi(EMAIL)[len("LIGA-"):]
+        expect(pg.locator(".transmissao .carteira")).to_contain_text("Nº " + numero)
+        expect(pg.locator(".transmissao .carteira svg text")).to_have_text(numero)
+        expect(pg.locator(".transmissao-texto p").last).to_have_text("A Liga procura o novo Mestre dos Dados. Você foi convocado.")
         foto(pg, "inicio-aluno")
-        # as jornadas: Fundamentos, as 5 de carreira (cada uma com o seu badge) e os outros laboratorios;
-        # o que ainda nao tem repositorio aparece em breve, sem instalar
-        expect(pg.locator(".jornadas-mapa button")).to_have_count(7)
-        expect(pg.locator("#jornada-data_engineer h2")).to_have_text("Jornada Data Engineer")
+        # quem pediu menos movimento ao sistema entra direto, sem a chuva
+        pg.emulate_media(reduced_motion="reduce")
+        pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        expect(pg.locator(".entrada-matrix")).to_have_count(0)
+        pg.emulate_media(reduced_motion="no-preference")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        # as jornadas em abas proprias: Fundamentos, as 5 de carreira (cada uma com o seu badge no destaque) e os
+        # outros laboratorios; o que ainda nao tem repositorio aparece em breve, sem instalar
+        expect(pg.locator(".jornadas-aba")).to_have_count(7)
+        expect(pg.get_by_role("tab", name=re.compile("Fundamentos"))).to_have_attribute("aria-selected", "true")
+        expect(pg.locator(".jornada-painel:visible")).to_have_count(1)
         expect(pg.locator(".jornada-badge")).to_have_count(5)
+        pg.get_by_role("tab", name=re.compile("Machine Learning")).click()
+        expect(pg.locator("#jornada-machine_learning h2")).to_have_text("Jornada Machine Learning")
         expect(pg.locator("#jornada-machine_learning .jornada-badge")).to_contain_text("Badge Machine Learning")
-        expect(pg.locator("#jornada-machine_learning .cartao.em-breve", has_text="Deep learning")).to_have_count(1)
+        expect(pg.locator("#jornada-machine_learning .cartao.em-breve", has_text="Deep learning")).to_be_visible()
         expect(pg.locator("#jornada-machine_learning .cartao.em-breve button")).to_have_count(0)
-        pg.locator(".jornadas-mapa button", has_text="Machine Learning").click()
-        pg.wait_for_timeout(700)
         foto(pg, "jornadas")
+        pg.get_by_role("tab", name=re.compile("Fundamentos")).click()
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         # a central: o HUD e as salas em abas; quem tem cadastro comeca pela Identidade
