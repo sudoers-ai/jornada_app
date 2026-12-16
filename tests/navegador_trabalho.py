@@ -117,6 +117,13 @@ def main(fotos=None):
             criar("feito/" + e)
             pg.locator(".item", has_text="e=" + e).get_by_role("button", name="Conferir").click()
             expect(pg.locator(".resultado.ok")).to_contain_text("Etapa %s certa" % e)
+        # a trilha 100%: a comemoracao abre sozinha, uma vez, com a imagem para baixar
+        expect(pg.locator("dialog")).to_contain_text("Trilha 100% concluída")
+        expect(pg.locator("dialog .trilha-imagem")).to_be_visible()
+        expect(pg.locator("dialog").get_by_role("link", name="Baixar a imagem")).to_have_attribute("href", re.compile("^data:image/png"))
+        foto(pg, "trilha-100")
+        pg.locator("dialog").get_by_role("button", name="Continuar").click()
+        expect(pg.locator(".trilha-100-faixa")).to_contain_text("Trilha 100% concluída")
         expect(pg.locator(".proximo")).to_contain_text("código de abertura do Júnior")
 
         # o Junior e o primeiro chamado
@@ -186,6 +193,7 @@ def main(fotos=None):
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 16 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
+        expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         foto(pg, "inicio-aluno")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
