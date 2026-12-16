@@ -1595,13 +1595,23 @@
       return;
     }
     let p;
+    const mudancas = W.mudancas || 0;
     try { p = await api('GET', 'trabalho/' + encodeURIComponent(d.id)); }
     catch (e) { principal.replaceChildren(h('div', { class: 'trabalho' }, h('p', { class: 'vazio' }, e.message))); return; }
     const agora = lerRota();
     if (agora.tela !== 'trabalho' || agora.id !== rota.id) return;
+    // o aluno mudou o painel (colou, abriu chamado, pediu dica) enquanto este pedido ia: o que chegou e velho
+    if ((W.mudancas || 0) !== mudancas && W.painel && W.painel.disciplina === d.id) { desenharTrabalho(); return; }
     W.painel = p;
     W.recebido = Date.now() / 1000;
     desenharTrabalho();
+  }
+
+  /** O painel que volta de uma acao do aluno vale mais que um pedido que saiu antes dela. */
+  function novoPainel(p) {
+    W.painel = p;
+    W.recebido = Date.now() / 1000;
+    W.mudancas = (W.mudancas || 0) + 1;
   }
 
   /** Desenha de novo a partir do que ja chegou, sem perder a rolagem. */
@@ -1734,8 +1744,7 @@
       if (!entrada.value.trim()) { entrada.focus(); return; }
       try {
         const r = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/codigo', { codigo: entrada.value });
-        W.painel = r.painel;
-        W.recebido = Date.now() / 1000;
+        novoPainel(r.painel);
         W.ganhou = r.tipo === 'credito';
         W.digitado[d.id] = '';
         recado(r.mensagem);
@@ -1952,8 +1961,7 @@
 
   async function mexerNoRelogio(d, c, acao) {
     try {
-      W.painel = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/chamado', { c: c.id, acao });
-      W.recebido = Date.now() / 1000;
+      novoPainel(await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/chamado', { c: c.id, acao }));
       desenharTrabalho();
     } catch (e) { recado(e.message, true); }
   }
@@ -1961,8 +1969,7 @@
   async function pedirDica(d, c, custo) {
     try {
       const r = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/dica', { c: c.id, custo });
-      W.painel = r.painel;
-      W.recebido = Date.now() / 1000;
+      novoPainel(r.painel);
       recado(r.custo ? 'Dica ' + r.n + ' aberta. O chamado agora vale 🪙 ' + r.para + '.' : 'Dica ' + r.n + ' aberta.');
       carregarResumo();
       desenharTrabalho();
