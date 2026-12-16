@@ -49,6 +49,8 @@ jobs:
           ~/.local/bin/jornada --sem-navegador > jornada.log 2>&1 &
           sleep 4
           python tests/navegador.py "http://127.0.0.1:4747/?t=$(cat ~/.jornada/token)"
+      - name: Meu trabalho, do cadastro à chave
+        run: python tests/navegador_trabalho.py
       - if: failure()
         run: cat jornada.log
 

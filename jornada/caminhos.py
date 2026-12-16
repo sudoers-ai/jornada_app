@@ -14,6 +14,11 @@ WEB = Path(__file__).resolve().parent / "web"
 CATALOGO = RAIZ_APP / "catalogo.json"
 
 
+def catalogo() -> Path:
+    """O catalogo.json do app; JORNADA_CATALOGO troca por outro (testes)."""
+    return Path(os.environ.get("JORNADA_CATALOGO") or CATALOGO)
+
+
 def pasta() -> Path:
     return Path(os.environ.get("JORNADA_HOME") or Path.home() / "jornada").expanduser().resolve()
 

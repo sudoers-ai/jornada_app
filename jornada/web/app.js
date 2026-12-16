@@ -55,6 +55,7 @@
   function recado(texto, erro) {
     const el = h('div', { class: 'recado' + (erro ? ' erro' : ''), role: erro ? 'alert' : 'status' }, texto);
     $('j-recados').append(el);
+    while ($('j-recados').children.length > 3) $('j-recados').firstElementChild.remove();
     setTimeout(() => el.remove(), erro ? 9000 : 4500);
   }
 
@@ -91,6 +92,12 @@
 
   function lerRota() {
     let resto = location.hash.replace(/^#\/?/, '');
+    if (resto === 'moedas') return { tela: 'moedas' };
+    if (resto === 'liga') return { tela: 'liga' };
+    if (resto.startsWith('t/')) {
+      const [id = '', sub = '', c = ''] = resto.slice(2).split('/').filter(Boolean).map(dec);
+      return { tela: 'trabalho', id, sub, c };
+    }
     if (!resto.startsWith('d/')) return { tela: 'inicio' };
     resto = resto.slice(2);
     let ancora = '';
@@ -293,12 +300,12 @@
     E.doc = null;
     const { trilhas, disciplinas, pasta } = E.inicio;
     const instaladas = disciplinas.filter((d) => d.instalada).length;
-    const caixa = h('div', { class: 'inicio' },
+    const heroi = h('div', { class: 'heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('h1', null, 'Escolha por onde começar'),
       h('p', { class: 'abre' }, instaladas
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
-        : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'),
-      h('div', { id: 'j-maquina' }));
+        : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
+    const caixa = h('div', { class: 'inicio' }, heroi, chamadaLiga(), painelAluno(), h('div', { id: 'j-maquina' }));
     for (const t of trilhas) {
       const itens = disciplinas.filter((d) => d.trilha === t.id);
       if (!itens.length) continue;
@@ -307,11 +314,77 @@
     }
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
-      'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'));
+      'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'), criador());
     $('j-principal').replaceChildren(caixa);
     $('j-principal').scrollTop = 0;
+    chuva(heroi.querySelector('canvas'));
     renderMaquina();
     renderComandos(null);
+  }
+
+  /** Quem criou a Jornada. */
+  function criador() {
+    return h('p', { class: 'criador' }, 'Criado por ', h('a', { class: 'externo', href: 'https://www.viniciusvale.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Vinicius Vale'), ' · Sudoers AI');
+  }
+
+  /** Na tela inicial: o convite para a Liga (Os escolhidos), ou o resumo do trabalho de quem ja entrou. */
+  /** O caminho do aluno ate as moedas, desenhado. Sem resumo (tutorial), so mostra os passos. */
+  function caminhoMoedas(r) {
+    const lista = (E.inicio && E.inicio.disciplinas) || [];
+    const portoes = lista.filter((d) => d.portao);
+    const itens = r ? r.disciplinas : [];
+    const doPortao = portoes.map((d) => itens.find((x) => x.id === d.id));
+    const passou = doPortao.every((x) => x && x.niveis[0].total && x.niveis[0].feitos >= x.niveis[0].total);
+    const trabalho = itens.filter((x) => !portoes.some((d) => d.id === x.id));
+    const comCodigo = trabalho.find((x) => x.niveis.some((n) => n.estado !== 'sem_codigo'));
+    const alvo = comCodigo || trabalho[0];
+    const irPara = (texto, href) => h('a', { class: 'botao', href, style: 'text-decoration:none' }, texto);
+    const verCartoes = () => {
+      const c = [...document.querySelectorAll('.cartao')].find((x) => [...x.querySelectorAll('.etiqueta')].some((e) => e.textContent === 'com entrega'));
+      if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('piscar'); setTimeout(() => c.classList.remove('piscar'), 1800); }
+    };
+    const passos = [
+      { t: 'Cadastro', s: 'nome e e-mail', ok: !!r },
+      portoes.length ? { t: 'Portão', s: portoes.map((d) => d.titulo).join(' e '), ok: r && passou,
+        diz: 'Antes das disciplinas do MBA, a Liga pede o passo a passo dos introdutórios: ' + portoes.map((d) => d.titulo).join(' e ') + '. É o portão de entrada.',
+        acao: () => { const d = portoes.find((p, i) => !(doPortao[i] && doPortao[i].niveis[0].feitos >= doPortao[i].niveis[0].total)) || portoes[0];
+          return itens.some((x) => x.id === d.id) ? irPara('Abrir ' + d.titulo + ' ▶', rotaTrabalho(d.id)) : h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Instalar ' + d.titulo + ' ▾'); } } : null,
+      { t: 'Instalar a disciplina', s: 'as que dizem "com entrega"', ok: trabalho.length > 0,
+        diz: 'Na lista abaixo, instale a disciplina do seu módulo. As que contam moedas têm a etiqueta "com entrega".',
+        acao: () => h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Ver as disciplinas ▾') },
+      { t: 'Código do Cogno', s: 'peça no chat e cole', ok: !!comCodigo,
+        diz: ['No chat do Cogno, peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem moedas.'],
+        acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
+      { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.total > 0),
+        diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa vira moeda na hora.',
+        acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
+    ].filter(Boolean);
+    const atual = r ? passos.findIndex((p) => !p.ok) : -1;
+    const trilha = h('ol', { class: 'caminho-moedas' + (r ? '' : ' compacto') },
+      passos.map((p, i) => h('li', { class: p.ok ? 'feito' : i === atual ? 'atual' : '' },
+        h('span', { class: 'bola' }, p.ok ? '✓' : String(i + 1)), h('b', null, p.t), h('small', null, p.s))),
+      h('li', { class: 'final' + (r && r.total > 0 ? ' feito' : '') }, h('span', { class: 'bola' }, '🪙'), h('b', null, r ? moeda(r.total) : 'Moedas'), h('small', null, 'da Liga')));
+    if (!r || atual < 0) return trilha;
+    const p = passos[atual];
+    return h('div', { class: 'caminho-caixa' }, trilha,
+      h('div', { class: 'proximo' }, h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Agora: ' + p.t), h('p', null, ...[].concat(p.diz))), p.acao ? p.acao() : null));
+  }
+
+  function painelAluno() {
+    if (!ehAluno()) {
+      return h('div', { class: 'convite' }, h('span', null, h('b', null, 'É da Liga Sudoers (Os escolhidos)? '), 'Alunos e mentorandos entram aqui para entregar o trabalho pelo app e ganhar moedas da Liga.'),
+        h('button', { class: 'botao-2', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga (Os escolhidos)'));
+    }
+    const r = W.resumo;
+    const itens = r ? r.disciplinas : [];
+    return h('section', { class: 'painel-aluno', 'aria-label': 'Meu trabalho' },
+      h('header', null, h('h2', null, 'Olá, ' + E.inicio.aluno.nome.split(' ')[0]), r ? h('a', { href: '#/moedas', class: 'moedas' }, moeda(r.total)) : null),
+      r ? caminhoMoedas(r) : null,
+      itens.length ? itens.map((x) => h('div', { class: 'linha' },
+        h('div', { class: 'cresce' }, h('b', null, x.titulo), h('small', null, x.proximo.texto)),
+        moeda(x.saldo),
+        h('a', { class: 'botao', href: rotaTrabalho(x.id), style: 'text-decoration:none' }, 'Meu trabalho')))
+        : h('p', { class: 'noar-nota' }, r ? '' : 'Carregando o seu trabalho…'));
   }
 
   /** Os artigos do Medium (catalogo.json): abrem no navegador, fora da Jornada. */
@@ -338,6 +411,7 @@
       d.ram_gb && h('span', { class: 'etiqueta' + (apertado ? ' alerta' : ''), title: apertado ? 'Sua máquina tem ' + livre + ' GB livres agora' : null }, '~' + d.ram_gb + ' GB de RAM'),
       d.disco_gb && h('span', { class: 'etiqueta' }, '~' + d.disco_gb + ' GB de disco'),
       d.docker === false && h('span', { class: 'etiqueta' }, 'sem Docker'),
+      ehAluno() && comEntrega(d) && h('span', { class: 'etiqueta' }, 'com entrega'),
     ];
     let situacao = null;
     let pe;
@@ -348,7 +422,8 @@
         d.containers ? h('span', { class: 'no-ar' }, d.containers + (d.containers === 1 ? ' container no ar' : ' containers no ar')) : 'Instalada',
         feitas ? ' · ' + feitas + (feitas === 1 ? ' página concluída' : ' páginas concluídas') : '',
         vistos ? ' · ' + vistos + (vistos === 1 ? ' vídeo visto' : ' vídeos vistos') : '');
-      pe = h('a', { class: 'botao', href: rotaDoc(d.id, p.ultima || '') , style: 'text-decoration:none' }, p.ultima ? 'Continuar' : 'Abrir');
+      pe = [h('a', { class: 'botao', href: rotaDoc(d.id, p.ultima || '') , style: 'text-decoration:none' }, p.ultima ? 'Continuar' : 'Abrir'),
+        ehAluno() && comEntrega(d) ? h('a', { class: 'botao-2', href: rotaTrabalho(d.id), style: 'text-decoration:none' }, 'Meu trabalho') : null];
     } else if (d.disponivel) {
       pe = h('button', { class: 'botao-2', type: 'button', onclick: (ev) => instalar(d, ev.currentTarget) }, 'Instalar');
     } else {
@@ -459,7 +534,7 @@
     E.doc = { id: d.id, caminho: ctx.caminho, raiz: r.raiz, videos: r.videos, sumario: r.sumario, tipo: doc.tipo };
     const ehRoteiro = doc.tipo === 'markdown' || doc.tipo === 'notebook';
     const pe = ehRoteiro ? h('div', { class: 'roteiro-pe', id: 'j-pe' }) : null;
-    principal.replaceChildren(h('div', { class: 'roteiro' }, r.raiz, pe));
+    principal.replaceChildren(h('div', { class: 'roteiro' }, ehRoteiro && ctx.caminho !== d.inicio ? avisoAmbiente(d) : null, r.raiz, pe));
     const titulo = r.raiz.querySelector('h1');
     document.title = (titulo ? titulo.textContent.trim() + ' · ' : '') + d.titulo + ' · Jornada';
     migalhas(d, ctx.caminho === d.inicio ? '' : ctx.caminho);
@@ -531,6 +606,7 @@
       h('h2', null, 'Disciplina'),
       h('ul', null,
         h('li', { class: doc && doc.caminho === d.inicio ? 'atual' : '' }, h('a', { href: rotaDoc(d.id, '') }, 'Início do roteiro')),
+        ehAluno() && comEntrega(d) && h('li', { class: E.rota.tela === 'trabalho' ? 'atual' : '' }, h('a', { href: rotaTrabalho(d.id) }, 'Meu trabalho')),
         p.ultima && p.ultima !== d.inicio && (!doc || doc.caminho !== p.ultima)
           && h('li', null, h('a', { href: rotaDoc(d.id, p.ultima) }, 'Onde parei: ' + p.ultima)),
         h('li', null, h('button', { type: 'button', onclick: (ev) => atualizarDisciplina(d, ev.currentTarget) }, 'Atualizar (git pull)'))),
@@ -677,6 +753,7 @@
     const detalhes = h('details', { open: memoria.ler('comandos', true) },
       h('summary', { class: 'comandos-titulo' }, h('b', null, 'Comandos'),
         dados.origem === 'Makefile' ? ' do Makefile desta disciplina' : ' do docker compose'),
+      dados.origem === 'Makefile' ? oQueEMake(dados.alvos) : null,
       lista);
     detalhes.addEventListener('toggle', () => { memoria.gravar('comandos', detalhes.open); ajustarTerminal(); });
     caixa.append(detalhes);
@@ -684,15 +761,45 @@
     ajustarTerminal();
   }
 
+  /** Para quem nunca viu o make: o que e, onde digitar, exemplos desta disciplina e os erros comuns. */
+  function oQueEMake(alvos) {
+    const tem = (n) => alvos.some((a) => a.nome === n);
+    const exemplos = [
+      tem('ajuda') && ['make ajuda', 'lista todos os comandos da disciplina'],
+      tem('subir') && ['make subir', 'baixa e liga o ambiente (a 1ª vez demora: baixa as imagens)'],
+      tem('status') && ['make status', 'mostra onde você parou e a próxima etapa'],
+      tem('conferir') && ['make conferir e=1', 'confere a etapa 1 e diz o que falta'],
+      tem('parar') && ['make parar', 'desliga o ambiente, sem apagar os seus dados'],
+    ].filter(Boolean);
+    const det = h('details', { class: 'o-que-e-make' },
+      h('summary', null, 'O que é o make? Como uso estes comandos?'),
+      h('p', null, 'Cada botão abaixo é um atalho da disciplina. Por baixo, ele roda ', h('code', null, 'make'), ' + o nome do atalho. ',
+        'Os atalhos ficam num arquivo chamado ', h('code', null, 'Makefile'), ', na pasta da disciplina.'),
+      h('p', null, h('b', null, 'Clicar ou digitar dá no mesmo.'), ' Para digitar, abra um ', h('b', null, '+ terminal'),
+        ' na bancada: ele já começa dentro da pasta da disciplina. Escreva o comando e aperte Enter.'),
+      exemplos.length ? h('ul', { class: 'exemplos-make' }, exemplos.map(([c, o]) => h('li', null, h('code', null, c), h('span', null, o)))) : null,
+      h('p', { class: 'make-erros' }, h('b', null, 'Deu erro?')),
+      h('ul', { class: 'make-erros' },
+        h('li', null, h('code', null, 'make: command not found'), ' — o make não está instalado. Linux ou Windows (WSL): ',
+          h('code', null, 'sudo apt install make'), '. Mac: ', h('code', null, 'xcode-select --install'), '.'),
+        h('li', null, h('code', null, 'No rule to make target'), ' — o nome do atalho está errado, ou o terminal está fora da pasta da disciplina. Rode ',
+          h('code', null, 'make ajuda'), ' para ver os nomes certos.')));
+    det.addEventListener('toggle', ajustarTerminal);
+    return det;
+  }
+
   function linhaDeComando(id, a) {
     const texto = a.comando || 'make ' + a.nome;
     const rodar = async (parametros) => {
       if (a.perigoso && !window.confirm(texto + '\n\n' + a.descricao + '\n\nRodar mesmo assim?')) return;
       try { await abrirComAviso({ tipo: 'comando', disciplina: id, alvo: a.nome, parametros }); }
-      catch (e) { recado(e.message, true); }
+      catch (e) {
+        if (e.dados && e.dados.trabalho_dica) location.hash = rotaTrabalho(id, 'c/' + e.dados.trabalho_dica);
+        recado(e.message, true);
+      }
     };
     const botao = h('button', { class: 'comando' + (a.perigoso ? ' perigoso' : ''), type: 'button', title: texto },
-      h('span', { class: 'nome' }, a.nome), h('span', { class: 'descricao' }, a.descricao));
+      h('span', { class: 'nome' }, a.comando ? null : h('i', { class: 'mk' }, 'make '), h('span', null, a.nome)), h('span', { class: 'descricao' }, a.descricao));
     if (!a.parametros.length) {
       botao.addEventListener('click', () => rodar({}));
       return botao;
@@ -722,7 +829,7 @@
   // ------------------------------------------------------------- terminais
   const T = { mapa: new Map(), ativa: null };
   const TEMA = {
-    background: '#00000000', foreground: '#d7dde3', cursor: '#6fe0cd', selectionBackground: '#3b4a5a',
+    background: '#00000000', foreground: '#c9f5da', cursor: '#3dff8f', selectionBackground: '#1d5236',
     black: '#1b2026', red: '#f08a80', green: '#7fd49a', yellow: '#e5c07b', blue: '#7fb4f0', magenta: '#c9a0f0',
     cyan: '#6fe0cd', white: '#d7dde3', brightBlack: '#6b7682', brightRed: '#ff9d94', brightGreen: '#98e6b0',
     brightYellow: '#f2d49a', brightBlue: '#9cc6f7', brightMagenta: '#d9b8f7', brightCyan: '#8ff0df', brightWhite: '#ffffff',
@@ -1026,6 +1133,7 @@
         if (r) { receber(r, e.d); r.avisar(); }
       } else if (e.t === 'fim') {
         const r = T.mapa.get(e.s);
+        if (e.trabalho) aoTrabalho(e.trabalho);
         if (r && r.info.viva) { r.info.viva = false; r.info.codigo = e.codigo; pintarAba(r); r.acabou(e.codigo); aoTerminar(r); }
       } else if (e.t === 'fechou') {
         removerSessao(e.s);
@@ -1047,6 +1155,7 @@
     if (retrato === noArAntes) return;     // nada mudou: nao mexe na tela
     noArAntes = retrato;
     renderNoAr();
+    pintarAmbiente();
     if (E.inicio) {
       for (const d of E.inicio.disciplinas) {
         const x = E.noar.disciplinas.find((y) => y.id === d.id && y.aqui);
@@ -1209,7 +1318,7 @@
 
   // --------------------------------------------------------------- bancada
   function atualizarBancada() {
-    const automatico = E.rota.tela === 'disciplina' || T.mapa.size > 0 || !!E.video;
+    const automatico = E.rota.tela === 'disciplina' || E.rota.tela === 'trabalho' || T.mapa.size > 0 || !!E.video;
     const aberta = E.bancada == null ? automatico : E.bancada;
     $('j-bancada').hidden = !aberta;
     $('j-divisor').hidden = !aberta;
@@ -1248,19 +1357,887 @@
     });
   }
 
+
+  // ---------------------------------------------------------- meu trabalho
+  // Para o aluno do MBA: cadastro, codigos do Cogno, etapas, chamados com
+  // relogio e dicas, e a chave de entrega. Quem nao se cadastra nao ve nada disto.
+  const W = { resumo: null, painel: null, recebido: 0, resultado: null, rodando: new Set(), ganhou: false };
+  const fmt = (n) => Number(n || 0).toLocaleString('pt-BR');
+  const moeda = (n) => h('span', { class: 'm' }, '🪙 ' + fmt(n));
+  const dataBR = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
+  const quandoBR = (iso) => (iso ? dataBR(iso) + ' às ' + iso.slice(11, 16) : '');
+  const duracao = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + 'h' + String(Math.floor((s % 3600) / 60)).padStart(2, '0'); };
+  const ehAluno = () => !!(E.inicio && E.inicio.aluno);
+  const comEntrega = (d) => !!(d && d.avaliacao);
+  const rotaTrabalho = (id, resto) => '#/t/' + encodeURIComponent(id) + (resto ? '/' + resto : '');
+  const NIVEL_COR = { junior: '🟢', pleno: '🟡', senior: '🔴' };
+
+  /** Botao "?" e o texto que ele mostra: uma frase e, se der, um exemplo. */
+  function ajuda(texto) {
+    const p = h('p', { class: 'ajuda-texto', hidden: true }, texto);
+    const botao = h('button', { class: 'ajuda', type: 'button', 'aria-label': 'O que é isso?', 'aria-expanded': 'false',
+      onclick: () => { p.hidden = !p.hidden; botao.setAttribute('aria-expanded', String(!p.hidden)); } }, '?');
+    return { botao, texto: p };
+  }
+
+  /** A chuva de caracteres do topo. Para sozinha quando o canvas sai da pagina. */
+  function chuva(canvas) {
+    const ctx = canvas.getContext('2d');
+    const simbolos = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ01234567890$_<>{}=+*'.split('');
+    const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace';
+    let colunas = [];
+    let largura = 0;
+    let fonte = 14;
+    let antes = 0;
+    const medir = () => {
+      const r = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(r.width * dpr));
+      canvas.height = Math.max(1, Math.floor(r.height * dpr));
+      largura = r.width;
+      fonte = Math.round(14 * dpr);
+      colunas = Array.from({ length: Math.ceil(canvas.width / fonte) }, () => Math.floor(Math.random() * -40));
+    };
+    const pintar = () => {
+      // apaga devagar o que ja foi desenhado: o canvas continua transparente, sem caixa escura
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.font = fonte + 'px ' + mono;
+      for (let i = 0; i < colunas.length; i++) {
+        const y = colunas[i] * fonte;
+        ctx.fillStyle = Math.random() < 0.05 ? '#e2ffef' : '#22c873';
+        ctx.fillText(simbolos[(Math.random() * simbolos.length) | 0], i * fonte, y);
+        colunas[i] = y > canvas.height && Math.random() > 0.97 ? 0 : colunas[i] + 1;
+      }
+    };
+    medir();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { for (let k = 0; k < 60; k++) pintar(); return; }
+    const quadro = (t) => {
+      if (!canvas.isConnected) return;
+      requestAnimationFrame(quadro);
+      if (t - antes < 60) return;
+      antes = t;
+      if (Math.abs(canvas.getBoundingClientRect().width - largura) > 2) medir();
+      pintar();
+    };
+    requestAnimationFrame(quadro);
+  }
+
+  async function carregarResumo() {
+    if (!ehAluno()) { W.resumo = null; pintarMoedas(); return; }
+    try { W.resumo = await api('GET', 'trabalho'); } catch { return; }
+    pintarMoedas();
+    if (E.rota.tela === 'inicio' && E.inicio) renderInicio();
+  }
+
+  function pintarMoedas() {
+    const el = $('j-moedas');
+    el.hidden = !W.resumo || !W.resumo.aluno;
+    if (!el.hidden) {
+      el.replaceChildren(moeda(W.resumo.total));
+      el.title = 'Suas moedas da Liga em todas as disciplinas';
+    }
+  }
+
+  // ------------------------------------------------------- apresentacao
+  /** A primeira vez: 4 passos curtos, com o cadastro no meio. */
+  function apresentacao(depois, comeco) {
+    const dlg = $('j-dialogo');
+    let passo = comeco || 0;
+    let fechouCerto = false;
+    const nome = h('input', { id: 'j-nome', autocomplete: 'name', maxlength: '80', value: (E.inicio.aluno || {}).nome || '' });
+    const email = h('input', { id: 'j-email', type: 'email', autocomplete: 'email', maxlength: '120', value: (E.inicio.aluno || {}).email || '' });
+    const erroNome = h('p', { class: 'campo-erro', hidden: true });
+    const erroEmail = h('p', { class: 'campo-erro', hidden: true });
+    const indicado = h('input', { id: 'j-indicado', maxlength: '20', placeholder: 'LIGA-……', autocomplete: 'off', value: (E.inicio.aluno || {}).indicado || '' });
+    const erroIndicado = h('p', { class: 'campo-erro', hidden: true });
+    const botoes = (...b) => h('div', { class: 'acoes' }, ...b);
+    const voltar = () => h('button', { class: 'botao-2', type: 'button', onclick: () => { passo--; desenhar(); } }, '◀ Voltar');
+    const seguir = (texto, acao) => h('button', { class: 'botao', type: 'button', onclick: acao || (() => { passo++; desenhar(); }) }, texto);
+    const salvar = async () => {
+      for (const [c, e] of [[nome, erroNome], [email, erroEmail], [indicado, erroIndicado]]) { c.parentElement.classList.remove('ruim'); e.hidden = true; }
+      try {
+        const r = await api('POST', 'trabalho/cadastro', { nome: nome.value, email: email.value, indicado: indicado.value });
+        E.inicio.aluno = r.aluno;
+        passo++;
+        desenhar();
+      } catch (e) {
+        const qual = e.dados && e.dados.campo;
+        const campo = qual === 'nome' ? [nome, erroNome] : qual === 'indicado' ? [indicado, erroIndicado] : [email, erroEmail];
+        campo[0].parentElement.classList.add('ruim');
+        campo[1].textContent = e.message;
+        campo[1].hidden = false;
+        campo[0].focus();
+      }
+    };
+    const corpos = [
+      () => [h('h2', null, 'Bem-vindo à Liga Sudoers'),
+        h('p', null, 'A Liga Sudoers está formando novos heróis, e você entra como recruta: primeiro faz o passo a passo da disciplina, depois resolve chamados de verdade, como no dia a dia de uma empresa.'),
+        h('div', { class: 'mini-caminho' }, [['Iniciante', 'passo a passo'], ['Júnior', '3 chamados'], ['Pleno', '3 chamados'], ['Sênior', '3 chamados']]
+          .map(([n, s]) => h('div', null, h('b', null, n), h('small', null, s)))),
+        h('p', null, 'Cada tarefa rende ', h('span', { class: 'm' }, '🪙 moedas da Liga'), '. Elas não são dinheiro e não mudam a sua nota: mostram o quanto você trabalhou.'),
+        botoes(seguir('Próximo ▶'), h('a', { class: 'botao-leve', href: '#/liga', onclick: () => dlg.close() }, 'Conhecer a história da Liga')), criador()],
+      () => [h('h2', null, 'Quem é você?'),
+        h('p', null, 'Use o mesmo e-mail com que você fala com o Cogno. Os códigos que ele manda são feitos para esse e-mail.'),
+        h('label', { class: 'campo' }, h('span', null, 'Nome completo'), nome, erroNome),
+        h('label', { class: 'campo' }, h('span', null, 'E-mail'), email, erroEmail),
+        h('label', { class: 'campo' }, h('span', null, 'Código de quem indicou você (se alguém indicou)'), indicado, erroIndicado),
+        h('p', { class: 'noar-nota' }, 'Fica só na sua máquina, em ~/.jornada. Vai junto na chave de entrega, para o Cogno saber que o trabalho é seu.'),
+        botoes(voltar(), seguir('Salvar e continuar ▶', salvar))],
+      () => [h('h2', null, 'O código de abertura'),
+        h('p', null, 'Cada nível começa com um código que o Cogno manda no chat. Ele libera o nível e traz o prazo.'),
+        h('ol', { class: 'lista-passos' },
+          h('li', null, 'No chat do Cogno, peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
+          h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
+          h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
+        botoes(voltar(), seguir('Próximo ▶'))],
+      () => [h('h2', null, 'Como entregar'),
+        h('ol', { class: 'lista-passos' },
+          h('li', null, 'Em cada etapa, clique em ', h('b', null, 'Conferir'), '. Só conta o que passa pelo app.'),
+          h('li', null, 'Terminou um nível? Clique em ', h('b', null, 'Entregar'), ' e copie a chave.'),
+          h('li', null, 'Cole a chave no chat do Cogno. Ele responde com a nota e com o código do próximo nível.')),
+        h('p', null, 'Errar não custa nada. Nos chamados, as dicas ajudam quando você travar: a 1ª é sempre grátis.'),
+        botoes(voltar(), seguir('Começar ▶', () => { fechouCerto = true; dlg.close(); }))],
+    ];
+    const desenhar = () => {
+      const topo = h('div', { class: 'apres-topo' }, h('canvas', { class: 'chuva' }), h('div', { class: 'marca-grande' }, h('img', { src: '/logo.jpg', alt: '', width: '40', height: '40' }), 'Liga Sudoers'));
+      const corpo = h('div', { class: 'apres-corpo' },
+        h('div', { class: 'passos' }, [0, 1, 2, 3].map((i) => h('i', { class: i === passo ? 'atual' : i < passo ? 'feito' : '' })),
+          h('span', { class: 'passos-rotulo' }, 'passo ' + (passo + 1) + ' de 4')),
+        ...corpos[passo]());
+      dlg.replaceChildren(h('div', { class: 'apresentacao' }, topo, corpo));
+      chuva(topo.querySelector('canvas'));
+      const primeiro = corpo.querySelector('input, .botao');
+      if (primeiro) primeiro.focus();
+    };
+    dlg.addEventListener('close', () => {
+      if (ehAluno()) carregarResumo().then(() => { if (fechouCerto && depois) depois(); else navegar(); });
+    }, { once: true });
+    desenhar();
+    dlg.showModal();
+  }
+
+  // --------------------------------------------------------------- telas
+  function migalhasTrabalho(d, rota) {
+    const partes = [h('span', { class: 'sep' }, '/'), h('a', { href: rotaDoc(d.id, '') }, d.titulo),
+      h('span', { class: 'sep' }, '/'), h('a', { href: rotaTrabalho(d.id) }, 'Meu trabalho')];
+    if (rota.sub === 'c') partes.push(h('span', { class: 'sep' }, '/'), h('span', null, 'Chamado ' + rota.c));
+    if (rota.sub === 'entregar') partes.push(h('span', { class: 'sep' }, '/'), h('span', null, 'Entregar'));
+    $('j-migalhas').replaceChildren(...partes);
+  }
+
+  function semCadastro(d) {
+    return h('div', { class: 'trabalho' },
+      h('p', { class: 'sobre' }, 'Meu trabalho'), h('h1', null, d ? d.titulo : 'Suas moedas'),
+      h('p', null, 'Esta parte é para a Liga Sudoers (Os escolhidos), os alunos e mentorandos: o app registra o que você conferir, os chamados que resolver, e gera a chave que você entrega no chat do Cogno.'),
+      h('p', null, h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar como aluno')));
+  }
+
+  async function renderTrabalho(rota) {
+    const d = disciplina(rota.id);
+    if (!d) { location.hash = '#/'; return; }
+    if (!d.instalada) { location.hash = rotaDoc(d.id, ''); return; }
+    E.doc = null;
+    migalhasTrabalho(d, rota);
+    renderLateral(d, null);
+    renderComandos(d);
+    const principal = $('j-principal');
+    document.title = 'Meu trabalho · ' + d.titulo + ' · Jornada';
+    if (!ehAluno()) { principal.replaceChildren(semCadastro(d)); return; }
+    if (!comEntrega(d)) {
+      principal.replaceChildren(h('div', { class: 'trabalho' }, h('h1', null, d.titulo),
+        h('p', null, 'Esta disciplina ainda não tem entrega pelo app. ', h('a', { href: rotaDoc(d.id, '') }, 'Voltar ao roteiro'))));
+      return;
+    }
+    let p;
+    try { p = await api('GET', 'trabalho/' + encodeURIComponent(d.id)); }
+    catch (e) { principal.replaceChildren(h('div', { class: 'trabalho' }, h('p', { class: 'vazio' }, e.message))); return; }
+    const agora = lerRota();
+    if (agora.tela !== 'trabalho' || agora.id !== rota.id) return;
+    W.painel = p;
+    W.recebido = Date.now() / 1000;
+    desenharTrabalho();
+  }
+
+  /** Desenha de novo a partir do que ja chegou, sem perder a rolagem. */
+  function desenharTrabalho() {
+    const rota = lerRota();
+    const d = disciplina(rota.id);
+    const p = W.painel;
+    if (rota.tela !== 'trabalho' || !d || !p || p.disciplina !== d.id) return;
+    const principal = $('j-principal');
+    const chave = rota.sub + '/' + rota.c;
+    const rolagem = principal.dataset.tela === chave ? principal.scrollTop : 0;
+    let tela;
+    if (rota.sub === 'c') tela = telaChamado(d, p, rota.c);
+    else if (rota.sub === 'entregar') tela = telaEntregar(d, p);
+    else tela = telaPainel(d, p);
+    principal.replaceChildren(tela);
+    principal.dataset.tela = chave;
+    principal.scrollTop = rolagem;
+    atualizarRelogios();
+    W.ganhou = false;
+  }
+
+  function situacao(p) {
+    const nv = p.niveis.find((n) => n.nivel === p.atual);
+    if (!nv) return h('p', { class: 'situacao-linha' }, 'Para começar, cole o código de abertura do passo a passo. Ele vem no chat do Cogno.');
+    const atrasado = nv.faltam < 0 && nv.estado !== 'feito';
+    const prazo = nv.faltam > 1 ? ' (faltam ' + nv.faltam + ' dias)' : nv.faltam === 1 ? ' (falta 1 dia)' : nv.faltam === 0 ? ' (é hoje)' : '';
+    return h('p', { class: 'situacao-linha' + (atrasado ? ' alerta' : '') },
+      'Você está no ', h('b', null, nv.nome.toUpperCase()), ' · prazo ' + dataBR(nv.prazo) + prazo,
+      atrasado ? '. O prazo passou há ' + (-nv.faltam) + (nv.faltam === -1 ? ' dia' : ' dias') + ': o que você resolver agora vale ' + (nv.faltam >= -7 ? '75%' : '50%') + '.' : '');
+  }
+
+  function caminhoNiveis(p) {
+    const icone = { feito: '✓', aberto: '▶', sem_codigo: '🔒' };
+    return h('ol', { class: 'caminho', 'aria-label': 'O seu caminho na disciplina' }, p.niveis.map((n) => h('li', {
+      class: 'no ' + n.estado + (p.atual === n.nivel && n.estado === 'aberto' ? ' atual' : ''),
+    },
+      h('span', { class: 'no-icone', 'aria-hidden': 'true' }, n.nivel === 'iniciante' && n.estado === 'sem_codigo' ? '○' : icone[n.estado]),
+      h('span', { class: 'no-nome' }, n.nome),
+      h('span', { class: 'no-sub' }, n.estado === 'sem_codigo' ? (n.nivel === 'iniciante' ? 'falta o código' : (n.total ? 'trancado' : 'em breve'))
+        : n.feitos + ' de ' + n.total + (n.moedas ? ' · ' : ''), n.estado !== 'sem_codigo' && n.moedas ? moeda(n.moedas) : ''))));
+  }
+
+  function botaoProximo(d, p) {
+    const x = p.proximo;
+    if (x.acao === 'codigo') return h('button', { class: 'botao', type: 'button', onclick: () => { const i = $('j-codigo'); i.scrollIntoView({ block: 'center' }); i.focus(); } }, x.rotulo);
+    if (x.acao === 'etapa') return botaoConferirEtapa(d, x.id, 'botao', x.rotulo);
+    if (x.acao === 'chamado') return h('a', { class: 'botao', href: rotaTrabalho(d.id, 'c/' + x.id), style: 'text-decoration:none' }, x.rotulo + ' ▶');
+    return h('a', { class: 'botao', href: rotaTrabalho(d.id, 'entregar'), style: 'text-decoration:none' }, x.rotulo + ' ▶');
+  }
+
+  /** O ambiente (Docker) da disciplina esta no ar? Sem a informacao ainda, nao trava nada. */
+  function ambienteNoAr(id) {
+    const d = disciplina(id);
+    if (!d || d.docker === false || !E.noar) return true;
+    const x = E.noar.disciplinas.find((y) => y.id === id && y.aqui);
+    return !!(x && x.no_ar && !x.subindo);
+  }
+
+  /** O aviso no alto do roteiro e do Meu trabalho: sem ambiente, nada de conferir. */
+  function avisoAmbiente(d) {
+    const ligar = async () => {
+      const alvo = ['subir', 'up'].find((n) => E.alvos.some((a) => a.nome === n)) || [...E.sobe][0];
+      if (!alvo) { recado('Esta disciplina não tem um atalho para ligar o ambiente: siga o README.', true); return; }
+      try { await abrirComAviso({ tipo: 'comando', disciplina: d.id, alvo, parametros: {} }); } catch (e) { recado(e.message, true); }
+    };
+    return h('div', { class: 'aviso-ambiente', 'data-d': d.id, hidden: ambienteNoAr(d.id) },
+      h('span', { class: 'cresce' }, h('b', null, '⚠ O ambiente desta disciplina não está no ar.'),
+        ' Antes de começar, ligue o ambiente. Na primeira vez ele baixa as imagens e pode levar alguns minutos. ',
+        'Dá para ir lendo o roteiro, mas o ', h('b', null, 'Conferir'), ' só funciona com o ambiente ligado.'),
+      h('button', { class: 'botao', type: 'button', onclick: ligar }, '▶ Ligar o ambiente'));
+  }
+
+  function pintarAmbiente() {
+    document.querySelectorAll('.aviso-ambiente').forEach((el) => { el.hidden = ambienteNoAr(el.dataset.d); });
+    document.querySelectorAll('[data-precisa-ambiente]').forEach((b) => {
+      const ok = ambienteNoAr(b.dataset.precisaAmbiente);
+      if (!b.textContent.startsWith('Conferindo')) b.disabled = !ok;
+      b.title = ok ? '' : 'Ligue o ambiente da disciplina antes de conferir.';
+    });
+  }
+
+  function botaoConferirEtapa(d, e, classe, rotulo) {
+    const ocupado = W.rodando.has('e:' + e);
+    return h('button', { class: classe, type: 'button', disabled: ocupado || !ambienteNoAr(d.id), 'data-precisa-ambiente': d.id,
+      onclick: () => rodarNoTrabalho(d, 'e:' + e, 'conferir', { e }) }, ocupado ? 'Conferindo…' : rotulo || 'Conferir');
+  }
+
+  /** Roda o comando no terminal ao lado e redesenha quando ele termina. */
+  async function rodarNoTrabalho(d, chave, alvo, parametros) {
+    if (W.rodando.has(chave)) return;
+    W.rodando.add(chave);
+    desenharTrabalho();
+    try {
+      const r = await abrirComAviso({ tipo: 'comando', disciplina: d.id, alvo, parametros });
+      if (r) await r.fim;
+    } catch (e) {
+      if (e.dados && e.dados.trabalho_dica) location.hash = rotaTrabalho(d.id, 'c/' + e.dados.trabalho_dica);
+      recado(e.message, true);
+    } finally {
+      W.rodando.delete(chave);
+      desenharTrabalho();
+    }
+  }
+
+  function resultado(r) {
+    if (!r) return null;
+    const nome = r.tipo === 'etapa' ? 'Etapa ' + r.id : 'Chamado ' + r.id;
+    if (r.certo) {
+      return h('div', { class: 'resultado ok', role: 'status' }, h('span', { class: 'icone-resultado' }, '✅'),
+        h('div', { class: 'cresce' }, h('p', null, h('b', null, nome + (r.tipo === 'etapa' ? (r.primeira ? ' certa!' : ' continua certa.') : (r.primeira ? ' resolvido!' : ' continua resolvido.'))), r.primeira && r.moedas ? [' Você ganhou ', moeda(r.moedas), '. Saldo: ', moeda(r.saldo), '.'] : ''),
+          r.mensagem ? h('p', null, r.mensagem) : null));
+    }
+    return h('div', { class: 'resultado erro', role: 'status' }, h('span', { class: 'icone-resultado' }, '❌'),
+      h('div', { class: 'cresce' }, h('p', null, /^ainda n[aã]o/i.test(r.mensagem || '') ? '' : h('b', null, 'Ainda não. '), r.mensagem || 'Veja no terminal ao lado o que falta.'),
+        h('p', null, r.contou === false ? '' : 'Errar não custa moedas. Corrija e confira de novo.')));
+  }
+
+  function caixaCodigo(d) {
+    const entrada = h('input', { id: 'j-codigo', placeholder: 'cole aqui: OS-… ou BONUS-…', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Código do Cogno' });
+    // o painel se redesenha sozinho (fim de uma conferencia, relogio): o que o aluno colou nao pode sumir
+    W.digitado = W.digitado || {};
+    entrada.value = W.digitado[d.id] || '';
+    entrada.addEventListener('input', () => { W.digitado[d.id] = entrada.value; });
+    const erro = h('p', { class: 'codigo-erro', role: 'alert', hidden: true });
+    const aj = ajuda('O Cogno manda dois tipos de código no chat: o de abertura (começa com OS-) libera um nível e traz o prazo; o de bônus (BONUS-) soma moedas quando você acerta as perguntas dele.');
+    const colar = async () => {
+      erro.hidden = true;
+      if (!entrada.value.trim()) { entrada.focus(); return; }
+      try {
+        const r = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/codigo', { codigo: entrada.value });
+        W.painel = r.painel;
+        W.recebido = Date.now() / 1000;
+        W.ganhou = r.tipo === 'bonus';
+        W.digitado[d.id] = '';
+        recado(r.mensagem);
+        carregarResumo();
+        desenharTrabalho();
+      } catch (e) {
+        erro.textContent = e.message;
+        erro.hidden = false;
+        entrada.focus();
+      }
+    };
+    entrada.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') colar(); });
+    return h('div', { class: 'codigo-caixa' },
+      h('label', { for: 'j-codigo' }, 'Código do Cogno'), aj.botao, aj.texto,
+      h('div', { class: 'codigo-linha' }, entrada, h('button', { class: 'botao-2', type: 'button', onclick: colar }, 'Colar')), erro);
+  }
+
+  function telaPainel(d, p) {
+    const aj = ajuda('As moedas da Liga mostram o quanto você trabalhou. Não são dinheiro e não mudam a nota. Aqui é uma prévia: o saldo oficial é o do Cogno.');
+    const raiz = h('div', { class: 'trabalho' }, avisoAmbiente(d),
+      h('header', { class: 'cabeca' },
+        h('div', { class: 'cabeca-texto' }, h('p', { class: 'sobre' }, 'Meu trabalho'), h('h1', null, d.titulo), h('p', { class: 'quem' }, p.aluno.nome)),
+        h('div', { class: 'saldo' + (W.ganhou ? ' ganhou' : '') }, h('span', { class: 'saldo-rotulo' }, 'suas moedas nesta disciplina', aj.botao),
+          h('strong', null, moeda(p.saldo)), h('span', { class: 'saldo-max' }, 'o máximo é ' + fmt(p.maximo)))),
+      aj.texto, caminhoNiveis(p), situacao(p));
+    const r = W.resultado;
+    if (r && r.disciplina === d.id && r.tipo === 'etapa') raiz.append(resultado(r));
+    raiz.append(h('section', { class: 'proximo', 'aria-label': 'Próximo passo' },
+      h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Próximo passo'), h('p', null, p.proximo.texto)),
+      h('div', { class: 'acoes' }, p.proximo.roteiro ? h('a', { class: 'botao-2', href: rotaDoc(d.id, p.proximo.roteiro), style: 'text-decoration:none' }, 'Ler o roteiro') : null, botaoProximo(d, p))));
+    raiz.append(caixaCodigo(d));
+    raiz.append(secaoEtapas(d, p));
+    for (const n of ['junior', 'pleno', 'senior']) raiz.append(secaoNivel(d, p, n));
+    raiz.append(secaoBonus(p));
+    raiz.append(h('footer', { class: 'rodape-trabalho' },
+      h('span', null, 'Só conta o que você confere por aqui. Um make conferir digitado direto no terminal não entra na entrega.'),
+      h('a', { class: 'botao-2', href: rotaTrabalho(d.id, 'entregar'), style: 'text-decoration:none' }, 'Entregar'),
+      h('button', { class: 'botao-leve', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Como funciona')));
+    return raiz;
+  }
+
+  function secaoEtapas(d, p) {
+    const nv = p.niveis[0];
+    const aj = ajuda('Faça cada etapa seguindo o roteiro e clique em Conferir. Cada etapa certa vale 🪙 ' + nv.regra.hora + ' (no prazo). Errar não custa nada: confira quantas vezes precisar.');
+    return h('section', { class: 'secao-trabalho' },
+      h('header', null, h('h2', null, 'Passo a passo'), aj.botao,
+        h('span', { class: 'regra' }, '🪙 ' + nv.regra.hora + ' por etapa · só o prazo conta'),
+        nv.prazo ? h('span', { class: 'prazo' }, 'prazo ' + dataBR(nv.prazo)) : null),
+      aj.texto,
+      h('ul', { class: 'itens' }, p.etapas.map((e) => {
+        const feito = !!e.certo_em;
+        const sub = feito ? 'certa em ' + quandoBR(e.certo_em)
+          : e.tentativas ? (e.mensagem || 'Ainda não passou.') + ' · ' + e.tentativas + (e.tentativas === 1 ? ' tentativa' : ' tentativas') : 'ainda não conferida';
+        return h('li', { class: 'item' + (feito ? ' feito' : '') },
+          h('span', { class: 'estado-icone', 'aria-hidden': 'true' }, feito ? '✓' : e.id),
+          h('span', { class: 'titulo-item' }, h('code', null, 'e=' + e.id), e.titulo, h('span', { class: 'sub-item' + (!feito && e.tentativas ? ' ruim' : '') }, sub)),
+          h('span', { class: 'valor' }, feito && e.moedas != null ? ['ganhou ', moeda(e.moedas)] : nv.estado === 'sem_codigo' ? '' : ['vale ', moeda(e.vale)]),
+          h('span', { class: 'acoes-item' },
+            e.roteiro ? h('a', { class: 'botao-leve', href: rotaDoc(d.id, e.roteiro) }, 'Roteiro') : null,
+            botaoConferirEtapa(d, e.id, feito ? 'botao-leve' : 'botao-2', feito ? 'Conferir de novo' : 'Conferir')));
+      })));
+  }
+
+  function regraNivel(nv) {
+    const r = nv.regra;
+    return '🪙 ' + r.hora + ' por hora · ' + (r.minutos / 60) + ' h por chamado · dica paga −' + r.dica + '%';
+  }
+
+  function secaoNivel(d, p, n) {
+    const nv = p.niveis.find((x) => x.nivel === n);
+    const itens = p.chamados.filter((c) => c.nivel === n);
+    const cab = h('header', null, h('h2', null, NIVEL_COR[n] + ' ' + nv.nome), h('span', { class: 'regra' }, regraNivel(nv)),
+      nv.prazo ? h('span', { class: 'prazo' }, 'prazo ' + dataBR(nv.prazo)) : null);
+    if (!itens.length) return h('section', { class: 'secao-trabalho' }, cab, h('p', { class: 'vazio-nivel' }, 'Os chamados do ' + nv.nome + ' desta disciplina chegam em breve.'));
+    const icone = { resolvido: '✓', aberto: '▶', pausado: '❚❚', novo: '○', trancado: '🔒' };
+    const lista = h('ul', { class: 'itens' }, itens.map((c) => h('li', {
+      class: 'item' + (c.estado === 'resolvido' ? ' feito' : c.estado === 'aberto' || c.estado === 'pausado' ? ' andando' : c.estado === 'trancado' ? ' trancado' : ''),
+    },
+      h('span', { class: 'estado-icone', 'aria-hidden': 'true' }, icone[c.estado]),
+      h('span', { class: 'titulo-item' }, h('code', null, c.id), c.titulo, h('span', { class: 'sub-item' }, '📨 ' + (c.de || 'a Liga'),
+        c.estado === 'aberto' ? ' · relógio andando' : c.estado === 'pausado' ? ' · pausado em ' + duracao(c.segundos) : '')),
+      h('span', { class: 'valor' }, c.estado === 'resolvido' ? ['ganhou ', moeda(c.moedas)] : ['vale ', moeda(c.vale)]),
+      h('span', { class: 'acoes-item' }, c.estado === 'trancado' ? null
+        : h('a', { class: c.estado === 'resolvido' ? 'botao-leve' : 'botao-2', href: rotaTrabalho(d.id, 'c/' + c.id), style: 'text-decoration:none' },
+          c.estado === 'novo' ? 'Abrir' : c.estado === 'resolvido' ? 'Ver' : 'Continuar')))));
+    return h('section', { class: 'secao-trabalho' }, cab,
+      nv.estado === 'sem_codigo' ? h('p', { class: 'trancado-caixa' }, '🔒 Trancado. Quando terminar o nível anterior, entregue a chave no chat do Cogno: ele manda o código de abertura do ' + nv.nome + '.') : null,
+      lista);
+  }
+
+  function secaoBonus(p) {
+    const aj = ajuda('Depois que você entrega a chave, o Cogno faz uma ou duas perguntas no chat. Acertou? Ele manda um código BONUS-, que você cola no campo Código do Cogno. Vale até 3 por nível.');
+    return h('section', { class: 'secao-trabalho' },
+      h('header', null, h('h2', null, 'Bônus do chat'), aj.botao), aj.texto,
+      p.bonus.length ? h('ul', { class: 'itens' }, p.bonus.map((b) => h('li', { class: 'item feito' },
+        h('span', { class: 'estado-icone' }, '★'), h('span', { class: 'titulo-item' }, 'Pergunta do ' + b.nome, h('span', { class: 'sub-item' }, 'colado em ' + quandoBR(b.colado_em))),
+        h('span', { class: 'valor' }, '+', moeda(b.valor)), h('span'))))
+        : h('p', { class: 'vazio-nivel' }, 'Nenhum bônus ainda.'));
+  }
+
+  // ------------------------------------------------------------- chamado
+  function valeAgora(c, segundos) {
+    const f = (c.faixas || []).find((x) => x.ate == null || segundos <= x.ate);
+    return f ? f.valor : c.vale;
+  }
+
+  function atualizarRelogios() {
+    const agora = Date.now() / 1000;
+    for (const el of document.querySelectorAll('[data-relogio]')) {
+      const c = W.painel && W.painel.chamados.find((x) => x.id === el.dataset.relogio);
+      if (!c) continue;
+      const s = c.segundos + (c.rodando ? agora - W.recebido : 0);
+      el.querySelector('.tempo').textContent = duracao(s) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+      const vale = document.querySelector('[data-vale="' + c.id + '"]');
+      if (vale) vale.replaceChildren(moeda(valeAgora(c, s)));
+      for (const f of document.querySelectorAll('[data-faixa]')) {
+        const ate = f.dataset.faixa === '' ? Infinity : Number(f.dataset.faixa);
+        const anterior = Number(f.dataset.de || 0);
+        f.classList.toggle('agora', s > anterior && s <= ate || (s === 0 && anterior === 0));
+      }
+    }
+  }
+
+  function telaChamado(d, p, id) {
+    const c = p.chamados.find((x) => x.id === id);
+    const voltar = h('a', { class: 'voltar', href: rotaTrabalho(d.id) }, '← Meu trabalho');
+    if (!c) return h('div', { class: 'trabalho' }, voltar, h('p', { class: 'vazio' }, 'Este chamado não existe nesta disciplina.'));
+    const nv = p.niveis.find((x) => x.nivel === c.nivel);
+    const nomeEstado = { novo: 'novo', aberto: 'relógio andando', pausado: 'pausado', resolvido: 'resolvido', trancado: 'trancado' }[c.estado];
+    const pedido = renderMarkdown(c.texto, { id: d.id, caminho: c.caminho }).raiz;
+    const raiz = h('div', { class: 'trabalho' }, voltar,
+      h('div', { class: 'chamado-cabeca' }, h('h1', null, 'Chamado ' + c.id + ' · ' + nv.nome), h('span', { class: 'etiqueta-estado ' + c.estado }, nomeEstado)),
+      h('p', { class: 'de' }, '📨 De: ', h('b', null, c.de || 'a Liga'), ' · ', c.titulo),
+      h('div', { class: 'pedido' }, pedido));
+    if (c.estado === 'trancado') {
+      raiz.append(h('p', { class: 'trancado-caixa' }, '🔒 O ' + nv.nome + ' ainda está trancado. Cole o código de abertura do ' + nv.nome + ' em Meu trabalho: ele vem no chat do Cogno.'));
+      return raiz;
+    }
+    const r = W.resultado;
+    if (r && r.disciplina === d.id && r.tipo === 'chamado' && r.id === c.id) raiz.append(resultado(r));
+    else if (c.estado !== 'resolvido' && c.tentativas && c.mensagem) raiz.append(resultado({ tipo: 'chamado', id: c.id, certo: false, mensagem: c.mensagem }));
+
+    if (c.estado === 'novo') {
+      const ocupado = W.rodando.has('abrir:' + c.id);
+      raiz.append(h('div', { class: 'proximo' },
+        h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Próximo passo'),
+          h('p', null, 'Leia o pedido com calma. Quando abrir o chamado, o relógio começa: dentro de ' + duracao(c.previsto) + ' ele vale ', moeda(c.vale), '.')),
+        h('button', { class: 'botao', type: 'button', disabled: ocupado, onclick: () => rodarNoTrabalho(d, 'abrir:' + c.id, 'cenario', { c: c.id }) },
+          ocupado ? 'Abrindo…' : 'Abrir o chamado ▶')));
+      return raiz;
+    }
+
+    if (c.estado === 'resolvido') {
+      const pagas = Math.max(0, Math.min(c.dicas_contam || 0, 3) - 1);
+      const resumo = 'Resolvido em ' + duracao(c.segundos) + ', ' + (c.dicas_contam ? 'com ' + c.dicas_contam + (c.dicas_contam === 1 ? ' dica' : ' dicas') + (pagas ? ' (' + pagas + ' paga' + (pagas > 1 ? 's' : '') + ')' : ' (grátis)') : 'sem dicas') + '.';
+      const prox = p.chamados.find((x) => x.nivel === c.nivel && x.estado !== 'resolvido' && x.estado !== 'trancado');
+      if (!(r && r.tipo === 'chamado' && r.id === c.id)) {
+        raiz.append(h('div', { class: 'resultado ok' }, h('span', { class: 'icone-resultado' }, '✅'),
+          h('div', { class: 'cresce' }, h('p', null, h('b', null, resumo), ' Você ganhou ', moeda(c.moedas), '.'))));
+      }
+      raiz.append(h('div', { class: 'acoes-chamado' },
+        prox ? h('a', { class: 'botao', href: rotaTrabalho(d.id, 'c/' + prox.id), style: 'text-decoration:none' }, 'Próximo chamado: ' + prox.id + ' ▶')
+          : h('a', { class: 'botao', href: rotaTrabalho(d.id), style: 'text-decoration:none' }, 'Voltar ao Meu trabalho'),
+        c.dicas < c.dicas_existem ? h('button', { class: 'botao-2', type: 'button', onclick: () => pedirDica(d, c) }, 'Ver a dica ' + (c.dicas + 1) + ' (grátis agora)') : null));
+      if (c.dicas_vistas.length) raiz.append(caixaDicas(d, c, true));
+      return raiz;
+    }
+
+    // aberto ou pausado
+    const ajR = ajuda('O relógio só anda com o app aberto. Na hora do intervalo, clique em Pausar. Quanto antes resolver, mais o chamado vale.');
+    const faixas = c.faixas.map((f, i) => h('span', { class: 'faixa-valor', dataset: { faixa: f.ate == null ? '' : String(f.ate), de: String(i ? c.faixas[i - 1].ate : 0) } },
+      (f.ate == null ? 'depois: ' : 'até ' + duracao(f.ate) + ': ') + '🪙 ' + fmt(f.valor)));
+    const relogio = h('div', { class: 'caixa' }, h('h3', null, '⏱ Tempo', ajR.botao), ajR.texto,
+      h('div', { class: 'relogio' + (c.rodando ? '' : ' parado'), dataset: { relogio: c.id } }, h('span', { class: 'tempo' }, duracao(c.segundos)),
+        h('small', null, ' de ' + duracao(c.previsto))),
+      h('p', { class: 'vale-agora' }, 'vale agora ', h('span', { dataset: { vale: c.id } }, moeda(c.vale))),
+      h('div', { class: 'faixas' }, faixas),
+      h('button', { class: 'botao-2', type: 'button', onclick: () => mexerNoRelogio(d, c, c.rodando ? 'pausar' : 'continuar') }, c.rodando ? '❚❚ Pausar' : '▶ Continuar'));
+    const conferindo = W.rodando.has('c:' + c.id);
+    raiz.append(h('div', { class: 'paineis-chamado' }, relogio, caixaDicas(d, c, false)),
+      h('div', { class: 'acoes-chamado' },
+        h('button', { class: 'botao', type: 'button', disabled: conferindo || !ambienteNoAr(d.id), 'data-precisa-ambiente': d.id, onclick: () => rodarNoTrabalho(d, 'c:' + c.id, 'conferir', { c: c.id }) },
+          conferindo ? 'Conferindo…' : 'Conferir'),
+        h('span', { class: 'noar-nota' }, 'A conferência roda no terminal ao lado. Errar não custa moedas.')));
+    return raiz;
+  }
+
+  function caixaDicas(d, c, resolvido) {
+    const ajD = ajuda('A 1ª dica diz onde olhar, a 2ª diz o que está errado e a 3ª diz como resolver. A 1ª é grátis; as outras tiram moedas deste chamado, e o app sempre mostra o preço antes.');
+    const precos = c.precos.length ? [1, 2, 3].map((k) => (k <= c.dicas ? k + 'ª vista' : !c.precos[k - 1] ? k + 'ª grátis' : k + 'ª custa 🪙 ' + c.precos[k - 1])).join(' · ') : '';
+    const proxima = c.dicas + 1;
+    return h('div', { class: 'caixa' }, h('h3', null, '💡 Dicas', ajD.botao), ajD.texto,
+      precos && !resolvido ? h('p', { class: 'precos' }, precos) : null,
+      c.dicas_vistas.map((x) => h('div', { class: 'dica-vista' }, renderMarkdown(x.texto, { id: d.id, caminho: 'cenarios/' + c.id + '/dica' + x.n + '.md' }).raiz)),
+      !resolvido && proxima <= c.dicas_existem ? h('button', { class: 'botao-2', type: 'button', onclick: () => pedirDica(d, c) }, 'Pedir a dica ' + proxima)
+        : !resolvido ? h('p', { class: 'noar-nota' }, c.dicas >= 3 ? 'Você já viu as 3 dicas.' : '') : null);
+  }
+
+  async function mexerNoRelogio(d, c, acao) {
+    try {
+      W.painel = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/chamado', { c: c.id, acao });
+      W.recebido = Date.now() / 1000;
+      desenharTrabalho();
+    } catch (e) { recado(e.message, true); }
+  }
+
+  async function pedirDica(d, c, custo) {
+    try {
+      const r = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/dica', { c: c.id, custo });
+      W.painel = r.painel;
+      W.recebido = Date.now() / 1000;
+      recado(r.custo ? 'Dica ' + r.n + ' aberta. O chamado agora vale 🪙 ' + r.para + '.' : 'Dica ' + r.n + ' aberta.');
+      carregarResumo();
+      desenharTrabalho();
+    } catch (e) {
+      if (e.status === 409 && e.dados && e.dados.confirmar) {
+        if (await confirmarDica(e.dados.confirmar)) return pedirDica(d, c, e.dados.confirmar.custo);
+        return;
+      }
+      recado(e.message, true);
+    }
+  }
+
+  function confirmarDica({ n, custo, de, para }) {
+    const dlg = $('j-dialogo');
+    return new Promise((ok) => {
+      let sim = false;
+      dlg.replaceChildren(
+        h('h2', null, '💡 Dica ' + n + ' de 3'),
+        h('p', null, 'Esta dica custa ', moeda(custo), '.'),
+        h('p', null, 'O chamado passa de ', moeda(de), ' para ', moeda(para), '.'),
+        h('div', { class: 'acoes' },
+          h('button', { class: 'botao', type: 'button', onclick: () => { sim = true; dlg.close(); } }, 'Mostrar a dica'),
+          h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Tentar sozinho')));
+      dlg.addEventListener('close', () => ok(sim), { once: true });
+      dlg.showModal();
+    });
+  }
+
+  // ------------------------------------------------------------ entregar
+  function telaEntregar(d, p) {
+    const caixa = h('textarea', { class: 'chave', readonly: true, rows: '4', 'aria-label': 'Sua chave de entrega', spellcheck: 'false' }, 'Gerando a sua chave…');
+    const copiar = h('button', { class: 'botao', type: 'button', disabled: true }, 'Copiar a chave');
+    api('GET', 'trabalho/' + encodeURIComponent(d.id) + '/chave').then((r) => {
+      caixa.value = r.chave;
+      copiar.disabled = false;
+    }).catch((e) => { caixa.value = e.message; });
+    copiar.addEventListener('click', () => {
+      navigator.clipboard.writeText(caixa.value).then(() => {
+        copiar.textContent = 'Copiada ✓';
+        recado('Chave copiada. Agora cole no chat do Cogno.');
+        setTimeout(() => { copiar.textContent = 'Copiar a chave'; }, 2500);
+      }, () => { caixa.select(); recado('Não consegui copiar sozinho: a chave está selecionada, use Ctrl+C.', true); });
+    });
+    const icone = (n) => (n.estado === 'feito' ? '✅' : n.estado === 'sem_codigo' ? (n.total ? '🔒' : '○') : n.feitos ? '◐' : '○');
+    const depois = p.proximo.acao === 'entregar' && p.proximo.nivel
+      ? h('p', null, 'Depois de entregar, o Cogno manda o código de abertura do ' + p.niveis.find((n) => n.nivel === p.proximo.nivel).nome + '. Cole em Meu trabalho.') : null;
+    return h('div', { class: 'trabalho' }, h('a', { class: 'voltar', href: rotaTrabalho(d.id) }, '← Meu trabalho'),
+      h('p', { class: 'sobre' }, 'Entregar'), h('h1', null, d.titulo),
+      h('ul', { class: 'progresso-niveis' }, p.niveis.map((n) => h('li', null, h('span', null, icone(n)), h('b', null, n.nivel === 'iniciante' ? 'Passo a passo' : n.nome),
+        h('span', { class: 'barra', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (n.total ? Math.round(100 * n.feitos / n.total) : 0) + '%' })),
+        h('span', null, n.feitos + ' de ' + n.total)))),
+      h('ol', { class: 'passos-entrega' },
+        h('li', null, 'Copie a sua chave de entrega. ', copiar),
+        h('li', null, 'Cole no chat do Cogno.'),
+        h('li', null, 'O Cogno responde com a sua nota.')),
+      caixa, depois,
+      h('ul', { class: 'notas' },
+        h('li', null, 'A chave leva o seu nome, o seu e-mail e o que você fez. Ela só vale para você.'),
+        h('li', null, 'Pode entregar de novo quando avançar: o Cogno usa a mais nova.'),
+        h('li', null, 'Saldo nesta prévia: ', moeda(p.saldo), '. O oficial é o que o Cogno responder.')));
+  }
+
+  // -------------------------------------------------------------- moedas
+  async function renderMoedas() {
+    document.title = 'Suas moedas · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'Suas moedas'));
+    E.doc = null;
+    renderComandos(null);
+    const principal = $('j-principal');
+    if (!ehAluno()) { principal.replaceChildren(semCadastro(null)); return; }
+    await carregarResumo();
+    const r = W.resumo;
+    if (!r || lerRota().tela !== 'moedas') return;
+    principal.replaceChildren(h('div', { class: 'trabalho' },
+      h('header', { class: 'cabeca' }, h('div', { class: 'cabeca-texto' }, h('p', { class: 'sobre' }, 'Suas moedas'), h('h1', null, r.aluno.nome)),
+        h('div', { class: 'saldo' }, h('span', { class: 'saldo-rotulo' }, 'em todas as disciplinas'), h('strong', null, moeda(r.total)))),
+      h('p', null, 'As moedas da Liga mostram o quanto você trabalhou. Não são dinheiro e não mudam a nota. Aqui é uma prévia: o saldo oficial é o do Cogno.'),
+      r.disciplinas.length ? h('ul', { class: 'itens' }, r.disciplinas.map((x) => h('li', { class: 'item' },
+        h('span', { class: 'estado-icone' }, '🪙'),
+        h('span', { class: 'titulo-item' }, x.titulo, h('span', { class: 'sub-item' }, x.niveis.filter((n) => n.moedas).map((n) => n.nome + ' ' + fmt(n.moedas)).join(' · ') || 'nada ainda')),
+        h('span', { class: 'valor' }, moeda(x.saldo)),
+        h('span', { class: 'acoes-item' }, h('a', { class: 'botao-2', href: rotaTrabalho(x.id), style: 'text-decoration:none' }, 'Meu trabalho')))))
+        : h('p', { class: 'vazio-nivel' }, 'Instale a disciplina do seu módulo para começar.')));
+  }
+
+  /** O resultado de um make conferir que a tela registrou. */
+  function aoTrabalho(t) {
+    W.resultado = t;
+    if ((t.tipo === 'etapa' || t.tipo === 'chamado') && t.contou !== false) {
+      const nome = (t.tipo === 'etapa' ? 'Etapa ' : 'Chamado ') + t.id;
+      if (t.certo && t.primeira) { W.ganhou = true; recado('✅ ' + nome + (t.tipo === 'etapa' ? ' certa' : ' resolvido') + '! +🪙 ' + fmt(t.moedas) + '. Saldo: 🪙 ' + fmt(t.saldo) + '.'); }
+      else if (!t.certo) recado('❌ ' + nome + ': ainda não. Errar não custa moedas.');
+    } else if (t.mensagem) recado(t.mensagem, t.contou === false);
+    carregarResumo();
+  }
+
+
+
+  // ------------------------------------------------------------ tutorial
+  /** A primeira vez de qualquer pessoa: a historia da Liga e como usar a tela, em 6 passos. */
+  function tutorial() {
+    const dlg = $('j-dialogo');
+    let passo = 0;
+    let depois = null;
+    const caixas = (...nomes) => h('div', { class: 'esquema' }, nomes.map(([t, s, destaque]) => h('div', { class: destaque ? 'destaque' : '' }, h('b', null, t), s ? h('small', null, s) : null)));
+    const passos = [
+      ['A Liga Sudoers precisa de você', () => [
+        h('p', null, 'Todo sistema guarda uma história em camadas. Na superfície, o painel e o relatório. Por baixo, o dado que ninguém olha, até o dia em que ele erra.'),
+        h('p', null, 'A Guerra dos Dados começou. A ', h('b', null, 'Liga Sudoers'), ', um e-commerce de SP, MG e RJ, procura o novo ', h('b', null, 'Mestre dos Dados'), ' e está formando novos heróis: gente que não tem medo do terminal e desce até a última camada para entender o que aconteceu.'),
+        episodio('A Guerra dos Dados', SAGA.guerra[0]),
+        h('p', null, 'Assista ao episódio 00, se quiser, e siga: em um minuto, este tutorial mostra como a sua jornada funciona.')]],
+      ['Cada disciplina é uma missão', () => [
+        caixas(['Escolha', 'na tela inicial'], ['Instalar', 'baixa para a sua máquina', true], ['Abrir', 'e começar']),
+        h('p', null, 'Na tela inicial, escolha a disciplina e clique em ', h('b', null, 'Instalar'), '. Ela é um repositório git que roda na sua máquina, com Docker. Depois é só clicar em ', h('b', null, 'Abrir'), '.')]],
+      ['O roteiro e o terminal, lado a lado', () => [
+        h('div', { class: 'esquema tela-esquema' }, h('div', null, h('b', null, 'Roteiro'), h('small', null, 'o que fazer, passo a passo')),
+          h('div', { class: 'destaque' }, h('b', null, 'Bancada'), h('small', null, 'vídeo · Comandos · terminal'))),
+        h('p', null, 'À esquerda, o roteiro diz o que fazer. À direita, a bancada: os vídeos tocam ali, ', h('b', null, 'Comandos'), ' roda os atalhos da disciplina com um clique e o terminal mostra tudo o que acontece.'),
+        h('p', null, 'Nos blocos de código, o botão ', h('span', { class: 'exemplo-codigo' }, 'no terminal'), ' cola o comando para você. Você confere e aperta Enter.')]],
+      ['Fiz certo?', () => [
+        h('pre', { class: 'mini-terminal' }, h('span', { class: 'p' }, '$ '), 'make conferir e=1\n', h('span', { class: 'ok' }, '✓ tabela criada\n'), h('span', { class: 'ruim' }, '✗ falta a coluna dt_pedido')),
+        h('p', null, h('b', null, 'make conferir'), ' confere a etapa e diz exatamente o que falta. ', h('b', null, 'Errar não custa nada'), ': corrija e confira de novo. Perdeu o fio? ', h('b', null, 'make status'), ' mostra onde você parou.')]],
+      ['Uma missão por vez', () => [
+        caixas(['● Nada no ar', 'botão no topo', true], ['Parar', 'mantém os seus dados']),
+        h('p', null, 'O botão no topo mostra o que está rodando na sua máquina. Rode ', h('b', null, 'uma disciplina por vez'), ': juntas, elas disputam memória e portas. Antes de subir a segunda, o app avisa e oferece parar a primeira.')]],
+      ['Escolha o seu caminho', () => [
+        h('div', { class: 'mini-caminho' }, [['Iniciante', 'o recruta'], ['Júnior', 'o 1º chamado'], ['Pleno', 'o que se esconde'], ['Sênior', 'rumo a Mestre']]
+          .map(([n, s]) => h('div', null, h('b', null, n), h('small', null, s)))),
+        h('p', null, h('b', null, 'É da Liga Sudoers (Os escolhidos)?'), ' Alunos e mentorandos entram pelo botão abaixo. O caminho até as ', h('span', { class: 'm' }, '🪙 moedas da Liga'), ' é este, e a tela inicial mostra em que passo você está:'),
+        caminhoMoedas(null),
+        h('p', null, 'Em ', h('a', { href: '#/liga', onclick: () => dlg.close() }, 'A Liga Sudoers'), ' estão a saga em vídeo e as ', h('b', null, 'missões'), ': assista aos episódios, leia os capítulos, siga o canal e ganhe ⭐ pontos de herói.')]],
+    ];
+    const desenhar = () => {
+      const [titulo, corpo] = passos[passo];
+      const ultimo = passo === passos.length - 1;
+      const topo = h('div', { class: 'apres-topo' }, h('canvas', { class: 'chuva' }),
+        h('div', { class: 'marca-grande' }, h('img', { src: '/logo.jpg', alt: '', width: '40', height: '40' }), 'Liga Sudoers'));
+      const acoes = ultimo
+        ? [ehAluno() ? h('button', { class: 'botao', type: 'button', onclick: () => dlg.close() }, 'Começar ▶')
+          : h('button', { class: 'botao', type: 'button', onclick: () => { depois = 'aluno'; dlg.close(); } }, 'Sou da Liga (Os escolhidos) ▶'),
+          ehAluno() ? null : h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Vou estudar por conta própria')]
+        : [h('button', { class: 'botao', type: 'button', onclick: () => { passo++; desenhar(); } }, passo ? 'Próximo ▶' : 'Começar o tutorial ▶'),
+          passo ? h('button', { class: 'botao-2', type: 'button', onclick: () => { passo--; desenhar(); } }, '◀ Voltar') : null,
+          h('button', { class: 'botao-leve', type: 'button', onclick: () => dlg.close() }, 'Pular o tutorial')];
+      dlg.replaceChildren(h('div', { class: 'apresentacao' }, topo, h('div', { class: 'apres-corpo' },
+        h('div', { class: 'passos' }, passos.map((_, i) => h('i', { class: i === passo ? 'atual' : i < passo ? 'feito' : '' })),
+          h('span', { class: 'passos-rotulo' }, 'tutorial · ' + (passo + 1) + ' de ' + passos.length)),
+        h('h2', null, titulo), ...corpo(), h('div', { class: 'acoes' }, ...acoes), ultimo ? criador() : null)));
+      chuva(topo.querySelector('canvas'));
+      dlg.querySelector('.botao').focus();
+    };
+    dlg.addEventListener('close', () => {
+      memoria.gravar('tutorial', 1);
+      if (depois === 'aluno') setTimeout(() => apresentacao(() => navegar(), 1), 0);
+    }, { once: true });
+    desenhar();
+    dlg.showModal();
+  }
+
+  // ------------------------------------------------------------ a liga
+  const SAGA = {
+    canal: 'https://www.youtube.com/@aquinovale',
+    // A Guerra dos Dados: jogos de airsoft que contam a historia da Liga. [missao, titulo, video]
+    guerra: [
+      ['ep0', 'Episódio 00 · A Jornada Sudoers começou', 'jGAaCVwtJ60'],
+      ['ep1', 'Episódio 01 · A busca pelo novo Mestre dos Dados', 'qPfhfPeDjEk'],
+      ['ep2', 'Episódio 02 · O Desafio para se tornar Mestre dos Dados', 'PDId5bGoqTg'],
+    ],
+    bit: ['bit1', 'Capítulo 01', 'VRCMEM_8PVQ'],
+    // O Despertar do Bit, em texto. [missao, titulo, Medium]
+    capitulos: [
+      ['ler1', 'Capítulo 1: A Última Camada', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-1-a-%C3%BAltima-camada-5a15c8c3da73'],
+      ['ler2', 'O Pergaminho Sagrado dos Dados', 'https://medium.com/@aquino.vale/o-pergaminho-sagrado-dos-dados-83563788bb55'],
+      ['ler3', 'Capítulo 2: As Camadas Esquecidas', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-2-as-camadas-esquecidas-8d3a2ff38174'],
+      ['ler4', 'Capítulo 3: O Despertar Abaixo dos Ecos', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-3-o-despertar-abaixo-dos-ecos-edc667d8541c'],
+    ],
+  };
+  const veja = (id) => 'https://www.youtube.com/watch?v=' + id;
+  const fora = (href, texto, aoAbrir) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer', onclick: aoAbrir }, texto);
+  const feita = (m) => !!(W.missoes && W.missoes.feitas.includes(m));
+
+  async function carregarMissoes() {
+    try { W.missoes = (await api('GET', 'trabalho')).missoes; } catch { /* sem pontos, a tela segue */ }
+    pintarPontos();
+  }
+  function pintarPontos() {
+    const m = W.missoes;
+    document.querySelectorAll('.pontos-total').forEach((el) => {
+      el.textContent = m ? '⭐ ' + m.pontos + ' de ' + m.maximo + ' pontos de herói' : '⭐ pontos de herói';
+    });
+    document.querySelectorAll('[data-missao]').forEach((el) => el.classList.toggle('feita', feita(el.dataset.missao)));
+  }
+  async function cumprir(m) {
+    if (feita(m)) return;
+    try {
+      const r = await api('POST', 'trabalho/missao', { m });
+      W.missoes = r;
+      if (r.ganhou) recado('Missão cumprida! +⭐ ' + r.ganhou + '. Você tem ⭐ ' + r.pontos + ' pontos de herói.');
+    } catch (e) { recado(e.message, true); }
+    pintarPontos();
+  }
+
+  /** Um episodio da saga, tocando ali mesmo. So carrega o YouTube quando o aluno clica. */
+  function episodio(serie, [m, titulo, id]) {
+    const caixa = h('div', { class: 'episodio', 'data-missao': m });
+    caixa.append(h('button', { class: 'episodio-capa', type: 'button', onclick: () => {
+      caixa.replaceChildren(h('iframe', { src: urlDoPlayer({ id }), title: titulo,
+        allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerpolicy: 'strict-origin-when-cross-origin' }));
+      cumprir(m);
+    } }, h('span', { class: 'episodio-play', 'aria-hidden': 'true' }, '▶'), h('span', null, h('small', null, serie), h('b', null, titulo))));
+    return caixa;
+  }
+
+  async function copiarParaColar(texto, aviso) {
+    try { await navigator.clipboard.writeText(texto); recado(aviso); return true; }
+    catch { recado('Não deu para copiar. Selecione o texto e copie com Ctrl+C.', true); return false; }
+  }
+
+  /** As missoes da Liga. Assistir o app ve; o resto o Cogno confere no chat, cada uma do seu jeito. */
+  function missoesDaLiga() {
+    const cod = W.missoes && W.missoes.codigo;
+    const pts = { ler1: 20, ler2: 20, ler3: 20, ler4: 20, inscrever: 30, comentar: 30, compartilhar: 30 };
+    const linha = (m, texto, como, acao) => h('li', { 'data-missao': m }, h('span', { class: 'missao-check', 'aria-hidden': 'true' }),
+      h('span', { class: 'cresce' }, h('span', { class: 'missao-titulo' }, texto), h('small', { class: 'missao-como' }, ...[].concat(como))),
+      h('span', { class: 'missao-pontos' }, '+⭐ ' + (pts[m] || 10)), acao);
+    // abrir o link libera o "feito": o app nao enxerga o YouTube nem o Medium
+    const comLink = (m, href, rotulo, feito) => {
+      const ok = h('button', { class: 'botao-2', type: 'button', disabled: '', onclick: () => cumprir(m) }, feito);
+      return h('span', { class: 'missao-acoes' }, fora(href, rotulo, () => ok.removeAttribute('disabled')), ok);
+    };
+    const chip = h('code', { class: 'chip-heroi' }, cod || 'LIGA-……');
+    const convite = 'A Liga Sudoers está formando novos heróis de dados. Assista a A Guerra dos Dados: ' + veja(SAGA.guerra[0][2]) +
+      (cod ? ' . No cadastro do app Jornada, use o meu código de herói: ' + cod : '');
+    const semCodigo = 'Entre na Liga (Os escolhidos) para ter o seu código de herói.';
+    return h('div', { class: 'missoes-caixa' },
+      cod ? h('div', { class: 'codigo-heroi' }, h('span', null, 'Seu código de herói'), h('code', null, cod),
+        h('button', { class: 'botao-2', type: 'button', onclick: () => copiarParaColar(cod, 'Código copiado.') }, 'Copiar'),
+        h('small', null, 'É com ele que o Cogno reconhece o seu comentário e as suas indicações.'))
+        : h('p', { class: 'noar-nota' }, semCodigo + ' É com ele que o Cogno confere o comentário e as indicações.'),
+      h('ul', { class: 'missoes' },
+        SAGA.guerra.concat([SAGA.bit]).map(([m, t, id]) => linha(m, 'Assista: ' + (m === 'bit1' ? 'O Despertar do Bit, ' : '') + t,
+          'Conta sozinho quando você dá o play.',
+          h('button', { class: 'botao-2', type: 'button', onclick: () => { tocar({ id, titulo: t }); cumprir(m); } }, '▶ Assistir'))),
+        SAGA.capitulos.map(([m, t, u]) => linha(m, 'Leia: ' + t, 'No chat, o Cogno faz uma pergunta sobre o capítulo.', comLink(m, u, 'Abrir no Medium', '✓ Li'))),
+        linha('inscrever', 'Inscreva-se no canal da Liga no YouTube', 'Mande no chat do Cogno o print do canal com o botão "Inscrito".',
+          comLink('inscrever', SAGA.canal + '?sub_confirmation=1', 'Abrir o canal', '✓ Inscrito')),
+        linha('curtir', 'Curta o Episódio 00', 'Mande no chat do Cogno o print do vídeo com a curtida.',
+          comLink('curtir', veja(SAGA.guerra[0][2]), 'Abrir o vídeo', '✓ Curti')),
+        linha('comentar', 'Comente no Episódio 01: a que nível você quer chegar?',
+          cod ? ['Escreva ', chip, ' no comentário. O Cogno acha o seu comentário pelo código.'] : semCodigo,
+          comLink('comentar', veja(SAGA.guerra[1][2]), 'Abrir o vídeo', '✓ Comentei')),
+        linha('compartilhar', 'Indique um colega', 'Ele digita o seu código no cadastro. Conta quando ele entregar o primeiro trabalho.',
+          h('button', { class: 'botao-2', type: 'button', onclick: async () => { if (await copiarParaColar(convite, 'Convite copiado. Cole para um colega.')) cumprir('compartilhar'); } }, 'Copiar convite'))));
+  }
+
+  /** Na tela inicial: o chamado da Liga, com o caminho para a historia. */
+  function chamadaLiga() {
+    return h('section', { class: 'chamada-liga' },
+      h('div', { class: 'cresce' }, h('b', null, 'A Guerra dos Dados começou.'),
+        h('span', null, ' A Liga Sudoers procura o novo Mestre dos Dados. Assista à saga, cumpra as missões e ganhe '),
+        h('span', { class: 'pontos-total' }, '⭐ pontos de herói'), h('span', null, '.')),
+      h('a', { class: 'botao-2', href: '#/liga', style: 'text-decoration:none' }, 'Conhecer a Liga ▶'));
+  }
+
+  function renderLiga() {
+    document.title = 'A Liga Sudoers · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'A Liga Sudoers'));
+    E.doc = null;
+    renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('img', { class: 'liga-logo', src: '/logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers'),
+      h('h1', null, 'Procuram-se novos heróis'));
+    const niveis = [
+      ['Iniciante', 'O recruta', 'Você recebe o mapa e aprende o caminho, etapa por etapa: subir o ambiente, consultar, transformar, conferir. Errar faz parte do treino.'],
+      ['Júnior', 'O primeiro chamado', 'Alguém da Liga pede ajuda com um problema de verdade. Você investiga sozinho e, se travar, pede uma dica.'],
+      ['Pleno', 'O que se esconde', 'O erro não está onde parece. O relatório bate, mas o número mente. Você aprende a desconfiar e a provar.'],
+      ['Sênior', 'Rumo a Mestre dos Dados', 'Você protege a Liga do que ainda não quebrou: testes, processos que se refazem sozinhos, dados que não enganam o modelo.'],
+    ];
+    const raiz = h('div', { class: 'trabalho liga' }, topo,
+      h('div', { class: 'liga-texto' },
+        h('p', { class: 'liga-abre' }, 'Todo sistema guarda uma história em camadas. Na superfície fica o que todo mundo vê: o painel, o relatório, o número da reunião. Por baixo, camada após camada, mora o dado que ninguém olha, até o dia em que ele erra.'),
+        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
+        h('p', null, 'A Guerra dos Dados começou, e a Liga procura o novo ', h('b', null, 'Mestre dos Dados'), '. Para isso está formando ', h('b', null, 'novos heróis'), ': gente que não tem medo do terminal, que lê o erro até o fim e que desce até a última camada para entender o que aconteceu.'),
+        h('p', null, 'Você entra como recruta. Cada disciplina é uma missão; cada missão termina numa entrega.')),
+      h('h2', { class: 'liga-h2' }, 'A Guerra dos Dados'),
+      h('p', null, 'A saga gravada em campo: a Liga em missão, atrás do novo Mestre dos Dados.'),
+      h('div', { class: 'liga-episodios' }, SAGA.guerra.map((ep) => episodio('A Guerra dos Dados', ep))),
+      h('h2', { class: 'liga-h2' }, 'O Despertar do Bit'),
+      h('p', null, 'A origem da Liga, em vídeo e em capítulos.'),
+      h('div', { class: 'liga-episodios' }, episodio('O Despertar do Bit', SAGA.bit),
+        h('ul', { class: 'liga-capitulos' }, SAGA.capitulos.map(([m, t, u]) => h('li', { 'data-missao': m }, fora(u, t))))),
+      h('h2', { class: 'liga-h2' }, 'A sua jornada na Liga'),
+      h('ol', { class: 'liga-niveis' }, niveis.map(([n, papel, texto]) => h('li', null,
+        h('span', { class: 'liga-nivel' }, n), h('b', null, papel), h('p', null, texto)))),
+      h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Missões da Liga'), h('span', { class: 'pontos-total' })),
+      h('p', null, 'Desafios fora das disciplinas. Os ', h('b', null, 'pontos de herói'), ' mostram o quanto você vive a Liga: não são moedas e não mudam a sua nota. Cada missão diz como é conferida.'),
+      missoesDaLiga(),
+      h('div', { class: 'proximo' },
+        h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Pronto para começar?'),
+          h('p', null, ehAluno() ? 'Abra a disciplina do seu módulo e vá em Meu trabalho.' : 'Escolha uma disciplina. Se você é da Liga Sudoers (Os escolhidos), entre para entregar o trabalho pelo app.')),
+        ehAluno() ? h('a', { class: 'botao', href: '#/', style: 'text-decoration:none' }, 'Escolher a disciplina ▶')
+          : h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => { location.hash = '#/'; }) }, 'Entrar na Liga (Os escolhidos) ▶')),
+      criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+    pintarPontos();
+    carregarMissoes().then(() => {
+      const caixa = raiz.querySelector('.missoes-caixa');
+      if (caixa && raiz.isConnected) caixa.replaceWith(missoesDaLiga());
+      pintarPontos();
+    });
+  }
+
   // ------------------------------------------------------------ navegacao
   async function recarregarInicio() {
     try { E.inicio = await api('GET', 'inicio'); } catch { return; }
     for (const r of T.mapa.values()) pintarAba(r);
     const rota = lerRota();
     if (rota.tela === 'inicio') renderInicio();
-    else if (!E.doc) navegar();     // estava na tela "instalar esta disciplina"
+    else if (rota.tela === 'trabalho') renderTrabalho(rota);
+    else if (rota.tela === 'disciplina' && !E.doc) navegar();     // estava na tela "instalar esta disciplina"
   }
 
   function navegar() {
     if (!E.inicio) return;
     E.rota = lerRota();
-    if (E.rota.tela === 'inicio') renderInicio(); else renderDisciplina(E.rota);
+    if (E.rota.tela === 'inicio') renderInicio();
+    else if (E.rota.tela === 'trabalho') renderTrabalho(E.rota);
+    else if (E.rota.tela === 'moedas') renderMoedas();
+    else if (E.rota.tela === 'liga') renderLiga();
+    else renderDisciplina(E.rota);
     atualizarBancada();
   }
 
@@ -1322,6 +2299,31 @@
     ligarEventos();
     ligarNoAr();
     carregarAmbiente(false);
+    if (ehAluno()) carregarResumo();
+    carregarMissoes();
+    $('j-tutorial').addEventListener('click', tutorial);
+    // Voltar: a pilha das telas desta visita; sem tela anterior, volta para o inicio
+    const pilha = [location.hash || '#/'];
+    let voltando = false;
+    const naHome = () => ['', '#', '#/'].includes(location.hash);
+    const mostrarVoltar = () => { $('j-voltar').hidden = naHome(); };
+    window.addEventListener('hashchange', () => {
+      if (!voltando) pilha.push(location.hash || '#/');
+      voltando = false;
+      mostrarVoltar();
+    });
+    $('j-voltar').addEventListener('click', () => {
+      pilha.pop();
+      let antes = pilha[pilha.length - 1] || '#/';
+      if (antes === (location.hash || '#/')) antes = '#/';
+      if (!pilha.length) pilha.push(antes);
+      voltando = true;
+      location.hash = antes;
+    });
+    mostrarVoltar();
+    if (!memoria.ler('tutorial', 0) && !$('j-dialogo').open) tutorial();
+    setInterval(atualizarRelogios, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && E.rota.tela === 'trabalho') renderTrabalho(E.rota); });
   }
 
   iniciar();

@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jornada</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/logo.jpg">
 <link rel="stylesheet" href="/vendor/xterm.css">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <div id="j-app" class="app">
   <header class="topo">
-    <a class="marca" href="#/" title="Todas as disciplinas"><span class="marca-sinal" aria-hidden="true">$_</span> Jornada</a>
+    <a class="marca" href="#/" title="Todas as disciplinas"><img class="marca-logo" src="/logo.jpg" alt="Sudoers AI" width="30" height="30"> Jornada</a>
+    <button id="j-voltar" class="voltar" type="button" title="Voltar para a tela anterior" hidden>◀ Voltar</button>
     <nav id="j-migalhas" class="migalhas" aria-label="Onde você está"></nav>
     <span class="topo-espaco"></span>
+    <a id="j-moedas" class="moedas" href="#/moedas" hidden></a>
     <button id="j-noar" class="noar" type="button" aria-expanded="false" aria-controls="j-noar-painel">…</button>
+    <button id="j-tutorial" class="botao-leve" type="button" title="Rever o tutorial da Liga">Tutorial</button>
     <button id="j-alternar-bancada" class="botao-leve" type="button" aria-pressed="false">Bancada</button>
   </header>
 

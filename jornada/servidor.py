@@ -18,13 +18,14 @@ import queue
 import re
 import secrets
 import socket
+import threading
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socketserver import TCPServer
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import __version__, ambiente, caminhos, disciplinas, estado, noar
+from . import __version__, ambiente, caminhos, disciplinas, estado, noar, trabalho
 from .sessoes import Central
 
 COOKIE = "jornada_t"
@@ -41,8 +42,8 @@ CSP_PAGINA = (
 CSP_ARQUIVO = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; sandbox"
 
 PAGINA_SEM_TOKEN = """<!doctype html><html lang="pt-br"><meta charset="utf-8"><title>Jornada</title>
-<body style="font:16px/1.6 system-ui,sans-serif;max-width:34rem;margin:18vh auto;padding:0 1.5rem;color:#1c2330">
-<h1 style="font-size:1.4rem">Abra a Jornada pelo terminal</h1>
+<body style="font:16px/1.6 system-ui,sans-serif;max-width:34rem;margin:18vh auto;padding:0 1.5rem;color:#cfeedd;background:#030806">
+<h1 style="font:600 1.3rem ui-monospace,monospace;color:#3dff8f">Abra a Jornada pelo terminal</h1>
 <p>Esta página controla comandos na sua máquina, então só abre com o endereço completo
 que o comando <code>jornada</code> mostra no terminal (ele termina com <code>?t=…</code>).</p>
 <p>Volte ao terminal, copie o endereço e cole aqui no navegador.</p></body></html>"""
@@ -83,6 +84,20 @@ class Jornada(ThreadingHTTPServer):
         porta = self.server_address[1]
         self.hosts = {"127.0.0.1:%d" % porta, "localhost:%d" % porta}
         self.origens = {"http://" + h for h in self.hosts}
+        self._parar = threading.Event()
+        threading.Thread(target=self._relogio, daemon=True, name="relogio").start()
+
+    def _relogio(self) -> None:
+        """O relogio dos chamados so anda com uma pagina da Jornada aberta."""
+        while not self._parar.wait(10):
+            try:
+                trabalho.tique(self.central.tem_ouvintes())
+            except Exception:  # noqa: BLE001 - o relogio nunca derruba o servidor
+                pass
+
+    def server_close(self) -> None:
+        self._parar.set()
+        super().server_close()
 
     def server_bind(self) -> None:
         # o HTTPServer padrao consulta o DNS reverso do endereco, e no Mac isso leva segundos
@@ -215,7 +230,13 @@ class Tratador(BaseHTTPRequestHandler):
                 "disciplinas": disciplinas.situacao(cat),
                 "artigos": cat.get("artigos"),
                 "progresso": estado.ler()["disciplinas"],
+                "aluno": trabalho.aluno(),
             })
+        elif p[:1] == ["trabalho"]:
+            try:
+                self._trabalho(metodo, p[1:])
+            except trabalho.Recusa as e:
+                raise Erro(409, e.mensagem, **e.extra)
         elif p == ["ambiente"] and metodo == "GET":
             self._json(ambiente.verificar(forcar=q.get("forcar") == "1"))
         elif p == ["agora"] and metodo == "GET":
@@ -253,6 +274,67 @@ class Tratador(BaseHTTPRequestHandler):
             self._json({})
         else:
             raise Erro(404, "nao encontrado")
+
+    def _trabalho(self, metodo: str, p: List[str]) -> None:
+        """Meu trabalho: cadastro, codigos do Cogno, chamados, dicas e a chave de entrega."""
+        cat = self.server.catalogo
+        if p == [] and metodo == "GET":
+            self._json(trabalho.resumo(cat, disciplinas.pasta_da))
+            return
+        if p == ["cadastro"] and metodo == "POST":
+            c = self._corpo_json()
+            self._json({"aluno": trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"))})
+            return
+        if p == ["missao"] and metodo == "POST":
+            self._json(trabalho.cumprir_missao(self._corpo_json().get("m")))
+            return
+        if not p:
+            raise Erro(404, "nao encontrado")
+        d = self._disciplina(p[0])
+        if not d.get("avaliacao"):
+            raise Erro(404, "%s ainda não tem entrega pelo app." % d["titulo"])
+        raiz = disciplinas.pasta_da(d["id"])
+        resto = p[1:]
+        if resto == [] and metodo == "GET":
+            self._json(trabalho.painel(d, raiz))
+        elif resto == ["codigo"] and metodo == "POST":
+            r = trabalho.colar_codigo(d, str(self._corpo_json().get("codigo", ""))[:400], cat)
+            self._json(dict(r, painel=trabalho.painel(d, raiz)))
+        elif resto == ["chamado"] and metodo == "POST":
+            c = self._corpo_json()
+            trabalho.relogio(d, str(c.get("c", "")), str(c.get("acao", "")))
+            self._json(trabalho.painel(d, raiz))
+        elif resto == ["dica"] and metodo == "POST":
+            c = self._corpo_json()
+            r = trabalho.pedir_dica(d, raiz, str(c.get("c", "")), c.get("custo"))
+            self._json(dict(r, painel=trabalho.painel(d, raiz)))
+        elif resto == ["chave"] and metodo == "GET":
+            self._json(trabalho.chave(d, raiz))
+        else:
+            raise Erro(404, "nao encontrado")
+
+    def _acompanhar(self, d: Dict[str, Any], alvo: str, dados: Dict[str, Any]):
+        """O que a tela Meu trabalho registra quando um comando da disciplina termina.
+
+        So para quem se cadastrou, e so nas disciplinas com entrega: para os
+        outros, os comandos continuam exatamente iguais.
+        """
+        if not d.get("avaliacao") or not trabalho.aluno():
+            return None
+        raiz = disciplinas.pasta_da(d["id"])
+        e = str(dados.get("e") or "").strip()
+        c = str(dados.get("c") or "").strip().lower()
+        if alvo == "conferir" and (e or c):
+            return lambda s: trabalho.registrar_conferencia(
+                d, raiz, e=None if c else e, c=c or None, certo=s.codigo == 0, mensagem=trabalho.ultima_linha(bytes(s.historico)))
+        if alvo == "cenario" and c:
+            aviso = trabalho.pode_abrir(d, raiz, c)
+            if aviso:
+                raise Erro(409, aviso)
+            return lambda s: trabalho.abrir_chamado(d, raiz, c) if s.codigo == 0 else None
+        if alvo == "dica" and c in trabalho.CHAMADOS:
+            raise Erro(409, "Peça a dica pela tela do chamado: lá você vê quanto ela custa antes de abrir.", trabalho_dica=c)
+        return None
 
     def _disciplina(self, id_: str, precisa_instalada: bool = True) -> Dict[str, Any]:
         try:
@@ -328,7 +410,8 @@ class Tratador(BaseHTTPRequestHandler):
             for x in alvo["parametros"]:
                 if x["obrigatorio"] and not str(dados.get(x["nome"], "")).strip():
                     raise Erro(400, "falta informar %s (ex.: make %s %s=...)" % (x["nome"], alvo["nome"], x["nome"]))
-            s = central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas)
+            ao_terminar = self._acompanhar(d, alvo["nome"], dados)
+            s = central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas, ao_terminar=ao_terminar)
             s.sobe = bool(alvo.get("sobe"))
             return s
         raise Erro(400, "tipo de sessao desconhecido")

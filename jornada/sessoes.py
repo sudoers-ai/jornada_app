@@ -17,7 +17,7 @@ import struct
 import termios
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 HISTORICO_MAX = 400_000  # bytes guardados por sessao, para quem recarrega a pagina
 SESSOES_MAX = 12
@@ -35,6 +35,8 @@ class Sessao:
         self.viva = True
         self.codigo: Optional[int] = None
         self.sobe = False  # este comando esta subindo containers
+        # chamado quando o processo termina; o que devolver vai junto no evento "fim"
+        self.ao_terminar: Optional[Callable[["Sessao"], Optional[Dict[str, Any]]]] = None
 
     def resumo(self) -> Dict[str, Any]:
         return {"id": self.id, "titulo": self.titulo, "tipo": self.tipo, "disciplina": self.disciplina,
@@ -52,7 +54,8 @@ class Central:
 
     # ---------------------------------------------------------------- abrir
     def abrir(self, argv: List[str], cwd: str, titulo: str, tipo: str, disciplina: Optional[str] = None,
-              cols: int = 100, linhas: int = 30) -> Sessao:
+              cols: int = 100, linhas: int = 30,
+              ao_terminar: Optional[Callable[[Sessao], Optional[Dict[str, Any]]]] = None) -> Sessao:
         with self._trava:
             vivas = [s for s in self._sessoes.values() if s.viva]
             if len(vivas) >= SESSOES_MAX:
@@ -75,6 +78,7 @@ class Central:
                     os._exit(127)
         _redimensionar(fd, cols, linhas)
         s = Sessao(id_, titulo, tipo, disciplina, pid, fd)
+        s.ao_terminar = ao_terminar  # antes de a leitura comecar: um comando rapido pode acabar logo
         with self._trava:
             self._sessoes[id_] = s
         self._publicar({"t": "abriu", "sessao": s.resumo()})
@@ -95,14 +99,23 @@ class Central:
                     del s.historico[: len(s.historico) - HISTORICO_MAX]
                 self._publicar_travado({"t": "saida", "s": s.id, "d": base64.b64encode(dados).decode("ascii")})
         codigo = _esperar(s.pid)
+        s.codigo = codigo
+        extra = None
+        if s.ao_terminar is not None:
+            try:
+                extra = s.ao_terminar(s)
+            except Exception:  # noqa: BLE001 - registrar o resultado nunca derruba o terminal
+                extra = None
         with self._trava:
             s.viva = False
-            s.codigo = codigo
             try:
                 os.close(s.fd)
             except OSError:
                 pass
-            self._publicar_travado({"t": "fim", "s": s.id, "codigo": codigo})
+            evento: Dict[str, Any] = {"t": "fim", "s": s.id, "codigo": codigo}
+            if extra:
+                evento["trabalho"] = extra
+            self._publicar_travado(evento)
 
     # ------------------------------------------------------------- operacoes
     def _viva(self, id_: str) -> Sessao:
@@ -152,6 +165,11 @@ class Central:
             return [s.disciplina for s in self._sessoes.values() if s.viva and s.sobe and s.disciplina]
 
     # --------------------------------------------------------------- eventos
+    def tem_ouvintes(self) -> bool:
+        """Ha uma pagina da Jornada aberta agora?"""
+        with self._trava:
+            return bool(self._ouvintes)
+
     def ouvir(self) -> "queue.Queue[Dict[str, Any]]":
         """Novo ouvinte. Recebe primeiro o retrato atual, depois o que acontecer."""
         q: "queue.Queue[Dict[str, Any]]" = queue.Queue(maxsize=5000)
