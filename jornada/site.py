@@ -1,0 +1,197 @@
+"""O site da Jornada: a vitrine estatica, so de leitura, que vai para a internet.
+
+    JORNADA_CONFIG=<cadastro do Mestre> python3 -m jornada.site --saida site --fontes /tmp/fontes
+
+Mostra a Jornada de quem esta cadastrado em JORNADA_CONFIG no nivel maximo: todas as insignias,
+todas as paginas concluidas e os niveis fechados. Os roteiros vem de um clone novo de cada
+disciplina, so o que esta no GitHub, e nunca da pasta de trabalho de ninguem.
+
+Nada roda no site: nao ha servidor, terminal nem token. O e-mail do aluno e a pasta da maquina
+nao saem daqui (o gerador confere antes de terminar). Quem quer fazer instala a Jornada na
+propria maquina: a etapa 1 de Primeiros passos (ETAPA1).
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Dict, List
+
+from . import __version__, caminhos, disciplinas, trabalho
+
+ETAPA1 = ("jornada_primeiros_passos", "trilha/01_sua_maquina/README.md")
+# o que o site mostra de cada disciplina: os roteiros, as imagens e os arquivos de texto que eles citam
+PADROES = ["*.md", "*.ipynb", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp", "*.py", "*.sql", "*.sh",
+           "*.yml", "*.yaml", "*.toml", "*.dbml", "*.txt", "Makefile", "Dockerfile"]
+ROTEIRO = re.compile(r"\.(md|ipynb)$", re.I)
+IMAGEM = re.compile(r"\.(png|jpe?g|gif|svg|webp)$", re.I)
+TEXTO = re.compile(r"(\.(py|sql|sh|ya?ml|toml|dbml|txt)|(^|/)(Makefile|Dockerfile))$", re.I)
+# o que vai para a pagina do cadastro: sem o e-mail
+PUBLICO = ("nome", "brasao", "desde")
+PESOS = {"iniciante": 5, "junior": 3, "pleno": 1, "senior": 1}
+
+
+def _git(*args: str, cwd: Path = None) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def baixar(cat: Dict[str, Any], fontes: Path) -> List[str]:
+    """Um clone novo e raso de cada disciplina publicada, so com o que o site mostra."""
+    fontes.mkdir(parents=True, exist_ok=True)
+    feitas = []
+    for d in cat["disciplinas"]:
+        if not d.get("repo"):
+            continue
+        destino = fontes / d["id"]
+        if destino.exists():
+            shutil.rmtree(destino)
+        _git("clone", "-q", "--depth", "1", "--filter=blob:limit=1m", "--no-checkout", d["repo"], str(destino))
+        _git("sparse-checkout", "set", "--no-cone", *PADROES, cwd=destino)
+        _git("checkout", "-q", cwd=destino)
+        feitas.append(d["id"])
+    return feitas
+
+
+def _publico(al: Dict[str, Any]) -> Dict[str, Any]:
+    return dict({k: al[k] for k in PUBLICO if k in al}, codigo=trabalho.codigo_heroi(al["email"]))
+
+
+def _escrever(arq: Path, dados: Any) -> None:
+    arq.parent.mkdir(parents=True, exist_ok=True)
+    arq.write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def _arquivos(raiz: Path) -> List[str]:
+    return sorted(p.relative_to(raiz).as_posix() for p in raiz.rglob("*") if p.is_file() and ".git" not in p.relative_to(raiz).parts)
+
+
+def _vitrine(r: Dict[str, Any], al: Dict[str, Any]) -> Dict[str, Any]:
+    """O resumo no nivel maximo: os niveis fechados, todas as insignias e as missoes cumpridas.
+    Os certificados ficam so os de verdade: um token CERT- e uma prova que o Cogno confere."""
+    r = dict(r, aluno=_publico(al), a_confirmar=0, nivel_brasao=3, resiliencia=max(r.get("resiliencia") or 0, 120))
+    for i in r["disciplinas"]:
+        i["saldo"], i["a_confirmar"] = i["maximo"], 0
+        resto = i["maximo"]
+        for k, n in enumerate(i["niveis"]):
+            n.update(estado="feito", feitos=n["total"], a_confirmar=0)
+            n["moedas"] = resto if k == len(i["niveis"]) - 1 else round(i["maximo"] * PESOS.get(n["nivel"], 1) / 10)
+            resto -= n["moedas"]
+    r["total"] = sum(i["saldo"] for i in r["disciplinas"])
+    ids = {i["id"] for i in r["insignias"]}
+    for i in r["insignias"]:
+        i["ganhou"] = True
+    for _, (i, nome, como) in sorted(trabalho._SO_COGNO.items()):
+        if i not in ids:
+            r["insignias"].append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": None})
+    r["insignias"].append({"id": "decisao", "nome": trabalho.MOTIVOS[0], "grupo": "professor", "ganhou": True, "frase": None,
+                           "como": "Rara por natureza: professores de disciplinas diferentes indicaram você."})
+    m = dict(r.get("missoes") or {})
+    m["feitas"] = sorted(trabalho.MISSOES)
+    if "pontos" in m:
+        m["pontos"] = sum(trabalho.MISSOES.values())
+    r["missoes"] = m
+    return r
+
+
+def _pagina(saida: Path) -> None:
+    """A pagina do app, com os caminhos relativos (o site pode morar numa subpasta) e o modo site ligado."""
+    web = caminhos.WEB
+    for f in web.rglob("*"):
+        if f.is_file() and f.name != "index.html":
+            alvo = saida / f.relative_to(web)
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f, alvo)
+    html = (web / "index.html").read_text(encoding="utf-8")
+    html = html.replace('href="/', 'href="').replace('src="/', 'src="')
+    config = json.dumps({"etapa1": list(ETAPA1), "gerado": dt.date.today().isoformat()})
+    html = html.replace('<script src="vendor/marked', '<script>window.JORNADA_SITE = %s;</script>\n<script src="vendor/marked' % config, 1)
+    html = html.replace("<title>Jornada</title>", "<title>Jornada · Liga Sudoers</title>\n<meta name=\"description\" content=\"A Jornada da Liga Sudoers: as jornadas de dados, os roteiros e a Liga. Para fazer, instale na sua máquina.\">")
+    (saida / "index.html").write_text(html, encoding="utf-8")
+    (saida / ".nojekyll").write_text("", encoding="utf-8")
+
+
+def gerar(saida: Path, fontes: Path) -> Dict[str, int]:
+    """Escreve o site em saida, a partir dos clones em fontes e do cadastro em JORNADA_CONFIG."""
+    os.environ["JORNADA_HOME"] = str(Path(fontes).resolve())
+    cat = disciplinas.carregar_catalogo()
+    al = trabalho.aluno()
+    if not al or not al.get("email"):
+        raise SystemExit("jornada.site: ninguém cadastrado em JORNADA_CONFIG (o site mostra a Jornada de quem está lá)")
+    saida = Path(saida)
+    if saida.exists():
+        shutil.rmtree(saida)
+    saida.mkdir(parents=True)
+    _pagina(saida)
+    dados = saida / "dados"
+    itens, progresso, conta = [], {}, {"roteiros": 0, "imagens": 0, "arquivos": 0}
+    for d in cat["disciplinas"]:
+        raiz = disciplinas.pasta_da(d["id"])
+        item = dict(d, instalada=raiz.is_dir(), disponivel=bool(d.get("repo")), caminho="~/jornada/" + d["id"], containers=0)
+        if item["instalada"]:
+            try:
+                item["commit"] = _git("log", "-1", "--format=%h %cs", cwd=raiz)
+            except (subprocess.CalledProcessError, OSError):
+                item["commit"] = None
+            inicio = d.get("inicio") or "README.md"
+            item["tem_inicio"] = (raiz / inicio).is_file()
+            roteiros = []
+            pastas = set()
+            for rel in _arquivos(raiz):
+                partes = rel.split("/")
+                pastas.update("/".join(partes[:k]) for k in range(1, len(partes)))
+                if IMAGEM.search(rel):
+                    alvo = dados / "arquivo" / d["id"] / rel
+                    alvo.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(raiz / rel, alvo)
+                    conta["imagens"] += 1
+                elif ROTEIRO.search(rel):
+                    roteiros.append(rel)
+                    conta["roteiros"] += 1
+                elif TEXTO.search(rel):
+                    conta["arquivos"] += 1
+                else:
+                    continue
+                _escrever(dados / "doc" / d["id"] / (rel + ".json"), disciplinas.ler_doc(d["id"], rel))
+            for p in sorted(pastas):
+                _escrever(dados / "doc" / d["id"] / (p + ".json"), disciplinas.ler_doc(d["id"], p))
+            progresso[d["id"]] = {"ultima": inicio, "visitadas": roteiros, "concluidas": roteiros, "videos": []}
+        itens.append(item)
+    _escrever(dados / "inicio.json", {"versao": __version__, "pasta": "~/jornada", "trilhas": cat["trilhas"],
+                                      "em_breve": cat.get("em_breve", []), "disciplinas": itens, "artigos": cat.get("artigos"),
+                                      "progresso": progresso, "aluno": _publico(al)})
+    _escrever(dados / "trabalho.json", _vitrine(trabalho.resumo(cat, disciplinas.pasta_da), al))
+    _conferir(saida, [al["email"], str(Path.home()), str(caminhos.config())])
+    return conta
+
+
+def _conferir(saida: Path, proibidos: List[str]) -> None:
+    """Nada da maquina nem o e-mail do aluno no site: para antes de publicar."""
+    proibidos = [p for p in proibidos if p and len(p) > 3]
+    for f in (saida / "dados").glob("*.json"):
+        texto = f.read_text(encoding="utf-8")
+        for p in proibidos:
+            if p in texto:
+                raise SystemExit("jornada.site: %s tem um dado que não pode ir para a internet; o site não foi gerado" % f.name)
+
+
+def main(argv: List[str] = None) -> int:
+    ap = argparse.ArgumentParser(prog="python3 -m jornada.site", description="Gera o site da Jornada (a vitrine, só de leitura).")
+    ap.add_argument("--saida", required=True, help="a pasta do site (é apagada e escrita de novo)")
+    ap.add_argument("--fontes", required=True, help="onde ficam os clones das disciplinas")
+    ap.add_argument("--sem-baixar", action="store_true", help="usa os clones que já estão em --fontes")
+    a = ap.parse_args(argv)
+    if not a.sem_baixar:
+        baixar(disciplinas.carregar_catalogo(), Path(a.fontes))
+    conta = gerar(Path(a.saida), Path(a.fontes))
+    print("site gerado em %s: %d roteiros, %d imagens, %d arquivos" % (a.saida, conta["roteiros"], conta["imagens"], conta["arquivos"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
