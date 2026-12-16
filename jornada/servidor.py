@@ -411,7 +411,8 @@ class Tratador(BaseHTTPRequestHandler):
                 if x["obrigatorio"] and not str(dados.get(x["nome"], "")).strip():
                     raise Erro(400, "falta informar %s (ex.: make %s %s=...)" % (x["nome"], alvo["nome"], x["nome"]))
             ao_terminar = self._acompanhar(d, alvo["nome"], dados)
-            s = central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas, ao_terminar=ao_terminar)
+            s = central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas, ao_terminar=ao_terminar,
+                              interativo=bool(alvo.get("interativo")))
             s.sobe = bool(alvo.get("sobe"))
             return s
         raise Erro(400, "tipo de sessao desconhecido")

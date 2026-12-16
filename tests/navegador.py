@@ -28,14 +28,14 @@ def main(url: str) -> int:
         pg.locator(".md h1").first.wait_for()
         print("ok  roteiro:", pg.locator(".md h1").first.inner_text().strip()[:40].encode("ascii", "replace").decode())
         pg.locator(".comando", has=pg.get_by_text("ajuda", exact=True)).first.click()
-        pg.locator(".aba.ativa.ok").wait_for()
+        pg.locator("#j-abas-saida .aba.ativa.ok").wait_for()  # comando de uma vez: no painel Saida dos comandos
         print("ok  make ajuda")
         pg.locator("#j-novo-terminal").click()
-        pg.locator(".aba.ativa", has_text="terminal").wait_for()
+        pg.locator("#j-abas .aba.ativa", has_text="terminal").wait_for()  # o shell: no painel Terminal
         pg.wait_for_timeout(2500)
         pg.keyboard.type("echo jor''nada-$((40+2))")
         pg.keyboard.press("Enter")
-        pg.locator(".tela.ativa .xterm-rows", has_text="jornada-42").wait_for()
+        pg.locator("#j-telas .tela.ativa .xterm-rows", has_text="jornada-42").wait_for()
         print("ok  terminal interativo")
         pg.reload()
         pg.locator(".tela .xterm-rows", has_text="jornada-42").first.wait_for(state="attached")

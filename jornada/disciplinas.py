@@ -276,10 +276,24 @@ _COMPOSE_UP = re.compile(r"(?:^\s*|[;&|(]\s*|\b(?:then|do|else)\s+)[@-]*(?:exec 
 _SCRIPT = re.compile(r"\b(scripts/[\w./-]+\.sh)\b")
 
 
+# um programa em que o aluno digita: `docker exec -it ... psql`, `docker run --rm -ti ... bash`
+_TTY = re.compile(r"(?:\bdocker(?:[ -]compose)?\b|\$\(DC\)|\$\{?DC\}?)[^\n]*?\s(?:exec|run)\b[^\n]*?\s(?:-it|-ti|-t|--tty)(?=\s|$)")
+
+
 def sobe_containers(receita: str, raiz: Optional[Path] = None) -> bool:
     """A receita (ou um script que ela chama) executa `docker compose up`?"""
+    return _procura(_COMPOSE_UP, receita, raiz)
+
+
+def interativo(receita: str, raiz: Optional[Path] = None) -> bool:
+    """A receita abre um terminal de verdade (psql, bash num container), e nao so imprime a saida?"""
+    return _procura(_TTY, receita, raiz)
+
+
+def _procura(rx: "re.Pattern[str]", receita: str, raiz: Optional[Path]) -> bool:
+    """O padrao aparece num comando da receita ou de um script que ela chama? (echo e comentario nao contam)"""
     def tem(linhas: str) -> bool:
-        return any(_COMPOSE_UP.search(l) for l in linhas.splitlines()
+        return any(rx.search(l) for l in linhas.splitlines()
                    if not re.match(r"\s*(?:#|@?(?:echo|printf)\b)", l))
     if tem(receita):
         return True
@@ -309,6 +323,7 @@ def _ler_makefile(texto: str, raiz: Optional[Path] = None) -> List[Dict[str, Any
             if n not in nomes:
                 nomes.append(n)
         atual["sobe"] = sobe_containers(corpo, raiz)
+        atual["interativo"] = interativo(corpo, raiz)
         atual["parametros"] = [{"nome": n, "obrigatorio": n in obrig} for n in nomes]
 
     for linha in texto.splitlines():

@@ -33,13 +33,23 @@
       <div id="j-video" class="video" hidden></div>
       <div id="j-estado" class="estado-disciplina" hidden></div>
       <div id="j-comandos" class="comandos" hidden></div>
-      <div class="terminais">
-        <div class="abas-linha">
-          <div id="j-abas" class="abas" role="tablist"></div>
-          <button id="j-novo-terminal" class="botao-leve" type="button" title="Abrir um terminal novo">+ terminal</button>
+      <div id="j-terminais" class="terminais">
+        <div id="j-painel-terminal" class="painel">
+          <div class="abas-linha">
+            <span class="painel-nome" title="Aqui você digita os comandos">💻 Terminal</span>
+            <div id="j-abas" class="abas" role="tablist" aria-label="Terminais"></div>
+            <button id="j-novo-terminal" class="botao-leve" type="button" title="Abrir um terminal novo">+ terminal</button>
+          </div>
+          <div id="j-telas" class="telas">
+            <p id="j-telas-vazio" class="telas-vazio">Clique em + terminal para abrir um. É aqui que você digita os comandos.</p>
+          </div>
         </div>
-        <div id="j-telas" class="telas">
-          <p id="j-telas-vazio" class="telas-vazio">Os comandos que você rodar aparecem aqui.</p>
+        <div id="j-painel-saida" class="painel saida" hidden>
+          <div class="abas-linha">
+            <span class="painel-nome" title="O resultado dos botões: Conferir, Comandos, Atualizar">📋 Saída dos comandos</span>
+            <div id="j-abas-saida" class="abas" role="tablist" aria-label="Saída dos comandos"></div>
+          </div>
+          <div id="j-telas-saida" class="telas"></div>
         </div>
       </div>
     </section>

@@ -827,7 +827,18 @@
   }
 
   // ------------------------------------------------------------- terminais
-  const T = { mapa: new Map(), ativa: null };
+  // dois paineis: Terminal (o aluno digita: shell, psql) e Saida dos comandos (Conferir, Comandos, Atualizar)
+  const T = { mapa: new Map(), visivel: { terminal: null, saida: null } };
+  const grupoDe = (info) => (info.tipo === 'shell' || info.interativo ? 'terminal' : 'saida');
+  const PAINEL = { terminal: { abas: 'j-abas', telas: 'j-telas' }, saida: { abas: 'j-abas-saida', telas: 'j-telas-saida' } };
+  const doGrupo = (g) => [...T.mapa.values()].filter((x) => x.grupo === g);
+
+  function atualizarPaineis() {
+    const temTerminal = doGrupo('terminal').length > 0;
+    $('j-telas-vazio').hidden = temTerminal;
+    $('j-terminais').classList.toggle('sem-terminal', !temTerminal);
+    $('j-painel-saida').hidden = doGrupo('saida').length === 0;
+  }
   const TEMA = {
     background: '#00000000', foreground: '#c9f5da', cursor: '#3dff8f', selectionBackground: '#1d5236',
     black: '#1b2026', red: '#f08a80', green: '#7fd49a', yellow: '#e5c07b', blue: '#7fb4f0', magenta: '#c9a0f0',
@@ -845,9 +856,9 @@
   function garantirSessao(s) {
     let r = T.mapa.get(s.id);
     if (r) { if (r.info.viva) Object.assign(r.info, s); pintarAba(r); return r; }   // resposta atrasada nao ressuscita aba terminada
+    const grupo = grupoDe(s);
     const tela = h('div', { class: 'tela' });
-    $('j-telas').append(tela);
-    $('j-telas-vazio').hidden = true;
+    $(PAINEL[grupo].telas).append(tela);
     const term = new Terminal({
       fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace',
       fontSize: 13, lineHeight: 1.15, cursorBlink: true, scrollback: 8000, allowTransparency: true, theme: TEMA,
@@ -855,7 +866,7 @@
     const fit = new FitAddon.FitAddon();
     term.loadAddon(fit);
     term.open(tela);
-    r = { info: { ...s }, term, fit, tela, aba: null, fila: '', enviando: false, pronta: null, avisar: null };
+    r = { info: { ...s }, grupo, term, fit, tela, aba: null, fila: '', enviando: false, pronta: null, avisar: null };
     r.pronta = new Promise((ok) => { r.avisar = ok; });
     r.fim = new Promise((ok) => { r.acabou = ok; });
     term.onData((dados) => digitar(r, dados));
@@ -865,10 +876,11 @@
     r.aba = h('div', { class: 'aba', role: 'tab' },
       h('button', { class: 'rotulo', type: 'button', onclick: () => ativar(s.id) }),
       h('span', { class: 'estado', 'aria-hidden': 'true' }),
-      h('button', { class: 'fechar', type: 'button', 'aria-label': 'Fechar este terminal', onclick: () => fecharSessao(s.id) }, '×'));
-    $('j-abas').append(r.aba);
+      h('button', { class: 'fechar', type: 'button', 'aria-label': grupo === 'terminal' ? 'Fechar este terminal' : 'Fechar esta saída', onclick: () => fecharSessao(s.id) }, '×'));
+    $(PAINEL[grupo].abas).append(r.aba);
     T.mapa.set(s.id, r);
     pintarAba(r);
+    atualizarPaineis();
     return r;
   }
 
@@ -880,22 +892,26 @@
     const d = info.disciplina && disciplina(info.disciplina);
     r.aba.querySelector('.rotulo').textContent = info.titulo;
     r.aba.title = info.titulo + (d ? ' · ' + d.titulo : '');
-    r.aba.classList.toggle('ativa', T.ativa === info.id);
+    r.aba.classList.toggle('ativa', T.visivel[r.grupo] === info.id);
     r.aba.classList.toggle('ok', !info.viva && info.codigo === 0);
     r.aba.classList.toggle('pendente', pendente(info));
     r.aba.classList.toggle('falhou', !info.viva && info.codigo !== 0 && !pendente(info));
     r.aba.querySelector('.estado').textContent = info.viva ? '' : (info.codigo === 0 ? '✓' : (pendente(info) ? '!' : '✗'));
-    r.aba.setAttribute('aria-selected', String(T.ativa === info.id));
+    r.aba.setAttribute('aria-selected', String(T.visivel[r.grupo] === info.id));
   }
 
-  function ativar(id) {
-    if (!T.mapa.has(id)) return;
-    T.ativa = id;
-    for (const r of T.mapa.values()) { r.tela.classList.toggle('ativa', r.info.id === id); pintarAba(r); }
+  /** Mostra a sessao no painel dela. O teclado so vai para o Terminal: abrir uma saida (Conferir) nao o tira de la. */
+  function ativar(id, focar = true) {
     const r = T.mapa.get(id);
+    if (!r) return;
+    T.visivel[r.grupo] = id;
+    for (const x of T.mapa.values()) { if (x.grupo === r.grupo) x.tela.classList.toggle('ativa', x.info.id === id); pintarAba(x); }
+    atualizarPaineis();
     r.aba.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     ajustarTerminal();
-    r.term.focus();
+    // o teclado fica no Terminal: depois do Conferir, o aluno continua digitando onde estava
+    const teclado = r.grupo === 'terminal' ? r : T.mapa.get(T.visivel.terminal);
+    if (focar && teclado) teclado.term.focus();
   }
 
   function removerSessao(id) {
@@ -905,12 +921,12 @@
     r.tela.remove();
     r.aba.remove();
     T.mapa.delete(id);
-    if (T.ativa === id) {
-      T.ativa = null;
-      const resto = [...T.mapa.keys()];
-      if (resto.length) ativar(resto[resto.length - 1]);
+    if (T.visivel[r.grupo] === id) {
+      T.visivel[r.grupo] = null;
+      const resto = doGrupo(r.grupo);
+      if (resto.length) ativar(resto[resto.length - 1].info.id);
     }
-    $('j-telas-vazio').hidden = T.mapa.size > 0;
+    atualizarPaineis();
   }
 
   async function fecharSessao(id) {
@@ -940,15 +956,17 @@
     ajusteMarcado = true;
     requestAnimationFrame(() => {
       ajusteMarcado = false;
-      const r = T.mapa.get(T.ativa);
-      const caixa = $('j-telas');
-      if (!r || caixa.clientWidth < 80 || caixa.clientHeight < 40) return;
-      try { r.fit.fit(); } catch { /* ainda sem medida */ }
+      for (const g of ['terminal', 'saida']) {
+        const r = T.mapa.get(T.visivel[g]);
+        const caixa = $(PAINEL[g].telas);
+        if (!r || caixa.clientWidth < 80 || caixa.clientHeight < 40) continue;
+        try { r.fit.fit(); } catch { /* ainda sem medida */ }
+      }
     });
   }
 
   function tamanhoAtual() {
-    const r = T.mapa.get(T.ativa);
+    const r = T.mapa.get(T.visivel.terminal) || T.mapa.get(T.visivel.saida);
     return r ? { cols: r.term.cols, linhas: r.term.rows } : { cols: 100, linhas: 24 };
   }
 
@@ -1023,7 +1041,7 @@
       } catch (e) { recado(e.message, true); return; }
     }
     const serve = (r) => r && r.info.viva && r.info.tipo === 'shell' && r.info.disciplina === id;
-    let r = T.mapa.get(T.ativa);
+    let r = T.mapa.get(T.visivel.terminal);
     if (!serve(r)) r = [...T.mapa.values()].reverse().find(serve);
     const novo = !r;
     try {
@@ -1074,7 +1092,7 @@
     if (!E.doc) { recado('Use o botão copiar e cole no psql da disciplina.'); return; }
     const id = E.doc.id;
     const serve = (r) => r && r.info.viva && r.info.disciplina === id && /\bpsql/.test(r.info.titulo);
-    let r = T.mapa.get(T.ativa);
+    let r = T.mapa.get(T.visivel.terminal);
     if (!serve(r)) {
       const abertos = [...T.mapa.values()].filter(serve);
       if (abertos.length > 1) { recado('Há mais de um psql aberto: escolha a aba do banco certo e clique de novo.'); return; }
@@ -1130,11 +1148,14 @@
           r.avisar();
           if (!info.viva) r.acabou(info.codigo);
         }
-        if (!T.ativa && T.mapa.size) ativar([...T.mapa.keys()].pop());
+        for (const g of ['terminal', 'saida']) {
+          const lista = doGrupo(g);
+          if (!T.visivel[g] && lista.length) ativar(lista[lista.length - 1].info.id, false);
+        }
         atualizarBancada();
       } else if (e.t === 'abriu') {
-        garantirSessao(e.sessao);
-        if (!T.ativa) ativar(e.sessao.id);
+        const r = garantirSessao(e.sessao);
+        if (!T.visivel[r.grupo]) ativar(r.info.id, false);
         atualizarBancada();
       } else if (e.t === 'saida') {
         const r = T.mapa.get(e.s);
@@ -1655,7 +1676,7 @@
       onclick: () => rodarNoTrabalho(d, 'e:' + e, 'conferir', { e }) }, ocupado ? 'Conferindo…' : rotulo || 'Conferir');
   }
 
-  /** Roda o comando no terminal ao lado e redesenha quando ele termina. */
+  /** Roda o comando (a saida aparece no painel Saida dos comandos) e redesenha quando ele termina. */
   async function rodarNoTrabalho(d, chave, alvo, parametros) {
     if (W.rodando.has(chave)) return;
     W.rodando.add(chave);
@@ -1681,7 +1702,7 @@
           r.mensagem ? h('p', null, r.mensagem) : null));
     }
     return h('div', { class: 'resultado erro', role: 'status' }, h('span', { class: 'icone-resultado' }, '❌'),
-      h('div', { class: 'cresce' }, h('p', null, /^ainda n[aã]o/i.test(r.mensagem || '') ? '' : h('b', null, 'Ainda não. '), r.mensagem || 'Veja no terminal ao lado o que falta.'),
+      h('div', { class: 'cresce' }, h('p', null, /^ainda n[aã]o/i.test(r.mensagem || '') ? '' : h('b', null, 'Ainda não. '), r.mensagem || 'Veja em Saída dos comandos, ao lado, o que falta.'),
         h('p', null, r.contou === false ? '' : 'Errar não custa moedas. Corrija e confira de novo.')));
   }
 
@@ -1883,7 +1904,7 @@
       h('div', { class: 'acoes-chamado' },
         h('button', { class: 'botao', type: 'button', disabled: conferindo || !ambienteNoAr(d.id), 'data-precisa-ambiente': d.id, onclick: () => rodarNoTrabalho(d, 'c:' + c.id, 'conferir', { c: c.id }) },
           conferindo ? 'Conferindo…' : 'Conferir'),
-        h('span', { class: 'noar-nota' }, 'A conferência roda no terminal ao lado. Errar não custa moedas.')));
+        h('span', { class: 'noar-nota' }, 'O resultado da conferência aparece em Saída dos comandos, ao lado. Errar não custa moedas.')));
     return raiz;
   }
 
@@ -2295,7 +2316,9 @@
       const d = (E.rota.tela === 'disciplina' || E.rota.tela === 'trabalho') && E.rota.id && disciplina(E.rota.id);
       abrirSessao({ tipo: 'shell', disciplina: d && d.instalada ? d.id : null }).catch((e) => recado(e.message, true));
     });
-    new ResizeObserver(ajustarTerminal).observe($('j-telas'));
+    const medida = new ResizeObserver(ajustarTerminal);
+    medida.observe($('j-telas'));
+    medida.observe($('j-telas-saida'));
     window.addEventListener('hashchange', navegar);
     ligarDivisor();
     try {
