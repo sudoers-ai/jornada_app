@@ -1414,6 +1414,86 @@
   }
 
   /** A chuva de caracteres do topo. Para sozinha quando o canvas sai da pagina. */
+  /** Entrar numa disciplina pela tela inicial: a chuva de codigo cai, o nome dela se decifra no meio e a tela mergulha
+   *  para dentro. Dura cerca de 1,6 s, e um clique ou uma tecla pula. cobriu() desenha a disciplina por baixo quando a
+   *  tela ja esta escura. Devolve false para quem pediu menos movimento ao sistema: ai a tela troca direto. */
+  function entrarNaMatrix(titulo, cobriu) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const velha = document.querySelector('.entrada-matrix');
+    if (velha) velha.remove();
+    const cv = h('canvas');
+    const texto = h('span');
+    const caixa = h('div', { class: 'entrada-matrix', 'aria-hidden': 'true' }, cv,
+      h('div', { class: 'entrada-titulo' }, h('small', null, 'conectando à missão'), texto));
+    document.body.append(caixa);
+    const ctx = cv.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+    cv.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    const simbolos = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ01234567890$_<>{}=+*'.split('');
+    const sorteio = () => simbolos[(Math.random() * simbolos.length) | 0];
+    const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace';
+    // tres camadas dao a profundidade: longe (pequena, lenta, apagada), meio e perto (grande, rapida, clara)
+    const camadas = [[11, 0.8, 0.35], [16, 1.3, 0.7], [24, 2, 1]].map(([px, passo, luz]) => {
+      const f = Math.round(px * dpr);
+      const linhas = cv.height / f;
+      return { f, passo, luz, y: Array.from({ length: Math.ceil(cv.width / f) }, () => Math.random() * linhas * 1.2 - linhas * 0.9) };
+    });
+    const pintar = () => {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      for (const c of camadas) {
+        ctx.font = c.f + 'px ' + mono;
+        ctx.globalAlpha = c.luz;
+        for (let i = 0; i < c.y.length; i++) {
+          const y = c.y[i] * c.f;
+          if (y > 0) {
+            ctx.fillStyle = '#22c873';
+            ctx.fillText(sorteio(), i * c.f, y - c.f);
+            ctx.fillStyle = '#e2ffef';
+            ctx.fillText(sorteio(), i * c.f, y);
+          }
+          c.y[i] = y > cv.height && Math.random() > 0.9 ? Math.random() * -8 : c.y[i] + c.passo;
+        }
+      }
+    };
+    const t0 = performance.now();
+    const decifrar = (agora) => {
+      const k = Math.max(0, Math.min(titulo.length, Math.floor((agora - t0 - 120) / 720 * titulo.length)));
+      texto.textContent = titulo.slice(0, k) + Array.from(titulo.slice(k), (ch) => (ch === ' ' ? ' ' : sorteio())).join('');
+    };
+    let antes = 0;
+    let fim = false;
+    let avisou = false;
+    let mergulhou = false;
+    const avisar = () => { if (!avisou) { avisou = true; cobriu(); } };
+    const quadro = (agora) => {
+      if (fim) return;
+      requestAnimationFrame(quadro);
+      if (agora - antes < 33) return;
+      antes = agora;
+      pintar();
+      decifrar(agora);
+    };
+    const acabar = () => { fim = true; caixa.remove(); window.removeEventListener('keydown', pular, true); };
+    const mergulhar = (rapido) => {
+      avisar();
+      if (rapido) caixa.classList.add('rapido');
+      if (mergulhou) return;
+      mergulhou = true;
+      caixa.classList.add('mergulho');
+      setTimeout(acabar, rapido ? 300 : 620);
+    };
+    const pular = () => mergulhar(true);
+    caixa.addEventListener('click', pular);
+    window.addEventListener('keydown', pular, true);
+    requestAnimationFrame(quadro);
+    setTimeout(avisar, 260);
+    setTimeout(() => mergulhar(false), 1000);
+    return true;
+  }
+
   function chuva(canvas) {
     const ctx = canvas.getContext('2d');
     const simbolos = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ01234567890$_<>{}=+*'.split('');
@@ -2720,7 +2800,16 @@
 
   function navegar() {
     if (!E.inicio) return;
+    const antes = E.rota;
     E.rota = lerRota();
+    // entrar numa disciplina pela tela inicial: a chuva de codigo cobre a tela, e a disciplina aparece por baixo
+    const d = antes && antes.tela === 'inicio' && (E.rota.tela === 'disciplina' || E.rota.tela === 'trabalho') && disciplina(E.rota.id);
+    if (d && d.instalada && entrarNaMatrix(d.titulo, desenharRota)) return;
+    desenharRota();
+  }
+
+  /** Desenha a tela da rota atual. */
+  function desenharRota() {
     if (E.rota.tela === 'inicio') renderInicio();
     else if (E.rota.tela === 'trabalho') renderTrabalho(E.rota);
     else if (E.rota.tela === 'moedas') renderMoedas();

@@ -90,6 +90,11 @@ def main(fotos=None):
         pg.get_by_role("button", name="Próximo ▶").click()
         pg.get_by_role("button", name="Começar ▶").click()
         pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-titulo span")).to_have_text("Liga de teste")
+        foto(pg, "entrada-matrix")
+        expect(pg.locator(".entrada-matrix")).to_have_count(0)
 
         # o codigo de abertura do passo a passo
         expect(pg.locator(".proximo")).to_contain_text("código de abertura")
@@ -187,6 +192,14 @@ def main(fotos=None):
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 16 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         foto(pg, "inicio-aluno")
+        # quem pediu menos movimento ao sistema entra direto, sem a chuva
+        pg.emulate_media(reduced_motion="reduce")
+        pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        expect(pg.locator(".entrada-matrix")).to_have_count(0)
+        pg.emulate_media(reduced_motion="no-preference")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
