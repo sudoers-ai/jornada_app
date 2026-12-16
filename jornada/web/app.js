@@ -2096,7 +2096,7 @@
       ['Brasão, moedas e insígnias', () => [
         h('div', { class: 'mini-insignias' }, insignia({ id: 'treino', ganhou: true }, 56), insignia({ id: 'maratona', ganhou: false }, 56), insignia({ id: 'youtube', ganhou: false }, 56)),
         h('p', null, 'Na Liga, as ', h('span', { class: 'm' }, '🪙 moedas'), ' mostram o valor do seu trabalho. O ', h('b', null, 'brasão'), ' e as ', h('b', null, 'insígnias'), ' mostram a sua resiliência: errar, voltar e não largar o problema.'),
-        h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram e TikTok) pedem um comentário com o seu ', h('b', null, '# de herói'), ': você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
+        h('p', null, h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. A Recruta vem das missões: assista aos 3 episódios de A Guerra dos Dados. As de resiliência acendem quando o Cogno confirma o seu trabalho. As das redes da Liga (YouTube, Medium, LinkedIn, X, Facebook, Instagram e TikTok) pedem um comentário com o seu ', h('b', null, '# de herói'), ': você manda o link ao Cogno, ele confere e responde com o código da insígnia, que você cola no app.'),
         h('p', null, 'A borda do brasão cresce quando você fecha um nível e o Cogno confirma. Tudo fica na página ', h('a', { href: '#/liga', onclick: () => dlg.close() }, 'A Liga Sudoers'), '.')]],
       ['Escolha o seu caminho', () => [
         h('div', { class: 'mini-caminho' }, [['Iniciante', 'o recruta'], ['Júnior', 'o 1º chamado'], ['Pleno', 'o que se esconde'], ['Sênior', 'rumo a Mestre']]
@@ -2251,7 +2251,8 @@
     decisao: '<circle cx="12" cy="14.5" r="6"/><path d="M8.5 3h2l1.5 5.5M15.5 3h-2L12 8.5"/><path d="M12 11.8l.9 1.8 2 .3-1.45 1.4.35 2L12 16.4l-1.8.9.35-2-1.45-1.4 2-.3z"/>',
     nova: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5M12 16v.1"/>',
   };
-  const GRUPOS_INSIGNIA = [['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
+  const GRUPOS_INSIGNIA = [['missoes', 'Missões da Liga', 'Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.'],
+    ['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
     ['redes', 'Nas redes da Liga', 'Siga a Liga, comente com o seu # de herói e mande o link ao Cogno. Ele confere e manda a insígnia.'],
     ['professor', 'Dos professores', 'Um professor da Liga deu, por uma apresentação ou um boletim.']];
   /** O # de heroi: o codigo LIGA-XXXXXX sem o traco, que as redes cortam. */
@@ -2287,6 +2288,16 @@
             : 'ele aparece depois do cadastro na Liga.'),
         h('li', null, 'Mande no chat do Cogno o link do seu comentário.'),
         h('li', null, 'O Cogno confere e responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
+      caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.id === 'recruta') {
+      const eps = SAGA.guerra.map(([m, t]) => h('li', { class: feita(m) ? 'feita' : '' }, (feita(m) ? '✓ ' : '') + t));
+      passos.push(h('ul', { class: 'insignia-passos' }, ...eps),
+        h('p', { class: 'noar-nota' }, 'Os episódios estão aqui na página da Liga. Cada um conta quando você dá o play.'));
+    } else if (!i.ganhou && i.id === 'guardiao') {
+      passos.push(h('ol', { class: 'insignia-passos' },
+        h('li', null, 'Leia os 4 capítulos de O Despertar do Bit, aqui na página da Liga.'),
+        h('li', null, 'No chat, peça ao Cogno a pergunta sobre a saga.'),
+        h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou) {
       passos.push(h('p', { class: 'noar-nota' }, 'Esta acende sozinha: quando o Cogno confirma o nível, com o crédito colado, o app confere e acende.'));

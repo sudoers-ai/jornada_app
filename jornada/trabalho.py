@@ -847,7 +847,7 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     bs = (_ler().get("brasoes") or []) if al else []
     return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
-            "resiliencia": resiliencia(bs), "insignias": insignias(paineis, bs)}
+            "resiliencia": resiliencia(bs), "insignias": insignias(paineis, bs, m["feitas"] if al else None)}
 
 
 # -------------------------------------------------------------------- missoes da liga
@@ -1009,7 +1009,9 @@ def ler_chave(texto: str) -> Dict[str, Any]:
 # As das redes so o Cogno entrega: o aluno comenta com o seu # de heroi e o Cogno confere.
 # (id no app, nome, como ganhar, grupo, numero no BRASAO-). Os numeros sao contrato com o Cogno.
 INSIGNIAS = (
-    ("recruta", "Recruta", "Entregou a chave e colou o primeiro crédito do Cogno.", "resiliencia", 0),
+    ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
+    ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
+     "missoes", 9),
     ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno.", "resiliencia", 1),
     ("sozinho", "Por conta própria", "Fechou um nível inteiro sem pedir nenhuma dica.", "resiliencia", 2),
     ("maratona", "Maratona", "Passou do dobro do tempo previsto num chamado e não largou até resolver.", "resiliencia", 3),
@@ -1029,7 +1031,6 @@ INSIGNIAS = (
 _SO_COGNO = {
     7: ("segunda", "Segunda chance", "Acertou a pergunta do Cogno na segunda tentativa."),
     8: ("recrutador", "Recrutador", "Um colega que você indicou entregou a primeira chave."),
-    9: ("guardiao", "Guardião do Pergaminho", "Acertou a pergunta do Cogno sobre a saga."),
 }
 _NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
 _NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
@@ -1058,8 +1059,12 @@ def resiliencia(brasoes: List[Dict[str, Any]]) -> int:
     return sum(por.values())
 
 
-def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None,
+              missoes_feitas: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     ganhou = set()
+    # a Recruta e a porta de entrada: quem entrou na Liga e atendeu ao chamado (os episodios da saga)
+    if missoes_feitas is not None and all(m in missoes_feitas for m in ("ep0", "ep1", "ep2")):
+        ganhou.add("recruta")
     dias, perguntas = set(), set()
     for p in paineis:
         nv = {n["nivel"]: n for n in p["niveis"]}
@@ -1067,8 +1072,6 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         itens = {"iniciante": p["etapas"]}
         itens.update({n: [c for c in p["chamados"] if c["nivel"] == n] for n in NIVEIS[1:]})
         data = {n: (lambda i, n=n: i.get("certo_em") if n == "iniciante" else i.get("resolvido_em")) for n in NIVEIS}
-        if any(ok.values()):
-            ganhou.add("recruta")
         for n in NIVEIS:
             if not ok[n]:
                 continue
