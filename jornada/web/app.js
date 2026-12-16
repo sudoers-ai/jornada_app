@@ -1518,7 +1518,8 @@
         h('label', { class: 'campo' }, h('span', null, 'Nome completo'), nome, erroNome),
         h('label', { class: 'campo' }, h('span', null, 'E-mail'), email, erroEmail),
         h('label', { class: 'campo' }, h('span', null, 'Código de quem indicou você (se alguém indicou)'), indicado, erroIndicado),
-        h('div', { class: 'campo' }, h('span', null, 'Seu brasão de Guardião (dá para trocar depois)'), seletor),
+        h('div', { class: 'campo' }, h('span', null, 'Seu brasão de Guardião (dá para trocar depois)'), seletor,
+          h('p', { class: 'noar-nota' }, 'É a sua marca na Liga: aparece no topo da tela, no cartão que você pode baixar e na chave de entrega. Escolha um emblema e uma cor; as suas iniciais vão no centro. A borda cresce a cada nível que você abre.')),
         h('p', { class: 'noar-nota' }, 'Fica só na sua máquina, em ~/.jornada. A chave de entrega leva só o seu código de herói, feito a partir do e-mail, para o Cogno saber que o trabalho é seu.'),
         botoes(voltar(), seguir('Salvar e continuar ▶', salvar))],
       () => [h('h2', null, 'O código de abertura'),
@@ -1752,7 +1753,7 @@
         h('div', { class: 'cabeca-texto' }, h('p', { class: 'sobre' }, 'Meu trabalho'), h('h1', null, d.titulo), h('p', { class: 'quem' }, p.aluno.nome)),
         h('div', { class: 'saldo' + (W.ganhou ? ' ganhou' : '') }, h('span', { class: 'saldo-rotulo' }, 'suas moedas nesta disciplina', aj.botao),
           h('strong', null, moeda(p.saldo)),
-          p.a_confirmar ? h('span', { class: 'saldo-falta' }, '+ ', moeda(p.a_confirmar), ' a confirmar') : null,
+          p.a_confirmar ? h('a', { class: 'saldo-falta', href: rotaTrabalho(d.id, 'entregar'), title: 'Entregue a chave ao Cogno para confirmar' }, '+ ', moeda(p.a_confirmar), ' a confirmar · como confirmar?') : null,
           h('span', { class: 'saldo-max' }, 'o máximo é ' + fmt(p.maximo)))),
       aj.texto, caminhoNiveis(p), situacao(p));
     const r = W.resultado;
@@ -1763,7 +1764,7 @@
     raiz.append(caixaCodigo(d));
     raiz.append(secaoEtapas(d, p));
     for (const n of ['junior', 'pleno', 'senior']) raiz.append(secaoNivel(d, p, n));
-    raiz.append(secaoCreditos(p));
+    raiz.append(secaoCreditos(d, p));
     raiz.append(h('footer', { class: 'rodape-trabalho' },
       h('span', null, 'Só conta o que você confere por aqui. Um make conferir digitado direto no terminal não entra na entrega.'),
       h('a', { class: 'botao-2', href: rotaTrabalho(d.id, 'entregar'), style: 'text-decoration:none' }, 'Entregar'),
@@ -1820,16 +1821,28 @@
       lista);
   }
 
-  function secaoCreditos(p) {
+  function secaoCreditos(d, p) {
     const aj = ajuda('Depois que você entrega a chave, o Cogno refaz a conta e devolve um crédito (CREDITO-) com o total confirmado do nível: cole no campo Código do Cogno. Colar de novo não dobra: vale o maior total. Acertou uma pergunta dele? Vem um crédito extra, que soma.');
     const nome = { trabalho: (c) => 'Trabalho do ' + c.nome + ': total confirmado', pergunta: (c) => 'Pergunta do ' + c.nome, extra: (c) => 'Extra do ' + c.nome };
-    return h('section', { class: 'secao-trabalho' },
+    return h('section', { class: 'secao-trabalho', id: 'j-creditos' },
       h('header', null, h('h2', null, 'Créditos do Cogno'), aj.botao), aj.texto,
+      p.a_confirmar ? comoConfirmar(d, p) : null,
       p.creditos.length ? h('ul', { class: 'itens' }, p.creditos.map((c) => h('li', { class: 'item feito' },
         h('span', { class: 'estado-icone' }, c.classe === 'trabalho' ? '✓' : '★'),
         h('span', { class: 'titulo-item' }, nome[c.classe](c), h('span', { class: 'sub-item' }, 'colado em ' + quandoBR(c.colado_em))),
         h('span', { class: 'valor' }, c.classe === 'trabalho' ? moeda(c.valor) : ['+', moeda(c.valor)]), h('span'))))
-        : h('p', { class: 'vazio-nivel' }, p.a_confirmar ? 'Você tem 🪙 ' + fmt(p.a_confirmar) + ' a confirmar. Entregue a chave ao Cogno e cole aqui o crédito que ele devolver.' : 'Nenhum crédito ainda.'));
+        : p.a_confirmar ? null : h('p', { class: 'vazio-nivel' }, 'Nenhum crédito ainda.'));
+  }
+
+  /** O caminho do "a confirmar" ao saldo: entregar a chave, o Cogno confere e devolve o credito. */
+  function comoConfirmar(d, p) {
+    return h('div', { class: 'como-confirmar' },
+      h('p', null, h('b', null, 'Como confirmar as suas '), moeda(p.a_confirmar), h('b', null, ' a confirmar')),
+      h('ol', null,
+        h('li', null, 'Em ', h('a', { href: rotaTrabalho(d.id, 'entregar') }, 'Entregar'), ', copie a sua chave.'),
+        h('li', null, 'Cole a chave no grupo do Cogno. Ele confere o que você fez e refaz a conta.'),
+        h('li', null, 'O Cogno responde com um crédito (', h('code', null, 'CREDITO-…'), '). Cole no campo ', h('b', null, 'Código do Cogno'), ', aqui ou na tela Entregar. As moedas passam para o saldo.')),
+      h('p', { class: 'noar-nota' }, 'O crédito traz o total do nível. Avançou e entregou de novo? Vem um crédito novo com o total atualizado: nada conta duas vezes.'));
   }
 
   // ------------------------------------------------------------- chamado
@@ -1997,8 +2010,9 @@
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
         h('li', null, 'Cole no grupo do Cogno.'),
-        h('li', null, 'O Cogno responde com a sua nota e um crédito (CREDITO-). Cole o crédito em Meu trabalho: as moedas entram no saldo.')),
+        h('li', null, 'O Cogno responde com a sua nota e um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: as moedas entram no saldo.')),
       caixa, depois,
+      caixaCodigo(d),
       h('ul', { class: 'notas' },
         h('li', null, 'A chave é curta e leva só o seu código de herói e o que você fez: nem nome, nem e-mail. Ela só vale para você.'),
         h('li', null, 'Pode entregar de novo quando avançar: o Cogno credita só a diferença, e nada conta duas vezes.'),
@@ -2022,6 +2036,8 @@
         h('div', { class: 'saldo' }, h('span', { class: 'saldo-rotulo' }, 'em todas as disciplinas'), h('strong', null, moeda(r.total)),
           r.a_confirmar ? h('span', { class: 'saldo-falta' }, '+ ', moeda(r.a_confirmar), ' a confirmar') : null)),
       h('p', null, 'As moedas da Liga mostram o quanto você trabalhou. Não são dinheiro e não mudam a nota. Elas entram no saldo quando você entrega a chave e cola o crédito que o Cogno devolve.'),
+      r.a_confirmar ? h('p', { class: 'como-confirmar' }, h('b', null, 'Para confirmar as '), moeda(r.a_confirmar), h('b', null, ' a confirmar: '),
+        'abra o Meu trabalho da disciplina e clique em Entregar. Copie a chave, cole no grupo do Cogno e cole no campo Código do Cogno o crédito que ele devolver.') : null,
       r.disciplinas.length ? h('ul', { class: 'itens' }, r.disciplinas.map((x) => h('li', { class: 'item' },
         h('span', { class: 'estado-icone' }, '🪙'),
         h('span', { class: 'titulo-item' }, x.titulo, h('span', { class: 'sub-item' }, x.niveis.filter((n) => n.moedas || n.a_confirmar).map((n) => n.nome + ' ' + fmt(n.moedas) + (n.a_confirmar ? ' (+' + fmt(n.a_confirmar) + ' a confirmar)' : '')).join(' · ') || 'nada ainda')),
@@ -2289,10 +2305,17 @@
     return h('section', { class: 'secao-brasao' },
       h('div', { class: 'brasao-cabeca' }, grande,
         h('div', { class: 'cresce' }, h('p', { class: 'sobre' }, 'Seu brasão'), h('h2', { class: 'liga-h2' }, r.aluno.nome),
-          h('p', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias. A borda cresce quando você abre um nível novo.'),
+          h('p', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias.'),
+          h('p', { class: 'brasao-explica' }, 'O brasão é a sua marca na Liga Sudoers. Ele aparece no topo da tela, no cartão que você baixa para postar e vai junto na chave de entrega, para o Cogno saber quem é você. Não vale moedas nem nota: mostra quem você é e até onde já chegou.'),
           h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: abrirTroca }, 'Trocar o brasão'),
             h('button', { class: 'botao-2', type: 'button', onclick: () => baixarCartao(r).catch(() => recado('Não consegui gerar o cartão neste navegador.', true)) }, 'Baixar meu cartão')))),
       troca,
+      h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
+      h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda com o nível mais alto que você já abriu, em qualquer disciplina. Colou o código de abertura do Júnior? A borda dupla aparece.'),
+      h('ol', { class: 'brasao-niveis' }, BRASAO.niveis.map((nome, i) => h('li', { class: i === r.nivel_brasao ? 'atual' : i > r.nivel_brasao ? 'falta' : 'feito' },
+        brasao(r.aluno, i, 56), h('b', null, nome), h('small', null, ['o escudo', 'borda dupla', 'três estrelas', 'louros e coroa'][i] + (i === r.nivel_brasao ? ' · você está aqui' : ''))))),
+      h('h3', { class: 'brasao-h3' }, 'Insígnias'),
+      h('p', null, 'As insígnias contam o que você já fez na Liga. Cada uma diz como ganhar; as apagadas, com cadeado, ainda faltam. Elas aparecem no seu cartão.'),
       h('ul', { class: 'insignias' }, r.insignias.map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
         insignia(i, 64), h('b', null, i.nome), h('small', null, i.como)))));
   }

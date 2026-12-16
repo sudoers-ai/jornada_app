@@ -110,6 +110,8 @@ def main(fotos=None):
         expect(pg.locator(".resultado.ok")).to_contain_text("Etapa 1 certa")
         expect(pg.locator(".saldo strong")).to_have_text("🪙 0")  # so o Cogno confirma
         expect(pg.locator(".saldo-falta")).to_contain_text("20 a confirmar")
+        expect(pg.locator(".como-confirmar")).to_contain_text("copie a sua chave")
+        foto(pg, "a-confirmar")
         foto(pg, "etapa-certa")
         for e in ("2", "3"):
             criar("feito/" + e)
@@ -156,12 +158,15 @@ def main(fotos=None):
         assert avaliado["ok"] and avaliado["total"] == 96 and len(chave) < 110, (avaliado, chave)
         assert avaliado["brasao"] == {"emblema": 7, "cor": 1}, avaliado
         print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["total"]))
-        pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
+        # o credito se cola ali mesmo, na tela de Entregar
+        expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
         for cred in avaliado["creditos"]:
-            expect(pg.locator(".saldo strong")).to_be_visible()
             pg.fill("#j-codigo", cred)
             pg.get_by_role("button", name="Colar", exact=True).click()
-            pg.wait_for_timeout(300)
+            pg.wait_for_timeout(400)
+        expect(pg.locator(".notas")).to_contain_text("Confirmadas: 🪙 116.")
+        pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
+        expect(pg.locator(".como-confirmar")).to_have_count(0)
         expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
         expect(pg.locator(".saldo-falta")).to_have_count(0)
         foto(pg, "meu-trabalho-com-creditos")
@@ -176,6 +181,7 @@ def main(fotos=None):
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
+        expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Júnior")
         # recruta, treino, primeiro chamado, relampago (j1 no tempo), pontual (etapas no prazo), reconhecido (pergunta)
         expect(pg.locator(".insignias li.ganhou")).to_have_count(6)
         expect(pg.locator(".insignias li.ganhou", has_text="Por conta própria")).to_have_count(0)  # j1 teve dica paga

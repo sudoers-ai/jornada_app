@@ -651,6 +651,19 @@ p.make-erros { margin-bottom: 2px; }
 .secao-brasao .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .brasao-cabeca .liga-h2 { margin: 0 0 4px; }
 .brasao-troca { margin-top: 14px; }
+.brasao-explica { color: var(--tinta-2); font-size: 14px; }
+.brasao-h3 { margin: 22px 0 4px; font: 700 15px var(--mono); color: #3DFF8F; }
+.brasao-niveis { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.brasao-niveis li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 10px 4px;
+  border: 1px solid #1f3a2a; border-radius: 10px; }
+.brasao-niveis li.atual { border-color: #3DFF8F; background: rgba(61, 255, 143, .06); }
+.brasao-niveis li.falta { opacity: .45; }
+.brasao-niveis small { font-size: 12px; color: var(--tinta-3); }
+.como-confirmar { margin: 12px 0; padding: 12px 16px; border: 1px dashed #5a4a17; border-radius: 10px; background: rgba(255, 215, 106, .04); }
+.como-confirmar ol { margin: 6px 0; padding-left: 22px; }
+.como-confirmar li { margin: 4px 0; }
+a.saldo-falta { text-decoration: none; }
+a.saldo-falta:hover { text-decoration: underline; }
 .insignias { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 10px; }
 .insignias li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
 .insignias li b { font-size: 13px; }
