@@ -101,6 +101,16 @@ def main(fotos=None):
         foto(pg, "evoluir")
         pg.locator("#j-voltar").click()
         pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-titulo span")).to_have_text("Liga de teste")
+        expect(pg.locator(".entrada-carga")).to_contain_text("%")
+        foto(pg, "entrada-matrix")
+        pg.locator(".entrada-som").click()  # desliga o som e nao pula a entrada; a escolha fica guardada
+        expect(pg.locator(".entrada-som")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".entrada-matrix")).to_be_attached()
+        expect(pg.locator(".entrada-matrix")).to_have_count(0, timeout=8000)  # de 3 a 5 s
+        assert pg.evaluate("localStorage.getItem('jornada.som_entrada')") == "false"
 
         # o codigo de abertura do passo a passo
         expect(pg.locator(".proximo")).to_contain_text("código de abertura")
@@ -206,6 +216,14 @@ def main(fotos=None):
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         foto(pg, "inicio-aluno")
+        # quem pediu menos movimento ao sistema entra direto, sem a chuva
+        pg.emulate_media(reduced_motion="reduce")
+        pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        expect(pg.locator(".entrada-matrix")).to_have_count(0)
+        pg.emulate_media(reduced_motion="no-preference")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         # a central: o HUD e as salas em abas; quem tem cadastro comeca pela Identidade
