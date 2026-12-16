@@ -165,7 +165,15 @@ class Codigos(Ambiente):
         self.assertIn("atualizado", r["mensagem"])
         self.assertEqual(next(n for n in self.painel()["niveis"] if n["nivel"] == "junior")["prazo"], "2027-06-01")
 
+    def test_bonus_de_nivel_trancado_e_recusado_e_entra_depois(self):
+        b = self.cogno.bonus(EMAIL, disciplina_teste.ID, "senior")
+        self.recusa(b, "ainda está trancado")
+        self.colar(self.abrir("senior"))
+        self.colar(b)
+        self.assertEqual(self.painel()["saldo"], 60)
+
     def test_bonus_ate_3_por_nivel(self):
+        self.colar(self.abrir("junior"))
         for _ in range(3):
             self.colar(self.cogno.bonus(EMAIL, disciplina_teste.ID, "junior"))
         self.recusa(self.cogno.bonus(EMAIL, disciplina_teste.ID, "junior"), "já usou os 3")
