@@ -32,7 +32,8 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   total colado; pergunta e extra somam. O limite de 3 extras por nível fica no Cogno.
 * **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`; e-mail 0 = código da turma),
   o crédito (`CREDITO-…`), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
-  herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço) e o
+  herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
+  (`CERT-…`: o código de herói, a disciplina e o dia em que a trilha fechou, com 16 bits de conferência) e o
   `BRASAO-…` (insígnia, pontos de resiliência ou borda, com a frase do Cogno entre « » conferida por 16
   bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato; que insígnia
   cumpre cada mandamento está em `MANDAMENTOS`, no `app.js`). `tests/cogno_teste.py` é uma
@@ -67,7 +68,7 @@ python3 tests/navegador_trabalho.py            # o caminho do aluno num Chrome (
 JORNADA_HOME=~/git JORNADA_CONFIG=/tmp/jornada-teste python3 -m jornada --porta 8766
 ```
 
-Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 3 etapas e os 9 chamados se conferem em segundos.
+Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 4 etapas e os 9 chamados se conferem em segundos.
 Para gerar códigos sem o Cogno: `python3 tests/cogno_teste.py abertura --email … --disciplina … --nivel junior --prazo 2027-05-24`.
 Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele roda `git pull` nos clones.
 

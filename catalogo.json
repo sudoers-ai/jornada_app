@@ -28,7 +28,7 @@
       "id": "jornada_primeiros_passos",
       "trilha": "fundamentos",
       "titulo": "Primeiros passos na Jornada",
-      "resumo": "O treino antes de tudo: a Jornada, o terminal, o make e o Git do dia a dia, em 3 etapas e 9 chamados curtos. Não precisa de Docker.",
+      "resumo": "O treino antes de tudo: a Jornada, o terminal, o make e o Git do dia a dia, em 4 etapas e 9 chamados curtos. Não precisa de Docker.",
       "repo": "https://github.com/sudoers-ai/jornada_primeiros_passos.git",
       "inicio": "README.md",
       "tempo": "1 a 2 horas",
@@ -37,7 +37,8 @@
         "etapas": [
           {"e": "1", "titulo": "A Jornada e o terminal", "roteiro": "trilha/01_a_jornada/README.md"},
           {"e": "2", "titulo": "Git: o repositório é do curso, o trabalho é seu", "roteiro": "trilha/02_git/README.md"},
-          {"e": "3", "titulo": "Comandos com campos", "roteiro": "trilha/03_comandos/README.md"}
+          {"e": "3", "titulo": "Comandos com campos", "roteiro": "trilha/03_comandos/README.md"},
+          {"e": "4", "titulo": "O seu repositório: status, diff, commit e push", "roteiro": "trilha/04_seu_repositorio/README.md"}
         ]
       }
     },
