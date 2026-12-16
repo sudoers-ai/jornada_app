@@ -11,6 +11,7 @@ proprio aluno:
 from __future__ import annotations
 
 import hmac
+import http.client
 import json
 import mimetypes
 import os
@@ -77,6 +78,8 @@ class Jornada(ThreadingHTTPServer):
     allow_reuse_address = True
 
     def __init__(self, endereco: Tuple[str, int], token: str):
+        # antes do super(): com a porta ocupada, ele chama server_close(), que usa _parar
+        self._parar = threading.Event()
         super().__init__(endereco, Tratador)
         self.token = token
         self.central = Central()
@@ -84,7 +87,6 @@ class Jornada(ThreadingHTTPServer):
         porta = self.server_address[1]
         self.hosts = {"127.0.0.1:%d" % porta, "localhost:%d" % porta}
         self.origens = {"http://" + h for h in self.hosts}
-        self._parar = threading.Event()
         threading.Thread(target=self._relogio, daemon=True, name="relogio").start()
 
     def _relogio(self) -> None:
@@ -106,9 +108,32 @@ class Jornada(ThreadingHTTPServer):
 
     @property
     def url(self) -> str:
-        # do Windows para o WSL, quem e encaminhado com certeza e o nome localhost
-        host = "localhost" if ambiente.eh_wsl() else "127.0.0.1"
-        return "http://%s:%d/?t=%s" % (host, self.server_address[1], self.token)
+        return url_de(self.server_address[1], self.token)
+
+
+def url_de(porta: int, token: str) -> str:
+    # do Windows para o WSL, quem e encaminhado com certeza e o nome localhost
+    host = "localhost" if ambiente.eh_wsl() else "127.0.0.1"
+    return "http://%s:%d/?t=%s" % (host, porta, token)
+
+
+def ja_aberta(porta: int, tentativas: int = 20) -> Optional[int]:
+    """A porta de uma Jornada que ja esta rodando nesta maquina, entre as que criar() tentaria.
+
+    Duas Jornadas no mesmo trabalho.json estragam o relogio dos chamados: quem roda
+    `jornada` de novo deve cair na que ja esta aberta.
+    """
+    for p in range(porta, porta + tentativas):
+        try:
+            con = http.client.HTTPConnection("127.0.0.1", p, timeout=1)
+            con.request("GET", "/", headers={"Host": "127.0.0.1:%d" % p})
+            servidor_ = con.getresponse().getheader("Server") or ""
+            con.close()
+        except (OSError, http.client.HTTPException):
+            continue
+        if servidor_.startswith("Jornada/"):
+            return p
+    return None
 
 
 def criar(porta: int, token: Optional[str] = None, tentativas: int = 20) -> Jornada:
@@ -283,7 +308,11 @@ class Tratador(BaseHTTPRequestHandler):
             return
         if p == ["cadastro"] and metodo == "POST":
             c = self._corpo_json()
-            self._json({"aluno": trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"))})
+            self._json({"aluno": trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"),
+                                                    brasao=c.get("brasao"))})
+            return
+        if p == ["brasao"] and metodo == "POST":
+            self._json({"aluno": trabalho.escolher_brasao(self._corpo_json().get("brasao"))})
             return
         if p == ["missao"] and metodo == "POST":
             self._json(trabalho.cumprir_missao(self._corpo_json().get("m")))

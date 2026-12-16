@@ -87,9 +87,13 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * **Conferir** roda `make conferir e=N` e registra a etapa certa, com a data;
 * os **chamados** (`c=j1` a `c=s3`) têm relógio, 3 dicas (a 1ª grátis) e valem
   🪙 moedas da Liga, que não são dinheiro e não mudam a nota;
-* **Entregar** gera a **chave de entrega** (`LIGA1-…`), que o aluno cola no chat
-  do Cogno. Quem dá a nota é o Cogno;
-* o **código de bônus** (`BONUS-…`) soma moedas pelas perguntas do chat.
+* o que o aluno resolve aparece como **a confirmar**;
+* **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
+  que o aluno cola no chat do Cogno. Quem dá a nota é o Cogno;
+* o **crédito** (`CREDITO-…`) que o Cogno devolve confirma as moedas do nível;
+  perguntas certas no chat rendem créditos extras, que somam;
+* o **brasão** (emblema e cor, escolhidos no cadastro) e as **insígnias** ficam na
+  página da Liga, com o cartão para baixar.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se
@@ -99,6 +103,9 @@ Para testar sem o Cogno, `tests/cogno_teste.py` gera os códigos e lê a chave:
 
 ```bash
 python3 tests/cogno_teste.py abertura --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel iniciante --prazo 2027-05-24
+python3 tests/cogno_teste.py abertura --turma --disciplina jornada_dados_modelagem_ds --nivel junior --prazo 2027-06-07
+python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel junior --classe pergunta --valor 20
+python3 tests/cogno_teste.py ler LIGA2-...
 ```
 
 ### O combinado com os repositórios

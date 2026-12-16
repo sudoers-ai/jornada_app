@@ -78,6 +78,16 @@ def main(argv: Optional[List[str]] = None) -> int:
 def _abrir(porta: int, sem_navegador: bool) -> int:
     from . import servidor
 
+    aberta = servidor.ja_aberta(porta) if porta else None
+    if aberta:
+        url = servidor.url_de(aberta, servidor.ler_ou_criar_token())
+        print()
+        print("  A Jornada já está aberta em outro terminal. Abra no navegador:")
+        print("    %s" % url)
+        print()
+        if not sem_navegador:
+            _abrir_navegador(url)
+        return 0
     try:
         srv = servidor.criar(porta)
     except OSError as e:

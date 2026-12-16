@@ -1,31 +1,33 @@
-"""O papel do Cogno nos testes: gera os códigos e lê a chave de entrega.
+"""O papel do Cogno nos testes: gera os códigos, lê a chave de entrega e devolve o crédito.
 
 É uma segunda implementação, escrita de propósito sem usar o código do app:
 se o app e este Cogno de teste chegam às mesmas moedas, a regra está igual
-nos dois lados. Os mesmos casos vão servir para testar o Cogno de verdade.
+nos dois lados. Os mesmos casos servem para testar o Cogno de verdade.
 
 Também serve para experimentar o app antes de o Cogno existir:
 
-    python3 tests/cogno_teste.py abertura --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel iniciante --prazo 2027-05-24
-    python3 tests/cogno_teste.py bonus --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel junior
-    python3 tests/cogno_teste.py ler "LIGA1-..."
+    python3 tests/cogno_teste.py abertura --email ana@email.com --disciplina jornada_primeiros_passos --nivel iniciante --prazo 2027-05-24
+    python3 tests/cogno_teste.py abertura --turma --disciplina jornada_primeiros_passos --nivel junior --prazo 2027-05-24
+    python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_primeiros_passos --nivel junior --classe pergunta --valor 20
+    python3 tests/cogno_teste.py ler "LIGA2-..."
 """
 import argparse
-import base64
 import datetime as dt
 import hashlib
 import json
+import math
 import random
 import re
 import sys
 import zlib
-from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
 
 ALFABETO = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 NIVEIS = ["iniciante", "junior", "pleno", "senior"]
+CHAMADOS = [l + str(n) for l in "jps" for n in (1, 2, 3)]
+CLASSES = ["trabalho", "pergunta", "extra"]
 # moedas por hora, tempo previsto em minutos (0: nao conta), desconto por dica paga em %
 TABELA = {"iniciante": (20, 0, 0), "junior": (40, 60, 10), "pleno": (70, 120, 20), "senior": (120, 180, 30)}
-BONUS = {"iniciante": 10, "junior": 20, "pleno": 35, "senior": 60}  # meia hora do nivel
 EPOCA = dt.date(2026, 1, 1)
 
 
@@ -37,13 +39,16 @@ def disciplina_id(disciplina):
     return int.from_bytes(hashlib.sha256(("liga1:disciplina:" + disciplina).encode()).digest()[:3], "big") >> 4
 
 
+def _crc(tipo, n, bits):
+    return zlib.crc32(tipo.encode() + n.to_bytes((bits + 7) // 8, "big")) & 0xFFFF
+
+
 def _codigo(tipo, campos):
     n = bits = 0
     for valor, tam in campos:
         assert 0 <= valor < (1 << tam), (valor, tam)
         n, bits = (n << tam) | valor, bits + tam
-    crc = zlib.crc32(tipo.encode() + n.to_bytes((bits + 7) // 8, "big")) & 0xFFFF
-    total, bits = (n << 16) | crc, bits + 16
+    total, bits = (n << 16) | _crc(tipo, n, bits), bits + 16
     sobra = -bits % 5
     total <<= sobra
     k = (bits + sobra) // 5
@@ -51,46 +56,88 @@ def _codigo(tipo, campos):
 
 
 def conta(hora, minutos, dica, dicas, segundos, atraso):
-    """A regra das moedas, escrita de novo, com Decimal."""
+    """A regra das moedas, escrita de novo, com frações exatas (minutos/60 pode ser dízima: com Decimal,
+    um empate de meia moeda caía para baixo)."""
     pagas = max(0, min(dicas, 3) - 1)
-    base = Decimal(hora) * (Decimal(minutos) / 60 if minutos else 1)
-    f_dica = Decimal(100 - dica * pagas) / 100
+    base = Fraction(hora) * (Fraction(minutos, 60) if minutos else 1)
+    f_dica = Fraction(100 - dica * pagas, 100)
     if minutos:
-        f_tempo = Decimal(1) if segundos <= minutos * 60 else Decimal("0.8") if segundos <= 2 * minutos * 60 else Decimal("0.6")
+        f_tempo = Fraction(1) if segundos <= minutos * 60 else Fraction(4, 5) if segundos <= 2 * minutos * 60 else Fraction(3, 5)
     else:
-        f_tempo = Decimal(1)
-    f_prazo = Decimal(1) if atraso <= 0 else Decimal("0.75") if atraso <= 7 else Decimal("0.5")
-    return max(1, int((base * f_dica * f_tempo * f_prazo).quantize(Decimal("1"), ROUND_HALF_UP)))
+        f_tempo = Fraction(1)
+    f_prazo = Fraction(1) if atraso <= 0 else Fraction(3, 4) if atraso <= 7 else Fraction(1, 2)
+    return max(1, math.floor(base * f_dica * f_tempo * f_prazo + Fraction(1, 2)))
 
 
-def atraso(prazo, quando):
-    return (dt.date.fromisoformat(quando[:10]) - prazo).days
+def atraso(prazo, dia):
+    return (dt.date.fromisoformat(dia[:10]) - prazo).days
+
+
+def _b32(n, bits):
+    k = bits // 5
+    return "".join(ALFABETO[(n >> (5 * (k - 1 - i))) & 31] for i in range(k))
 
 
 def codigo_heroi(email):
-    """O codigo do aluno nas missoes (comentario no YouTube, indicacao): refeito a partir do e-mail."""
-    import hashlib
-    n = int.from_bytes(hashlib.sha256(("liga1:email:" + email.strip().lower()).encode("utf-8")).digest()[:4], "big") >> 2
-    abc = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-    return "LIGA-" + "".join(abc[(n >> (5 * i)) & 31] for i in range(5, -1, -1))
+    """O codigo do aluno: o mesmo hash do e-mail, em 6 letras."""
+    return "LIGA-" + _b32(email_id(email), 30)
+
+
+def conferencia(etapas):
+    return hashlib.sha256(("liga2:etapas:" + ",".join(etapas)).encode()).digest()[0]
 
 
 def ler_chave(chave):
-    t = re.sub(r"\s", "", chave)
-    if not t.startswith("LIGA1-"):
+    """A chave LIGA2, lida campo a campo. Levanta ValueError se estiver cortada ou trocada."""
+    t = re.sub(r"[\s-]", "", chave).upper()
+    if not t.startswith("LIGA2"):
         raise ValueError("não é uma chave de entrega")
-    corpo, _, crc = t[6:].rpartition(".")
-    z = base64.urlsafe_b64decode(corpo + "=" * (-len(corpo) % 4))
-    if "%08X" % zlib.crc32(z) != crc:
+    corpo = t[5:].translate(str.maketrans("OIL", "011"))
+    total = 0
+    for ch in corpo:
+        total = total * 32 + ALFABETO.index(ch)
+    pos = [5 * len(corpo)]
+
+    def ler(bits):
+        if bits > pos[0]:
+            raise ValueError("chave curta")
+        pos[0] -= bits
+        return (total >> pos[0]) & ((1 << bits) - 1)
+
+    c = {"versao": ler(4), "heroi": "LIGA-" + _b32(ler(30), 30), "disciplina": ler(20)}
+    n = ler(5)
+    c["conferencia"], base = ler(8), ler(15)
+    dia = lambda k: (EPOCA + dt.timedelta(days=base + k)).isoformat()  # noqa: E731
+    c["codigos"] = {}
+    for nv in NIVEIS:
+        c["codigos"][nv] = ler(24) if ler(1) else None
+    c["n"] = n
+    c["etapas"] = []
+    for _ in range(n):
+        c["etapas"].append(dia(ler(9)) if ler(1) else None)
+    c["chamados"] = {}
+    for ch in CHAMADOS:
+        estado = ler(2)
+        c["chamados"][ch] = {"estado": estado}
+        if estado == 2:
+            c["chamados"][ch].update(dia=dia(ler(9)), dicas=ler(2), minutos=ler(12))
+    c["indicado"] = "LIGA-" + _b32(ler(30), 30) if ler(1) else None
+    c["brasao"] = {"emblema": ler(3), "cor": ler(3)}
+    crc = ler(16)
+    sobra = pos[0]
+    if sobra >= 5 or total & ((1 << sobra) - 1):
+        raise ValueError("chave cortada")
+    if _crc("LIGA2", total >> (sobra + 16), 5 * len(corpo) - sobra - 16) != crc:
         raise ValueError("chave cortada ou alterada")
-    return json.loads(zlib.decompress(z))
+    return c
 
 
 class Cogno:
-    """Guarda o que emitiu, como o Cogno de verdade vai guardar."""
+    """Guarda o que emitiu e o que já creditou, como o Cogno de verdade vai guardar."""
 
     def __init__(self, semente=1):
         self.emitidos = {}
+        self.creditado = {}  # (email, disciplina, nivel) -> total de trabalho ja creditado
         self._rnd = random.Random(semente)
 
     def _numero(self):
@@ -100,77 +147,94 @@ class Cogno:
                 return n
 
     def abertura(self, email, disciplina, nivel, prazo, abertura=None, hora=None, minutos=None, dica=None, numero=None):
+        """email=None: o codigo da turma, o mesmo para todos (e-mail 0)."""
         h, m, d = TABELA[nivel]
         hora, minutos, dica = (h if hora is None else hora), (m if minutos is None else minutos), (d if dica is None else dica)
         abertura = abertura or dt.date.today()
         numero = numero or self._numero()
-        self.emitidos[numero] = {"tipo": "abertura", "email": email.strip().lower(), "disciplina": disciplina, "nivel": nivel,
-                                 "prazo": prazo, "hora": hora, "minutos": minutos, "dica": dica}
-        return _codigo("OS", [(1, 4), (email_id(email), 30), (disciplina_id(disciplina), 20), (NIVEIS.index(nivel), 2),
-                              ((abertura - EPOCA).days, 15), ((prazo - EPOCA).days, 15), (hora, 10), (minutos, 10),
-                              (dica, 7), (numero, 24)])
+        self.emitidos[numero] = {"tipo": "abertura", "email": email.strip().lower() if email else None, "disciplina": disciplina,
+                                 "nivel": nivel, "prazo": prazo, "hora": hora, "minutos": minutos, "dica": dica}
+        return _codigo("OS", [(1, 4), (email_id(email) if email else 0, 30), (disciplina_id(disciplina), 20),
+                              (NIVEIS.index(nivel), 2), ((abertura - EPOCA).days, 15), ((prazo - EPOCA).days, 15),
+                              (hora, 10), (minutos, 10), (dica, 7), (numero, 24)])
 
-    def bonus(self, email, disciplina, nivel, valor=None, numero=None):
-        valor = BONUS[nivel] if valor is None else valor
+    def credito(self, email, disciplina, nivel, classe, valor, numero=None):
         numero = numero or self._numero()
-        self.emitidos[numero] = {"tipo": "bonus", "email": email.strip().lower(), "disciplina": disciplina, "nivel": nivel, "valor": valor}
-        return _codigo("BONUS", [(1, 4), (email_id(email), 30), (disciplina_id(disciplina), 20), (NIVEIS.index(nivel), 2),
-                                 (valor, 10), (numero, 24)])
+        self.emitidos[numero] = {"tipo": "credito", "email": email.strip().lower(), "disciplina": disciplina, "nivel": nivel,
+                                 "classe": classe, "valor": valor}
+        return _codigo("CREDITO", [(1, 4), (email_id(email), 30), (disciplina_id(disciplina), 20), (NIVEIS.index(nivel), 2),
+                                   (CLASSES.index(classe), 2), (valor, 14), (numero, 24)])
 
-    def avaliar(self, chave, email):
-        """Confere o dono e refaz as contas só com as regras que ESTE Cogno emitiu para esse e-mail."""
-        carga = ler_chave(chave)
+    def avaliar(self, chave, email, etapas=None):
+        """Confere o dono e refaz as moedas só com os códigos que ESTE Cogno emitiu."""
+        c = ler_chave(chave)
         email = email.strip().lower()
-        if carga["m"].strip().lower() != email:
-            return {"ok": False, "motivo": "a chave é de outro aluno (%s)" % carga["m"]}
-        meu = lambda n, tipo: (self.emitidos.get(n) or {}).get("tipo") == tipo and self.emitidos[n]["email"] == email \
-            and self.emitidos[n]["disciplina"] == carga["d"]  # noqa: E731
-        regras = {self.emitidos[n]["nivel"]: self.emitidos[n] for _, n in carga["a"] if meu(n, "abertura")}
-        extrato, total = [], 0
+        if c["heroi"] != codigo_heroi(email):
+            return {"ok": False, "motivo": "a chave é de outro aluno (%s)" % c["heroi"]}
+        if etapas is not None and (c["n"] > len(etapas) or conferencia(etapas[:c["n"]]) != c["conferencia"]):
+            return {"ok": False, "motivo": "a lista de etapas não confere"}
+        regras, disciplina = {}, None
+        for nivel, n in c["codigos"].items():
+            e = self.emitidos.get(n) if n else None
+            if e and e["tipo"] == "abertura" and e["nivel"] == nivel and e["email"] in (None, email) \
+                    and disciplina_id(e["disciplina"]) == c["disciplina"]:
+                regras[nivel], disciplina = e, e["disciplina"]
+        por_nivel, extrato = {n: 0 for n in NIVEIS}, []
         r = regras.get("iniciante")
-        for e, certo, _ in carga["e"]:
-            if certo and r:
-                v = conta(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], certo))
-                extrato.append(("etapa", e, v))
-                total += v
-        for c, _, resolvido, segundos, dicas, _ in carga["c"]:
-            r = regras.get({"j": "junior", "p": "pleno", "s": "senior"}[c[0]])
-            if resolvido and r:
-                v = conta(r["hora"], r["minutos"], r["dica"], dicas, segundos, atraso(r["prazo"], resolvido))
-                extrato.append(("chamado", c, v))
-                total += v
-        por_nivel = {}
-        for n in carga["b"]:
-            if meu(n, "bonus"):
-                b = self.emitidos[n]
-                por_nivel[b["nivel"]] = por_nivel.get(b["nivel"], 0) + 1
-                if por_nivel[b["nivel"]] <= 3:
-                    extrato.append(("bonus", n, b["valor"]))
-                    total += b["valor"]
-        return {"ok": True, "nome": carga["n"], "disciplina": carga["d"], "moedas": total, "extrato": extrato,
-                "previa_do_app": carga["s"]}
+        for i, dia in enumerate(c["etapas"]):
+            if dia and r:
+                v = conta(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], dia))
+                por_nivel["iniciante"] += v
+                extrato.append(("etapa", i + 1, v))
+        for ch, item in c["chamados"].items():
+            nivel = {"j": "junior", "p": "pleno", "s": "senior"}[ch[0]]
+            r = regras.get(nivel)
+            if item["estado"] == 2 and r:
+                v = conta(r["hora"], r["minutos"], r["dica"], item["dicas"], item["minutos"] * 60, atraso(r["prazo"], item["dia"]))
+                por_nivel[nivel] += v
+                extrato.append(("chamado", ch, v))
+        return {"ok": True, "disciplina": disciplina, "por_nivel": por_nivel, "total": sum(por_nivel.values()),
+                "extrato": extrato, "indicado": c["indicado"], "brasao": c["brasao"]}
+
+    def creditar(self, chave, email, etapas=None):
+        """Os CREDITO- de trabalho que o Cogno devolve: um por nivel que cresceu, com o total acumulado."""
+        a = self.avaliar(chave, email, etapas)
+        if not a["ok"]:
+            return a
+        email = email.strip().lower()
+        a["creditos"] = []
+        for nivel, total in a["por_nivel"].items():
+            k = (email, a["disciplina"], nivel)
+            if total > self.creditado.get(k, 0):
+                self.creditado[k] = total
+                a["creditos"].append(self.credito(email, a["disciplina"], nivel, "trabalho", total))
+        return a
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="O papel do Cogno, para testar o app sem o Cogno.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for nome in ("abertura", "bonus"):
-        p = sub.add_parser(nome)
-        p.add_argument("--email", required=True)
-        p.add_argument("--disciplina", required=True)
-        p.add_argument("--nivel", required=True, choices=NIVEIS)
-        if nome == "abertura":
-            p.add_argument("--prazo", required=True, type=dt.date.fromisoformat, help="AAAA-MM-DD")
-        else:
-            p.add_argument("--valor", type=int)
+    p = sub.add_parser("abertura")
+    quem = p.add_mutually_exclusive_group(required=True)
+    quem.add_argument("--email")
+    quem.add_argument("--turma", action="store_true", help="um código só para a turma inteira")
+    p.add_argument("--disciplina", required=True)
+    p.add_argument("--nivel", required=True, choices=NIVEIS)
+    p.add_argument("--prazo", required=True, type=dt.date.fromisoformat, help="AAAA-MM-DD")
+    p = sub.add_parser("credito")
+    p.add_argument("--email", required=True)
+    p.add_argument("--disciplina", required=True)
+    p.add_argument("--nivel", required=True, choices=NIVEIS)
+    p.add_argument("--classe", required=True, choices=CLASSES)
+    p.add_argument("--valor", required=True, type=int)
     p = sub.add_parser("ler")
     p.add_argument("chave")
     a = ap.parse_args(argv)
     c = Cogno(semente=None)
     if a.cmd == "abertura":
-        print(c.abertura(a.email, a.disciplina, a.nivel, a.prazo))
-    elif a.cmd == "bonus":
-        print(c.bonus(a.email, a.disciplina, a.nivel, a.valor))
+        print(c.abertura(None if a.turma else a.email, a.disciplina, a.nivel, a.prazo))
+    elif a.cmd == "credito":
+        print(c.credito(a.email, a.disciplina, a.nivel, a.classe, a.valor))
     else:
         print(json.dumps(ler_chave(a.chave), ensure_ascii=False, indent=1))
     return 0

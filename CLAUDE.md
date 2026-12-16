@@ -25,12 +25,18 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   token de `~/.jornada/token`, confere `Host` e `Origin`; a página escolhe um comando da lista, nunca
   manda o texto dele; o Markdown passa pelo DOMPurify.
 * **Texto para o aluno:** português claro, frases curtas, sem jargão sem explicação.
-* **Moedas não são dinheiro e não são nota.** A nota é do Cogno. O app só mostra uma prévia; o Cogno
-  recalcula o saldo oficial a partir da chave, com os códigos que ele mesmo emitiu.
-* **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`), o de bônus (`BONUS-…`), a
-  chave de entrega (`LIGA1-…`) e o código de herói (`LIGA-…`). `tests/cogno_teste.py` é uma
+* **Moedas não são dinheiro e não são nota.** A nota é do Cogno. As moedas só entram no saldo pelo
+  Cogno: o app calcula o que o aluno fez ("a confirmar"), o Cogno recalcula a partir da chave e
+  devolve um crédito (`CREDITO-…`) com o total confirmado do nível. Para o trabalho vale o maior
+  total colado; pergunta e extra somam. O limite de 3 extras por nível fica no Cogno.
+* **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`; e-mail 0 = código da turma),
+  o crédito (`CREDITO-…`), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
+  herói, o progresso e o brasão) e o código de herói (`LIGA-…`). `tests/cogno_teste.py` é uma
   implementação independente do lado do Cogno. Mudou um formato ou a conta das moedas: mude os dois
   lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
+* **A lista de etapas do `catalogo.json` só cresce no fim** enquanto houver turma: a chave confere as
+  etapas pela ordem (`conferencia` de 8 bits sobre os ids). Mudar a ordem ou tirar uma etapa invalida
+  as chaves já entregues.
 
 ## Mapa do código
 

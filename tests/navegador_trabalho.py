@@ -1,10 +1,10 @@
-"""O aluno do MBA, num navegador de verdade: cadastro, código, etapas, chamado com dicas, bônus e a chave.
+"""O aluno do MBA, num navegador de verdade: cadastro com brasão, código, etapas, chamado com dicas, a chave e os créditos.
 
     python tests/navegador_trabalho.py [pasta para as fotos]
 
 Sobe a Jornada aqui mesmo, com pastas temporárias e a disciplina de mentira
 (tests/disciplina_teste.py), que não precisa de Docker. No fim, o Cogno de
-teste lê a chave e tem de chegar ao mesmo saldo que a tela mostra.
+teste lê a chave, chega às mesmas moedas que a tela calculou e devolve os créditos.
 Precisa do Playwright e do Chrome.
 """
 import re
@@ -81,6 +81,10 @@ def main(fotos=None):
         expect(pg.locator(".campo-erro:visible")).to_contain_text("não parece completo")
         foto(pg, "cadastro-com-erro")
         pg.fill("#j-email", EMAIL)
+        pg.get_by_role("button", name="Camadas").click()
+        pg.get_by_role("button", name="Ciano").click()
+        expect(pg.get_by_role("button", name="Camadas")).to_have_attribute("aria-pressed", "true")
+        foto(pg, "cadastro-brasao")
         pg.get_by_role("button", name="Salvar e continuar ▶").click()
         expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
         pg.get_by_role("button", name="Próximo ▶").click()
@@ -104,7 +108,10 @@ def main(fotos=None):
         criar("feito/1")
         pg.locator(".proximo .botao").click()
         expect(pg.locator(".resultado.ok")).to_contain_text("Etapa 1 certa")
-        expect(pg.locator(".saldo strong")).to_have_text("🪙 20")
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 0")  # so o Cogno confirma
+        expect(pg.locator(".saldo-falta")).to_contain_text("20 a confirmar")
+        expect(pg.locator(".como-confirmar")).to_contain_text("copie a sua chave")
+        foto(pg, "a-confirmar")
         foto(pg, "etapa-certa")
         for e in ("2", "3"):
             criar("feito/" + e)
@@ -134,23 +141,35 @@ def main(fotos=None):
         foto(pg, "chamado-aberto")
         criar("solucao/j1")
         pg.locator(".acoes-chamado .botao").click()
-        expect(pg.locator(".resultado.ok")).to_contain_text("Você ganhou 🪙 36")
+        expect(pg.locator(".resultado.ok")).to_contain_text("Rendeu 🪙 36")
         foto(pg, "chamado-resolvido")
 
-        # o bonus do chat e a entrega
+        # um extra do chat, a entrega e os creditos
         pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
-        expect(pg.locator(".saldo strong")).to_have_text("🪙 96")  # o painel ja carregou: o campo nao some mais
-        pg.fill("#j-codigo", cogno.bonus(EMAIL, disciplina_teste.ID, "junior"))
+        expect(pg.locator(".saldo-falta")).to_contain_text("96 a confirmar")  # o painel ja carregou: o campo nao some mais
+        pg.fill("#j-codigo", cogno.credito(EMAIL, disciplina_teste.ID, "junior", "pergunta", 20))
         pg.get_by_role("button", name="Colar", exact=True).click()
-        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
-        foto(pg, "meu-trabalho-com-bonus")
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 20")
         pg.locator(".rodape-trabalho").get_by_role("link", name="Entregar").click()
-        expect(pg.locator("textarea.chave")).to_have_value(__import__("re").compile("^LIGA1-"))
+        expect(pg.locator("textarea.chave")).to_have_value(re.compile(r"^LIGA2-[0-9A-Z-]+$"))
         chave = pg.locator("textarea.chave").input_value()
         foto(pg, "entregar")
-        avaliado = cogno.avaliar(chave, EMAIL)
-        assert avaliado["ok"] and avaliado["moedas"] == 116, avaliado
-        print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["moedas"]))
+        avaliado = cogno.creditar(chave, EMAIL)
+        assert avaliado["ok"] and avaliado["total"] == 96 and len(chave) < 110, (avaliado, chave)
+        assert avaliado["brasao"] == {"emblema": 7, "cor": 1}, avaliado
+        print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["total"]))
+        # o credito se cola ali mesmo, na tela de Entregar
+        expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
+        for cred in avaliado["creditos"]:
+            pg.fill("#j-codigo", cred)
+            pg.get_by_role("button", name="Colar", exact=True).click()
+            pg.wait_for_timeout(400)
+        expect(pg.locator(".notas")).to_contain_text("Confirmadas: 🪙 116.")
+        pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
+        expect(pg.locator(".como-confirmar")).to_have_count(0)
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        expect(pg.locator(".saldo-falta")).to_have_count(0)
+        foto(pg, "meu-trabalho-com-creditos")
         pg.goto(url.split("?")[0] + "#/moedas")
         expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
         foto(pg, "moedas")
@@ -160,7 +179,19 @@ def main(fotos=None):
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
         foto(pg, "inicio-aluno")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
-        expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos heróis")
+        expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
+        expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
+        expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Júnior")
+        # recruta, treino, primeiro chamado, relampago (j1 no tempo), pontual (etapas no prazo), reconhecido (pergunta)
+        expect(pg.locator(".insignias li.ganhou")).to_have_count(6)
+        expect(pg.locator(".insignias li.ganhou", has_text="Por conta própria")).to_have_count(0)  # j1 teve dica paga
+        with pg.expect_download() as baixou:
+            pg.get_by_role("button", name="Baixar meu cartão").click()
+        assert baixou.value.suggested_filename == "cartao-guardiao.png"
+        if pasta:
+            baixou.value.save_as(str(pasta / "cartao-guardiao.png"))
+        pg.locator(".secao-brasao").scroll_into_view_if_needed()
+        foto(pg, "brasao-e-insignias")
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
         expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 220 pontos de herói")

@@ -88,6 +88,24 @@ class Conteudo(Base):
         self.assertEqual(alvos["eco"]["parametros"], [{"nome": "t", "obrigatorio": True}])
         self.assertEqual(alvos["limpar"]["parametros"], [])
 
+    def test_manutencao_nao_vira_botao(self):
+        texto = MAKEFILE + "testar-trilha: ## (manutencao) executa a trilha e APAGA o schema\n\techo x\n" \
+            "# ---------------------------------------------------------- manutencao\n" \
+            "notebooks: ## gera os notebooks de novo\n\techo y\n"
+        nomes = {a["nome"] for a in disciplinas._ler_makefile(texto)}
+        self.assertEqual(nomes, {"subir", "consertar", "limpar", "eco"})
+
+    def test_json_estragado_vira_copia(self):
+        from jornada import estado, trabalho
+        caminhos.config().mkdir(parents=True, exist_ok=True)
+        for arq, ler in ((caminhos.config() / "trabalho.json", trabalho._ler), (caminhos.config() / "estado.json", estado.ler)):
+            arq.write_text('{"disciplinas": {"x": ', encoding="utf-8")
+            self.assertEqual(ler()["disciplinas"], {})
+            self.assertFalse(arq.exists())
+            copia = list(caminhos.config().glob(arq.stem + ".estragado-*" + arq.suffix))
+            self.assertEqual(len(copia), 1)
+            self.assertIn('"x"', copia[0].read_text(encoding="utf-8"))
+
     def test_artigos_do_medium(self):
         cat = disciplinas.carregar_catalogo()
         itens = [a for g in cat["artigos"]["grupos"] for a in g["itens"]]
@@ -135,6 +153,18 @@ class Http(Base):
                 return sessao.codigo, sessao.historico.decode()
             time.sleep(0.05)
         self.fail("o comando nao terminou")
+
+    def test_porta_ocupada_e_jornada_ja_aberta(self):
+        # rodar `jornada` de novo: acha a que ja esta aberta, em vez de quebrar ou subir outra
+        self.assertEqual(servidor.ja_aberta(self.porta, 1), self.porta)
+        outro = servidor.criar(self.porta, tentativas=3)
+        self.addCleanup(outro.server_close)
+        self.assertNotEqual(outro.server_address[1], self.porta)
+        import socket
+        livre = socket.socket()
+        livre.bind(("127.0.0.1", 0))
+        self.assertIsNone(servidor.ja_aberta(livre.getsockname()[1], 1))
+        livre.close()
 
     def test_exige_token_host_e_origem(self):
         self.assertEqual(self.pedir("GET", "/api/inicio", cookie=False)[0], 401)

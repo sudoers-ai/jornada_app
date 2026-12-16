@@ -247,6 +247,8 @@ _SECAO = re.compile(r"^#\s*-{3,}\s*(.+?)\s*-*\s*$")
 _PARAM = re.compile(r"\$\(([a-z][a-z0-9_]*)\)")
 _OBRIGATORIO = re.compile(r"test\s+-n\s+\"?\$\(([a-z][a-z0-9_]*)\)")
 # "APAGA o banco" pede confirmacao; "NAO apaga os dados" nao
+# alvos de quem cuida do repositorio (testar-trilha, notebooks...): nunca viram botao
+_MANUTENCAO = re.compile(r"^\(?\s*manuten[cç][aã]o\b", re.IGNORECASE)
 _PERIGO = re.compile(r"(?<!nao )(?<!não )\bapaga", re.IGNORECASE)
 
 
@@ -343,6 +345,8 @@ def _ler_makefile(texto: str, raiz: Optional[Path] = None) -> List[Dict[str, Any
         if m.group(2) is None:
             continue
         descricao = m.group(2).strip()
+        if _MANUTENCAO.match(descricao) or _MANUTENCAO.match(grupo):
+            continue
         atual = {
             "nome": m.group(1),
             "descricao": descricao,

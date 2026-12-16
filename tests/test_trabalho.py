@@ -100,10 +100,14 @@ class Moedas(unittest.TestCase):
             self.assertEqual(obtido, esperado, nivel)
         self.assertEqual([trabalho.moedas(20, 0, 0, 0, 99999, a) for a in (0, 7, 8)], [20, 15, 10])
 
+    def test_empate_de_meia_moeda_com_dizima(self):
+        """550 * 815/60 * 0,6 = 4482,5 exatos: arredonda para cima nos dois lados (achado pela sessão do Cogno)."""
+        self.assertEqual(trabalho.moedas(550, 815, 58, 0, 303605, -1), 4483)
+        self.assertEqual(cogno_teste.conta(550, 815, 58, 0, 303605, -1), 4483)
+
     def test_o_maximo(self):
         maximo = 6 * 20 + sum(3 * self.TABELA[n][0] for n in self.TABELA)
         self.assertEqual(maximo, 1740)
-        self.assertEqual(3 * sum(cogno_teste.BONUS[n] for n in ("iniciante", "junior", "pleno", "senior")), 375)
 
     def test_todas_as_combinacoes(self):
         """Resolver rende pelo menos 1; dica, tempo e atraso nunca aumentam; o nível de cima rende mais; o Cogno concorda."""
@@ -156,6 +160,9 @@ class Codigos(Ambiente):
         self.recusa(trocado, "incompleto")
         self.recusa("ola", "não parece um código")
         self.recusa("LIGA1-abc.123", "chave de entrega")
+        self.recusa("LIGA2-ABCDE-FGHJK", "chave de entrega")
+        self.recusa("BONUS-2PPTA033YS9GY0876CN45G", "bônus antigo")
+        self.recusa(self.cogno.credito("bia@email.com", disciplina_teste.ID, "junior", "extra", 10), "outro e-mail")
         self.colar(c)
         self.recusa(c, "já foi usado")
 
@@ -165,19 +172,36 @@ class Codigos(Ambiente):
         self.assertIn("atualizado", r["mensagem"])
         self.assertEqual(next(n for n in self.painel()["niveis"] if n["nivel"] == "junior")["prazo"], "2027-06-01")
 
-    def test_bonus_de_nivel_trancado_e_recusado_e_entra_depois(self):
-        b = self.cogno.bonus(EMAIL, disciplina_teste.ID, "senior")
-        self.recusa(b, "ainda está trancado")
-        self.colar(self.abrir("senior"))
-        self.colar(b)
-        self.assertEqual(self.painel()["saldo"], 60)
+    def test_codigo_da_turma_serve_para_todos_so_na_abertura(self):
+        r = self.colar(self.cogno.abertura(None, disciplina_teste.ID, "junior", PRAZO, abertura=DIA.date()))
+        self.assertEqual((r["tipo"], r["nivel"]), ("abertura", "junior"))
+        # o credito sempre tem dono: com e-mail 0, e de outro aluno
+        cred = trabalho.montar_codigo("CREDITO", {"email": 0, "disciplina": trabalho.codigo_disciplina(disciplina_teste.ID),
+                                                  "nivel": 1, "classe": 0, "valor": 40, "numero": 77})
+        self.recusa(cred, "outro e-mail")
 
-    def test_bonus_ate_3_por_nivel(self):
-        self.colar(self.abrir("junior"))
-        for _ in range(3):
-            self.colar(self.cogno.bonus(EMAIL, disciplina_teste.ID, "junior"))
-        self.recusa(self.cogno.bonus(EMAIL, disciplina_teste.ID, "junior"), "já usou os 3")
-        self.assertEqual(self.painel()["saldo"], 60)
+    def test_credito_de_trabalho_vale_o_maior_total(self):
+        cred = lambda v: self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "trabalho", v)  # noqa: E731
+        self.assertIn("🪙 40 confirmadas", self.colar(cred(40))["mensagem"])
+        self.colar(cred(100))
+        self.assertIn("já estava somado", self.colar(cred(40))["mensagem"])  # fora de ordem: vale o maior
+        nv = next(n for n in self.painel()["niveis"] if n["nivel"] == "junior")
+        self.assertEqual((nv["moedas"], nv["extras"]), (100, 0))
+        self.assertEqual(self.painel()["saldo"], 100)
+
+    def test_credito_extra_soma_mesmo_com_nivel_trancado(self):
+        self.colar(self.cogno.credito(EMAIL, disciplina_teste.ID, "senior", "pergunta", 60))
+        r = self.colar(self.cogno.credito(EMAIL, disciplina_teste.ID, "senior", "extra", 30))
+        self.assertIn("extra", r["mensagem"])
+        p = self.painel()
+        self.assertEqual((p["saldo"], p["a_confirmar"]), (90, 0))
+        self.assertEqual([c["classe"] for c in p["creditos"]], ["pergunta", "extra"])
+
+    def test_bonus_antigo_conta_como_extra(self):
+        dados = trabalho._ler()
+        trabalho._disc(dados, disciplina_teste.ID)["bonus"] = [{"numero": 5, "nivel": "junior", "valor": 20, "colado_em": "2027-04-20T09:00:00"}]
+        trabalho._gravar(dados)
+        self.assertEqual(self.painel()["saldo"], 20)
 
     def test_sem_cadastro_nao_cola(self):
         os.remove(caminhos.config() / "trabalho.json")
@@ -239,9 +263,10 @@ class Caminho(Ambiente):
     def test_etapas(self):
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         r = self.conferir(DIA, e="1", certo=False)
-        self.assertEqual((r["certo"], r["moedas"], r["saldo"]), (False, None, 0))
+        self.assertEqual((r["certo"], r["moedas"], r["saldo"], r["a_confirmar"]), (False, None, 0, 0))
         r = self.conferir(DIA, e="1")
-        self.assertEqual((r["primeira"], r["moedas"], r["saldo"]), (True, 20, 20))
+        # a moeda fica a confirmar: so entra no saldo com o credito do Cogno
+        self.assertEqual((r["primeira"], r["moedas"], r["saldo"], r["a_confirmar"]), (True, 20, 0, 20))
         self.assertFalse(self.conferir(DIA, e="1")["primeira"])  # paga uma vez
         self.assertIsNone(self.conferir(DIA, e="9"))  # etapa que nao conta nao e registrada
         atrasado = dt.datetime.combine(PRAZO + dt.timedelta(days=3), dt.time(10))
@@ -301,38 +326,77 @@ class Caminho(Ambiente):
         trabalho.abrir_chamado(self.d, self.raiz, "0", t)  # make cenario c=0 desfaz e para o relogio
         self.assertEqual(self.item("j2", t)["estado"], "pausado")
 
-    def test_a_chave_e_o_cogno_chegam_ao_mesmo_saldo(self):
+    def montar(self):
+        """Iniciante inteiro, Junior com dicas e tempos diferentes, um Pleno atrasado."""
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         for e in "123":
             self.conferir(DIA, e=e)
         trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)
-        trabalho.colar_codigo(self.d, self.cogno.bonus(EMAIL, disciplina_teste.ID, "junior"), self.cat, DIA)
         t = DIA
-        for c, dicas, segundos in (("j1", 0, 600), ("j2", 2, 4000), ("j3", 3, 9000)):
+        for c, dicas, segundos in (("j1", 0, 600), ("j2", 2, 3601), ("j3", 3, 9000)):
             trabalho.abrir_chamado(self.d, self.raiz, c, t)
             for _ in range(dicas):
                 try:
                     trabalho.pedir_dica(self.d, self.raiz, c, agora=t)
                 except trabalho.Recusa as r:
                     trabalho.pedir_dica(self.d, self.raiz, c, custo=r.extra["confirmar"]["custo"], agora=t)
-            t = self.andar(t, segundos)
+            t = self.andar(t, segundos) + dt.timedelta(seconds=segundos % 10)  # o resto do passo conta ao conferir
             self.conferir(t, c=c)
         atrasado = dt.datetime.combine(PRAZO + dt.timedelta(days=10), dt.time(10))
         trabalho.colar_codigo(self.d, self.abrir("pleno"), self.cat, DIA)
         trabalho.abrir_chamado(self.d, self.raiz, "p1", atrasado)
         self.conferir(self.andar(atrasado, 60), c="p1")
-        saldo = self.painel()["saldo"]
-        self.assertEqual(saldo, 60 + 20 + 40 + 29 + 19 + 70)  # etapas, bonus, j1, j2, j3, p1 com 10 dias de atraso
+        trabalho.abrir_chamado(self.d, self.raiz, "p2", atrasado)  # aberto, sem resolver
+
+    def test_a_chave_e_o_cogno_chegam_as_mesmas_moedas(self):
+        self.montar()
+        p = self.painel()
+        calc = {n["nivel"]: n["calculado"] for n in p["niveis"]}
+        # j2 com 3601 s: passou 1 s do previsto, e os minutos arredondados para cima mantem os 80%
+        self.assertEqual(calc, {"iniciante": 60, "junior": 40 + 29 + 19, "pleno": 70, "senior": 0})
+        self.assertEqual((p["saldo"], p["a_confirmar"]), (0, 60 + 88 + 70))
         r = trabalho.chave(self.d, self.raiz, DIA)
-        self.assertLess(len(r["chave"]), 600)
-        avaliado = self.cogno.avaliar(r["chave"], EMAIL)
-        self.assertEqual((avaliado["ok"], avaliado["moedas"], avaliado["previa_do_app"]), (True, saldo, saldo))
+        self.assertRegex(r["chave"], r"^LIGA2-([0-9A-Z]{1,5}-)*[0-9A-Z]{1,5}$")
+        self.assertLess(len(r["chave"]), 110)
+        etapas = [str(e["e"]) for e in self.d["avaliacao"]["etapas"]]
+        a = self.cogno.creditar(r["chave"], EMAIL, etapas)
+        self.assertTrue(a["ok"], a)
+        self.assertEqual(a["por_nivel"], calc)
         self.assertFalse(self.cogno.avaliar(r["chave"], "bia@email.com")["ok"])
+        self.assertFalse(self.cogno.avaliar(r["chave"], EMAIL, ["x"] + etapas)["ok"])  # a lista de etapas mudou
+        self.assertTrue(self.cogno.avaliar(r["chave"], EMAIL, etapas + ["4"])["ok"])  # cresceu no fim: ainda vale
         outro = cogno_teste.Cogno(semente=99)  # um Cogno que nao emitiu esses codigos nao paga nada
-        self.assertEqual(outro.avaliar(r["chave"], EMAIL)["moedas"], 0)
+        self.assertEqual(outro.avaliar(r["chave"], EMAIL)["total"], 0)
+        # o aluno cola os creditos: tudo confirmado, nada a confirmar; colar de novo nao dobra
+        for cred in a["creditos"]:
+            trabalho.colar_codigo(self.d, cred, self.cat, DIA)
+        p = self.painel()
+        self.assertEqual((p["saldo"], p["a_confirmar"]), (218, 0))
+        self.assertEqual(self.cogno.creditar(r["chave"], EMAIL, etapas)["creditos"], [])
+        # o app e o Cogno leem a chave igual; cortada ou trocada, recusa
+        lida = trabalho.ler_chave(r["chave"])
+        self.assertEqual({k: lida[k] for k in ("heroi", "indicado", "brasao")},
+                         {"heroi": trabalho.codigo_heroi(EMAIL), "indicado": None, "brasao": {"emblema": 0, "cor": 0}})
+        self.assertEqual([lida["chamados"][c]["estado"] for c in ("j1", "p1", "p2", "s1")], ["resolvido", "resolvido", "aberto", "novo"])
+        self.assertEqual(lida["chamados"]["j2"]["minutos"], 61)
+        self.assertEqual(lida, {**lida, **{"etapas": [DIA.date().isoformat()] * 3}})
         with self.assertRaises(trabalho.Recusa):
-            trabalho.ler_chave(r["chave"][:-20] + r["chave"][-8:])
-        self.assertEqual(trabalho.ler_chave(" " + r["chave"][:50] + "\n" + r["chave"][50:])["m"], EMAIL)
+            trabalho.ler_chave(r["chave"][:-3])
+        trocada = r["chave"][:12] + ("A" if r["chave"][12] != "A" else "B") + r["chave"][13:]
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.ler_chave(trocada)
+        self.assertEqual(trabalho.ler_chave(" " + r["chave"].lower().replace("-", " ") + "\n")["heroi"], lida["heroi"])
+
+    def test_chave_com_etapa_antes_do_codigo_e_brasao(self):
+        trabalho.cadastrar("Ana Souza", EMAIL, indicado=trabalho.codigo_heroi("bia@email.com"), brasao={"emblema": 7, "cor": 1})
+        antes = DIA - dt.timedelta(days=4)
+        self.conferir(antes, e="1")  # sem codigo ainda: registra, e vale quando o codigo entrar
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        r = trabalho.chave(self.d, self.raiz, DIA)
+        lida = trabalho.ler_chave(r["chave"])
+        self.assertEqual((lida["base"], lida["etapas"]), (antes.date().isoformat(), [antes.date().isoformat(), None, None]))
+        self.assertEqual((lida["indicado"], lida["brasao"]), (trabalho.codigo_heroi("bia@email.com"), {"emblema": 7, "cor": 1}))
+        self.assertEqual(self.cogno.avaliar(r["chave"], EMAIL)["por_nivel"]["iniciante"], 20)
 
 
 class Repositorio(Ambiente):
@@ -411,7 +475,7 @@ class Http(Ambiente):
         self.assertEqual(self.rodar("conferir", e="1")[0], 0)
         st, p = self.pedir("GET", "/api/trabalho/%s" % disciplina_teste.ID)
         e1 = p["etapas"][0]
-        self.assertEqual((e1["tentativas"], e1["moedas"], p["saldo"]), (2, 20, 20))
+        self.assertEqual((e1["tentativas"], e1["moedas"], p["saldo"], p["a_confirmar"]), (2, 20, 0, 20))
         self.assertEqual(e1["mensagem"], "Etapa 1 certa.")
         st, r = self.rodar("cenario", c="j1")
         self.assertEqual((st, "trancado" in r["erro"]), (409, True))
@@ -427,11 +491,18 @@ class Http(Ambiente):
         (self.raiz / "solucao" / "j1").write_text("ok")
         self.assertEqual(self.rodar("conferir", c="j1")[0], 0)
         st, p = self.pedir("GET", "/api/trabalho/%s" % disciplina_teste.ID)
-        self.assertEqual((p["chamados"][0]["estado"], p["chamados"][0]["moedas"], p["saldo"]), ("resolvido", 40, 60))
+        self.assertEqual((p["chamados"][0]["estado"], p["chamados"][0]["moedas"], p["a_confirmar"]), ("resolvido", 40, 60))
         st, k = self.pedir("GET", "/api/trabalho/%s/chave" % disciplina_teste.ID)
-        self.assertEqual(self.cogno.avaliar(k["chave"], EMAIL)["moedas"], 60)
+        a = self.cogno.creditar(k["chave"], EMAIL)
+        self.assertEqual(a["total"], 60)
+        for cred in a["creditos"]:
+            self.assertEqual(self.pedir("POST", "/api/trabalho/%s/codigo" % disciplina_teste.ID, {"codigo": cred})[0], 200)
         st, g = self.pedir("GET", "/api/trabalho")
-        self.assertEqual((g["total"], g["disciplinas"][0]["id"]), (60, disciplina_teste.ID))
+        self.assertEqual((g["total"], g["a_confirmar"], g["disciplinas"][0]["id"]), (60, 0, disciplina_teste.ID))
+        self.assertEqual({i["id"] for i in g["insignias"] if i["ganhou"]}, {"recruta", "chamado", "sozinho", "relampago"})
+        st, b = self.pedir("POST", "/api/trabalho/brasao", {"brasao": {"emblema": 3, "cor": 5}})
+        self.assertEqual((st, b["aluno"]["brasao"]), (200, {"emblema": 3, "cor": 5}))
+        self.assertEqual(self.pedir("POST", "/api/trabalho/brasao", {"brasao": {"emblema": 9, "cor": 0}})[0], 409)
 
     def test_disciplina_sem_entrega(self):
         (caminhos.pasta() / "jornada_dados_sql").mkdir()
