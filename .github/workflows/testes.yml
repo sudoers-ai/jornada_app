@@ -51,6 +51,10 @@ jobs:
           python tests/navegador.py "http://127.0.0.1:4747/?t=$(cat ~/.jornada/token)"
       - name: Meu trabalho, do cadastro à chave
         run: python tests/navegador_trabalho.py
+      - name: A etapa 1 de Primeiros passos (a Jornada instalada) confere
+        run: |
+          git clone -q --depth 1 https://github.com/sudoers-ai/jornada_primeiros_passos.git "$RUNNER_TEMP/pp"
+          make -C "$RUNNER_TEMP/pp" conferir e=1
       - if: failure()
         run: cat jornada.log
 

@@ -116,17 +116,18 @@
     {
       "id": "jornada_primeiros_passos",
       "titulo": "Primeiros passos na Jornada",
-      "resumo": "O treino antes de tudo: a Jornada, o terminal, o make e o Git do dia a dia, em 4 etapas e 9 chamados curtos. Não precisa de Docker.",
+      "resumo": "O treino antes de tudo: instalar a Jornada na sua máquina, o terminal, o make e o Git do dia a dia, em 5 etapas e 9 chamados curtos. Não precisa de Docker.",
       "repo": "https://github.com/sudoers-ai/jornada_primeiros_passos.git",
       "inicio": "README.md",
       "tempo": "1 a 2 horas",
       "docker": false,
       "avaliacao": {
         "etapas": [
-          {"e": "1", "titulo": "A Jornada e o terminal", "roteiro": "trilha/01_a_jornada/README.md"},
-          {"e": "2", "titulo": "Git: o repositório é do curso, o trabalho é seu", "roteiro": "trilha/02_git/README.md"},
-          {"e": "3", "titulo": "Comandos com campos", "roteiro": "trilha/03_comandos/README.md"},
-          {"e": "4", "titulo": "O seu repositório: status, diff, commit e push", "roteiro": "trilha/04_seu_repositorio/README.md"}
+          {"e": "1", "titulo": "Instale a Jornada na sua máquina", "roteiro": "trilha/01_sua_maquina/README.md", "insignia": "base_propria"},
+          {"e": "2", "titulo": "A Jornada e o terminal", "roteiro": "trilha/02_a_jornada/README.md"},
+          {"e": "3", "titulo": "Git: o repositório é do curso, o trabalho é seu", "roteiro": "trilha/03_git/README.md"},
+          {"e": "4", "titulo": "Comandos com campos", "roteiro": "trilha/04_comandos/README.md"},
+          {"e": "5", "titulo": "O seu repositório: status, diff, commit e push", "roteiro": "trilha/05_seu_repositorio/README.md"}
         ]
       }
     },
