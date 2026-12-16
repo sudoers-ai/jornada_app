@@ -387,6 +387,24 @@ class Caminho(Ambiente):
             trabalho.ler_chave(trocada)
         self.assertEqual(trabalho.ler_chave(" " + r["chave"].lower().replace("-", " ") + "\n")["heroi"], lida["heroi"])
 
+    def test_insignias_e_borda_so_com_o_cogno(self):
+        """Nada acende antes de o Cogno confirmar; a borda muda com o nivel fechado e confirmado, nao com o codigo colado."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        r = trabalho.resumo(self.cat, pasta, DIA)
+        self.assertEqual(([i["id"] for i in r["insignias"] if i["ganhou"]], r["nivel_brasao"]), ([], 0))
+        etapas = [str(e["e"]) for e in self.d["avaliacao"]["etapas"]]
+        for cred in self.cogno.creditar(trabalho.chave(self.d, self.raiz, DIA)["chave"], EMAIL, etapas)["creditos"]:
+            trabalho.colar_codigo(self.d, cred, self.cat, DIA)
+        r = trabalho.resumo(self.cat, pasta, DIA)
+        # Junior fechado e confirmado: borda dupla; j3 passou do dobro do tempo; o Pleno (so p1) ainda nao fecha
+        self.assertEqual({i["id"] for i in r["insignias"] if i["ganhou"]}, {"recruta", "treino", "maratona"})
+        self.assertEqual(r["nivel_brasao"], 1)
+        # tres perguntas certas, em tres niveis: Reconhecido
+        for n in ("iniciante", "junior", "pleno"):
+            trabalho.colar_codigo(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, n, "pergunta", 10), self.cat, DIA)
+        self.assertIn("reconhecido", {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]})
+
     def test_chave_com_etapa_antes_do_codigo_e_brasao(self):
         trabalho.cadastrar("Ana Souza", EMAIL, indicado=trabalho.codigo_heroi("bia@email.com"), brasao={"emblema": 7, "cor": 1})
         antes = DIA - dt.timedelta(days=4)
@@ -499,7 +517,7 @@ class Http(Ambiente):
             self.assertEqual(self.pedir("POST", "/api/trabalho/%s/codigo" % disciplina_teste.ID, {"codigo": cred})[0], 200)
         st, g = self.pedir("GET", "/api/trabalho")
         self.assertEqual((g["total"], g["a_confirmar"], g["disciplinas"][0]["id"]), (60, 0, disciplina_teste.ID))
-        self.assertEqual({i["id"] for i in g["insignias"] if i["ganhou"]}, {"recruta", "chamado", "sozinho", "relampago"})
+        self.assertEqual({i["id"] for i in g["insignias"] if i["ganhou"]}, {"recruta"})  # um chamado so nao fecha nivel
         st, b = self.pedir("POST", "/api/trabalho/brasao", {"brasao": {"emblema": 3, "cor": 5}})
         self.assertEqual((st, b["aluno"]["brasao"]), (200, {"emblema": 3, "cor": 5}))
         self.assertEqual(self.pedir("POST", "/api/trabalho/brasao", {"brasao": {"emblema": 9, "cor": 0}})[0], 409)

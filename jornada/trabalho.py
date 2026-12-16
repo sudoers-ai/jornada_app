@@ -763,11 +763,9 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
                                      for n in p["niveis"]],
                           "proximo": p["proximo"]})
     m = missoes()
-    # a borda do brasao: o nivel mais alto que o aluno ja abriu, em qualquer disciplina
-    nivel = max((NIVEIS.index(i["atual"]) for i in itens if i["atual"]), default=0)
     return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
-            "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel,
-            "insignias": insignias(paineis, m["feitas"], bool(al))}
+            "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis),
+            "insignias": insignias(paineis)}
 
 
 # -------------------------------------------------------------------- missoes da liga
@@ -922,53 +920,64 @@ def ler_chave(texto: str) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------- insignias
-# Saem do que o app ja guarda (e do que vai na chave): o Cogno chega as mesmas sem dado a mais.
+# Ate o Cogno mandar os brasoes (BRASAO-), o app calcula uma versao dificil, com o que ja guarda:
+# nada acende antes de o Cogno confirmar o nivel (o credito de trabalho colado cobre o que foi feito).
 INSIGNIAS = (
-    ("recruta", "Recruta", "Fez o cadastro na Liga."),
-    ("treino", "Treino completo", "Fez todas as etapas do passo a passo de uma disciplina."),
-    ("junior", "Júnior", "Resolveu os 3 chamados do Júnior."),
-    ("pleno", "Pleno", "Resolveu os 3 chamados do Pleno."),
-    ("senior", "Sênior", "Resolveu os 3 chamados do Sênior."),
-    ("chamado", "Primeiro chamado", "Resolveu o primeiro chamado."),
-    ("sozinho", "Por conta própria", "Resolveu um chamado sem dica paga."),
-    ("relampago", "Relâmpago", "Resolveu um chamado dentro do tempo previsto."),
-    ("pontual", "Pontual", "Fechou um nível inteiro dentro do prazo."),
-    ("reconhecido", "Reconhecido", "Ganhou um crédito extra do Cogno."),
-    ("leitor", "Leitor do Pergaminho", "Viu os episódios e leu os capítulos da saga."),
+    ("recruta", "Recruta", "Entregou a chave e colou o primeiro crédito do Cogno."),
+    ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno."),
+    ("sozinho", "Por conta própria", "Fechou um nível inteiro sem pedir nenhuma dica."),
+    ("maratona", "Maratona", "Passou do dobro do tempo previsto num chamado e não largou até resolver."),
+    ("recuperacao", "Recuperação", "O prazo de um nível passou, e mesmo assim fechou o nível inteiro."),
+    ("constancia", "Constância", "Acertou etapas ou resolveu chamados em 10 dias diferentes."),
+    ("reconhecido", "Reconhecido", "Acertou a pergunta do Cogno em 3 níveis."),
     ("mestre", "Mestre da disciplina", "Fechou os 4 níveis de uma disciplina."),
 )
-_SAGA = ("ep0", "ep1", "ep2", "bit1", "ler1", "ler2", "ler3", "ler4")
+DIAS_CONSTANCIA = 10
 
 
-def insignias(paineis: List[Dict[str, Any]], feitas: List[str], tem_aluno: bool) -> List[Dict[str, Any]]:
+def _nivel_confirmado(n: Dict[str, Any]) -> bool:
+    """O Cogno ja confirmou o que foi feito no nivel: tem trabalho, e nada falta confirmar."""
+    return n["calculado"] > 0 and n["a_confirmar"] == 0
+
+
+def nivel_brasao(paineis: List[Dict[str, Any]]) -> int:
+    """A borda do brasao: o nivel mais alto (Junior 1, Pleno 2, Senior 3) fechado e confirmado, em qualquer disciplina."""
+    return max((i for p in paineis for i, n in enumerate(p["niveis"])
+                if i and n["estado"] == "feito" and _nivel_confirmado(n)), default=0)
+
+
+def insignias(paineis: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     ganhou = set()
-    if tem_aluno:
-        ganhou.add("recruta")
-    if all(m in feitas for m in _SAGA):
-        ganhou.add("leitor")
+    dias, perguntas = set(), set()
     for p in paineis:
         nv = {n["nivel"]: n for n in p["niveis"]}
-        if p["etapas"] and all(e["certo_em"] for e in p["etapas"]):
-            ganhou.add("treino")
-        for n in ("junior", "pleno", "senior"):
-            itens = [c for c in p["chamados"] if c["nivel"] == n]
-            if itens and all(c["resolvido_em"] for c in itens):
-                ganhou.add(n)
-        for c in p["chamados"]:
-            if c["resolvido_em"]:
-                ganhou.add("chamado")
-                if int(c.get("dicas_contam", c["dicas"])) <= 1:
-                    ganhou.add("sozinho")
-                if c["previsto"] and c["segundos"] <= c["previsto"]:
-                    ganhou.add("relampago")
+        ok = {n: _nivel_confirmado(nv[n]) for n in NIVEIS}
+        itens = {"iniciante": p["etapas"]}
+        itens.update({n: [c for c in p["chamados"] if c["nivel"] == n] for n in NIVEIS[1:]})
+        data = {n: (lambda i, n=n: i.get("certo_em") if n == "iniciante" else i.get("resolvido_em")) for n in NIVEIS}
+        if any(ok.values()):
+            ganhou.add("recruta")
         for n in NIVEIS:
-            prazo = nv[n]["prazo"]
-            itens = p["etapas"] if n == "iniciante" else [c for c in p["chamados"] if c["nivel"] == n]
-            datas = [i.get("certo_em") if n == "iniciante" else i.get("resolvido_em") for i in itens]
-            if prazo and itens and all(datas) and all(q[:10] <= prazo for q in datas):
-                ganhou.add("pontual")
-        if any(c["classe"] != "trabalho" for c in p["creditos"]):
-            ganhou.add("reconhecido")
-        if p["chamados"] and all(nv[n]["estado"] == "feito" for n in NIVEIS):
+            if not ok[n]:
+                continue
+            feitos = [i for i in itens[n] if data[n](i)]
+            dias.update(data[n](i)[:10] for i in feitos)
+            fechado = nv[n]["estado"] == "feito"
+            if n == "iniciante":
+                if fechado:
+                    ganhou.add("treino")
+            else:
+                if any(c["previsto"] and c["segundos"] > 2 * c["previsto"] for c in feitos):
+                    ganhou.add("maratona")
+                if fechado and all(int(c.get("dicas_contam", c["dicas"])) == 0 for c in itens[n]):
+                    ganhou.add("sozinho")
+            if fechado and nv[n]["prazo"] and any(data[n](i)[:10] > nv[n]["prazo"] for i in feitos):
+                ganhou.add("recuperacao")
+        perguntas.update((p["disciplina"], c["nivel"]) for c in p["creditos"] if c["classe"] == "pergunta")
+        if p["chamados"] and all(nv[n]["estado"] == "feito" and ok[n] for n in NIVEIS):
             ganhou.add("mestre")
+    if len(dias) >= DIAS_CONSTANCIA:
+        ganhou.add("constancia")
+    if len(perguntas) >= 3:
+        ganhou.add("reconhecido")
     return [{"id": i, "nome": nome, "como": como, "ganhou": i in ganhou} for i, nome, como in INSIGNIAS]

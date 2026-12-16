@@ -356,7 +356,7 @@
         diz: ['No chat do Cogno, peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem moedas.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.total > 0),
-        diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa vira moeda na hora.',
+        diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende moedas, que o Cogno confirma quando você entrega a chave.',
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
     ].filter(Boolean);
     const atual = r ? passos.findIndex((p) => !p.ok) : -1;
@@ -380,6 +380,10 @@
     return h('section', { class: 'painel-aluno', 'aria-label': 'Meu trabalho' },
       h('header', null, h('h2', null, 'Olá, ' + E.inicio.aluno.nome.split(' ')[0]), r ? h('a', { href: '#/moedas', class: 'moedas' }, moeda(r.total)) : null),
       r ? caminhoMoedas(r) : null,
+      r ? h('a', { class: 'linha-brasao', href: '#/liga' }, brasao(r.aluno, r.nivel_brasao, 30),
+        h('span', { class: 'cresce' }, h('b', null, 'Seu brasão e suas insígnias'),
+          h('small', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + r.insignias.filter((i) => i.ganhou).length + ' de ' + r.insignias.length + ' insígnias')),
+        h('span', { class: 'botao-2' }, 'Ver ▶')) : null,
       itens.length ? itens.map((x) => h('div', { class: 'linha' },
         h('div', { class: 'cresce' }, h('b', null, x.titulo), h('small', null, x.proximo.texto)),
         moeda(x.saldo),
@@ -1463,10 +1467,13 @@
 
   function pintarMoedas() {
     const el = $('j-moedas');
-    el.hidden = !W.resumo || !W.resumo.aluno;
+    const br = $('j-brasao');
+    el.hidden = br.hidden = !W.resumo || !W.resumo.aluno;
     if (!el.hidden) {
       const falta = W.resumo.a_confirmar || 0;
-      el.replaceChildren(brasaoMini(W.resumo), moeda(W.resumo.total),
+      br.replaceChildren(brasao(W.resumo.aluno, W.resumo.nivel_brasao, 22));
+      br.title = 'Seu brasão e insígnias: ' + W.resumo.insignias.filter((i) => i.ganhou).length + ' de ' + W.resumo.insignias.length;
+      el.replaceChildren(moeda(W.resumo.total),
         falta ? h('small', { class: 'a-confirmar' }, '+' + fmt(falta)) : '');
       el.title = 'Suas moedas da Liga confirmadas pelo Cogno' + (falta ? '; +' + fmt(falta) + ' a confirmar: entregue a chave' : '');
     }
@@ -1519,7 +1526,7 @@
         h('label', { class: 'campo' }, h('span', null, 'E-mail'), email, erroEmail),
         h('label', { class: 'campo' }, h('span', null, 'Código de quem indicou você (se alguém indicou)'), indicado, erroIndicado),
         h('div', { class: 'campo' }, h('span', null, 'Seu brasão de Guardião (dá para trocar depois)'), seletor,
-          h('p', { class: 'noar-nota' }, 'É a sua marca na Liga: aparece no topo da tela, no cartão que você pode baixar e na chave de entrega. Escolha um emblema e uma cor; as suas iniciais vão no centro. A borda cresce a cada nível que você abre.')),
+          h('p', { class: 'noar-nota' }, 'É a sua marca na Liga: aparece no topo da tela, no cartão que você pode baixar e na chave de entrega. Escolha um emblema e uma cor; as suas iniciais vão no centro. A borda cresce quando você fecha um nível e o Cogno confirma.')),
         h('p', { class: 'noar-nota' }, 'Fica só na sua máquina, em ~/.jornada. A chave de entrega leva só o seu código de herói, feito a partir do e-mail, para o Cogno saber que o trabalho é seu.'),
         botoes(voltar(), seguir('Salvar e continuar ▶', salvar))],
       () => [h('h2', null, 'O código de abertura'),
@@ -2220,15 +2227,11 @@
   const ICONE_INSIGNIA = {
     recruta: '<path d="M5 11l7-5 7 5"/><path d="M5 17l7-5 7 5"/>',
     treino: '<path d="M4 12.5l5 5L20 6.5"/>',
-    junior: 'E12,12,.8',
-    pleno: 'E7,12,.55;17,12,.55',
-    senior: 'E12,7,.5;6.5,16,.5;17.5,16,.5',
-    chamado: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     sozinho: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/>',
-    relampago: '<circle cx="12" cy="13.5" r="8"/><path d="M12 2.5v3M9 2.5h6"/><path d="M13 9l-3 5h4l-2 4"/>',
-    pontual: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15.5l2 2 4-4"/>',
+    maratona: '<path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+    recuperacao: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
+    constancia: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 18h2M11 18h2"/>',
     reconhecido: 'E12,12,1',
-    leitor: '<path d="M2 5h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/>',
     mestre: '<path d="M3 18h18l-2-11-5 5-2-7-2 7-5-5z"/><path d="M3 21h18"/>',
   };
   const ESTRELA = 'M12 2l3 6.5 7 .9-5.1 4.8 1.3 7L12 17.8 5.8 21.2l1.3-7L2 9.4l7-.9z';
@@ -2310,14 +2313,14 @@
           h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: abrirTroca }, 'Trocar o brasão'),
             h('button', { class: 'botao-2', type: 'button', onclick: () => baixarCartao(r).catch(() => recado('Não consegui gerar o cartão neste navegador.', true)) }, 'Baixar meu cartão')))),
       troca,
-      h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
-      h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda com o nível mais alto que você já abriu, em qualquer disciplina. Colou o código de abertura do Júnior? A borda dupla aparece.'),
-      h('ol', { class: 'brasao-niveis' }, BRASAO.niveis.map((nome, i) => h('li', { class: i === r.nivel_brasao ? 'atual' : i > r.nivel_brasao ? 'falta' : 'feito' },
-        brasao(r.aluno, i, 56), h('b', null, nome), h('small', null, ['o escudo', 'borda dupla', 'três estrelas', 'louros e coroa'][i] + (i === r.nivel_brasao ? ' · você está aqui' : ''))))),
       h('h3', { class: 'brasao-h3' }, 'Insígnias'),
-      h('p', null, 'As insígnias contam o que você já fez na Liga. Cada uma diz como ganhar; as apagadas, com cadeado, ainda faltam. Elas aparecem no seu cartão.'),
+      h('p', null, 'As insígnias mostram a sua resiliência: errar, voltar e não largar o problema. Cada uma diz como ganhar e só acende depois que o Cogno confirma o seu trabalho, com o crédito colado. As apagadas, com cadeado, ainda faltam. As que você ganha aparecem no seu cartão.'),
       h('ul', { class: 'insignias' }, r.insignias.map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
-        insignia(i, 64), h('b', null, i.nome), h('small', null, i.como)))));
+        insignia(i, 64), h('b', null, i.nome), h('small', null, i.como)))),
+      h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
+      h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda quando você fecha um nível e cola o crédito do Cogno, em qualquer disciplina. Resolveu os 3 chamados do Júnior e colou o crédito? A borda dupla aparece.'),
+      h('ol', { class: 'brasao-niveis' }, BRASAO.niveis.map((nome, i) => h('li', { class: i === r.nivel_brasao ? 'atual' : i > r.nivel_brasao ? 'falta' : 'feito' },
+        brasao(r.aluno, i, 56), h('b', null, nome), h('small', null, ['o escudo', 'borda dupla', 'três estrelas', 'louros e coroa'][i] + (i === r.nivel_brasao ? ' · você está aqui' : ''))))));
   }
 
   // ------------------------------------------------------------ a liga
@@ -2446,6 +2449,7 @@
       ['Sênior', 'Rumo a Mestre dos Dados', 'Você protege a Liga do que ainda não quebrou: testes, processos que se refazem sozinhos, dados que não enganam o modelo.'],
     ];
     const raiz = h('div', { class: 'trabalho liga' }, topo,
+      secaoBrasao(),
       h('div', { class: 'liga-texto' },
         h('p', { class: 'liga-abre' }, 'Todo sistema guarda uma história em camadas. Na superfície fica o que todo mundo vê: o painel, o relatório, o número da reunião. Por baixo, camada após camada, mora o dado que ninguém olha, até o dia em que ele erra.'),
         h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
@@ -2461,7 +2465,6 @@
       h('h2', { class: 'liga-h2' }, 'A sua jornada na Liga'),
       h('ol', { class: 'liga-niveis' }, niveis.map(([n, papel, texto]) => h('li', null,
         h('span', { class: 'liga-nivel' }, n), h('b', null, papel), h('p', null, texto)))),
-      secaoBrasao(),
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Missões da Liga'), h('span', { class: 'pontos-total' })),
       h('p', null, 'Desafios fora das disciplinas. Os ', h('b', null, 'pontos de herói'), ' mostram o quanto você vive a Liga: não são moedas e não mudam a sua nota. Cada missão diz como é conferida.'),
       missoesDaLiga(),
@@ -2480,7 +2483,7 @@
       if (caixa && raiz.isConnected) caixa.replaceWith(missoesDaLiga());
       const novo = secaoBrasao();
       const velho = raiz.querySelector('.secao-brasao');
-      if (novo && raiz.isConnected) { if (velho) velho.replaceWith(novo); else raiz.querySelector('.missoes-topo').before(novo); }
+      if (novo && raiz.isConnected) { if (velho) velho.replaceWith(novo); else topo.after(novo); }
       pintarPontos();
     });
   }

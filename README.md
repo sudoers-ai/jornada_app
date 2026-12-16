@@ -92,8 +92,11 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   que o aluno cola no chat do Cogno. Quem dá a nota é o Cogno;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma as moedas do nível;
   perguntas certas no chat rendem créditos extras, que somam;
-* o **brasão** (emblema e cor, escolhidos no cadastro) e as **insígnias** ficam na
-  página da Liga, com o cartão para baixar.
+* o **brasão** (emblema e cor, escolhidos no cadastro) e as **insígnias** ficam no
+  topo da página da Liga, com o cartão para baixar. O escudo no topo da tela e a
+  linha "Seu brasão e suas insígnias", na tela inicial, levam até lá. As insígnias
+  mostram resiliência e só acendem depois que o Cogno confirma o nível; a borda
+  muda quando o aluno fecha um nível e cola o crédito.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se

@@ -177,20 +177,22 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
+        expect(pg.locator(".linha-brasao")).to_contain_text("2 de 8 insígnias")
+        expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         foto(pg, "inicio-aluno")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
-        expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Júnior")
-        # recruta, treino, primeiro chamado, relampago (j1 no tempo), pontual (etapas no prazo), reconhecido (pergunta)
-        expect(pg.locator(".insignias li.ganhou")).to_have_count(6)
-        expect(pg.locator(".insignias li.ganhou", has_text="Por conta própria")).to_have_count(0)  # j1 teve dica paga
+        expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Iniciante")  # o Junior ainda nao fechou
+        # so o que o Cogno ja confirmou: Recruta e Treino completo; um chamado e uma pergunta ainda nao bastam
+        expect(pg.locator(".insignias li.ganhou")).to_have_count(2)
+        expect(pg.locator(".insignias li.ganhou", has_text="Treino completo")).to_have_count(1)
         with pg.expect_download() as baixou:
             pg.get_by_role("button", name="Baixar meu cartão").click()
         assert baixou.value.suggested_filename == "cartao-guardiao.png"
         if pasta:
             baixou.value.save_as(str(pasta / "cartao-guardiao.png"))
-        pg.locator(".secao-brasao").scroll_into_view_if_needed()
+        expect(pg.locator(".liga-heroi + .secao-brasao")).to_be_visible()  # logo abaixo do titulo
         foto(pg, "brasao-e-insignias")
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()

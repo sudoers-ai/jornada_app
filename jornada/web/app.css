@@ -634,7 +634,14 @@ p.make-erros { margin-bottom: 2px; }
 /* ---------------------------------------------------------------- moedas a confirmar e brasao */
 .a-confirmar { color: var(--tinta-3); font: 600 12px var(--mono); margin-left: 2px; }
 .saldo-falta { display: block; font-size: 13px; color: #d9c58a; margin: 2px 0; }
-.moedas .brasao { margin-right: 2px; }
+.brasao-topo { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 8px; border: 1px solid transparent; }
+.brasao-topo:hover { border-color: #24402f; background: rgba(61, 255, 143, .06); }
+.linha-brasao { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 10px 12px; border: 1px solid #1f3a2a; border-radius: 10px;
+  color: inherit; text-decoration: none; }
+.linha-brasao:hover { border-color: #3DFF8F; }
+.linha-brasao .cresce { flex: 1; min-width: 0; }
+.linha-brasao small { display: block; color: var(--tinta-3); font-size: 12.5px; }
+.secao-brasao { margin-top: 0; }
 .brasao-escolha { display: flex; gap: 16px; align-items: center; margin-top: 6px; }
 .brasao-escolha small { display: block; color: var(--tinta-3); font-size: 12px; margin: 4px 0 3px; }
 .brasao-previa { flex: none; }
