@@ -177,6 +177,63 @@ class Http(Base):
     def test_token_privado(self):
         self.assertEqual((caminhos.config() / "token").stat().st_mode & 0o077, 0)
 
+    def test_token_novo_a_cada_inicio(self):
+        self.assertEqual(servidor.ler_token(), self.srv.token)
+        outro = servidor.criar(0)
+        self.addCleanup(outro.server_close)
+        self.assertNotEqual(outro.token, self.srv.token)
+        self.assertEqual(servidor.ler_token(), outro.token)
+        self.assertEqual((caminhos.config() / "token").stat().st_mode & 0o077, 0)
+
+    def test_convite_vale_uma_vez(self):
+        c = self.srv.convite()
+        conn = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=10)
+        conn.request("GET", "/?c=" + c)
+        r = conn.getresponse()
+        r.read()
+        self.assertEqual(r.status, 302)
+        self.assertIn("%s=%s" % (servidor.COOKIE, self.srv.token), r.getheader("Set-Cookie"))
+        conn.close()
+        self.assertEqual(self.pedir("GET", "/?c=" + c, cookie=False)[0], 403)  # ja usado
+        velho = self.srv.convite()
+        self.srv._convites[velho] = 0  # venceu
+        self.assertEqual(self.pedir("GET", "/?c=" + velho, cookie=False)[0], 403)
+        self.assertEqual(self.pedir("GET", "/?c=inventado", cookie=False)[0], 403)
+
+    def test_convite_para_quem_roda_jornada_de_novo(self):
+        c = servidor.pedir_convite(self.porta, servidor.ler_token())
+        self.assertTrue(self.srv.usar_convite(c))
+        self.assertIsNone(servidor.pedir_convite(self.porta, "x" * 43))
+        self.assertEqual(self.pedir("POST", "/api/convite", cookie=False)[0], 401)
+
+    def test_endereco_no_wsl_usa_jornada_localhost(self):
+        from unittest import mock
+        with mock.patch.object(servidor.ambiente, "eh_wsl", return_value=True):
+            self.assertEqual(servidor.url_de(4747, "x"), "http://jornada.localhost:4747/?t=x")
+        with mock.patch.object(servidor.ambiente, "eh_wsl", return_value=False):
+            self.assertEqual(servidor.url_de(4747, "y", "c"), "http://127.0.0.1:4747/?c=y")
+
+    def test_jornada_localhost(self):
+        self.assertEqual(self.pedir("GET", "/api/inicio", Host="jornada.localhost:%d" % self.porta)[0], 200)
+        self.assertEqual(self.pedir("GET", "/api/inicio", Host="outro.localhost:%d" % self.porta)[0], 403)
+
+    def test_token_fora_do_ascii_nao_quebra(self):
+        st, _ = self.pedir("GET", "/api/inicio", cookie=False, Cookie="%s=ção" % servidor.COOKIE)
+        self.assertEqual(st, 401)
+        self.assertEqual(self.pedir("GET", "/?t=%C3%A7%C3%A3o", cookie=False)[0], 403)
+        self.assertEqual(self.pedir("GET", "/?c=%C3%A7", cookie=False)[0], 403)
+
+    def test_limite_de_terminais_e_comando_que_falta(self):
+        from unittest import mock
+        from jornada import sessoes
+        with mock.patch.object(sessoes, "SESSOES_MAX", 0):
+            st, r = self.pedir("POST", "/api/sessoes", {"tipo": "shell"})
+        self.assertEqual((st, r["erro"]), (409, "Muitos terminais abertos: feche algum antes de abrir outro."))
+        # sem git ou make: mensagem clara, em vez de [Errno 2] no terminal
+        with self.assertRaisesRegex(sessoes.Recusa, "make não está instalado.*jornada doutor"):
+            with mock.patch.object(sessoes.shutil, "which", return_value=None):
+                self.srv.central.abrir(["make", "ajuda"], str(caminhos.pasta()), "make", "comando")
+
     def test_comando_com_parametro_nao_passa_por_shell(self):
         codigo, saida = self.rodar(alvo="eco", parametros={"t": "abc"})
         self.assertEqual(codigo, 0)

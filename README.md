@@ -149,8 +149,11 @@ Os artigos do Medium da tela inicial ("Para ler") também ficam no
 ### Segurança
 
 O servidor executa comandos na máquina do aluno, por isso: só escuta em
-`127.0.0.1`, exige o token de `~/.jornada/token`, confere `Host` e `Origin`, e
-a página escolhe um comando da lista, sem enviar o texto dele. O Markdown
+`127.0.0.1`, exige o token de `~/.jornada/token` (novo a cada início), confere
+`Host` e `Origin`, e a página escolhe um comando da lista, sem enviar o texto
+dele. O navegador abre com um convite de uso único, e não com o token. No WSL, o
+endereço é `jornada.localhost`, para o cookie não ir a outros serviços em
+`localhost`. O Markdown
 passa pelo DOMPurify antes de ir para a tela.
 
 ### Testes

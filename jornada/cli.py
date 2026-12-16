@@ -80,13 +80,17 @@ def _abrir(porta: int, sem_navegador: bool) -> int:
 
     aberta = servidor.ja_aberta(porta) if porta else None
     if aberta:
-        url = servidor.url_de(aberta, servidor.ler_ou_criar_token())
+        token = servidor.ler_token()
+        if not token:
+            print("jornada: já há uma Jornada aberta na porta %d, mas não achei o token dela. "
+                  "Feche a outra (Ctrl+C no terminal dela) e rode `jornada` de novo." % aberta, file=sys.stderr)
+            return 1
         print()
         print("  A Jornada já está aberta em outro terminal. Abra no navegador:")
-        print("    %s" % url)
-        print()
+        _mostrar_endereco(servidor.url_de(aberta, token))
         if not sem_navegador:
-            _abrir_navegador(url)
+            convite = servidor.pedir_convite(aberta, token)
+            _abrir_navegador(servidor.url_de(aberta, convite, "c") if convite else servidor.url_de(aberta, token))
         return 0
     try:
         srv = servidor.criar(porta)
@@ -104,12 +108,11 @@ def _abrir(porta: int, sem_navegador: bool) -> int:
     print("  Disciplinas em: %s" % caminhos.pasta())
     print()
     print("  Abra no navegador:")
-    print("    %s" % srv.url)
-    print()
+    _mostrar_endereco(srv.url)
     print("  Deixe este terminal aberto enquanto estuda. Ctrl+C encerra.")
     print()
     if not sem_navegador:
-        _abrir_navegador(srv.url)
+        _abrir_navegador(srv.url_convite())  # convite de uso unico: o token nao vai para a lista de processos
     try:
         srv.serve_forever(poll_interval=0.3)
     except KeyboardInterrupt:
@@ -120,6 +123,14 @@ def _abrir(porta: int, sem_navegador: bool) -> int:
         srv.server_close()
         _lembrar_no_ar()
     return 0
+
+
+def _mostrar_endereco(url: str) -> None:
+    print("    %s" % url)
+    if "//jornada.localhost:" in url:
+        print("  Se o navegador não abrir esse endereço, use:")
+        print("    %s" % url.replace("//jornada.localhost:", "//localhost:"))
+    print()
 
 
 def _abrir_navegador(url: str) -> None:
