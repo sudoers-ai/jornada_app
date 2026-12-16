@@ -2459,11 +2459,11 @@
   const REDES = {
     youtube: { url: SAGA.canal, tarefa: 'comente num episódio' },
     medium: { url: 'https://medium.com/@aquino.vale', tarefa: 'comente num capítulo' },
-    linkedin: { url: '', tarefa: 'comente num post' },
-    x: { url: '', tarefa: 'responda a um post' },
+    linkedin: { url: 'https://www.linkedin.com/in/aquinovale/', tarefa: 'comente num post' },
+    x: { url: 'https://x.com/aquinovale', tarefa: 'responda a um post' },
     facebook: { url: '', tarefa: 'comente num post' },
-    instagram: { url: '', tarefa: 'comente num post' },
-    tiktok: { url: '', tarefa: 'comente num vídeo' },
+    instagram: { url: 'https://www.instagram.com/sudoers_ai/', tarefa: 'comente num post' },
+    tiktok: { url: 'https://www.tiktok.com/@sudoers_ai', tarefa: 'comente num vídeo' },
   };
   const veja = (id) => 'https://www.youtube.com/watch?v=' + id;
   const fora = (href, texto, aoAbrir) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer', onclick: aoAbrir }, texto);
