@@ -101,8 +101,8 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
     TikTok) pedem um comentário com o **# de herói** (`#LIGA` e os 6 caracteres do
     código de herói); o aluno manda o link ao Cogno, que confere e responde com um
     código `BRASAO-…`;
-  * na página da Liga, cada **mandamento do Guardião** pede uma insígnia, e as dos
-    8 mandamentos são obrigatórias para se tornar Mestre dos Dados. O primeiro é
+  * na página da Liga, cada **mandamento do Guardião** pede uma insígnia (o 4 pede as
+    7 das redes), e todas são obrigatórias para se tornar Mestre dos Dados. O primeiro é
     selado, um segredo: a insígnia 18 aparece fechada, sem tarefa, até o Cogno entregar;
   * as **dos professores** são raras por natureza: chegam quando professores de duas
     disciplinas diferentes, ou mais, indicam o mesmo aluno;

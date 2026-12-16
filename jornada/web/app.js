@@ -2301,7 +2301,7 @@
         h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'segredo') {
-      passos.push(h('p', { class: 'noar-nota' }, 'Não há tarefa escrita. Quem cumpre o primeiro mandamento recebe a insígnia do Cogno, e o segredo continua guardado.'));
+      passos.push(h('p', { class: 'noar-nota' }, 'Não há tarefa escrita: cada Guardião precisa descobrir este mandamento por si próprio. Quem o cumpre recebe a insígnia do Cogno.'));
     } else if (!i.ganhou && i.id === 'segunda') {
       passos.push(h('p', { class: 'noar-nota' }, 'Errou a pergunta do Cogno? Estude e tente de novo. Acertando na segunda tentativa, ele responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
         caixaBrasao(() => dlg.close()));
@@ -2316,7 +2316,7 @@
         h('p', { class: i.ganhou ? 'insignia-ganhou' : 'insignia-falta' }, i.ganhou ? '✓ Você ganhou esta insígnia.' : 'Ainda falta.'))),
       h('p', null, i.como),
       mandamentoDe(i.id) ? (([n, titulo, , citacao, , ids]) => h('div', { class: 'insignia-mandamento' }, h('b', null, 'Mandamento ' + n + ' · ' + titulo), citacao ? h('p', null, citacao) : null,
-        h('small', null, (ids.length > 1 ? 'Uma das insígnias das redes cumpre este mandamento. ' : '') + 'As insígnias dos 8 mandamentos são obrigatórias para se tornar Mestre dos Dados.')))(mandamentoDe(i.id)) : null,
+        h('small', null, (ids.length > 1 ? 'Este mandamento pede as 7 insígnias das redes. ' : '') + 'As insígnias dos 8 mandamentos são obrigatórias para se tornar Mestre dos Dados.')))(mandamentoDe(i.id)) : null,
       i.frase ? h('blockquote', { class: 'insignia-frase' }, '«' + i.frase + '»', h('small', null, 'mensagem do Cogno')) : null,
       ...passos,
       h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Fechar'))));
@@ -2466,9 +2466,9 @@
   /** Os Mandamentos do Guardiao, do site da Liga (la estao as historias inteiras).
    *  Cada um pede uma insignia, e as dos 8 sao obrigatorias para se tornar Mestre dos Dados.
    *  O primeiro e selado: um segredo, sem texto nem tarefa; so o Cogno entrega (insignia 18).
-   *  [numero, titulo, subtitulo, citacao, licao, insignias que cumprem (no 4, qualquer uma das redes)] */
+   *  [numero, titulo, subtitulo, citacao, licao, insignias que o cumprem, todas (no 4, as 7 das redes)] */
   const MANDAMENTOS = [
-    [1, '🔒 Selado', '', '', 'O primeiro mandamento é um segredo da Liga. Ele se revela a quem o cumpre.', ['segredo']],
+    [1, '🔒 Selado', '', '', 'O primeiro mandamento é um segredo: a visão final da jornada. Cada Guardião precisa descobri-lo por si próprio.', ['segredo']],
     [2, 'Eu posso', '', '«Quando a muralha se ergueu, o Guardião não fugiu. Ele firmou os pés no chão e disse: Eu posso.»',
       'O mandamento da decisão. O pior inimigo é o de dentro, o que sussurra «você não consegue». Eu posso não é arrogância: é coragem com propósito.', ['sozinho']],
     [3, 'Eu consigo', '', '«Ninguém queria descer ao pântano. Mas ele foi. E quando voltou, os dados brilhavam como ouro.»',
@@ -2486,25 +2486,23 @@
   ];
   /** As insignias que so aparecem na lista quando chegam: o mandamento mostra apagadas, com a tarefa. */
   const INSIGNIA_FALTA = {
-    segredo: { id: 'segredo', nome: 'Segredo', como: 'Um segredo da Liga. Ninguém conta como se conquista.', grupo: 'resiliencia' },
+    segredo: { id: 'segredo', nome: 'Segredo', como: 'A visão final da jornada. Ninguém conta como se conquista: cada Guardião descobre por si próprio.', grupo: 'resiliencia' },
     segunda: { id: 'segunda', nome: 'Segunda chance', como: 'Acertou a pergunta do Cogno na segunda tentativa.', grupo: 'resiliencia' },
     decisao: { id: 'decisao', nome: 'Honra e dignidade', como: 'Rara por natureza: professores de duas disciplinas diferentes, ou mais, indicaram você por uma apresentação ou um boletim.', grupo: 'professor' },
   };
-  const NOME_MANDAMENTO = { sozinho: 'Por conta própria', maratona: 'Maratona', recuperacao: 'Recuperação', constancia: 'Constância' };
+  const NOME_MANDAMENTO = { sozinho: 'Por conta própria', maratona: 'Maratona', recuperacao: 'Recuperação', constancia: 'Constância',
+    youtube: 'YouTube', medium: 'Medium', linkedin: 'LinkedIn', x: 'X', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
   const mandamentoDe = (id) => MANDAMENTOS.find((m) => m[5].includes(id));
   const ganhouInsignia = (id) => !!(W.resumo && W.resumo.insignias && W.resumo.insignias.some((i) => i.id === id && i.ganhou));
-  const cumprido = (m) => m[5].some(ganhouInsignia);
+  const cumprido = (m) => m[5].every(ganhouInsignia);
 
   /** Na pagina da Liga: os mandamentos, cada um com a insignia que o cumpre, e o caminho ate Mestre dos Dados. */
   function secaoMandamentos() {
     const aluno = !!(W.resumo && W.resumo.aluno);
     const lista = (W.resumo && W.resumo.insignias) || [];
-    const chip = (ids) => {
-      const rede = ids.length > 1;
-      const achada = lista.find((x) => ids.includes(x.id) && x.ganhou) || lista.find((x) => x.id === ids[0]);
-      const i = achada || Object.assign({ ganhou: false }, INSIGNIA_FALTA[ids[0]] || { id: ids[0], nome: NOME_MANDAMENTO[ids[0]] || ids[0], como: '' });
-      const rotulo = rede && !i.ganhou ? 'uma das 7 redes da Liga' : i.nome;
-      const corpo = [insignia({ id: i.id, ganhou: i.ganhou }, 26), h('span', null, rotulo)];
+    const chip = (id) => {
+      const i = lista.find((x) => x.id === id) || Object.assign({ ganhou: false }, INSIGNIA_FALTA[id] || { id, nome: NOME_MANDAMENTO[id] || id, como: '' });
+      const corpo = [insignia({ id: i.id, ganhou: i.ganhou }, 26), h('span', null, i.nome)];
       return aluno ? h('button', { class: 'chip-insignia' + (i.ganhou ? ' ganhou' : ''), type: 'button', onclick: () => abrirInsignia(i) }, ...corpo)
         : h('span', { class: 'chip-insignia' }, ...corpo);
     };
@@ -2517,11 +2515,12 @@
       h('ol', { class: 'liga-mandamentos' }, MANDAMENTOS.map((m) => {
         const [n, titulo, sub, citacao, licao, ids] = m;
         const ok = aluno && cumprido(m);
+        const parcial = aluno && ids.length > 1 && !ok ? ' · ' + ids.filter(ganhouInsignia).length + ' de ' + ids.length + ' redes' : '';
         return h('li', { class: [ok ? 'cumprido' : '', n === 1 ? 'selado' : ''].join(' ').trim() },
-          h('span', { class: 'mandamento-num' }, 'Mandamento ' + n + (ok ? ' · ✓ cumprido' : '')),
+          h('span', { class: 'mandamento-num' }, 'Mandamento ' + n + (ok ? ' · ✓ cumprido' : parcial)),
           h('b', null, titulo), sub ? h('small', { class: 'sub' }, sub) : null,
           citacao ? h('blockquote', null, citacao) : null, h('p', null, licao),
-          h('div', { class: 'mandamento-insignias' }, chip(ids)));
+          h('div', { class: 'mandamento-insignias' }, ids.map(chip)));
       })),
       h('p', { class: 'noar-nota' }, 'As histórias completas dos mandamentos estão no ', fora(SITE_LIGA, 'site da Liga Sudoers'), '.'));
   }
