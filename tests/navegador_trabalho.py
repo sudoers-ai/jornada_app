@@ -67,7 +67,7 @@ def main(fotos=None):
         foto(pg, "tutorial-1")
         pg.get_by_role("button", name="Começar o tutorial ▶").click()
         foto(pg, "tutorial-2")
-        for i in range(4):
+        for i in range(5):
             pg.get_by_role("button", name="Próximo ▶").click()
             pg.wait_for_timeout(300)
             foto(pg, "tutorial-%d" % (i + 3))
@@ -177,7 +177,7 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
-        expect(pg.locator(".linha-brasao")).to_contain_text("2 de 8 insígnias")
+        expect(pg.locator(".linha-brasao")).to_contain_text("2 de 15 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         foto(pg, "inicio-aluno")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
@@ -194,14 +194,27 @@ def main(fotos=None):
             baixou.value.save_as(str(pasta / "cartao-guardiao.png"))
         expect(pg.locator(".liga-heroi + .secao-brasao")).to_be_visible()  # logo abaixo do titulo
         foto(pg, "brasao-e-insignias")
+        # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
+        pg.locator(".insignia-botao", has_text="YouTube").click()
+        expect(pg.locator(".dialogo-insignia")).to_contain_text("comente num episódio")
+        tag = pg.locator(".dialogo-insignia .chip-heroi").inner_text()
+        assert tag.startswith("#LIGA") and "-" not in tag, tag
+        foto(pg, "insignia-tarefa")
+        pg.fill(".dialogo-insignia .campo-brasao", cogno.brasao(EMAIL, "regra", 11, frase="Comentário certeiro, Guardiã!"))
+        pg.locator(".dialogo-insignia .caixa-brasao .botao").click()
+        expect(pg.locator(".insignias li.ganhou")).to_have_count(3)
+        pg.locator(".insignia-botao", has_text="YouTube").click()
+        expect(pg.locator(".insignia-frase")).to_contain_text("Comentário certeiro")
+        foto(pg, "insignia-ganha")
+        pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
-        expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 220 pontos de herói")
+        expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 410 pontos de herói")
         expect(pg.locator('.missoes li[data-missao="ep0"]')).to_have_class("feita")
         expect(pg.locator(".codigo-heroi code")).to_have_text(re.compile(r"^LIGA-[0-9A-Z]{6}$"))
         pg.wait_for_timeout(500)
         foto(pg, "liga")
-        pg.locator(".missoes").scroll_into_view_if_needed()
+        pg.locator(".missoes-caixa > .missoes").scroll_into_view_if_needed()
         foto(pg, "missoes")
         pg.locator("#j-voltar").click()  # volta para a tela anterior
         expect(pg.locator("#j-voltar")).to_be_hidden()

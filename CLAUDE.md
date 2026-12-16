@@ -31,7 +31,9 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   total colado; pergunta e extra somam. O limite de 3 extras por nível fica no Cogno.
 * **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`; e-mail 0 = código da turma),
   o crédito (`CREDITO-…`), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
-  herói, o progresso e o brasão) e o código de herói (`LIGA-…`). `tests/cogno_teste.py` é uma
+  herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço) e o
+  `BRASAO-…` (insígnia, pontos de resiliência ou borda, com a frase do Cogno entre « » conferida por 16
+  bits; os números das insígnias em `INSIGNIAS`, no `trabalho.py`, também são contrato). `tests/cogno_teste.py` é uma
   implementação independente do lado do Cogno. Mudou um formato ou a conta das moedas: mude os dois
   lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
 * **A lista de etapas do `catalogo.json` só cresce no fim** enquanto houver turma: a chave confere as
