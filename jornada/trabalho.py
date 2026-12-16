@@ -272,6 +272,12 @@ def aluno() -> Optional[Dict[str, Any]]:
     return _ler().get("aluno")
 
 
+def aluno_publico(al: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """O cadastro como a pagina ve: com o codigo de heroi, que tambem e o numero do brasao."""
+    al = al if al is not None else aluno()
+    return dict(al, codigo=codigo_heroi(al["email"])) if al and al.get("email") else al
+
+
 def codigo_heroi(email: str) -> str:
     """O codigo do aluno nas missoes que o Cogno confere (comentario, indicacao). Sai do e-mail,
     entao o Cogno refaz a conta sem guardar nada."""
@@ -845,9 +851,88 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
                           "proximo": p["proximo"]})
     m = missoes()
     bs = (_ler().get("brasoes") or []) if al else []
+    certs = certificados(cat, pasta_da, agora)
+    jornadas = {t["insignia"]: t["disciplinas"] for t in cat.get("trilhas", []) if t.get("insignia")}
+    concluidas = {c["disciplina"] for c in certs if c["estado"] == "emitido"}
     return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
-            "resiliencia": resiliencia(bs), "insignias": insignias(paineis, bs, m["feitas"] if al else None)}
+            "resiliencia": resiliencia(bs),
+            "insignias": insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas),
+            "certificados": certs}
+
+
+# -------------------------------------------------------------------- certificados
+# A trilha inteira certa e confirmada pelo Cogno vira um certificado. O token e unico (o aluno, a
+# disciplina e o dia em que a trilha fechou) e se confere sozinho, com 16 bits de conferencia:
+# CERT-<codigo de heroi>-<disciplina, dia e conferencia>. Quem recebe um certificado cola o token no
+# chat do Cogno, que refaz a conta e acha o aluno pelo codigo de heroi. Tambem e contrato com o Cogno.
+CERT_EPOCA = dt.date(2026, 1, 1)
+# o titulo de Mestre dos Dados (o BRASAO- regra 25, so o Cogno entrega, quando o coordenador confirma as insignias
+# dos 8 mandamentos) vira um certificado com o mesmo token, na "disciplina" reservada: os 20 bits ligados
+MESTRE_ID = "mestre_dos_dados"
+CERT_MESTRE = (1 << 20) - 1
+INSIGNIA_MESTRE = 25
+
+
+def token_certificado(email: str, disciplina: str, dia: str) -> str:
+    heroi = codigo_email(email)
+    b = _Bits()
+    b.por(heroi, 30)
+    b.por(1, 3)  # versao
+    b.por(CERT_MESTRE if disciplina == MESTRE_ID else codigo_disciplina(disciplina), 20)
+    b.por(max(0, (dt.date.fromisoformat(dia[:10]) - CERT_EPOCA).days), 14)
+    corpo = _b32(((b.n & ((1 << 37) - 1)) << 16) | _crc("CERT", b.n, b.tam), 53)
+    return "CERT-%s-%s-%s-%s" % (_b32(heroi, 30), corpo[:4], corpo[4:8], corpo[8:])
+
+
+def ler_certificado(texto: Any) -> Dict[str, Any]:
+    """O token de um certificado, lido de volta: o codigo de heroi, o numero da disciplina e o dia."""
+    t = re.sub(r"[\s\-_.]", "", str(texto or "")).upper()
+    t = (t[4:] if t.startswith("CERT") else t).translate(str.maketrans("OIL", "011"))
+    try:
+        if len(t) != 17:
+            raise ValueError("tamanho")
+        heroi, total = _de_b32(t[:6], 30), _de_b32(t[6:], 53)
+    except ValueError:
+        raise Recusa("Isso não parece um token de certificado: ele começa com CERT- e tem 17 letras e números depois.")
+    resto, crc = total >> 16, total & 0xFFFF
+    if _crc("CERT", (heroi << 37) | resto, 67) != crc:
+        raise Recusa("Este token não confere: alguma letra foi trocada ou cortada.")
+    if resto >> 34 != 1:
+        raise Recusa("Este token é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
+    return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": (resto >> 14) & 0xFFFFF,
+            "mestre": (resto >> 14) & 0xFFFFF == CERT_MESTRE,
+            "dia": (CERT_EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
+
+
+def certificados(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> List[Dict[str, Any]]:
+    """Um por disciplina com etapa feita: em andamento, a confirmar (trilha inteira, falta o Cogno) ou
+    emitido (com o token). Vale tambem para a disciplina que o aluno ja tirou da maquina."""
+    al = aluno()
+    if not al:
+        return []
+    guardadas = _ler()["disciplinas"]
+    saida: List[Dict[str, Any]] = []
+    for d in cat["disciplinas"]:
+        if not (d.get("avaliacao") or {}).get("etapas") or d["id"] not in guardadas:
+            continue
+        p = painel(d, pasta_da(d["id"]), agora)
+        ini = p["niveis"][0]
+        if not ini["feitos"]:
+            continue
+        completa = ini["feitos"] >= ini["total"]
+        dia = max(e["certo_em"] for e in p["etapas"] if e["certo_em"])[:10] if completa else None
+        estado = "emitido" if completa and _nivel_confirmado(ini) else "a_confirmar" if completa else "andamento"
+        saida.append({"disciplina": d["id"], "titulo": d.get("titulo", d["id"]), "etapas": ini["total"],
+                      "feitas": ini["feitos"], "estado": estado, "dia": dia,
+                      "token": token_certificado(al["email"], d["id"], dia) if estado == "emitido" else None})
+    # o titulo de Mestre dos Dados vem primeiro: o dia e o dia em que o codigo do Cogno foi colado
+    mestre = next((b for b in _ler().get("brasoes") or [] if b["tipo"] == 1 and b["valor"] == INSIGNIA_MESTRE), None)
+    if mestre:
+        dia = mestre["colado_em"][:10]
+        saida.insert(0, {"disciplina": MESTRE_ID, "titulo": "Mestre dos Dados", "etapas": 0, "feitas": 0, "estado": "emitido",
+                         "dia": dia, "mestre": True, "token": token_certificado(al["email"], MESTRE_ID, dia)})
+    return saida
 
 
 # -------------------------------------------------------------------- missoes da liga
@@ -1028,6 +1113,18 @@ INSIGNIAS = (
     ("facebook", "Facebook", "Siga a Liga no Facebook e comente num post com o seu #.", "redes", 15),
     ("instagram", "Instagram", "Siga a Liga no Instagram e comente num post com o seu #.", "redes", 16),
     ("tiktok", "TikTok", "Siga a Liga no TikTok e comente num vídeo com o seu #.", "redes", 17),
+    # o badge de cada jornada de carreira (no catalogo, a trilha com "insignia"): o passo a passo de todas as
+    # disciplinas da jornada fechado e confirmado pelo Cogno. Enquanto uma delas vier em breve, ninguem ganha.
+    ("data_engineer", "Data Engineer", "Concluiu a Jornada Data Engineer: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 20),
+    ("analytics_engineer", "Analytics Engineer", "Concluiu a Jornada Analytics Engineer: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 21),
+    ("data_analyst", "Data Analyst", "Concluiu a Jornada Data Analyst: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 22),
+    ("data_scientist", "Data Scientist", "Concluiu a Jornada Data Scientist: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 23),
+    ("machine_learning", "Machine Learning", "Concluiu a Jornada Machine Learning: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 24),
 )
 # so aparecem quando o Cogno entrega
 _SO_COGNO = {
@@ -1035,6 +1132,8 @@ _SO_COGNO = {
     8: ("recrutador", "Recrutador", "Um colega que você indicou entregou a primeira chave."),
     # o primeiro mandamento e selado: um segredo, sem tarefa escrita; o app mostra fechado ate chegar
     18: ("segredo", "Mandamento 1", "O primeiro mandamento do Guardião. O segredo continua guardado."),
+    # o titulo mais alto da Liga: tambem vira certificado (certificados)
+    25: ("mestre_dados", "Mestre dos Dados", "O título mais alto da Liga: as insígnias dos 8 mandamentos do Guardião, confirmadas pelo Cogno."),
 }
 _NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
 _NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
@@ -1066,7 +1165,8 @@ def resiliencia(brasoes: List[Dict[str, Any]]) -> int:
 
 
 def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None,
-              missoes_feitas: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+              missoes_feitas: Optional[List[str]] = None, jornadas: Optional[Dict[str, List[str]]] = None,
+              concluidas: Optional[set] = None) -> List[Dict[str, Any]]:
     ganhou = set()
     # a Recruta e a porta de entrada: quem entrou na Liga e atendeu ao chamado (os episodios da saga)
     if missoes_feitas is not None and all(m in missoes_feitas for m in ("ep0", "ep1", "ep2")):
@@ -1104,6 +1204,10 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         ganhou.add("humildade")
     if len(perguntas) >= 3:
         ganhou.add("reconhecido")
+    # o badge da jornada: todas as disciplinas dela com o passo a passo fechado e confirmado (o certificado emitido)
+    for ins, ids in (jornadas or {}).items():
+        if ids and all(d in (concluidas or set()) for d in ids):
+            ganhou.add(ins)
     cogno: Dict[int, Dict[str, Any]] = {}
     for b in brasoes or []:
         if b["tipo"] == 1:

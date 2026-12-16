@@ -4,6 +4,7 @@
 
 Usa uma disciplina que nao precisa de Docker. Precisa do Playwright e do Chrome.
 """
+import re
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -20,6 +21,7 @@ def main(url: str) -> int:
         pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.goto(url, wait_until="domcontentloaded")
         pg.get_by_role("button", name="Pular o tutorial").click()  # abre sozinho na primeira vez
+        pg.get_by_role("tab", name=re.compile("Mais laboratórios")).click()  # as jornadas ficam em abas
         cartao = pg.locator(".cartao", has=pg.get_by_text(ID, exact=True))
         cartao.get_by_role("button", name="Instalar").click()
         pg.locator(".cartao.instalada", has=pg.get_by_text(ID, exact=True)).wait_for(timeout=120000)

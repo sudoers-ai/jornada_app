@@ -52,6 +52,11 @@ a Jornada e os terminais dela (os containers continuam no ar, e ela avisa quais)
 | **no terminal / no psql** | cola o bloco de código; você confere e aperta Enter |
 | **Marcar como concluída** | guarda o seu progresso em `~/.jornada` |
 
+Na tela inicial, as disciplinas estão em **jornadas**: comece pelos Fundamentos e escolha a sua
+(Data Engineer, Analytics Engineer, Data Analyst, Data Scientist ou Machine Learning). Quem é da Liga
+ganha o **badge da jornada** quando conclui o passo a passo de todas as disciplinas dela, confirmado pelo
+Cogno. As disciplinas que ainda estão sendo construídas aparecem com 🔒 em breve.
+
 ### Uma disciplina por vez
 
 Rode **uma disciplina por vez**. Juntas, elas disputam a memória e podem usar
@@ -110,7 +115,12 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
     disciplinas diferentes, ou mais, indicam o mesmo aluno;
 * o **`BRASAO-…`** entrega insígnias, insígnias dos professores, pontos de
   resiliência e a borda do brasão; a mensagem do Cogno vem entre « » e aparece na
-  insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito.
+  insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito;
+* a trilha inteira certa e confirmada pelo Cogno vira um **certificado** de conclusão, na
+  sala Certificados da página da Liga, com o código de herói do aluno e um **token único**
+  (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
+* o título de **Mestre dos Dados**, que só o Cogno entrega (quando o coordenador confirma as insígnias dos
+  8 mandamentos), também vira certificado, com o mesmo token `CERT-…`.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se
@@ -124,6 +134,7 @@ python3 tests/cogno_teste.py abertura --turma --disciplina jornada_dados_modelag
 python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel junior --classe pergunta --valor 20
 python3 tests/cogno_teste.py brasao --email ana@email.com --tipo regra --valor 11 --frase "Comentário certeiro, Guardiã!"
 python3 tests/cogno_teste.py ler LIGA2-...
+python3 tests/cogno_teste.py certificado CERT-... --disciplina jornada_dados_modelagem_ds
 ```
 
 ### O combinado com os repositórios
@@ -136,6 +147,14 @@ python3 tests/cogno_teste.py ler LIGA2-...
 | `cenarios/j1/chamado.md` | o pedido, com `# Título` e `**De:** quem pediu` |
 | `cenarios/j1/dica1.md` a `dica3.md` | as dicas: onde olhar, o que está errado, como resolver |
 | `make dica c=j1` | para quem usa sem o app; no app, a dica sai pela tela do chamado, com o preço antes |
+
+## Ajude a evoluir
+
+A Jornada e as disciplinas são abertas. Na Jornada, **Ajude-nos a evoluir** (no rodapé e no
+fim da tela inicial) mostra os jeitos de ajudar: apontar um erro, testar no seu sistema,
+corrigir, criar um chamado, propor ou construir uma disciplina. O padrão de uma disciplina está
+no [`CLAUDE.md`](./CLAUDE.md), em "Como criar o repositório de uma disciplina". Tudo entra por
+pull request.
 
 ## Para quem mantém as disciplinas
 

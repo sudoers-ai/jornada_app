@@ -10,6 +10,7 @@ Também serve para experimentar o app antes de o Cogno existir:
     python3 tests/cogno_teste.py abertura --turma --disciplina jornada_primeiros_passos --nivel junior --prazo 2027-05-24
     python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_primeiros_passos --nivel junior --classe pergunta --valor 20
     python3 tests/cogno_teste.py ler "LIGA2-..."
+    python3 tests/cogno_teste.py certificado "CERT-..." --disciplina jornada_primeiros_passos
 """
 import argparse
 import datetime as dt
@@ -83,6 +84,35 @@ def _b32(n, bits):
 def codigo_heroi(email):
     """O codigo do aluno: o mesmo hash do e-mail, em 6 letras."""
     return "LIGA-" + _b32(email_id(email), 30)
+
+
+def ler_certificado(token, disciplinas=()):
+    """O token do certificado: o codigo de heroi, a disciplina (o id, se estiver na lista) e o dia em que
+    a trilha fechou. Levanta ValueError se estiver cortado ou trocado."""
+    t = re.sub(r"[\s-]", "", token).upper()
+    if not t.startswith("CERT"):
+        raise ValueError("não é um token de certificado")
+    t = t[4:].translate(str.maketrans("OIL", "011"))
+    if len(t) != 17:
+        raise ValueError("tamanho")
+    heroi = total = 0
+    for ch in t[:6]:
+        heroi = heroi * 32 + ALFABETO.index(ch)
+    for ch in t[6:]:
+        total = total * 32 + ALFABETO.index(ch)
+    if total & 3:
+        raise ValueError("sobra")
+    total >>= 2
+    resto, crc = total >> 16, total & 0xFFFF
+    if _crc("CERT", (heroi << 37) | resto, 67) != crc:
+        raise ValueError("conferência")
+    if resto >> 34 != 1:
+        raise ValueError("versão")
+    ids = {disciplina_id(d): d for d in disciplinas}
+    ids[0xFFFFF] = "mestre_dos_dados"  # o titulo de Mestre dos Dados (o BRASAO- regra 25)
+    cod = (resto >> 14) & 0xFFFFF
+    return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": ids.get(cod, cod),
+            "dia": (EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
 
 
 def conferencia(etapas):
@@ -248,6 +278,9 @@ def main(argv=None):
     p.add_argument("--frase", default="", help="a mensagem do Cogno, que vai entre « »")
     p = sub.add_parser("ler")
     p.add_argument("chave")
+    p = sub.add_parser("certificado", help="confere o token de um certificado")
+    p.add_argument("token")
+    p.add_argument("--disciplina", action="append", default=[], help="ids para achar a disciplina pelo número")
     a = ap.parse_args(argv)
     c = Cogno(semente=None)
     if a.cmd == "abertura":
@@ -256,6 +289,8 @@ def main(argv=None):
         print(c.credito(a.email, a.disciplina, a.nivel, a.classe, a.valor))
     elif a.cmd == "brasao":
         print(c.brasao(a.email, a.tipo, a.valor, a.disciplina, a.nivel, a.frase))
+    elif a.cmd == "certificado":
+        print(json.dumps(ler_certificado(a.token, a.disciplina), ensure_ascii=False, indent=1))
     else:
         print(json.dumps(ler_chave(a.chave), ensure_ascii=False, indent=1))
     return 0

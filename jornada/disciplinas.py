@@ -27,14 +27,15 @@ def carregar_catalogo() -> Dict[str, Any]:
     with open(caminhos.catalogo(), encoding="utf-8") as f:
         cat = json.load(f)
     vistos = set()
-    trilhas = {t["id"] for t in cat.get("trilhas", [])}
+    trilhas = {t.get("id") for t in cat.get("trilhas", [])}
     _validar_artigos(cat.get("artigos"), {d.get("id") for d in cat.get("disciplinas", [])})
     for d in cat.get("disciplinas", []):
         if not ID_VALIDO.match(d.get("id", "")):
             raise ValueError("catalogo.json: id invalido: %r" % d.get("id"))
         if d["id"] in vistos:
             raise ValueError("catalogo.json: id repetido: %s" % d["id"])
-        if d.get("trilha") not in trilhas:
+        # o jeito antigo: a disciplina diz a trilha dela (hoje as trilhas listam as disciplinas)
+        if d.get("trilha") is not None and d["trilha"] not in trilhas:
             raise ValueError("catalogo.json: %s aponta para a trilha inexistente %r" % (d["id"], d.get("trilha")))
         vistos.add(d["id"])
         d.setdefault("inicio", "README.md")
@@ -49,7 +50,38 @@ def carregar_catalogo() -> Dict[str, Any]:
             raise ValueError("catalogo.json: %s integra com uma disciplina inexistente" % d["id"])
         if not roteiro.endswith(".md") or roteiro.startswith("/") or ".." in roteiro.split("/"):
             raise ValueError("catalogo.json: %s: roteiro da integracao invalido %r" % (d["id"], roteiro))
+    _validar_jornadas(cat, vistos)
     return cat
+
+
+def _validar_jornadas(cat: Dict[str, Any], reais: set) -> None:
+    """As jornadas da tela inicial (no catalogo, "trilhas"): Fundamentos, as jornadas de carreira, cada uma
+    com a sua insignia, e os outros laboratorios. Cada jornada lista as suas disciplinas, e uma disciplina pode
+    estar em mais de uma. As que ainda nao tem repositorio ficam em "em_breve"; quando a disciplina entra no
+    catalogo, vale ela, e a de em_breve sai sozinha."""
+    breve: List[Dict[str, Any]] = []
+    for e in cat.get("em_breve") or []:
+        if not isinstance(e, dict) or not ID_VALIDO.match(str(e.get("id", ""))) or not e.get("titulo"):
+            raise ValueError("catalogo.json: em_breve: item sem id ou sem titulo: %r" % (e,))
+        if e["id"] not in reais and all(b["id"] != e["id"] for b in breve):
+            breve.append(e)
+    cat["em_breve"] = breve
+    conhecidas = reais | {e["id"] for e in breve}
+    vistas: set = set()
+    listadas: set = set()
+    for t in cat.get("trilhas", []):
+        if not ID_VALIDO.match(str(t.get("id", ""))) or t["id"] in vistas or not t.get("titulo"):
+            raise ValueError("catalogo.json: trilha sem id, repetida ou sem titulo: %r" % (t.get("id"),))
+        vistas.add(t["id"])
+        lista = t.setdefault("disciplinas", [])
+        lista.extend(d["id"] for d in cat.get("disciplinas", []) if d.get("trilha") == t["id"] and d["id"] not in lista)
+        for i in lista:
+            if i not in conhecidas:
+                raise ValueError("catalogo.json: a trilha %s lista a disciplina inexistente %r" % (t["id"], i))
+        listadas.update(lista)
+    soltas = reais - listadas
+    if soltas:
+        raise ValueError("catalogo.json: disciplina fora de todas as trilhas: %s" % ", ".join(sorted(soltas)))
 
 
 def _validar_avaliacao(d: Dict[str, Any]) -> None:
