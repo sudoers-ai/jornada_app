@@ -147,8 +147,15 @@ def main(fotos=None):
         # um extra do chat, a entrega e os creditos
         pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
         expect(pg.locator(".saldo-falta")).to_contain_text("96 a confirmar")  # o painel ja carregou: o campo nao some mais
+        # um painel pedido antes da colagem, que chega depois dela, nao pode apagar o credito
+        pg.evaluate("""(id) => { const f = window.fetch; window.fetch = (u, o) => { const p = f(u, o);
+            return String(u).endsWith('/api/trabalho/' + id) && !(o && o.method && o.method !== 'GET')
+              ? p.then((r) => new Promise((ok) => setTimeout(() => ok(r), 1500))) : p; }; }""", disciplina_teste.ID)
+        pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # o app pede o painel de novo
         pg.fill("#j-codigo", cogno.credito(EMAIL, disciplina_teste.ID, "junior", "pergunta", 20))
         pg.get_by_role("button", name="Colar", exact=True).click()
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 20")
+        pg.wait_for_timeout(2000)  # o pedido atrasado chegou
         expect(pg.locator(".saldo strong")).to_have_text("🪙 20")
         pg.locator(".rodape-trabalho").get_by_role("link", name="Entregar").click()
         expect(pg.locator("textarea.chave")).to_have_value(re.compile(r"^LIGA2-[0-9A-Z-]+$"))
