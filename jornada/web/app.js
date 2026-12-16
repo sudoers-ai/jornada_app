@@ -92,6 +92,7 @@
 
   function lerRota() {
     let resto = location.hash.replace(/^#\/?/, '');
+    if (resto === 'evoluir') return { tela: 'evoluir' };
     if (resto === 'moedas') return { tela: 'moedas' };
     if (resto === 'liga' || resto.startsWith('liga/')) return { tela: 'liga', sala: resto.slice(5) };
     if (resto.startsWith('t/')) {
@@ -313,6 +314,7 @@
         h('div', { class: 'cartoes' }, itens.map(cartao))));
     }
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
+    caixa.append(chamadaEvoluir());
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
       'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'), criador());
     $('j-principal').replaceChildren(caixa);
@@ -324,7 +326,168 @@
 
   /** Quem criou a Jornada. */
   function criador() {
-    return h('p', { class: 'criador' }, 'Criado por ', h('a', { class: 'externo', href: 'https://www.viniciusvale.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Vinicius Vale'), ' · Sudoers AI');
+    return h('p', { class: 'criador' }, 'Criado por ', h('a', { class: 'externo', href: 'https://www.viniciusvale.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Vinicius Vale'), ' · Sudoers AI · ',
+      h('a', { href: '#/evoluir' }, 'Ajude-nos a evoluir'));
+  }
+
+  // ------------------------------------------------------------ ajude-nos a evoluir
+  const GITHUB = 'https://github.com/sudoers-ai/';
+  const GUIA_DISCIPLINA = GITHUB + 'jornada_app/blob/main/CLAUDE.md#como-criar-o-repositório-de-uma-disciplina';
+
+  /** Na tela inicial: o convite para ajudar a Jornada a evoluir. */
+  function chamadaEvoluir() {
+    return h('section', { class: 'trilha ev-chamada' },
+      h('div', { class: 'cresce' },
+        h('h2', null, 'Ajude-nos a evoluir'),
+        h('p', null, 'A Jornada é aberta. Aponte um erro, crie um chamado, proponha ou construa uma disciplina: a próxima turma agradece.'),
+        h('p', { class: 'ev-chamada-jeitos' }, ['🐞 apontar um erro', '🎫 criar um chamado', '🏗️ construir uma disciplina'].map((t) => h('span', null, t)))),
+      h('a', { class: 'botao', href: '#/evoluir', style: 'text-decoration:none' }, 'Ver como ajudar ▶'));
+  }
+
+  /** A pagina Ajude-nos a evoluir: os jeitos de ajudar e o padrao de uma disciplina da Jornada. */
+  function renderEvoluir() {
+    document.title = 'Ajude-nos a evoluir · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'Ajude-nos a evoluir'));
+    E.doc = null;
+    renderComandos(null);
+    const ir = (id) => () => { const alvo = document.getElementById(id); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const botaoIr = (texto, id) => h('button', { class: 'ev-ir', type: 'button', onclick: ir(id) }, texto);
+    const linkFora = (href, texto) => h('a', { class: 'externo ev-ir', href, target: '_blank', rel: 'noopener noreferrer' }, texto);
+    const topo = h('div', { class: 'heroi ev-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('p', { class: 'sobre' }, 'Código aberto · a forja da Liga'),
+      h('h1', null, 'Ajude-nos a evoluir'),
+      h('p', { class: 'abre' }, 'A Jornada e todas as disciplinas são repositórios abertos no GitHub. Cada erro apontado, cada chamado novo e cada disciplina nova deixam a Liga mais forte para a próxima turma.'));
+    const jeitos = [
+      ['🐞', 'Apontar um erro', '5 minutos', 'Comando que não funciona, texto confuso, link quebrado, número que não bate. Abra uma issue no repositório da disciplina com o comando, a saída e o seu sistema (Windows com WSL, Mac ou Linux).', botaoIr('Escolher o repositório ▾', 'ev-repos')],
+      ['🧪', 'Testar no seu sistema', 'uma tarde', 'Faça a trilha do zero (make limpar e siga o README) e conte onde travou. Nenhuma disciplina entra no catálogo sem alguém testar no Windows com WSL.', null],
+      ['✍️', 'Corrigir você mesmo', '30 minutos', 'Achou o erro e sabe a correção? Faça um fork, corrija num branch e abra um pull request. Tudo entra por pull request, revisado pelo coordenador.', botaoIr('Como mandar ▾', 'ev-mandar')],
+      ['🎫', 'Criar um chamado', 'um dia', 'Viveu um problema de verdade no trabalho? Ele pode virar um chamado júnior, pleno ou sênior: o pedido, as 3 dicas e a conferência.', botaoIr('As regras dos chamados ▾', 'ev-chamados')],
+      ['🏗️', 'Propor ou construir uma disciplina', '10 minutos ou semanas', 'Falta um assunto? Conte numa issue do jornada_app: o assunto, para quem é e o que se constrói no fim. Quer construir? Siga o padrão abaixo.', h('span', { class: 'ev-acoes' }, linkFora(GITHUB + 'jornada_app/issues/new', 'Propor'), botaoIr('Ver o padrão ▾', 'ev-padrao'))],
+      ['📣', 'Espalhar a palavra', '1 minuto', 'Indique a Jornada a quem está começando. Na Liga, é o Mandamento 4: sempre revelar nossos ensinamentos.', null],
+    ];
+    const principios = [
+      ['Autocontido', 'Roda sozinho, sem depender de outro repositório. Dados, gerador, DDL e ETL ficam dentro dele.'],
+      ['100% Docker', 'Na máquina do aluno, só Docker, make e git. Todo o resto roda em container.'],
+      ['Windows primeiro', 'WSL2 com Docker Desktop, o repositório em ~ (não em /mnt/c): é o caminho principal da documentação.'],
+      ['Passo a passo', 'O README guia a tarefa inteira. Cada etapa explica o porquê antes do comando, mostra a saída esperada e o "se deu errado".'],
+      ['Portas só em 127.0.0.1', 'Sem colidir com as outras disciplinas, e com troca pelo .env.'],
+      ['Versões fixas', 'Imagens com versão, nunca latest.'],
+      ['Números exatos', 'Dados gerados com data e semente fixas, para o roteiro e a conferência poderem citar números.'],
+    ];
+    const niveis = [
+      ['Iniciante', 'a trilha', 'O passo a passo, uma pasta por etapa. make conferir e=N diz se a etapa está certa.'],
+      ['Júnior', 'j1 a j3', 'Alguém da empresa pede algo e o problema aparece no ambiente do aluno.'],
+      ['Pleno', 'p1 a p3', 'O erro não está onde parece. O relatório bate, mas o número mente.'],
+      ['Sênior', 's1 a s3', 'Proteger do que ainda não quebrou: testes, processos que se refazem, dados que não enganam.'],
+    ];
+    const arvore = [
+      ['jornada_<assunto>/', ''],
+      ['├── README.md', 'o que se aprende, Começando em 5 minutos, a trilha'],
+      ['├── Makefile', 'ajuda, verificar, subir, status, conferir, parar, limpar'],
+      ['├── docker-compose.yml', 'tudo em container, portas em 127.0.0.1'],
+      ['├── trilha/', ''],
+      ['│   ├── 01_…/README.md', 'Etapa 1 de N: o porquê, o comando, a saída'],
+      ['│   └── 02_…/README.md', '"Antes de seguir" e "➡️ Continue em…"'],
+      ['├── cenarios/', 'os 9 chamados do dia a dia'],
+      ['│   └── j1/', 'chamado.md, dica1.md a dica3.md, abrir, desfazer, conferir'],
+      ['├── scripts/', 'o que cada make faz por baixo'],
+      ['└── docs/', 'checklist.md, comandos.md, desafios e FAQ'],
+    ];
+    const leitura = [
+      ['README.md e os .md ligados a ele', 'o roteiro'],
+      ['link do YouTube num .md', 'vídeo ao lado do roteiro'],
+      ['alvo: ## descrição no Makefile', 'botão em Comandos'],
+      ['$(e), $(c)… na receita', 'campo para preencher'],
+      ['descrição que diz que apaga', 'pedido de confirmação'],
+      ['make conferir e=N / c=j1', 'o resultado em Meu trabalho'],
+    ];
+    const regras = [
+      ['Nenhum atalho resolve', 'Gabarito, recarga ou reiniciar os serviços não fecham o chamado: o defeito fica numa peça nova, criada por ele.'],
+      ['Só vale com o chamado aberto', 'E sempre dá para desfazer sem perder o trabalho da trilha.'],
+      ['Sem estragar o resto', 'A conferência reprova quem "resolve" mexendo nos dados de origem.'],
+      ['Sem solução no repositório', 'Ele é público. As soluções ficam num lugar privado, e um teste de manutenção abre, reprova, aplica a solução e desfaz cada chamado.'],
+      ['É um jogo, não uma prova', 'Quem procurar pode ler o código. Tudo bem: quem lê também aprende.'],
+    ];
+    const antes = [
+      'A trilha inteira roda do zero (make limpar e seguir o README), com make conferir certo em cada etapa.',
+      'Os testes do repositório passam.',
+      'Os chamados passam no make testar-cenarios, com as soluções.',
+      'Alguém testa no Windows com WSL.',
+      'O professor da disciplina faz a trilha e os chamados.',
+      'Pull request para o coordenador aprovar; só então a disciplina entra no catálogo da Jornada.',
+    ];
+    const modelos = [
+      ['jornada_primeiros_passos', 'O menor modelo', 'Etapas e os 9 chamados que se conferem em segundos, sem Docker. Bom para ver o padrão inteiro de uma vez.'],
+      ['jornada_dados', 'Chamados em Bash puro', 'scripts/cenario.sh, com abrir.sh, desfazer.sh e conferir.sh em cada pasta. Para repositórios sem Python em container.'],
+      ['jornada_dados_modelagem_ds', 'Chamados em Python no container', 'liga/cenarios.py, com o defeito em consulta.sql e a conferência em conferir.sql.'],
+    ];
+    const passos = [
+      ['Conte a ideia', 'Numa issue: o que muda e por quê. Para uma disciplina nova, no jornada_app.'],
+      ['Fork e branch', 'Trabalhe na sua cópia, num branch com nome do que muda.'],
+      ['Teste do zero', 'make limpar, a trilha inteira e os testes do repositório.'],
+      ['Pull request', 'O coordenador revisa e aprova. Nada vai direto no main.'],
+    ];
+    const repos = ((E.inicio && E.inicio.disciplinas) || []).filter((d) => d.repo);
+    const endereco = (repo) => repo.replace(/\.git$/, '');
+    const raiz = h('div', { class: 'trabalho evoluir' }, topo,
+      h('section', { class: 'ev-secao' },
+        h('h2', { class: 'liga-h2' }, 'Jeitos de ajudar'),
+        h('ul', { class: 'ev-jeitos' }, jeitos.map(([icone, titulo, tempo, texto, acao]) => h('li', null,
+          h('div', { class: 'ev-jeito-topo' }, h('span', { class: 'ev-icone', 'aria-hidden': 'true' }, icone), h('span', { class: 'ev-tempo' }, tempo)),
+          h('b', null, titulo), h('p', null, texto), acao)))),
+      h('section', { class: 'ev-secao', id: 'ev-padrao' },
+        h('h2', { class: 'liga-h2' }, 'O padrão de uma disciplina'),
+        h('p', { class: 'ev-intro' }, 'Toda disciplina da Jornada é um repositório git comum, na organização sudoers-ai. A Jornada não exige nada especial: ela lê o que o repositório já tem. Para o aluno ter a mesma experiência em todas, elas seguem este padrão.'),
+        h('h3', { class: 'ev-h3' }, 'Os 7 princípios'),
+        h('ol', { class: 'ev-principios' }, principios.map(([t, p], i) => h('li', null, h('span', { class: 'ev-num' }, '0' + (i + 1)), h('b', null, t), h('p', null, p)))),
+        h('h3', { class: 'ev-h3' }, 'Os 4 níveis'),
+        h('ol', { class: 'ev-niveis' }, niveis.map(([n, sub, p]) => h('li', null, h('span', { class: 'liga-nivel' }, n), h('b', null, sub), h('p', null, p)))),
+        h('p', { class: 'ev-nota' }, 'Cada chamado tem o pedido (chamado.md, com quem pediu e "Está resolvido quando") e 3 dicas: onde olhar, o que está errado, como resolver.'),
+        h('div', { class: 'ev-duas' },
+          h('div', null, h('h3', { class: 'ev-h3' }, 'A estrutura do repositório'),
+            h('div', { class: 'ev-terminal', role: 'img', 'aria-label': 'A árvore de pastas de uma disciplina' },
+              h('div', { class: 'ev-terminal-barra', 'aria-hidden': 'true' }, h('span'), h('span'), h('span'), h('small', null, '$ tree jornada_<assunto>')),
+              h('pre', null, arvore.map(([c, d]) => h('span', { class: 'ev-linha' }, h('span', { class: 'ev-caminho' }, c), d ? h('span', { class: 'ev-desc' }, '# ' + d) : null))))),
+          h('div', null, h('h3', { class: 'ev-h3' }, 'O que a Jornada lê'),
+            h('table', { class: 'ev-tabela' }, h('thead', null, h('tr', null, h('th', null, 'No repositório'), h('th', null, 'Vira'))),
+              h('tbody', null, leitura.map(([a, b]) => h('tr', null, h('td', null, h('code', null, a)), h('td', null, b))))))),
+        h('div', { class: 'ev-coracao' },
+          h('span', { class: 'ev-coracao-rotulo' }, 'O coração do padrão'),
+          h('h3', null, h('code', null, 'make conferir')),
+          h('ul', null, [
+            'Olha o estado do ambiente (tabelas, arquivos, conectores), não o que o aluno digitou.',
+            'Não altera nada.',
+            'Sai com 0 quando está certo.',
+            'A última linha diz, em português, o que falta: é ela que a Jornada mostra.',
+          ].map((t) => h('li', null, t)))),
+        h('h3', { class: 'ev-h3', id: 'ev-chamados' }, 'As regras dos chamados'),
+        h('ul', { class: 'ev-regras' }, regras.map(([t, p]) => h('li', null, h('b', null, t), h('p', null, p)))),
+        h('h3', { class: 'ev-h3' }, 'Antes de entrar no catálogo'),
+        h('ol', { class: 'ev-checklist' }, antes.map((t) => h('li', null, t))),
+        h('h3', { class: 'ev-h3' }, 'Comece por um modelo'),
+        h('ul', { class: 'ev-modelos' }, modelos.map(([id, t, p]) => h('li', null,
+          h('small', null, t), h('b', null, id), h('p', null, p), linkFora(GITHUB + id, 'Ver no GitHub')))),
+        h('div', { class: 'ev-guia' },
+          h('div', { class: 'cresce' }, h('b', null, 'O guia completo'),
+            h('p', null, 'Os detalhes de cada peça (o README, o Makefile, os chamados e a entrada no catálogo) estão no guia do jornada_app. Ele foi escrito para pessoas e para assistentes de IA: você pode pedir a um assistente que monte o esqueleto seguindo o guia, e depois revisar o resultado.')),
+          h('a', { class: 'botao externo', href: GUIA_DISCIPLINA, target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:none' }, 'Abrir o guia'))),
+      h('section', { class: 'ev-secao', id: 'ev-mandar' },
+        h('h2', { class: 'liga-h2' }, 'Como mandar a sua contribuição'),
+        h('ol', { class: 'ev-passos' }, passos.map(([t, p], i) => h('li', null, h('span', { class: 'ev-num' }, String(i + 1)), h('b', null, t), h('p', null, p)))),
+        h('p', { class: 'ev-aviso' }, '⚠ Não ponha no repositório dados pessoais, senhas nem documentos internos. O repositório é público.')),
+      h('section', { class: 'ev-secao', id: 'ev-repos' },
+        h('h2', { class: 'liga-h2' }, 'Onde abrir a issue'),
+        h('p', null, 'No repositório do que você quer melhorar. Sobre o app em si ou uma disciplina nova: no jornada_app.'),
+        h('ul', { class: 'ev-repos' },
+          h('li', { class: 'ev-repo-app' }, h('b', null, 'Jornada (o app)'), h('small', null, 'jornada_app'),
+            h('span', { class: 'ev-acoes' }, linkFora(GITHUB + 'jornada_app/issues/new', 'Abrir issue'), linkFora(GITHUB + 'jornada_app', 'Código'))),
+          repos.map((d) => h('li', null, h('b', null, d.titulo), h('small', null, d.id),
+            h('span', { class: 'ev-acoes' }, linkFora(endereco(d.repo) + '/issues/new', 'Abrir issue'), linkFora(endereco(d.repo), 'Código')))))),
+      criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
   }
 
   /** Na tela inicial: o convite para a Liga (Os escolhidos), ou o resumo do trabalho de quem ja entrou. */
@@ -2791,6 +2954,7 @@
     if (E.rota.tela === 'inicio') renderInicio();
     else if (E.rota.tela === 'trabalho') renderTrabalho(E.rota);
     else if (E.rota.tela === 'moedas') renderMoedas();
+    else if (E.rota.tela === 'evoluir') renderEvoluir();
     else if (E.rota.tela === 'liga') renderLiga();
     else renderDisciplina(E.rota);
     atualizarBancada();

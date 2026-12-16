@@ -135,6 +135,14 @@ python3 tests/cogno_teste.py ler LIGA2-...
 | `cenarios/j1/dica1.md` a `dica3.md` | as dicas: onde olhar, o que está errado, como resolver |
 | `make dica c=j1` | para quem usa sem o app; no app, a dica sai pela tela do chamado, com o preço antes |
 
+## Ajude a evoluir
+
+A Jornada e as disciplinas são abertas. Na Jornada, **Ajude-nos a evoluir** (no rodapé e no
+fim da tela inicial) mostra os jeitos de ajudar: apontar um erro, testar no seu sistema,
+corrigir, criar um chamado, propor ou construir uma disciplina. O padrão de uma disciplina está
+no [`CLAUDE.md`](./CLAUDE.md), em "Como criar o repositório de uma disciplina". Tudo entra por
+pull request.
+
 ## Para quem mantém as disciplinas
 
 Não é preciso mudar nada nos repositórios. A Jornada lê o que já existe:
