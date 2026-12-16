@@ -443,16 +443,18 @@ class Caminho(Ambiente):
         for v in (30, 12):
             trabalho.colar_brasao(self.cogno.brasao(EMAIL, "resiliencia", v, disciplina=disciplina_teste.ID), DIA)
         trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 8), DIA)
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 18), DIA)
         trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 99), DIA)
         trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 0, frase="Que apresentação!"), DIA)
         r = trabalho.resumo(self.cat, pasta, DIA)
         self.assertEqual((r["nivel_brasao"], r["resiliencia"]), (2, 30))
         g = ganhas()
-        self.assertEqual(set(g), {"youtube", "linkedin", "recrutador", "nova", "decisao"})
+        self.assertEqual(set(g), {"youtube", "linkedin", "recrutador", "segredo", "nova", "decisao"})
+        self.assertEqual(g["segredo"]["nome"], "Mandamento 1")
         self.assertEqual((g["decisao"]["nome"], g["decisao"]["grupo"], g["decisao"]["frase"]),
                          ("Destaque na apresentação", "professor", "Que apresentação!"))
         # as das redes sao pelo menos 40% da lista
-        base = [i for i in r["insignias"] if i["grupo"] != "professor" and i["id"] not in ("recrutador", "nova")]
+        base = [i for i in r["insignias"] if i["grupo"] != "professor" and i["id"] not in ("recrutador", "segredo", "nova")]
         self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
 
     def test_chave_com_etapa_antes_do_codigo_e_brasao(self):

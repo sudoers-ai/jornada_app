@@ -474,7 +474,7 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
         nome = _NOME_INSIGNIA.get(info["valor"], ("", "nova"))[1]
         mensagem = "Insígnia %s! O Cogno confirmou." % nome
     elif tipo == "decisao":
-        mensagem = "Insígnia %s! Presente de um professor." % (MOTIVOS[info["valor"]] if info["valor"] < len(MOTIVOS) else "nova")
+        mensagem = "Insígnia %s! Professores de disciplinas diferentes indicaram você." % (MOTIVOS[info["valor"]] if info["valor"] < len(MOTIVOS) else "nova")
     elif tipo == "resiliencia":
         mensagem = "Pontos de resiliência: agora são %d nesta disciplina." % info["valor"]
     else:
@@ -1031,6 +1031,8 @@ INSIGNIAS = (
 _SO_COGNO = {
     7: ("segunda", "Segunda chance", "Acertou a pergunta do Cogno na segunda tentativa."),
     8: ("recrutador", "Recrutador", "Um colega que você indicou entregou a primeira chave."),
+    # o primeiro mandamento e selado: um segredo, sem tarefa escrita; o app mostra fechado ate chegar
+    18: ("segredo", "Mandamento 1", "O primeiro mandamento do Guardião. O segredo continua guardado."),
 }
 _NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
 _NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
@@ -1110,5 +1112,5 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
     for b in brasoes or []:
         if b["tipo"] == 2:
             lista.append({"id": "decisao", "nome": MOTIVOS[b["valor"]] if b["valor"] < len(MOTIVOS) else "Insígnia de professor",
-                          "como": "Dada por um professor da Liga.", "grupo": "professor", "ganhou": True, "frase": b.get("frase")})
+                          "como": "Rara por natureza: professores de disciplinas diferentes indicaram você.", "grupo": "professor", "ganhou": True, "frase": b.get("frase")})
     return lista
