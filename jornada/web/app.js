@@ -2283,7 +2283,8 @@
       atualizarBancada();
     });
     $('j-novo-terminal').addEventListener('click', () => {
-      const d = E.rota.tela === 'disciplina' && disciplina(E.rota.id);
+      // na leitura e no Meu trabalho de uma disciplina, o terminal abre na pasta dela
+      const d = (E.rota.tela === 'disciplina' || E.rota.tela === 'trabalho') && E.rota.id && disciplina(E.rota.id);
       abrirSessao({ tipo: 'shell', disciplina: d && d.instalada ? d.id : null }).catch((e) => recado(e.message, true));
     });
     new ResizeObserver(ajustarTerminal).observe($('j-telas'));
