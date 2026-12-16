@@ -323,7 +323,7 @@ class Tratador(BaseHTTPRequestHandler):
                 "disciplinas": disciplinas.situacao(cat),
                 "artigos": cat.get("artigos"),
                 "progresso": estado.ler()["disciplinas"],
-                "aluno": trabalho.aluno(),
+                "aluno": trabalho.aluno_publico(),
             })
         elif p[:1] == ["trabalho"]:
             try:
@@ -376,11 +376,11 @@ class Tratador(BaseHTTPRequestHandler):
             return
         if p == ["cadastro"] and metodo == "POST":
             c = self._corpo_json()
-            self._json({"aluno": trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"),
-                                                    brasao=c.get("brasao"))})
+            self._json({"aluno": trabalho.aluno_publico(trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"),
+                                                                           brasao=c.get("brasao")))})
             return
         if p == ["brasao"] and metodo == "POST":
-            self._json({"aluno": trabalho.escolher_brasao(self._corpo_json().get("brasao"))})
+            self._json({"aluno": trabalho.aluno_publico(trabalho.escolher_brasao(self._corpo_json().get("brasao")))})
             return
         if p == ["insignia"] and metodo == "POST":
             r = trabalho.colar_brasao(str(self._corpo_json().get("codigo", ""))[:600])

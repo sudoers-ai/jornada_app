@@ -186,6 +186,11 @@ def main(fotos=None):
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 16 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
+        # a identidade logo no inicio: o brasao leva o numero do Guardiao (o codigo de heroi sem o LIGA-)
+        numero = cogno_teste.codigo_heroi(EMAIL)[len("LIGA-"):]
+        expect(pg.locator(".transmissao .carteira")).to_contain_text("Nº " + numero)
+        expect(pg.locator(".transmissao .carteira svg text")).to_have_text(numero)
+        expect(pg.locator(".transmissao-texto p").last).to_have_text("A Liga procura o novo Mestre dos Dados. Você foi convocado.")
         foto(pg, "inicio-aluno")
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
