@@ -821,6 +821,9 @@
       renderComandos(d);
       return;
     }
+    // o aluno ja foi para outra pagina enquanto esta carregava: a antiga nao toma o lugar da nova
+    const agora = lerRota();
+    if (agora.id !== rota.id || (agora.caminho || inicioDe(d)) !== caminho) return;
     const atual = lerRota();
     if (atual.id !== rota.id || (atual.caminho || inicioDe(d)) !== caminho) return;   // o aluno ja foi para outro lugar
 
@@ -860,8 +863,7 @@
     principal.focus({ preventScroll: true });
 
     if (ehRoteiro) {
-      api('PUT', 'progresso/' + encodeURIComponent(d.id), { ultima: ctx.caminho, visitada: ctx.caminho })
-        .then((p) => { E.inicio.progresso[d.id] = p; }).catch(() => {});
+      mudarProgresso(d.id, { ultima: ctx.caminho, visitada: ctx.caminho }).catch(() => {});
     }
   }
 
@@ -983,6 +985,26 @@
     }
   }
 
+  // O progresso da disciplina vem na resposta de cada mudanca. A resposta de uma mudanca mais antiga (a visita
+  // da pagina, que nao espera) nao apaga a de uma mais nova (marcar como concluida).
+  let ultimaMudanca = 0;
+  async function mudarProgresso(id, mudanca) {
+    const n = ++ultimaMudanca;
+    const p = await api('PUT', 'progresso/' + encodeURIComponent(id), mudanca);
+    if (n === ultimaMudanca) E.inicio.progresso[id] = p;
+    return p;
+  }
+
+  /** A proxima pagina do roteiro: o link do "➡️ Continue em" (ou "Comece em") do fim da pagina, se houver. */
+  function proximaPagina() {
+    const comSeta = [...E.doc.raiz.querySelectorAll('h1, h2, h3, h4, p')].filter((el) => el.textContent.includes('➡️'));
+    for (const el of comSeta.reverse()) {
+      const a = el.querySelector('a.interno[href^="#/d/"]');
+      if (a) return a.getAttribute('href');
+    }
+    return null;
+  }
+
   function renderPe() {
     const pe = $('j-pe');
     if (!pe || !E.doc) return;
@@ -991,11 +1013,17 @@
     pe.replaceChildren(
       h('button', { class: feita ? 'botao-2' : 'botao', type: 'button', onclick: async () => {
         try {
-          E.inicio.progresso[id] = await api('PUT', 'progresso/' + encodeURIComponent(id), { concluida: { caminho, valor: !feita } });
-          renderPe();
-        } catch (e) { recado(e.message, true); }
+          await mudarProgresso(id, { concluida: { caminho, valor: !feita } });
+        } catch (e) { recado(e.message, true); return; }
+        if (feita) { renderPe(); return; }
+        // concluiu: segue para a proxima pagina do roteiro; sem proxima, volta para a tela anterior
+        const proxima = proximaPagina();
+        recado(proxima ? 'Página concluída ✓ Seguindo para a próxima.' : 'Página concluída ✓');
+        if (proxima) location.hash = proxima;
+        else $('j-voltar').click();
       } }, feita ? 'Desmarcar' : 'Marcar esta página como concluída'),
-      feita ? 'Página concluída. Ela aparece com ✓ nos roteiros que apontam para cá.' : '');
+      feita ? 'Página concluída. Ela aparece com ✓ nos roteiros que apontam para cá.'
+        : proximaPagina() ? 'Ao marcar, você segue para a próxima página do roteiro.' : 'Ao marcar, você volta para a tela anterior.');
   }
 
   // ----------------------------------------------------------------- video
@@ -1016,8 +1044,7 @@
     mostrarBancada();
     if (E.doc) {
       const id = E.doc.id;
-      api('PUT', 'progresso/' + encodeURIComponent(id), { video: v.chave })
-        .then((p) => { E.inicio.progresso[id] = p; marcarFeitos(); }).catch(() => {});
+      mudarProgresso(id, { video: v.chave }).then(marcarFeitos).catch(() => {});
     }
   }
 

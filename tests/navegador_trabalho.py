@@ -208,6 +208,28 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/moedas")
         expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
         foto(pg, "moedas")
+        # marcar a pagina como concluida segue para a proxima do roteiro ("➡️ Comece em"); sem proxima, volta para a tela anterior
+        pg.emulate_media(reduced_motion="reduce")
+        doc = url.split("?")[0] + "#/d/" + disciplina_teste.ID + "/"
+        titulo = pg.locator(".md h1").first
+        pg.goto(doc + "README.md")
+        expect(titulo).to_have_text("Liga de treino")
+        expect(pg.locator("#j-pe")).to_contain_text("você segue para a próxima página")
+        pg.get_by_role("button", name="Marcar esta página como concluída").click()
+        expect(pg).to_have_url(re.compile(re.escape("/trilha/1/README.md") + "$"))
+        expect(titulo).to_contain_text("Etapa 1")
+        pg.goto(doc + "trilha/3/README.md")
+        expect(titulo).to_contain_text("Etapa 3")
+        expect(pg.locator("#j-pe")).to_contain_text("você volta para a tela anterior")
+        pg.get_by_role("button", name="Marcar esta página como concluída").click()
+        expect(pg).to_have_url(re.compile(re.escape("/trilha/1/README.md") + "$"))
+        expect(titulo).to_contain_text("Etapa 1")
+        pg.goto(doc + "trilha/3/README.md")
+        expect(titulo).to_contain_text("Etapa 3")
+        pg.get_by_role("button", name="Desmarcar").click()  # desmarcar nao sai da pagina
+        expect(pg.get_by_role("button", name="Marcar esta página como concluída")).to_be_visible()
+        expect(pg).to_have_url(re.compile(re.escape("/trilha/3/README.md") + "$"))
+        pg.emulate_media(reduced_motion="no-preference")
         pg.goto(url.split("?")[0] + "#/")
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
