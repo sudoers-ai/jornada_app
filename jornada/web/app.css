@@ -159,7 +159,7 @@ a { color: var(--destaque); }
 .ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--destaque); }
 .ponto.ruim { background: var(--alerta); }
 
-.trilha { margin-top: 30px; }
+.trilha { margin-top: 30px; scroll-margin-top: 70px; }
 .trilha h2 { margin: 0; font: 650 16px var(--mono); color: var(--tinta); }
 .trilha h2::before { content: "// "; color: var(--tinta-3); }
 .trilha > p { margin: 2px 0 12px; color: var(--tinta-2); font-size: 14px; max-width: 70ch; }
@@ -1059,3 +1059,56 @@ a.ev-ir.externo::after { content: ' ↗'; color: var(--tinta-3); }
 .cert-caminho small { display: block; color: var(--tinta-2); }
 .cert-barra { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: linear-gradient(90deg, var(--destaque) var(--p), #11331f var(--p)); }
 .certificado-imagem { display: block; width: 100%; height: auto; margin: 4px 0 14px; border-radius: 6px; border: 1px solid #23573a; }
+
+/* as jornadas da tela inicial: abas proprias, o destaque de cada perfil e as disciplinas em breve */
+.jornadas { margin-top: 30px; }
+.jornadas-topo h2 { margin: 0; font: 700 22px var(--mono); color: var(--destaque); }
+.jornadas-topo p { margin: 4px 0 0; color: var(--tinta-2); font-size: 14px; max-width: 80ch; }
+.jornadas-abas { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 6px; }
+.jornadas-aba { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; cursor: pointer; text-align: left;
+  border: 1px solid var(--linha); border-radius: 12px; background: rgba(8, 16, 11, .6); color: var(--tinta-2); font: inherit; }
+.jornadas-aba > svg { flex: none; }
+.jornadas-aba-icone { flex: none; width: 34px; text-align: center; font-size: 22px; }
+.jornadas-aba b { display: block; font: 650 13px var(--mono); color: var(--tinta); white-space: nowrap; }
+.jornadas-aba small { display: block; font-size: 12px; color: var(--tinta-3); white-space: nowrap; }
+.jornadas-aba:hover { border-color: var(--cor); }
+.jornadas-aba[aria-selected="true"] { border-color: var(--cor); background: color-mix(in srgb, var(--cor) 11%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--cor) 20%, transparent); }
+.jornadas-aba[aria-selected="true"] b { color: var(--cor); }
+.jornada-painel { margin-top: 14px; scroll-margin-top: 70px; }
+.jornada-destaque { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 28px; margin-bottom: 16px; padding: 22px 26px;
+  border: 1px solid var(--cor); border-radius: 16px;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--cor) 15%, transparent), rgba(4, 12, 8, .88) 62%);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--cor) 13%, transparent); }
+.jornada-destaque .jornada-texto { flex: 1 1 360px; min-width: 0; }
+.jornada-rotulo { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cor); }
+.trilha .jornada-destaque h2 { margin: 4px 0 6px; font: 700 26px var(--mono); color: var(--tinta); }
+.trilha .jornada-destaque h2::before { content: none; }
+.jornada-destaque p { margin: 0; color: var(--tinta-2); font-size: 15px; max-width: 70ch; }
+.jornada-numeros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.jornada-numeros span { font: 12px var(--mono); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--linha); color: var(--tinta-2); }
+.jornada-barra { display: block; position: relative; overflow: hidden; height: 6px; max-width: 420px; margin-top: 12px; border-radius: 99px; background: var(--linha); }
+.jornada-barra::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--cor); }
+.jornada-icone { flex: none; width: 150px; text-align: center; font-size: 64px; }
+.jornada-badge { flex: none; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; width: 150px; }
+.jornada-badge > svg { flex: none; }
+.jornada-badge b { font: 650 13px var(--mono); color: var(--tinta); }
+.jornada-badge small { font-size: 12px; color: var(--tinta-2); }
+.jornada-badge.ganhou b { color: var(--destaque); }
+.jornada-badge.ganhou svg { filter: drop-shadow(0 0 10px rgba(61, 255, 143, .5)); }
+.cartao.em-breve { border-style: dashed; opacity: .62; }
+.cartao.em-breve:hover { opacity: .92; box-shadow: none; border-color: var(--linha); }
+.etiqueta.sigla { color: var(--destaque); border-color: #26603f; }
+.etiqueta.em-breve-selo { color: var(--tinta-2); }
+
+/* as insignias em sub-grupos: uma aba por grupo, com quantas ja foram ganhas */
+.insignias-abas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.insignias-aba { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 7px 14px; cursor: pointer;
+  border: 1px solid var(--linha); border-radius: 10px; background: transparent; color: var(--tinta-2); font: inherit; }
+.insignias-aba b { font: 650 13px var(--mono); color: var(--tinta); }
+.insignias-aba small { font-size: 12px; color: var(--tinta-3); }
+.insignias-aba.tem small { color: var(--destaque); }
+.insignias-aba:hover { border-color: #26603f; }
+.insignias-aba[aria-selected="true"] { border-color: var(--destaque); background: var(--destaque-fundo); }
+.insignias-aba[aria-selected="true"] b { color: var(--destaque); }
+.insignias-grupos .grupo-insignias { margin-top: 12px; }

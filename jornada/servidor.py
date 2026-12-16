@@ -320,6 +320,7 @@ class Tratador(BaseHTTPRequestHandler):
                 "versao": __version__,
                 "pasta": str(caminhos.pasta()),
                 "trilhas": cat["trilhas"],
+                "em_breve": cat.get("em_breve", []),
                 "disciplinas": disciplinas.situacao(cat),
                 "artigos": cat.get("artigos"),
                 "progresso": estado.ler()["disciplinas"],

@@ -308,12 +308,12 @@
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
         : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
     const caixa = h('div', { class: 'inicio' }, heroi, painelAluno(), h('div', { id: 'j-maquina' }));
-    for (const t of trilhas) {
-      const itens = disciplinas.filter((d) => d.trilha === t.id);
-      if (!itens.length) continue;
-      caixa.append(h('section', { class: 'trilha' }, h('h2', null, t.titulo), h('p', null, t.descricao),
-        h('div', { class: 'cartoes' }, itens.map(cartao))));
-    }
+    // as jornadas, em abas proprias: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
+    // Uma disciplina pode estar em mais de uma; a que ainda nao tem repositorio aparece em breve.
+    const breve = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
+    const achar = (id) => disciplinas.find((d) => d.id === id) || breve.find((e) => e.id === id);
+    const jornadas = trilhas.map((t) => ({ t, itens: (t.disciplinas || []).map(achar).filter(Boolean) })).filter((j) => j.itens.length);
+    if (jornadas.length) caixa.append(painelJornadas(jornadas));
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(chamadaEvoluir());
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
@@ -643,6 +643,7 @@
     const livre = E.ambiente && E.ambiente.memoria_livre_gb;
     const apertado = d.ram_gb && livre != null && livre < d.ram_gb;
     const etiquetas = [
+      d.sigla && h('span', { class: 'etiqueta sigla', title: 'Disciplina do MBA' }, d.sigla + (d.modulo ? ' · Módulo ' + d.modulo : '')),
       d.tempo && h('span', { class: 'etiqueta' }, d.tempo),
       d.ram_gb && h('span', { class: 'etiqueta' + (apertado ? ' alerta' : ''), title: apertado ? 'Sua máquina tem ' + livre + ' GB livres agora' : null }, '~' + d.ram_gb + ' GB de RAM'),
       d.disco_gb && h('span', { class: 'etiqueta' }, '~' + d.disco_gb + ' GB de disco'),
@@ -672,6 +673,81 @@
       h('div', { class: 'etiquetas' }, etiquetas),
       situacao,
       h('div', { class: 'pe' }, pe));
+  }
+
+  // a cor de cada jornada: o destaque da aba, do painel e do titulo
+  const COR_JORNADA = { fundamentos: '#3DFF8F', data_engineer: '#38D6FF', analytics_engineer: '#B98CFF', data_analyst: '#FFD166',
+    data_scientist: '#FF6FB5', machine_learning: '#FF9F43', laboratorios: '#94C4A8' };
+  const ICONE_JORNADA = { fundamentos: '🧭', laboratorios: '🧪' };
+
+  /** As jornadas em abas proprias. Cada uma abre com o seu destaque: o badge grande, o que a jornada faz,
+   * quantas disciplinas ja estao no ar e o progresso do aluno; embaixo, as disciplinas. O app lembra a ultima aba. */
+  function painelJornadas(jornadas) {
+    const guardada = memoria.ler('jornada_aberta', null);
+    let aberta = jornadas.some((j) => j.t.id === guardada) ? guardada : jornadas[0].t.id;
+    const abas = h('div', { class: 'jornadas-abas', role: 'tablist', 'aria-label': 'As jornadas' });
+    const paineis = jornadas.map(({ t, itens }) => {
+      const noAr = itens.filter((d) => !d.emBreve).length;
+      const feitas = itens.filter((d) => !d.emBreve && trilhaCheia(d.id)).length;
+      const aluno = ehAluno() && W.resumo;
+      const numeros = [
+        itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas'),
+        noAr + ' no ar',
+        noAr < itens.length ? (itens.length - noAr) + ' em breve' : null,
+        aluno ? 'você concluiu ' + feitas : null,
+      ].filter(Boolean);
+      return h('section', { class: 'trilha jornada-painel', id: 'jornada-' + t.id, role: 'tabpanel', 'aria-labelledby': 'aba-jornada-' + t.id,
+        style: '--cor:' + (COR_JORNADA[t.id] || 'var(--destaque)') },
+        h('div', { class: 'jornada-destaque' },
+          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, ICONE_JORNADA[t.id] || '◆'),
+          h('div', { class: 'jornada-texto' },
+            h('small', { class: 'jornada-rotulo' }, t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
+            h('h2', null, t.titulo),
+            h('p', null, t.descricao),
+            h('div', { class: 'jornada-numeros' }, numeros.map((n) => h('span', null, n))),
+            t.insignia && aluno ? h('span', { class: 'jornada-barra', style: '--p:' + Math.round(100 * feitas / itens.length) + '%', 'aria-hidden': 'true' }) : null)),
+        h('div', { class: 'cartoes' }, itens.map((d) => (d.emBreve ? cartaoEmBreve(d) : cartao(d)))));
+    });
+    const pintar = () => {
+      for (const b of abas.children) { const sim = b.dataset.jornada === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
+      for (const p of paineis) p.hidden = p.id !== 'jornada-' + aberta;
+    };
+    for (const { t, itens } of jornadas) {
+      const ins = t.insignia && W.resumo && (W.resumo.insignias || []).find((i) => i.id === t.insignia);
+      abas.append(h('button', { type: 'button', role: 'tab', class: 'jornadas-aba', id: 'aba-jornada-' + t.id, 'data-jornada': t.id, 'aria-controls': 'jornada-' + t.id,
+        style: '--cor:' + (COR_JORNADA[t.id] || 'var(--destaque)'),
+        onclick: () => { aberta = t.id; memoria.gravar('jornada_aberta', t.id); pintar(); } },
+        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone', 'aria-hidden': 'true' }, ICONE_JORNADA[t.id] || '◆'),
+        h('span', null, h('b', null, t.titulo.replace(/^Jornada /, '')), h('small', null, itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas')))));
+    }
+    pintar();
+    return h('div', { class: 'jornadas' },
+      h('div', { class: 'jornadas-topo' }, h('h2', null, 'Escolha a sua jornada'),
+        h('p', null, 'Comece pelos Fundamentos. Cada jornada de carreira termina num badge, que acende quando o passo a passo de todas as disciplinas dela está confirmado pelo Cogno.')),
+      abas, ...paineis);
+  }
+
+  /** O badge da jornada, no destaque: acende quando o passo a passo de todas as disciplinas dela esta confirmado pelo Cogno. */
+  function badgeJornada(t, itens) {
+    const ins = W.resumo && (W.resumo.insignias || []).find((i) => i.id === t.insignia);
+    const ganhou = !!(ins && ins.ganhou);
+    const nome = t.titulo.replace(/^Jornada /, '');
+    const feitas = itens.filter((d) => !d.emBreve && trilhaCheia(d.id)).length;
+    const linha = ganhou ? 'Conquistado!'
+      : ehAluno() && W.resumo ? feitas + ' de ' + itens.length + ' disciplinas'
+      : 'Conclua as ' + itens.length + ' disciplinas';
+    return h('div', { class: 'jornada-badge' + (ganhou ? ' ganhou' : ''), 'data-insignia': t.insignia },
+      insignia({ id: t.insignia, ganhou }, 104),
+      h('b', null, 'Badge ' + nome), h('small', null, linha));
+  }
+
+  /** A disciplina que ainda nao tem repositorio: aparece na jornada, sem instalar. */
+  function cartaoEmBreve(e) {
+    return h('article', { class: 'cartao em-breve' },
+      h('div', null, h('h3', null, e.titulo), h('span', { class: 'id' }, e.id)),
+      h('p', null, e.resumo),
+      h('div', { class: 'etiquetas' }, e.sigla ? h('span', { class: 'etiqueta sigla' }, e.sigla + (e.modulo ? ' · Módulo ' + e.modulo : '')) : null),
+      h('div', { class: 'pe' }, h('span', { class: 'etiqueta em-breve-selo' }, '🔒 em breve')));
   }
 
   function renderMaquina() {
@@ -2855,11 +2931,46 @@
     decisao: '<circle cx="12" cy="14.5" r="6"/><path d="M8.5 3h2l1.5 5.5M15.5 3h-2L12 8.5"/><path d="M12 11.8l.9 1.8 2 .3-1.45 1.4.35 2L12 16.4l-1.8.9.35-2-1.45-1.4 2-.3z"/>',
     nova: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5M12 16v.1"/>',
     segredo: '<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M12 12.6V17"/>',
+    // os badges das jornadas
+    data_engineer: '<ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/><path d="M12 13.5V21M8.5 17.5L12 21l3.5-3.5"/>',
+    analytics_engineer: '<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/>',
+    data_analyst: '<path d="M3 21h18"/><path d="M6 21v-6M10 21v-9M14 21v-5"/><circle cx="17" cy="7" r="3.2"/><path d="M19.3 9.3L21.5 11.5"/>',
+    data_scientist: '<path d="M9 3h6M10 3v6.5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-8.5V3"/><path d="M7.3 15h9.4"/>',
+    machine_learning: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M6.8 8l3.4 3M6.8 16l3.4-3M13.8 11l3.4-3M13.8 13l3.4 3"/>',
   };
   const GRUPOS_INSIGNIA = [['missoes', 'Missões da Liga', 'Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.'],
     ['resiliencia', 'Resiliência', 'Acendem quando o Cogno confirma o seu trabalho, com o crédito colado.'],
+    ['jornadas', 'Badges das jornadas', 'Um por jornada de carreira: acende quando o passo a passo de todas as disciplinas da jornada está concluído e confirmado pelo Cogno.'],
     ['redes', 'Nas redes da Liga', 'Siga a Liga, comente com o seu # de herói e mande o link ao Cogno. Ele confere e manda a insígnia.'],
     ['professor', 'Dos professores', 'Raras por natureza: chegam quando professores de duas disciplinas diferentes, ou mais, indicam você por uma apresentação ou um boletim.']];
+  const ABA_INSIGNIA = { missoes: 'Missões', resiliencia: 'Resiliência', jornadas: 'Jornadas', redes: 'Redes', professor: 'Professores' };
+
+  /** As insignias em sub-grupos, uma aba por grupo (missoes, resiliencia, jornadas, redes e professores), com
+   * quantas ja foram ganhas. Uma aba aberta por vez; o app lembra a ultima. */
+  function gruposInsignias(r) {
+    const grupos = GRUPOS_INSIGNIA.filter(([g]) => r.insignias.some((i) => i.grupo === g));
+    const guardada = memoria.ler('grupo_insignias', null);
+    let aberta = grupos.some(([g]) => g === guardada) ? guardada : (grupos[0] || [])[0];
+    const abas = h('div', { class: 'insignias-abas', role: 'tablist', 'aria-label': 'Grupos de insígnias' });
+    const paineis = grupos.map(([g, , texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g, role: 'tabpanel', id: 'insignias-' + g, 'aria-labelledby': 'aba-insignias-' + g },
+      h('small', null, texto),
+      h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
+        h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como)))))));
+    const pintar = () => {
+      for (const b of abas.children) { const sim = b.dataset.grupo === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
+      for (const p of paineis) p.hidden = p.dataset.grupo !== aberta;
+    };
+    for (const [g, titulo] of grupos) {
+      const lista = r.insignias.filter((i) => i.grupo === g);
+      const ganhas = lista.filter((i) => i.ganhou).length;
+      abas.append(h('button', { type: 'button', role: 'tab', class: 'insignias-aba' + (ganhas ? ' tem' : ''), id: 'aba-insignias-' + g, 'data-grupo': g, 'aria-controls': 'insignias-' + g, title: titulo,
+        onclick: () => { aberta = g; memoria.gravar('grupo_insignias', g); pintar(); } },
+        h('b', null, ABA_INSIGNIA[g] || titulo), h('small', null, ganhas + ' de ' + lista.length)));
+    }
+    pintar();
+    return h('div', { class: 'insignias-grupos' }, abas, ...paineis);
+  }
+
   /** O # de heroi: o codigo LIGA-XXXXXX sem o traco, que as redes cortam. */
   const hashtag = () => (W.resumo && W.resumo.missoes && W.resumo.missoes.codigo ? '#' + W.resumo.missoes.codigo.replace('-', '') : null);
 
@@ -3008,10 +3119,7 @@
       troca,
       h('h3', { class: 'brasao-h3' }, 'Insígnias'),
       h('p', null, 'As insígnias mostram a sua resiliência: errar, voltar e não largar o problema. ', h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. As apagadas, com cadeado, ainda faltam; as que você ganha aparecem no seu cartão.'),
-      ...GRUPOS_INSIGNIA.filter(([g]) => r.insignias.some((i) => i.grupo === g)).map(([g, titulo, texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g },
-        h('h4', null, titulo), h('small', null, texto),
-        h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
-          h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como))))))),
+      gruposInsignias(r),
       h('div', { class: 'colar-brasao' }, h('b', null, 'Recebeu um código BRASAO- do Cogno?'), h('small', null, ' Insígnia, pontos de resiliência ou borda: copie a resposta inteira e cole aqui.'), caixaBrasao()),
       h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
       h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda quando você fecha um nível e cola o crédito do Cogno, em qualquer disciplina. Resolveu os 3 chamados do Júnior e colou o crédito? A borda dupla aparece.'),
