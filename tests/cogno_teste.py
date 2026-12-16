@@ -109,6 +109,7 @@ def ler_certificado(token, disciplinas=()):
     if resto >> 34 != 1:
         raise ValueError("versão")
     ids = {disciplina_id(d): d for d in disciplinas}
+    ids[0xFFFFF] = "mestre_dos_dados"  # o titulo de Mestre dos Dados (o BRASAO- regra 25)
     cod = (resto >> 14) & 0xFFFFF
     return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": ids.get(cod, cod),
             "dia": (EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}

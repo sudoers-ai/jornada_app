@@ -950,3 +950,8 @@ a.ev-ir.externo::after { content: ' ↗'; color: var(--tinta-3); }
 .cert-caminho small { display: block; color: var(--tinta-2); }
 .cert-barra { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: linear-gradient(90deg, var(--destaque) var(--p), #11331f var(--p)); }
 .certificado-imagem { display: block; width: 100%; height: auto; margin: 4px 0 14px; border-radius: 6px; border: 1px solid #23573a; }
+
+/* o certificado de Mestre dos Dados: o titulo mais alto da Liga, em dourado */
+.cert.mestre .cert-folha { border-color: #b8943f; box-shadow: 0 0 22px rgba(255, 209, 102, .12); }
+.cert.mestre .cert-titulo { color: #ffd166; }
+.cert.mestre .cert-rotulo { color: #e0bf6a; }

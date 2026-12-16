@@ -405,6 +405,23 @@ class Caminho(Ambiente):
             trabalho.colar_codigo(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, n, "pergunta", 10), self.cat, DIA)
         self.assertIn("reconhecido", {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]})
 
+    def test_certificado_de_mestre_dos_dados(self):
+        """O titulo de Mestre dos Dados (BRASAO- regra 25, so o Cogno) vira certificado, com o codigo do aluno no token."""
+        trabalho.cadastrar("Ana Souza", EMAIL, brasao={"emblema": 0, "cor": 0})
+        pasta = lambda i: self.raiz / "nada"  # noqa: E731
+        self.assertEqual(trabalho.resumo(self.cat, pasta, DIA)["certificados"], [])
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 25), DIA)
+        r = trabalho.resumo(self.cat, pasta, DIA)
+        c = r["certificados"][0]
+        self.assertEqual((c["titulo"], c["estado"], c["mestre"], c["dia"]), ("Mestre dos Dados", "emitido", True, DIA.date().isoformat()))
+        self.assertIn("mestre_dados", {i["id"] for i in r["insignias"] if i["ganhou"]})
+        heroi = cogno_teste.codigo_heroi(EMAIL)
+        self.assertEqual(c["token"][5:11], heroi[5:])
+        lido = trabalho.ler_certificado(c["token"])
+        self.assertEqual((lido["heroi"], lido["mestre"]), (heroi, True))
+        self.assertEqual(cogno_teste.ler_certificado(c["token"])["disciplina"], "mestre_dos_dados")
+        self.assertNotEqual(c["token"], trabalho.token_certificado("bia@email.com", trabalho.MESTRE_ID, c["dia"]))
+
     def test_certificado_com_o_codigo_do_aluno_e_token_unico(self):
         """A trilha inteira vira certificado; o token sai quando o Cogno confirma e o Cogno de teste le de volta."""
         pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
