@@ -405,6 +405,27 @@ class Caminho(Ambiente):
             trabalho.colar_codigo(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, n, "pergunta", 10), self.cat, DIA)
         self.assertIn("reconhecido", {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]})
 
+    def test_badge_da_jornada_com_todas_as_disciplinas_confirmadas(self):
+        """O badge acende quando o passo a passo de todas as disciplinas da jornada esta confirmado pelo Cogno."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        self.cat["trilhas"].append({"id": "jornada_teste", "titulo": "Jornada teste", "insignia": "data_engineer",
+                                    "disciplinas": [disciplina_teste.ID]})
+        self.cat["trilhas"].append({"id": "jornada_longa", "titulo": "Jornada longa", "insignia": "data_analyst",
+                                    "disciplinas": [disciplina_teste.ID, "jornada_dados_ds_eda"]})
+        ganhas = lambda: {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]}  # noqa: E731
+        self.assertNotIn("data_engineer", ganhas())  # o trabalho existe, mas o Cogno ainda nao confirmou
+        etapas = [str(e["e"]) for e in self.d["avaliacao"]["etapas"]]
+        for cred in self.cogno.creditar(trabalho.chave(self.d, self.raiz, DIA)["chave"], EMAIL, etapas)["creditos"]:
+            trabalho.colar_codigo(self.d, cred, self.cat, DIA)
+        self.assertIn("data_engineer", ganhas())
+        self.assertNotIn("data_analyst", ganhas())  # uma disciplina da jornada ainda vem em breve
+        ins = {i["id"]: i for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"]}
+        self.assertEqual((ins["data_engineer"]["grupo"], ins["machine_learning"]["ganhou"]), ("jornadas", False))
+        # o Cogno tambem pode mandar o badge, pelo numero (contrato): Machine Learning e o 24
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 24), DIA)
+        self.assertIn("machine_learning", ganhas())
+
     def test_certificado_de_mestre_dos_dados(self):
         """O titulo de Mestre dos Dados (BRASAO- regra 25, so o Cogno) vira certificado, com o codigo do aluno no token."""
         trabalho.cadastrar("Ana Souza", EMAIL, brasao={"emblema": 0, "cor": 0})
@@ -506,8 +527,8 @@ class Caminho(Ambiente):
         self.assertEqual(g["segredo"]["nome"], "Mandamento 1")
         self.assertEqual((g["decisao"]["nome"], g["decisao"]["grupo"], g["decisao"]["frase"]),
                          ("Destaque na apresentação", "professor", "Que apresentação!"))
-        # as das redes sao pelo menos 40% da lista
-        base = [i for i in r["insignias"] if i["grupo"] != "professor" and i["id"] not in ("recrutador", "segredo", "nova")]
+        # as das redes sao pelo menos 40% da lista (fora os badges das jornadas, que sao de carreira)
+        base = [i for i in r["insignias"] if i["grupo"] not in ("professor", "jornadas") and i["id"] not in ("recrutador", "segredo", "nova")]
         self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
 
     def test_chave_com_etapa_antes_do_codigo_e_brasao(self):
@@ -539,6 +560,41 @@ class Repositorio(Ambiente):
                      {"etapas": [{"e": "1", "titulo": "a", "roteiro": "../fora.md"}]}):
             with self.assertRaises(ValueError, msg=ruim):
                 disciplinas._validar_avaliacao({"id": "x", "avaliacao": ruim})
+
+    def test_jornadas_no_catalogo_de_verdade(self):
+        """Fundamentos, as 5 jornadas de carreira (cada uma com o seu badge, 20 a 24) e os outros laboratorios."""
+        os.environ.pop("JORNADA_CATALOGO")
+        cat = disciplinas.carregar_catalogo()
+        ids = [t["id"] for t in cat["trilhas"]]
+        self.assertEqual(ids, ["fundamentos", "data_engineer", "analytics_engineer", "data_analyst", "data_scientist",
+                               "machine_learning", "laboratorios"])
+        numero = {i: num for i, _, _, grupo, num in trabalho.INSIGNIAS if grupo == "jornadas"}
+        self.assertEqual(sorted(numero.values()), [20, 21, 22, 23, 24])
+        self.assertEqual({t["insignia"] for t in cat["trilhas"] if t.get("insignia")}, set(numero))
+        reais = {d["id"] for d in cat["disciplinas"]}
+        self.assertFalse(reais & {e["id"] for e in cat["em_breve"]})
+        de = next(t for t in cat["trilhas"] if t["id"] == "data_engineer")["disciplinas"]
+        self.assertEqual((de[0], len(de)), ("jornada_dados", 13))
+
+    def test_catalogo_recusa_jornada_errada(self):
+        base = lambda: {"disciplinas": [{"id": "a"}, {"id": "b"}], "em_breve": [{"id": "c", "titulo": "C"}, {"id": "a", "titulo": "velha"}],  # noqa: E731
+                        "trilhas": [{"id": "j", "titulo": "J", "disciplinas": ["a", "b", "c"]}]}
+        cat = base()
+        disciplinas._validar_jornadas(cat, {"a", "b"})
+        self.assertEqual([e["id"] for e in cat["em_breve"]], ["c"])  # a disciplina que ja existe sai do em breve
+        cat = base()
+        cat["trilhas"][0]["disciplinas"].append("x")
+        with self.assertRaises(ValueError):
+            disciplinas._validar_jornadas(cat, {"a", "b"})  # disciplina que nao existe
+        cat = base()
+        cat["trilhas"][0]["disciplinas"].remove("b")
+        with self.assertRaises(ValueError):
+            disciplinas._validar_jornadas(cat, {"a", "b"})  # disciplina fora de todas as jornadas
+        cat = base()
+        cat["trilhas"][0]["disciplinas"].remove("b")
+        cat["disciplinas"][1]["trilha"] = "j"  # o jeito antigo ainda vale
+        disciplinas._validar_jornadas(cat, {"a", "b"})
+        self.assertEqual(cat["trilhas"][0]["disciplinas"], ["a", "c", "b"])
 
     def test_disciplinas_com_entrega_no_catalogo_de_verdade(self):
         os.environ.pop("JORNADA_CATALOGO")

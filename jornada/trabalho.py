@@ -272,6 +272,12 @@ def aluno() -> Optional[Dict[str, Any]]:
     return _ler().get("aluno")
 
 
+def aluno_publico(al: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """O cadastro como a pagina ve: com o codigo de heroi, que tambem e o numero do brasao."""
+    al = al if al is not None else aluno()
+    return dict(al, codigo=codigo_heroi(al["email"])) if al and al.get("email") else al
+
+
 def codigo_heroi(email: str) -> str:
     """O codigo do aluno nas missoes que o Cogno confere (comentario, indicacao). Sai do e-mail,
     entao o Cogno refaz a conta sem guardar nada."""
@@ -845,10 +851,14 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
                           "proximo": p["proximo"]})
     m = missoes()
     bs = (_ler().get("brasoes") or []) if al else []
+    certs = certificados(cat, pasta_da, agora)
+    jornadas = {t["insignia"]: t["disciplinas"] for t in cat.get("trilhas", []) if t.get("insignia")}
+    concluidas = {c["disciplina"] for c in certs if c["estado"] == "emitido"}
     return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
-            "resiliencia": resiliencia(bs), "insignias": insignias(paineis, bs, m["feitas"] if al else None),
-            "certificados": certificados(cat, pasta_da, agora)}
+            "resiliencia": resiliencia(bs),
+            "insignias": insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas),
+            "certificados": certs}
 
 
 # -------------------------------------------------------------------- certificados
@@ -1101,6 +1111,18 @@ INSIGNIAS = (
     ("facebook", "Facebook", "Siga a Liga no Facebook e comente num post com o seu #.", "redes", 15),
     ("instagram", "Instagram", "Siga a Liga no Instagram e comente num post com o seu #.", "redes", 16),
     ("tiktok", "TikTok", "Siga a Liga no TikTok e comente num vídeo com o seu #.", "redes", 17),
+    # o badge de cada jornada de carreira (no catalogo, a trilha com "insignia"): o passo a passo de todas as
+    # disciplinas da jornada fechado e confirmado pelo Cogno. Enquanto uma delas vier em breve, ninguem ganha.
+    ("data_engineer", "Data Engineer", "Concluiu a Jornada Data Engineer: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 20),
+    ("analytics_engineer", "Analytics Engineer", "Concluiu a Jornada Analytics Engineer: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 21),
+    ("data_analyst", "Data Analyst", "Concluiu a Jornada Data Analyst: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 22),
+    ("data_scientist", "Data Scientist", "Concluiu a Jornada Data Scientist: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 23),
+    ("machine_learning", "Machine Learning", "Concluiu a Jornada Machine Learning: o passo a passo de todas as disciplinas dela, confirmado pelo Cogno.",
+     "jornadas", 24),
 )
 # so aparecem quando o Cogno entrega
 _SO_COGNO = {
@@ -1139,7 +1161,8 @@ def resiliencia(brasoes: List[Dict[str, Any]]) -> int:
 
 
 def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None,
-              missoes_feitas: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+              missoes_feitas: Optional[List[str]] = None, jornadas: Optional[Dict[str, List[str]]] = None,
+              concluidas: Optional[set] = None) -> List[Dict[str, Any]]:
     ganhou = set()
     # a Recruta e a porta de entrada: quem entrou na Liga e atendeu ao chamado (os episodios da saga)
     if missoes_feitas is not None and all(m in missoes_feitas for m in ("ep0", "ep1", "ep2")):
@@ -1174,6 +1197,10 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         ganhou.add("constancia")
     if len(perguntas) >= 3:
         ganhou.add("reconhecido")
+    # o badge da jornada: todas as disciplinas dela com o passo a passo fechado e confirmado (o certificado emitido)
+    for ins, ids in (jornadas or {}).items():
+        if ids and all(d in (concluidas or set()) for d in ids):
+            ganhou.add(ins)
     cogno: Dict[int, Dict[str, Any]] = {}
     for b in brasoes or []:
         if b["tipo"] == 1:
