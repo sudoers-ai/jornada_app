@@ -1003,8 +1003,14 @@
     });
   }
 
+  /** A disciplina da tela: a do roteiro aberto ou a do Meu trabalho (os chamados tambem tem comandos). */
+  function disciplinaDaTela() {
+    if (E.doc) return E.doc.id;
+    return E.rota.tela === 'trabalho' && E.rota.id ? E.rota.id : null;
+  }
+
   async function colarNoTerminal(texto) {
-    const id = E.doc ? E.doc.id : null;
+    const id = disciplinaDaTela();
     const sobe = /\bcompose\b[^\n]*\bup\b/.test(texto) || [...texto.matchAll(/\bmake\s+([\w.-]+)/g)].some((m) => E.sobe.has(m[1]));
     if (id && sobe) {
       try {
@@ -1043,6 +1049,7 @@
   /** Cola no lugar certo (psql do banco, terminal do container); abre se ainda nao estiver aberto. */
   async function colarEm({ alvo, parametros, rotulo }, texto) {
     if (/^psql\b/.test(alvo.nome)) texto = fecharSql(texto);
+    if (!E.doc) { recado('Use o botão copiar e cole no terminal da disciplina.'); return; }
     const id = E.doc.id;
     // o titulo tem de ser igual: `make psql` nao serve para quem pediu `make psql n=replica1`, nem o contrario
     const titulo = alvo.comando ? alvo.nome : ['make', alvo.nome, ...Object.entries(parametros).map(([n, v]) => n + '=' + v)].join(' ');
@@ -1064,6 +1071,7 @@
   /** Cola SQL num psql aberto desta disciplina; se so ha um psql possivel, abre. */
   async function colarNoPsql(texto) {
     texto = fecharSql(texto);
+    if (!E.doc) { recado('Use o botão copiar e cole no psql da disciplina.'); return; }
     const id = E.doc.id;
     const serve = (r) => r && r.info.viva && r.info.disciplina === id && /\bpsql/.test(r.info.titulo);
     let r = T.mapa.get(T.ativa);
