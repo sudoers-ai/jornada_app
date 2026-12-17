@@ -547,7 +547,7 @@
         diz: 'Na lista abaixo, instale a disciplina do seu módulo. As que contam moedas têm a etiqueta "com entrega".',
         acao: () => h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Ver as disciplinas ▾') },
       { t: 'Código do Cogno', s: 'peça no chat e cole', ok: !!comCodigo,
-        diz: ['No chat do Cogno, peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem moedas.'],
+        diz: ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem moedas.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.total > 0),
         diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende moedas, que o Cogno confirma quando você entrega a chave.',
@@ -2167,7 +2167,7 @@
       () => [h('h2', null, 'O código de abertura'),
         h('p', null, 'Cada nível começa com um código que o Cogno manda no chat. Ele libera o nível e traz o prazo.'),
         h('ol', { class: 'lista-passos' },
-          h('li', null, 'No chat do Cogno, peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
+          h('li', null, 'No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
           h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
         botoes(voltar(), seguir('Próximo ▶'))],
@@ -2209,7 +2209,7 @@
   function semCadastro(d) {
     return h('div', { class: 'trabalho' },
       h('p', { class: 'sobre' }, 'Meu trabalho'), h('h1', null, d ? d.titulo : 'Suas moedas'),
-      h('p', null, 'Esta parte é para a Liga Sudoers (Os escolhidos), os alunos e mentorandos: o app registra o que você conferir, os chamados que resolver, e gera a chave que você entrega no chat do Cogno.'),
+      h('p', null, comChat('Esta parte é para a Liga Sudoers (Os escolhidos), os alunos e mentorandos: o app registra o que você conferir, os chamados que resolver, e gera a chave que você entrega no chat do Cogno.')),
       h('p', null, h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar como aluno')));
   }
 
@@ -2280,7 +2280,7 @@
 
   function situacao(p) {
     const nv = p.niveis.find((n) => n.nivel === p.atual);
-    if (!nv) return h('p', { class: 'situacao-linha' }, 'Para começar, cole o código de abertura do passo a passo. Ele vem no chat do Cogno.');
+    if (!nv) return h('p', { class: 'situacao-linha' }, comChat('Para começar, cole o código de abertura do passo a passo. Ele vem no chat do Cogno.'));
     const atrasado = nv.faltam < 0 && nv.estado !== 'feito';
     const prazo = nv.faltam > 1 ? ' (faltam ' + nv.faltam + ' dias)' : nv.faltam === 1 ? ' (falta 1 dia)' : nv.faltam === 0 ? ' (é hoje)' : '';
     return h('p', { class: 'situacao-linha' + (atrasado ? ' alerta' : '') },
@@ -2601,7 +2601,7 @@
         : h('a', { class: c.estado === 'resolvido' ? 'botao-leve' : 'botao-2', href: rotaTrabalho(d.id, 'c/' + c.id), style: 'text-decoration:none' },
           c.estado === 'novo' ? 'Abrir' : c.estado === 'resolvido' ? 'Ver' : 'Continuar')))));
     return h('section', { class: 'secao-trabalho' }, cab,
-      nv.estado === 'sem_codigo' ? h('p', { class: 'trancado-caixa' }, '🔒 Trancado. Quando terminar o nível anterior, entregue a chave no chat do Cogno: ele manda o código de abertura do ' + nv.nome + '.') : null,
+      nv.estado === 'sem_codigo' ? h('p', { class: 'trancado-caixa' }, comChat('🔒 Trancado. Quando terminar o nível anterior, entregue a chave no chat do Cogno: ele manda o código de abertura do ' + nv.nome + '.')) : null,
       lista);
   }
 
@@ -2664,7 +2664,7 @@
       h('p', { class: 'de' }, '📨 De: ', h('b', null, c.de || 'a Liga'), ' · ', c.titulo),
       h('div', { class: 'pedido' }, pedido));
     if (c.estado === 'trancado') {
-      raiz.append(h('p', { class: 'trancado-caixa' }, '🔒 O ' + nv.nome + ' ainda está trancado. Cole o código de abertura do ' + nv.nome + ' em Meu trabalho: ele vem no chat do Cogno.'));
+      raiz.append(h('p', { class: 'trancado-caixa' }, comChat('🔒 O ' + nv.nome + ' ainda está trancado. Cole o código de abertura do ' + nv.nome + ' em Meu trabalho: ele vem no chat do Cogno.')));
       return raiz;
     }
     const r = W.resultado;
@@ -3109,7 +3109,7 @@
         h('li', null, (rede.passo || 'Siga a Liga e ' + rede.tarefa + ' com o seu # de herói') + ': ',
           tag ? [h('code', { class: 'chip-heroi' }, tag), ' ', h('button', { class: 'botao-leve', type: 'button', onclick: () => copiarParaColar(tag, 'Seu # copiado.') }, 'Copiar')]
             : 'ele aparece depois do cadastro na Liga.'),
-        h('li', null, 'Mande no chat do Cogno ' + (rede.envio || 'o link do seu comentário') + '.'),
+        h('li', null, comChat('Mande no chat do Cogno ' + (rede.envio || 'o link do seu comentário') + '.')),
         h('li', null, 'O Cogno confere e responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'recruta') {
@@ -3270,6 +3270,9 @@
   // As redes da Liga: cada uma vale uma insignia, que o Cogno entrega depois de conferir o comentario com o # do aluno.
   // o grupo da Liga no WhatsApp: por onde o aluno entra
   const GRUPO_WHATSAPP = 'https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf';
+  // o chat do Cogno e esse grupo: e la que o aluno pega os codigos de abertura e entrega a chave
+  const chatCogno = () => h('a', { class: 'chat-cogno', href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener' }, 'chat do Cogno');
+  const comChat = (texto) => String(texto).split('chat do Cogno').flatMap((p, i) => (i ? [chatCogno(), p] : [p]));
   const linkWhatsapp = (classe, texto) => h('a', { class: classe, href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, texto);
   const REDES = {
     youtube: { url: SAGA.canal, tarefa: 'comente num episódio' },
@@ -3427,9 +3430,9 @@
           'Conta sozinho quando você dá o play.',
           h('button', { class: 'botao-2', type: 'button', onclick: () => { tocar({ id, titulo: t }); cumprir(m); } }, '▶ Assistir'))),
         SAGA.capitulos.map(([m, t, u]) => linha(m, 'Leia: ' + t, 'No chat, o Cogno faz uma pergunta sobre o capítulo.', comLink(m, u, 'Abrir no Medium', '✓ Li'))),
-        linha('inscrever', 'Inscreva-se no canal da Liga no YouTube', 'Mande no chat do Cogno o print do canal com o botão "Inscrito".',
+        linha('inscrever', 'Inscreva-se no canal da Liga no YouTube', comChat('Mande no chat do Cogno o print do canal com o botão "Inscrito".'),
           comLink('inscrever', SAGA.canal + '?sub_confirmation=1', 'Abrir o canal', '✓ Inscrito')),
-        linha('curtir', 'Curta o Episódio 00', 'Mande no chat do Cogno o print do vídeo com a curtida.',
+        linha('curtir', 'Curta o Episódio 00', comChat('Mande no chat do Cogno o print do vídeo com a curtida.'),
           comLink('curtir', veja(SAGA.guerra[0][2]), 'Abrir o vídeo', '✓ Curti')),
         linha('comentar', 'Comente no Episódio 01: a que nível você quer chegar?',
           cod ? ['Escreva ', chip, ' no comentário. O Cogno acha o seu comentário pelo código.'] : semCodigo,
@@ -3568,7 +3571,7 @@
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Seus certificados'),
         h('span', { class: 'cert-conta' }, emitidos.length === 1 ? '1 certificado' : emitidos.length + ' certificados')),
       h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Guardião (', h('code', null, codigoDoAluno()),
-        ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no chat do Cogno.'),
+        ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
         : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave ao Cogno: o certificado aparece aqui.'),
       caminho.length ? h('h3', { class: 'ev-h3' }, 'A caminho') : null,
@@ -3672,7 +3675,7 @@
     dlg.replaceChildren(h('div', { class: 'trilha-100' },
       h('h2', null, '📜 Certificado: ' + c.titulo),
       url ? h('img', { class: 'certificado-imagem', src: url, alt: 'Certificado de conclusão de ' + c.titulo + ', ' + W.resumo.aluno.nome + ', ' + codigoDoAluno() + ', token ' + c.token }) : null,
-      h('p', null, 'Token único: ', h('code', null, c.token), '. Quem quiser conferir cola o token no chat do Cogno.'),
+      h('p', null, 'Token único: ', h('code', null, c.token), '. Quem quiser conferir cola o token no ', chatCogno(), '.'),
       h('div', { class: 'acoes' },
         url ? h('a', { class: 'botao', href: url, download: 'certificado-' + c.disciplina + '.png', style: 'text-decoration:none' }, 'Baixar o certificado') : null,
         h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Fechar'))));
