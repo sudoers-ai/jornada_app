@@ -909,21 +909,40 @@ CERT_EPOCA = dt.date(2026, 1, 1)
 MESTRE_ID = "mestre_dos_dados"
 CERT_MESTRE = (1 << 20) - 1
 INSIGNIA_MESTRE = 25
+# A versao 2 do CERT- e o certificado de aluno e os titulos da Liga, com o mesmo texto da versao 1. No lugar da
+# disciplina, o campo de 20 bits e titulo(5) | faixa de idade(3) | reservado(12, sempre 0). O primeiro, Recruta,
+# sai do cadastro no site da Jornada, feito no navegador (app.js); so o Cogno sobe o titulo.
+TITULOS = ("Recruta", "Iniciante", "Júnior", "Pleno", "Sênior", "Mestre da jornada", "Mestre dos Dados")
+FAIXAS = ("não informada", "até 12 anos", "13 a 17 anos", "18 a 24 anos", "25 a 34 anos", "35 a 44 anos",
+          "45 a 59 anos", "60 anos ou mais")
 
 
-def token_certificado(email: str, disciplina: str, dia: str) -> str:
+def _token_cert(email: str, versao: int, campo: int, dia: str) -> str:
+    """CERT-<codigo de heroi>-<versao, campo, dia e conferencia>: n = heroi(30) | versao(3) | campo(20) | dia(14)."""
     heroi = codigo_email(email)
     b = _Bits()
     b.por(heroi, 30)
-    b.por(1, 3)  # versao
-    b.por(CERT_MESTRE if disciplina == MESTRE_ID else codigo_disciplina(disciplina), 20)
+    b.por(versao, 3)
+    b.por(campo, 20)
     b.por(max(0, (dt.date.fromisoformat(dia[:10]) - CERT_EPOCA).days), 14)
     corpo = _b32(((b.n & ((1 << 37) - 1)) << 16) | _crc("CERT", b.n, b.tam), 53)
     return "CERT-%s-%s-%s-%s" % (_b32(heroi, 30), corpo[:4], corpo[4:8], corpo[8:])
 
 
+def token_certificado(email: str, disciplina: str, dia: str) -> str:
+    return _token_cert(email, 1, CERT_MESTRE if disciplina == MESTRE_ID else codigo_disciplina(disciplina), dia)
+
+
+def token_aluno(email: str, titulo: int, faixa: int, dia: str) -> str:
+    """O CERT- versao 2: o certificado de aluno (titulo 0, Recruta) ou um titulo da Liga, com a faixa de idade."""
+    if not (0 <= titulo < len(TITULOS) and 0 <= faixa < len(FAIXAS)):
+        raise ValueError("titulo ou faixa fora da lista: %r, %r" % (titulo, faixa))
+    return _token_cert(email, 2, (titulo << 15) | (faixa << 12), dia)
+
+
 def ler_certificado(texto: Any) -> Dict[str, Any]:
-    """O token de um certificado, lido de volta: o codigo de heroi, o numero da disciplina e o dia."""
+    """O token de um certificado, lido de volta: o codigo de heroi e o dia, com a disciplina (versao 1, tipo
+    disciplina) ou o titulo e a faixa de idade (versao 2, tipo titulo)."""
     t = re.sub(r"[\s\-_.]", "", str(texto or "")).upper()
     t = (t[4:] if t.startswith("CERT") else t).translate(str.maketrans("OIL", "011"))
     try:
@@ -935,11 +954,14 @@ def ler_certificado(texto: Any) -> Dict[str, Any]:
     resto, crc = total >> 16, total & 0xFFFF
     if _crc("CERT", (heroi << 37) | resto, 67) != crc:
         raise Recusa("Este token não confere: alguma letra foi trocada ou cortada.")
-    if resto >> 34 != 1:
+    versao, campo = resto >> 34, (resto >> 14) & 0xFFFFF
+    lido = {"heroi": "LIGA-" + _b32(heroi, 30), "dia": (CERT_EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
+    if versao == 1:
+        return dict(lido, tipo="disciplina", disciplina=campo, mestre=campo == CERT_MESTRE)
+    titulo, faixa = campo >> 15, (campo >> 12) & 7
+    if versao != 2 or titulo >= len(TITULOS) or campo & 0xFFF:
         raise Recusa("Este token é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
-    return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": (resto >> 14) & 0xFFFFF,
-            "mestre": (resto >> 14) & 0xFFFFF == CERT_MESTRE,
-            "dia": (CERT_EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
+    return dict(lido, tipo="titulo", titulo=titulo, nome_titulo=TITULOS[titulo], faixa=faixa)
 
 
 def certificados(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> List[Dict[str, Any]]:

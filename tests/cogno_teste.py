@@ -87,9 +87,24 @@ def codigo_heroi(email):
     return "LIGA-" + _b32(email_id(email), 30)
 
 
+TITULOS = ("Recruta", "Iniciante", "Júnior", "Pleno", "Sênior", "Mestre da jornada", "Mestre dos Dados")
+
+
+def certificado_titulo(email, titulo, faixa, dia):
+    """O CERT- versao 2: o certificado de aluno (titulo 0, Recruta, que sai do cadastro no site da Jornada) ou um
+    titulo da Liga, que so o Cogno sobe. faixa: a faixa de idade do cadastro, de 0 (nao informada) a 7."""
+    assert 0 <= titulo < len(TITULOS) and 0 <= faixa < 8, (titulo, faixa)
+    heroi = email_id(email)
+    # versao(3) | titulo(5) | faixa(3) | reservado(12, zero) | dia(14)
+    resto = (2 << 34) | (titulo << 29) | (faixa << 26) | (dt.date.fromisoformat(dia) - EPOCA).days
+    total = ((resto << 16) | _crc("CERT", (heroi << 37) | resto, 67)) << 2
+    corpo = "".join(ALFABETO[(total >> 5 * (10 - i)) & 31] for i in range(11))
+    return "CERT-%s-%s-%s-%s" % (_b32(heroi, 30), corpo[:4], corpo[4:8], corpo[8:])
+
+
 def ler_certificado(token, disciplinas=()):
     """O token do certificado: o codigo de heroi, a disciplina (o id, se estiver na lista) e o dia em que
-    a trilha fechou. Levanta ValueError se estiver cortado ou trocado."""
+    a trilha fechou; na versao 2, o titulo e a faixa de idade. Levanta ValueError se estiver cortado ou trocado."""
     t = re.sub(r"[\s-]", "", token).upper()
     if not t.startswith("CERT"):
         raise ValueError("não é um token de certificado")
@@ -107,13 +122,19 @@ def ler_certificado(token, disciplinas=()):
     resto, crc = total >> 16, total & 0xFFFF
     if _crc("CERT", (heroi << 37) | resto, 67) != crc:
         raise ValueError("conferência")
-    if resto >> 34 != 1:
+    versao, cod = resto >> 34, (resto >> 14) & 0xFFFFF
+    dia = (EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()
+    if versao == 2:
+        titulo, faixa = cod >> 15, (cod >> 12) & 7
+        if titulo >= len(TITULOS) or cod & 0xFFF:
+            raise ValueError("versão")
+        return {"tipo": "titulo", "heroi": "LIGA-" + _b32(heroi, 30), "titulo": titulo, "nome_titulo": TITULOS[titulo],
+                "faixa": faixa, "dia": dia}
+    if versao != 1:
         raise ValueError("versão")
     ids = {disciplina_id(d): d for d in disciplinas}
     ids[0xFFFFF] = "mestre_dos_dados"  # o titulo de Mestre dos Dados (o BRASAO- regra 25)
-    cod = (resto >> 14) & 0xFFFFF
-    return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": ids.get(cod, cod),
-            "dia": (EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
+    return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": ids.get(cod, cod), "dia": dia}
 
 
 def conferencia(etapas):

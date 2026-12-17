@@ -864,6 +864,72 @@ class Http(Ambiente):
 
 
 
+class CertificadoDeAluno(unittest.TestCase):
+    """O CERT- versao 2: o certificado de aluno, que sai do cadastro no site, e os titulos que o Cogno sobe."""
+
+    VETORES = (("ana.souza@email.com", 0, 4, "2026-12-17", "CERT-F5VBE7-8200-02QH-SB0"),
+               ("bruno.lima@email.com", 0, 2, "2027-04-12", "CERT-7GC25T-8100-03MG-Q60"),
+               ("ana.souza@email.com", 3, 4, "2027-05-02", "CERT-F5VBE7-8E00-03SQ-NWM"))
+
+    def test_vetores(self):
+        for email, titulo, faixa, dia, esperado in self.VETORES:
+            self.assertEqual(trabalho.token_aluno(email, titulo, faixa, dia), esperado)
+            self.assertEqual(cogno_teste.certificado_titulo(email, titulo, faixa, dia), esperado)  # o Cogno refaz igual
+
+    def test_le_de_volta_a_versao_2(self):
+        for email, titulo, faixa, dia, tok in self.VETORES:
+            esperado = {"tipo": "titulo", "heroi": trabalho.codigo_heroi(email), "titulo": titulo,
+                        "nome_titulo": trabalho.TITULOS[titulo], "faixa": faixa, "dia": dia}
+            self.assertEqual(trabalho.ler_certificado(tok), esperado)
+            self.assertEqual(trabalho.ler_certificado(" " + tok.lower().replace("-", " ")), esperado)
+            self.assertEqual(cogno_teste.ler_certificado(tok), esperado)
+        self.assertEqual(trabalho.ler_certificado(self.VETORES[2][4])["nome_titulo"], "Pleno")
+        for titulo, faixa in itertools.product(range(len(trabalho.TITULOS)), range(len(trabalho.FAIXAS))):
+            lido = trabalho.ler_certificado(trabalho.token_aluno(EMAIL, titulo, faixa, "2027-01-31"))
+            self.assertEqual((lido["titulo"], lido["faixa"], lido["dia"]), (titulo, faixa, "2027-01-31"))
+
+    def test_versao_1_nao_muda(self):
+        tok = trabalho.token_certificado("ana.souza@email.com", "jornada_primeiros_passos", "2026-12-17")
+        self.assertEqual(tok, "CERT-F5VBE7-67XJ-G2QH-HK8")
+        self.assertEqual(trabalho.ler_certificado(tok), {
+            "tipo": "disciplina", "heroi": "LIGA-F5VBE7", "disciplina": trabalho.codigo_disciplina("jornada_primeiros_passos"),
+            "mestre": False, "dia": "2026-12-17"})
+        self.assertEqual(cogno_teste.ler_certificado(tok, ["jornada_primeiros_passos"]),
+                         {"heroi": "LIGA-F5VBE7", "disciplina": "jornada_primeiros_passos", "dia": "2026-12-17"})
+
+    def test_reservado_titulo_ou_versao_que_nao_conhece(self):
+        """Reservado diferente de 0, titulo fora da lista ou versao de 3 a 7: e de uma versao mais nova."""
+        dia = "2026-12-17"
+        casos = {"reservado 1": trabalho._token_cert(EMAIL, 2, 1, dia),
+                 "reservado alto": trabalho._token_cert(EMAIL, 2, (4 << 12) | 0x800, dia),
+                 "titulo 7": trabalho._token_cert(EMAIL, 2, 7 << 15, dia),
+                 "titulo 31": trabalho._token_cert(EMAIL, 2, 31 << 15, dia)}
+        casos.update(("versao %d" % v, trabalho._token_cert(EMAIL, v, 0, dia)) for v in range(3, 8))
+        for nome, tok in casos.items():
+            with self.subTest(nome):
+                with self.assertRaises(trabalho.Recusa) as e:
+                    trabalho.ler_certificado(tok)
+                self.assertIn("versão mais nova", e.exception.mensagem)
+                with self.assertRaises(ValueError):
+                    cogno_teste.ler_certificado(tok)
+        for titulo, faixa in ((7, 0), (0, 8), (-1, 0)):
+            with self.assertRaises(ValueError):
+                trabalho.token_aluno(EMAIL, titulo, faixa, dia)
+
+    def test_uma_letra_trocada_nao_confere(self):
+        for tok in [v[4] for v in self.VETORES]:
+            self.assertEqual(trabalho.ler_certificado(tok)["tipo"], "titulo")   # o certo confere; trocado, nao
+            for i, ch in enumerate(tok):
+                if i < 5 or ch == "-":
+                    continue
+                trocado = tok[:i] + ("A" if ch != "A" else "B") + tok[i + 1:]
+                with self.subTest(trocado):
+                    with self.assertRaises(trabalho.Recusa):
+                        trabalho.ler_certificado(trocado)
+                    with self.assertRaises(ValueError):
+                        cogno_teste.ler_certificado(trocado)
+
+
 class Site(Ambiente):
     """O site da Jornada (python3 -m jornada.site): a vitrine so de leitura, no nivel maximo."""
 
