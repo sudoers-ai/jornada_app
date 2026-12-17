@@ -350,6 +350,14 @@ def main(fotos=None):
         expect(pg.locator(".versus")).to_contain_text("Capitão Manza")
         expect(pg.locator(".lado-sombra")).to_contain_text("Pai da Mentira")
         foto(pg, "liga-lenda")
+        # o Oraculo: quem e o Cogno, a mente em cinco etapas e as partes com codigo aberto
+        pg.get_by_role("tab", name=re.compile("O Oráculo")).click()
+        expect(pg).to_have_url(re.compile("#/liga/oraculo$"))
+        expect(pg.locator(".oraculo")).to_contain_text("inteligência artificial")
+        expect(pg.locator(".oraculo-mente > li")).to_have_count(5)
+        expect(pg.locator(".oraculo-corpo a.externo").first).to_have_attribute("href", "https://github.com/sudoers-ai/cogno-anima")
+        expect(pg.locator(".oraculo-fale a.whatsapp")).to_have_attribute("href", re.compile("^https://chat.whatsapp.com/"))
+        foto(pg, "liga-oraculo")
         pg.get_by_role("tab", name=re.compile("A saga")).click()
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
