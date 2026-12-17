@@ -549,7 +549,7 @@
       { t: 'Código do Cogno', s: 'peça no chat e cole', ok: !!comCodigo,
         diz: ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem moedas.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
-      { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.total > 0),
+      { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
         diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende moedas, que o Cogno confirma quando você entrega a chave.',
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
     ].filter(Boolean);

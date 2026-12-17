@@ -253,8 +253,10 @@ class CreditoDaLiga(Ambiente):
 
     def test_saldo_total(self):
         self.colar(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "pergunta", 20))
+        antes = trabalho.chave(self.d, self.raiz, DIA)["chave"]
         self.colar(None, self.liga(15))
         self.colar(self.d, self.liga(10))
+        self.assertEqual(trabalho.chave(self.d, self.raiz, DIA)["chave"], antes)  # a chave LIGA2 nao muda
         r = self.resumo()
         self.assertEqual((r["total"], r["liga"]["saldo"], r["disciplinas"][0]["saldo"]), (45, 25, 20))
         self.assertEqual([c["valor"] for c in r["liga"]["creditos"]], [15, 10])
@@ -873,6 +875,7 @@ class Site(Ambiente):
 
     def test_site_mostra_tudo_concluido_sem_email_nem_pasta(self):
         trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(None, self.cogno.credito(EMAIL, None, "iniciante", "extra", 15), self.cat)  # nao vai para o site
         saida = self.gerar()
         html = (saida / "index.html").read_text(encoding="utf-8")
         self.assertIn("window.JORNADA_SITE", html)
@@ -900,6 +903,7 @@ class Site(Ambiente):
         self.assertEqual(r["nivel_brasao"], 3)
         self.assertTrue(all(n["estado"] == "feito" for i in r["disciplinas"] for n in i["niveis"]))
         self.assertEqual(r["total"], sum(i["maximo"] for i in r["disciplinas"]))
+        self.assertEqual(r["liga"], {"saldo": 0, "creditos": []})
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))
 
     def test_site_do_arquivo_publico_do_mestre_nao_leva_email(self):

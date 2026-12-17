@@ -77,8 +77,8 @@ _BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tip
 TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
 MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
 MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
-# A Liga, fora das disciplinas: contrato com o Cogno. Um CREDITO- com disciplina 0 (nivel 0, classe extra) e o
-# credito de uma tarefa da Liga: soma no saldo total sem entrar em nenhuma disciplina. So a classe extra vale; trabalho,
+# A Liga, fora das disciplinas: contrato com o Cogno. Um CREDITO- com disciplina 0 e classe extra e o credito de uma
+# tarefa da Liga (o nivel e ignorado): soma no saldo total sem entrar em nenhuma disciplina. So a classe extra vale; trabalho,
 # pergunta e o codigo de abertura (OS-) sao sempre de uma disciplina. Nenhuma disciplina do catalogo pode ter
 # codigo_disciplina 0 (um teste confere). No BRASAO-, a mesma disciplina 0 quer dizer "de mais de uma disciplina".
 LIGA_ID = 0
