@@ -9,6 +9,7 @@ Também serve para experimentar o app antes de o Cogno existir:
     python3 tests/cogno_teste.py abertura --email ana@email.com --disciplina jornada_primeiros_passos --nivel iniciante --prazo 2027-05-24
     python3 tests/cogno_teste.py abertura --turma --disciplina jornada_primeiros_passos --nivel junior --prazo 2027-05-24
     python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_primeiros_passos --nivel junior --classe pergunta --valor 20
+    python3 tests/cogno_teste.py credito --email ana@email.com --nivel iniciante --classe extra --valor 15   # da Liga
     python3 tests/cogno_teste.py ler "LIGA2-..."
     python3 tests/cogno_teste.py certificado "CERT-..." --disciplina jornada_primeiros_passos
 """
@@ -179,22 +180,24 @@ class Cogno:
                 return n
 
     def abertura(self, email, disciplina, nivel, prazo, abertura=None, hora=None, minutos=None, dica=None, numero=None):
-        """email=None: o codigo da turma, o mesmo para todos (e-mail 0)."""
+        """email=None: o codigo da turma, o mesmo para todos (e-mail 0). disciplina=None: a disciplina 0, a Liga,
+        que nao tem nivel para abrir (o app recusa; serve aos testes)."""
         h, m, d = TABELA[nivel]
         hora, minutos, dica = (h if hora is None else hora), (m if minutos is None else minutos), (d if dica is None else dica)
         abertura = abertura or dt.date.today()
         numero = numero or self._numero()
         self.emitidos[numero] = {"tipo": "abertura", "email": email.strip().lower() if email else None, "disciplina": disciplina,
                                  "nivel": nivel, "prazo": prazo, "hora": hora, "minutos": minutos, "dica": dica}
-        return _codigo("OS", [(1, 4), (email_id(email) if email else 0, 30), (disciplina_id(disciplina), 20),
+        return _codigo("OS", [(1, 4), (email_id(email) if email else 0, 30), (disciplina_id(disciplina) if disciplina else 0, 20),
                               (NIVEIS.index(nivel), 2), ((abertura - EPOCA).days, 15), ((prazo - EPOCA).days, 15),
                               (hora, 10), (minutos, 10), (dica, 7), (numero, 24)])
 
     def credito(self, email, disciplina, nivel, classe, valor, numero=None):
+        """disciplina=None: o credito de uma tarefa da Liga, fora das disciplinas (disciplina 0). So a classe extra vale."""
         numero = numero or self._numero()
         self.emitidos[numero] = {"tipo": "credito", "email": email.strip().lower(), "disciplina": disciplina, "nivel": nivel,
                                  "classe": classe, "valor": valor}
-        return _codigo("CREDITO", [(1, 4), (email_id(email), 30), (disciplina_id(disciplina), 20), (NIVEIS.index(nivel), 2),
+        return _codigo("CREDITO", [(1, 4), (email_id(email), 30), (disciplina_id(disciplina) if disciplina else 0, 20), (NIVEIS.index(nivel), 2),
                                    (CLASSES.index(classe), 2), (valor, 14), (numero, 24)])
 
     def brasao(self, email, tipo, valor, disciplina=None, nivel="iniciante", frase="", numero=None):
@@ -265,7 +268,7 @@ def main(argv=None):
     p.add_argument("--prazo", required=True, type=dt.date.fromisoformat, help="AAAA-MM-DD")
     p = sub.add_parser("credito")
     p.add_argument("--email", required=True)
-    p.add_argument("--disciplina", required=True)
+    p.add_argument("--disciplina", help="vazio = crédito de uma tarefa da Liga (disciplina 0; só a classe extra vale)")
     p.add_argument("--nivel", required=True, choices=NIVEIS)
     p.add_argument("--classe", required=True, choices=CLASSES)
     p.add_argument("--valor", required=True, type=int)

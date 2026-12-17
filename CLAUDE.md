@@ -29,9 +29,10 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
 * **Moedas não são dinheiro e não são nota.** A nota é do Cogno. As moedas só entram no saldo pelo
   Cogno: o app calcula o que o aluno fez ("a confirmar"), o Cogno recalcula a partir da chave e
   devolve um crédito (`CREDITO-…`) com o total confirmado do nível. Para o trabalho vale o maior
-  total colado; pergunta e extra somam. O limite de 3 extras por nível fica no Cogno.
+  total colado; pergunta e extra somam. O limite de 3 extras por nível fica no Cogno. O crédito da Liga
+  (disciplina 0) soma no saldo total, em nenhuma disciplina.
 * **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`; e-mail 0 = código da turma),
-  o crédito (`CREDITO-…`), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
+  o crédito (`CREDITO-…`; a disciplina 0, `LIGA_ID`, é reservada para o crédito de uma tarefa da Liga, só da classe extra), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
   herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
   (`CERT-…`: o código de herói, a disciplina e o dia em que a trilha fechou, com 16 bits de conferência; o título de Mestre dos Dados, o `BRASAO-` regra 25, também vira um `CERT-`, com a disciplina reservada `0xFFFFF`) e o
   `BRASAO-…` (insígnia, pontos de resiliência ou borda, com a frase do Cogno entre « » conferida por 16

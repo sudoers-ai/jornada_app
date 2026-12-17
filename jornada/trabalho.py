@@ -77,6 +77,11 @@ _BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tip
 TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
 MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
 MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
+# A Liga, fora das disciplinas: contrato com o Cogno. Um CREDITO- com disciplina 0 (nivel 0, classe extra) e o
+# credito de uma tarefa da Liga: soma no saldo total sem entrar em nenhuma disciplina. So a classe extra vale; trabalho,
+# pergunta e o codigo de abertura (OS-) sao sempre de uma disciplina. Nenhuma disciplina do catalogo pode ter
+# codigo_disciplina 0 (um teste confere). No BRASAO-, a mesma disciplina 0 quer dizer "de mais de uma disciplina".
+LIGA_ID = 0
 
 
 def normalizar_email(email: Any) -> str:
@@ -337,7 +342,8 @@ def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indica
     with _trava:
         dados = _ler()
         antigo = dados.get("aluno") or {}
-        if antigo.get("email") and antigo["email"] != email and any(x.get("usados") for x in dados["disciplinas"].values()):
+        colados = any(x.get("usados") for x in dados["disciplinas"].values()) or (dados.get("liga") or {}).get("usados")
+        if antigo.get("email") and antigo["email"] != email and colados:
             raise Recusa("Os códigos que você já colou são do e-mail %s. Para trocar o e-mail, fale com o professor: "
                          "os códigos novos precisam ser feitos para o e-mail novo." % antigo["email"], campo="email")
         dados["aluno"] = {"nome": nome, "email": email, "desde": antigo.get("desde") or _iso(agora or _agora())}
@@ -491,8 +497,9 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
 
 
 # ------------------------------------------------------------------ acoes
-def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any]] = None,
+def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dict[str, Any]] = None,
                  agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    """O campo Código do Cogno. Sem disciplina (d None), e o campo da pagina da Liga: so o credito da Liga (e o BRASAO-)."""
     agora = agora or _agora()
     if "BRASAO" in str(texto or "").upper():
         return colar_brasao(texto, agora)
@@ -507,7 +514,12 @@ def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any
         if not turma and info["email"] != codigo_email(al["email"]):
             raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
                          "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
-        if info["disciplina"] != codigo_disciplina(d["id"]):
+        # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
+        if info["disciplina"] == LIGA_ID:
+            mensagem = _somar_liga(dados, info, agora)
+            _gravar(dados)
+            return {"tipo": "credito", "liga": True, "nivel": None, "mensagem": mensagem}
+        if d is None or info["disciplina"] != codigo_disciplina(d["id"]):
             outra = next((o for o in (catalogo or {}).get("disciplinas", []) if codigo_disciplina(o["id"]) == info["disciplina"]), None)
             raise Recusa("Este código é de %s. Abra o Meu trabalho dessa disciplina e cole o código lá."
                          % (outra["titulo"] if outra else "outra disciplina"))
@@ -536,6 +548,30 @@ def colar_codigo(d: Dict[str, Any], texto: str, catalogo: Optional[Dict[str, Any
         x["usados"].append(info["numero"])
         _gravar(dados)
     return {"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}
+
+
+def _somar_liga(dados: Dict[str, Any], info: Dict[str, Any], agora: dt.datetime) -> str:
+    """Guarda o credito da Liga (disciplina LIGA_ID) em dados["liga"], fora das disciplinas."""
+    if info["tipo"] == "abertura":
+        raise Recusa("Este código de abertura não é de nenhuma disciplina, e a Liga não tem nível para abrir. "
+                     "Peça de novo no chat do Cogno, dizendo a disciplina.")
+    if info["classe"] != "extra":
+        raise Recusa("Crédito de %s é sempre de uma disciplina, e este não diz qual. Na Liga só vale o crédito extra. "
+                     "Peça de novo no chat do Cogno." % info["classe"])
+    liga = dados.setdefault("liga", {})
+    for chave, vazio in (("creditos", []), ("usados", [])):
+        liga.setdefault(chave, vazio)
+    if info["numero"] in liga["usados"]:
+        raise Recusa("Este código já foi usado.")
+    liga["creditos"].append({"numero": info["numero"], "valor": info["valor"], "colado_em": _iso(agora)})
+    liga["usados"].append(info["numero"])
+    return "Crédito da Liga de 🪙 %d somado." % info["valor"]
+
+
+def _liga_publica(dados: Dict[str, Any]) -> Dict[str, Any]:
+    """Os creditos da Liga como a pagina ve: o saldo (entra no total, em nenhuma disciplina) e cada credito."""
+    cs = (dados.get("liga") or {}).get("creditos") or []
+    return {"saldo": sum(c["valor"] for c in cs), "creditos": [{"valor": c["valor"], "colado_em": c["colado_em"]} for c in cs]}
 
 
 def _confirmado(x: Dict[str, Any], nivel: str) -> Dict[str, int]:
@@ -854,7 +890,8 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     certs = certificados(cat, pasta_da, agora)
     jornadas = {t["insignia"]: t["disciplinas"] for t in cat.get("trilhas", []) if t.get("insignia")}
     concluidas = {c["disciplina"] for c in certs if c["estado"] == "emitido"}
-    return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens),
+    liga = _liga_publica(_ler() if al else {})
+    return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
             "resiliencia": resiliencia(bs),
             "insignias": insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas),
