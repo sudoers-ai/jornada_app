@@ -4,6 +4,7 @@ import http.client
 import itertools
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -53,6 +54,17 @@ class Ambiente(unittest.TestCase):
 
     def item(self, c, agora=DIA):
         return next(x for x in self.painel(agora)["chamados"] if x["id"] == c)
+
+
+class OCognoNaoDaANota(unittest.TestCase):
+    """O Cogno so confere e confirma moedas: nenhum texto diz que ele da a nota ou responde com ela."""
+
+    def test_nenhum_texto_diz_que_o_cogno_da_a_nota(self):
+        raiz = Path(__file__).resolve().parent.parent
+        proibido = re.compile(r"\b(d[áa]|responde com) a (sua )?nota\b|\ba nota [ée] do cogno", re.I)
+        for rel in ("jornada/web/app.js", "jornada/trabalho.py", "README.md", "CLAUDE.md"):
+            achados = [l.strip() for l in (raiz / rel).read_text(encoding="utf-8").splitlines() if proibido.search(l)]
+            self.assertEqual(achados, [], rel)
 
 
 class Missoes(Ambiente):
@@ -336,6 +348,8 @@ class Caminho(Ambiente):
             self.conferir(DIA, e=e)
         p = self.painel()["proximo"]
         self.assertEqual((p["acao"], p["nivel"]), ("entregar", "junior"))
+        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no chat do Cogno: ele confere e responde com o "
+                                     "código de abertura do Júnior.")
         trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)
         self.assertEqual(self.painel()["proximo"]["rotulo"], "Abrir o chamado j1")
         trabalho.abrir_chamado(self.d, self.raiz, "j1", DIA)

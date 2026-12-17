@@ -2175,7 +2175,7 @@
         h('ol', { class: 'lista-passos' },
           h('li', null, 'Em cada etapa, clique em ', h('b', null, 'Conferir'), '. Só conta o que passa pelo app.'),
           h('li', null, 'Terminou um nível? Clique em ', h('b', null, 'Entregar'), ' e copie a chave.'),
-          h('li', null, 'Cole a chave no grupo do Cogno. Ele responde com a nota, o crédito das suas moedas e o código do próximo nível.')),
+          h('li', null, 'Cole a chave no grupo do Cogno. Ele confere e responde com o crédito das suas moedas e o código do próximo nível.')),
         h('p', null, 'Errar não custa nada. Nos chamados, as dicas ajudam quando você travar: a 1ª é sempre grátis.'),
         botoes(voltar(), seguir('Começar ▶', () => { fechouCerto = true; dlg.close(); }))],
     ];
@@ -2806,7 +2806,7 @@
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
         h('li', null, 'Cole no grupo do Cogno.'),
-        h('li', null, 'O Cogno responde com a sua nota e um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: as moedas entram no saldo.')),
+        h('li', null, 'O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: as moedas entram no saldo.')),
       caixa, depois,
       caixaCodigo(d),
       h('ul', { class: 'notas' },
@@ -3781,7 +3781,7 @@
   function salaOraculo() {
     const fazer = [
       ['🔓', 'Manda o código de abertura', 'De cada nível de cada disciplina (começa com OS-). Sem ele, as etapas ficam guardadas, mas não valem moedas.'],
-      ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e dá a nota do trabalho.'],
+      ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma as moedas do trabalho.'],
       ['❓', 'Faz a pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
       ['🪙', 'Entrega moedas, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
       ['📜', 'Confere certificados e missões', 'Os certificados pelo código único de cada um, e as missões das redes pelo seu # de herói.'],
@@ -3821,7 +3821,7 @@
       h('ul', { class: 'oraculo-nao' },
         h('li', null, 'Não dá moedas a quem pede: o Oráculo entrega, ninguém pede.'),
         h('li', null, 'Não tira nota por dica: dica tira moedas, não nota.'),
-        h('li', null, 'Não guarda as suas notas nem as suas entregas: tudo vai na chave que você cola.'),
+        h('li', null, 'Não guarda as suas entregas: tudo vai na chave que você cola.'),
         h('li', null, 'Não vê a sua máquina: quem confere os passos é a Jornada, com o ', h('code', null, 'make conferir'), '.')));
   }
 

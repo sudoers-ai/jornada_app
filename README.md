@@ -95,7 +95,7 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * o que o aluno resolve aparece como **a confirmar**;
 * **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
   que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp,
-  onde ele também pega os códigos de abertura. Quem dá a nota é o Cogno;
+  onde ele também pega os códigos de abertura. O Cogno confere a chave;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma as moedas do nível;
   perguntas certas no chat rendem créditos extras, que somam;
 * o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da

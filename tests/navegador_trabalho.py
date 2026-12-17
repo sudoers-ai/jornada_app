@@ -88,6 +88,9 @@ def main(fotos=None):
         pg.get_by_role("button", name="Salvar e continuar ▶").click()
         expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
         pg.get_by_role("button", name="Próximo ▶").click()
+        # o Cogno so confere e confirma moedas: a nota nao e dele
+        expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
+            "Cole a chave no grupo do Cogno. Ele confere e responde com o crédito das suas moedas e o código do próximo nível.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
@@ -195,6 +198,8 @@ def main(fotos=None):
         print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["total"]))
         # o credito se cola ali mesmo, na tela de Entregar
         expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
+        expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no "
+                                                              "campo Código do Cogno, aqui embaixo: as moedas entram no saldo.")
         for cred in avaliado["creditos"]:
             pg.fill("#j-codigo", cred)
             pg.get_by_role("button", name="Colar", exact=True).click()
@@ -356,6 +361,9 @@ def main(fotos=None):
         expect(pg).to_have_url(re.compile("#/liga/oraculo$"))
         expect(pg.locator(".oraculo")).to_contain_text("inteligência artificial")
         expect(pg.locator(".oraculo-mente > li")).to_have_count(5)
+        expect(pg.locator(".oraculo-faz")).to_contain_text("Ele confere tudo e confirma as moedas do trabalho.")
+        expect(pg.locator(".oraculo-nao")).to_contain_text("Não guarda as suas entregas: tudo vai na chave que você cola.")
+        expect(pg.locator(".oraculo")).not_to_contain_text("dá a nota")
         expect(pg.locator(".oraculo-corpo a.externo").first).to_have_attribute("href", "https://github.com/sudoers-ai/cogno-anima")
         expect(pg.locator(".oraculo-fale a.whatsapp")).to_have_attribute("href", re.compile("^https://chat.whatsapp.com/"))
         foto(pg, "liga-oraculo")

@@ -1,13 +1,13 @@
 """Meu trabalho: a entrega do aluno do MBA e as moedas da Liga.
 
-O app so gera os dados. Quem avalia e da a nota e o Cogno:
+O app so gera os dados. Quem confere e confirma as moedas e o Cogno:
 
   * o Cogno manda o CODIGO DE ABERTURA de cada nivel (OS-...), com o prazo e
     as regras das moedas daquele nivel; pode ser um so para a turma (e-mail 0);
   * o app registra cada `make conferir` feito pela tela, o relogio e as dicas
     de cada chamado, e calcula as moedas "a confirmar";
   * o aluno gera a CHAVE DE ENTREGA (LIGA2-..., curta) e cola no grupo do
-    Cogno. O Cogno refaz a conta, da a nota e devolve um CREDITO (CREDITO-...)
+    Cogno. O Cogno confere, refaz a conta e devolve um CREDITO (CREDITO-...)
     com o total confirmado do nivel; perguntas e extras vem em creditos a parte.
     So as moedas dos creditos colados entram no saldo.
 
@@ -856,7 +856,7 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
             continue
         if nv[n]["estado"] == "sem_codigo":
             return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
-                    "texto": "Você terminou o %s. Entregue a chave no chat do Cogno: ele responde com a nota e com o "
+                    "texto": "Você terminou o %s. Entregue a chave no chat do Cogno: ele confere e responde com o "
                              "código de abertura do %s." % (anterior, NOME[n])}
         c = next((c for c in itens if c["estado"] in ("aberto", "pausado")), None) or next(c for c in itens if not c["resolvido_em"])
         continuar = c["estado"] in ("aberto", "pausado")
