@@ -1145,7 +1145,7 @@ INSIGNIAS = (
     ("recuperacao", "Recuperação", "O prazo de um nível passou, e mesmo assim fechou o nível inteiro.", "resiliencia", 4),
     ("constancia", "Constância", "Acertou etapas ou resolveu chamados em 10 dias diferentes.", "resiliencia", 5),
     ("reconhecido", "Reconhecido", "Acertou a pergunta do Cogno em 3 níveis.", "resiliencia", 6),
-    ("mestre", "Mestre da disciplina", "Fechou os 4 níveis de uma disciplina.", "resiliencia", 10),
+    ("mestre", "Disciplina dominada", "Fechou os 4 níveis de uma disciplina.", "resiliencia", 10),
     ("youtube", "YouTube", "Inscreva-se no canal da Liga e comente num episódio com o seu #.", "redes", 11),
     ("medium", "Medium", "Siga a Liga no Medium e comente num capítulo com o seu #.", "redes", 12),
     ("linkedin", "LinkedIn", "Siga a Liga no LinkedIn e comente num post com o seu #.", "redes", 13),

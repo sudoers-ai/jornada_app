@@ -290,6 +290,7 @@ def main(fotos=None):
         expect(pg.locator(".grupo-insignias:visible")).to_have_count(1)
         pg.get_by_role("tab", name=re.compile("Jornadas")).click()
         expect(pg.locator("#insignias-jornadas")).to_contain_text("Data Engineer")
+        expect(pg.locator("#insignias-resiliencia")).to_contain_text("Disciplina dominada")
         pg.get_by_role("tab", name=re.compile("Redes")).click()
         # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
         pg.locator(".insignia-botao", has_text="YouTube").click()

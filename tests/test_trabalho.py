@@ -644,6 +644,14 @@ class Caminho(Ambiente):
         base = [i for i in r["insignias"] if i["grupo"] not in ("professor", "jornadas") and i["id"] not in ("recrutador", "segredo", "nova")]
         self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
 
+    def test_insignia_10_e_disciplina_dominada(self):
+        """A 10 (id mestre) e a Disciplina dominada: so o nome mudou. Mestre dos Dados e o titulo, a 25."""
+        self.assertEqual([i for i in trabalho.INSIGNIAS if i[4] == 10],
+                         [("mestre", "Disciplina dominada", "Fechou os 4 níveis de uma disciplina.", "resiliencia", 10)])
+        r = trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 10), DIA)
+        self.assertEqual(r["mensagem"], "Insígnia Disciplina dominada! O Cogno confirmou.")
+        self.assertEqual(trabalho._NOME_INSIGNIA[25][1], "Mestre dos Dados")
+
     def test_chave_com_etapa_antes_do_codigo_e_brasao(self):
         trabalho.cadastrar("Ana Souza", EMAIL, indicado=trabalho.codigo_heroi("bia@email.com"), brasao={"emblema": 7, "cor": 1})
         antes = DIA - dt.timedelta(days=4)
