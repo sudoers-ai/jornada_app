@@ -117,6 +117,7 @@
     let resto = location.hash.replace(/^#\/?/, '');
     if (resto === 'evoluir') return { tela: 'evoluir' };
     if (resto === 'moedas') return { tela: 'moedas' };
+    if (SITE && resto === 'entrar') return { tela: 'entrar' };   // o cadastro do aluno no site, com o certificado de aluno
     if (resto === 'liga' || resto.startsWith('liga/')) return { tela: 'liga', sala: resto.slice(5) };
     if (resto.startsWith('t/')) {
       const [id = '', sub = '', c = ''] = resto.slice(2).split('/').filter(Boolean).map(dec);
@@ -590,7 +591,7 @@
   function painelAluno() {
     if (!ehAluno()) {
       return h('div', { class: 'convite' }, h('span', null, h('b', null, 'É da Liga Sudoers (Os escolhidos)? '), 'Alunos e mentorandos entram aqui para entregar o trabalho pelo app e ganhar moedas da Liga.'),
-        h('button', { class: 'botao-2', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga (Os escolhidos)'),
+        h('button', { class: 'botao-2', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga (Os escolhidos)'),
         linkWhatsapp('botao-2 whatsapp', '💬 Grupo da Liga no WhatsApp'));
     }
     const r = W.resumo;
@@ -3474,7 +3475,7 @@
         h('div', { class: 'carteira-escudo' }, svgDe(svgTexto('#4b5d52', '', 0, '?'), 'brasao', 86)),
         h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'), h('b', null, 'Sem identidade ainda'),
           h('span', null, 'Entre na Liga para receber o seu brasão e o seu número de Guardião. '),
-          h('button', { class: 'botao-leve', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga ▶')));
+          h('button', { class: 'botao-leve', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga ▶')));
     }
     const al = E.inicio.aluno;
     const r = W.resumo;
@@ -3583,7 +3584,7 @@
         h('span', { class: 'hud-vazio grande', 'aria-hidden': 'true' }, '?'),
         h('div', { class: 'cresce' }, h('h2', { class: 'liga-h2' }, 'Certificados são de quem tem identidade na Liga'),
           h('p', null, 'Entre na Liga Sudoers (Os escolhidos), conclua a trilha de uma disciplina e entregue a chave ao Cogno: o certificado aparece aqui, com o seu código de Guardião.'),
-          h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
+          h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
     }
     const lista = r.certificados || [];
     const emitidos = lista.filter((c) => c.estado === 'emitido');
@@ -3723,7 +3724,7 @@
       h('span', { class: 'hud-vazio grande', 'aria-hidden': 'true' }, '?'),
       h('div', { class: 'cresce' }, h('h2', { class: 'liga-h2' }, 'Você ainda não tem identidade na Liga'),
         h('p', null, 'Quem entra na Liga Sudoers (Os escolhidos) recebe um brasão com o seu número de Guardião, junta insígnias e entrega o trabalho pelo app.'),
-        h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
+        h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
   }
 
   function salaLenda() {
@@ -3858,7 +3859,7 @@
         h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Pronto para começar?'),
           h('p', null, ehAluno() ? 'Abra a disciplina do seu módulo e vá em Meu trabalho.' : 'Escolha uma disciplina. Se você é da Liga Sudoers (Os escolhidos), entre para entregar o trabalho pelo app.')),
         ehAluno() ? h('a', { class: 'botao', href: '#/', style: 'text-decoration:none' }, 'Escolher a disciplina ▶')
-          : h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => { location.hash = '#/'; }) }, 'Entrar na Liga (Os escolhidos) ▶')));
+          : h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => { location.hash = '#/'; }) }, 'Entrar na Liga (Os escolhidos) ▶')));
   }
 
   /** Na sala Missões: o campo do crédito das tarefas da Liga, fora das disciplinas, e quanto ele já somou. */
@@ -3923,6 +3924,161 @@
     });
   }
 
+  // ------------------------------------------------------ entrar no site
+  // No site da Jornada, o aluno entra na Liga sem instalar nada: o cadastro gera o certificado de aluno, o CERT-
+  // versao 2 com o titulo Recruta (o contrato esta no trabalho.py). Tudo e calculado aqui, no navegador: o nome e o
+  // e-mail nao vao para servidor nenhum e ficam so neste navegador, numa chave propria (nada do Mestre). O aluno cola
+  // a mensagem no grupo da Liga, e o Cogno responde com o codigo de abertura de Primeiros passos.
+  const ALUNO_SITE = 'aluno_site';   // localStorage: jornada.aluno_site
+  const FAIXAS_IDADE = ['não informada', 'até 12 anos', '13 a 17 anos', '18 a 24 anos', '25 a 34 anos', '35 a 44 anos', '45 a 59 anos', '60 anos ou mais'];
+  const CERT_EPOCA = Date.UTC(2026, 0, 1);
+  const BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // a base 32 de Crockford, como o _b32 do trabalho.py
+  const TABELA_CRC = Array.from({ length: 256 }, (_, n) => {
+    for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
+    return n >>> 0;
+  });
+  /** O CRC-32 do zlib. */
+  const crc32 = (bytes) => (bytes.reduce((c, b) => TABELA_CRC[(c ^ b) & 0xFF] ^ (c >>> 8), 0xFFFFFFFF) ^ 0xFFFFFFFF) >>> 0;
+  /** O valor (BigInt) em base 32, completado com zeros a direita ate fechar 5 bits, como o _b32. */
+  function base32(valor, bits) {
+    const sobra = (5 - (bits % 5)) % 5;
+    let v = BigInt(valor) << BigInt(sobra);
+    let s = '';
+    for (let i = 0; i < (bits + sobra) / 5; i++) { s = BASE32[Number(v & 31n)] + s; v >>= 5n; }
+    return s;
+  }
+  const normalizarEmail = (email) => String(email || '').trim().toLowerCase();
+  /** O numero do codigo de heroi: os 30 primeiros bits do SHA-256 de 'liga1:email:' + o e-mail (codigo_email). */
+  async function codigoEmail(email) {
+    const h_ = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('liga1:email:' + normalizarEmail(email))));
+    return ((h_[0] << 24) | (h_[1] << 16) | (h_[2] << 8) | h_[3]) >>> 2;
+  }
+  /** O CERT- versao 2 (token_aluno): heroi(30) | versao(3) | titulo(5) faixa(3) reservado(12) | dia(14), e o CRC. */
+  async function tokenAluno(email, titulo, faixa, dia) {
+    const heroi = BigInt(await codigoEmail(email));
+    const [a, m, d] = dia.split('-').map(Number);
+    const dias = BigInt(Math.max(0, Math.round((Date.UTC(a, m - 1, d) - CERT_EPOCA) / 864e5)));
+    const n = (heroi << 37n) | (2n << 34n) | (BigInt((titulo << 15) | (faixa << 12)) << 14n) | dias;
+    const bytes = [67, 69, 82, 84];   // 'CERT' e os 9 bytes de n
+    for (let i = 8; i >= 0; i--) bytes.push(Number((n >> BigInt(8 * i)) & 255n));
+    const corpo = base32(((n & ((1n << 37n) - 1n)) << 16n) | BigInt(crc32(bytes) & 0xFFFF), 53);
+    return 'CERT-' + base32(heroi, 30) + '-' + corpo.slice(0, 4) + '-' + corpo.slice(4, 8) + '-' + corpo.slice(8);
+  }
+  const hojeLocal = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-'); };
+  /** As mesmas regras e mensagens do cadastrar() do trabalho.py, mais a faixa de idade. */
+  function validarAlunoSite(nome, email, faixa) {
+    nome = String(nome || '').split(/\s+/).filter(Boolean).join(' ');
+    email = normalizarEmail(email);
+    if ([...nome].length < 3) return { campo: 'nome', erro: 'Escreva o seu nome completo, como está na faculdade.' };
+    if ([...nome].length > 80) return { campo: 'nome', erro: 'O nome pode ter até 80 letras.' };
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || [...email].length > 120) return { campo: 'email', erro: 'Este e-mail não parece completo. Exemplo: ana.souza@email.com' };
+    if (!(faixa >= 1 && faixa < FAIXAS_IDADE.length)) return { campo: 'faixa', erro: 'Escolha a sua faixa de idade.' };
+    return { nome, email, faixa };
+  }
+  const alunoSite = () => {
+    const a = memoria.ler(ALUNO_SITE, null);
+    return a && [a.nome, a.heroi, a.dia, a.cert].every((x) => typeof x === 'string') ? a : null;
+  };
+
+  /** O link da faixa do site: Entrar na Liga, ou o certificado de quem ja fez o cadastro. */
+  function pintarFaixaSite() {
+    const a = document.querySelector('.site-entrar');
+    if (a) a.textContent = alunoSite() ? 'Meu certificado ▶' : 'Entrar na Liga ▶';
+  }
+
+  /** Entrar na Liga: na Jornada instalada, a apresentacao com o cadastro; no site, a tela do certificado de aluno. */
+  function entrarNaLiga(depois) {
+    if (SITE) location.hash = '#/entrar';
+    else apresentacao(depois);
+  }
+
+  function renderEntrar() {
+    document.title = 'Entre na Liga Sudoers · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'Entrar na Liga'));
+    E.doc = null;
+    const al = alunoSite();
+    const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
+      h('h1', null, 'Entre na Liga Sudoers'),
+      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga: o Cogno, o Oráculo, responde com o código de abertura de Primeiros passos, e a sua jornada começa.'));
+    const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(), criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+    const primeiro = raiz.querySelector('input');
+    if (primeiro) primeiro.focus();
+  }
+
+  function formEntrar() {
+    const campo = (rotulo, entrada, ...extra) => {
+      const erro = h('p', { class: 'campo-erro', hidden: true });
+      return { el: h('label', { class: 'campo' }, h('span', null, rotulo), entrada, ...extra, erro), entrada, erro };
+    };
+    const nome = campo('Seu nome completo', h('input', { id: 'j-site-nome', name: 'nome', autocomplete: 'name', maxlength: '80' }));
+    const email = campo('Seu e-mail', h('input', { id: 'j-site-email', name: 'email', type: 'email', autocomplete: 'email', maxlength: '120' }),
+      h('small', { class: 'campo-nota' }, 'Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. O e-mail fica só neste navegador; nada é enviado.'));
+    const faixa = campo('Sua faixa de idade', h('select', { id: 'j-site-faixa', name: 'faixa' },
+      h('option', { value: '' }, 'Escolha'), FAIXAS_IDADE.map((f, i) => (i ? h('option', { value: String(i) }, f) : null))));
+    const campos = { nome, email, faixa };
+    const botao = h('button', { class: 'botao', type: 'submit' }, 'Gerar meu certificado');
+    const enviar = async (ev) => {
+      ev.preventDefault();
+      for (const c of Object.values(campos)) { c.el.classList.remove('ruim'); c.erro.hidden = true; }
+      const v = validarAlunoSite(nome.entrada.value, email.entrada.value, Number(faixa.entrada.value));
+      if (v.erro) {
+        const c = campos[v.campo];
+        c.el.classList.add('ruim');
+        c.erro.textContent = v.erro;
+        c.erro.hidden = false;
+        c.entrada.focus();
+        return;
+      }
+      botao.disabled = true;
+      try {
+        const dia = hojeLocal();
+        const heroi = 'LIGA-' + base32(await codigoEmail(v.email), 30);
+        const cert = await tokenAluno(v.email, 0, v.faixa, dia);
+        memoria.gravar(ALUNO_SITE, { nome: v.nome, email: v.email, faixa: v.faixa, dia, heroi, cert });
+      } catch {
+        botao.disabled = false;
+        recado('Este navegador não conseguiu gerar o certificado. Abra o site num navegador atualizado.', true);
+        return;
+      }
+      pintarFaixaSite();
+      renderEntrar();
+    };
+    return h('form', { class: 'entrar-form', novalidate: true, onsubmit: enviar }, nome.el, email.el, faixa.el, h('div', { class: 'acoes' }, botao));
+  }
+
+  function certificadoAlunoSite(al) {
+    const crianca = al.faixa === 1;   // ate 12 anos: o WhatsApp pede 13 ou mais
+    const mensagem = 'Sou ' + al.nome + ' e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: ' + al.cert;
+    const refazer = () => {
+      try { localStorage.removeItem('jornada.' + ALUNO_SITE); } catch { /* modo privado */ }
+      pintarFaixaSite();
+      renderEntrar();
+    };
+    return h('div', { class: 'entrar-certificado' },
+      h('div', { class: 'cert aluno' }, h('div', { class: 'cert-folha' },
+        h('small', { class: 'cert-rotulo' }, 'Certificado de aluno'),
+        h('b', { class: 'cert-titulo' }, al.nome),
+        h('span', { class: 'cert-meta' }, 'Recruta da Liga Sudoers'),
+        h('span', { class: 'cert-quem' }, 'Código de herói ', h('b', null, al.heroi)),
+        h('span', { class: 'cert-meta' }, 'desde ' + dataCompleta(al.dia)),
+        h('code', { class: 'cert-token' }, al.cert))),
+      crianca ? null : h('ol', { class: 'lista-passos entrar-passos' },
+        h('li', null, 'Copie a mensagem.'),
+        h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
+        h('li', null, 'Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.')),
+      h('p', { class: 'entrar-mensagem' }, mensagem),
+      h('div', { class: 'acoes' },
+        h('button', { class: 'botao', type: 'button', onclick: () => copiarParaColar(mensagem, 'Mensagem copiada.') }, 'Copiar mensagem'),
+        crianca ? null : linkWhatsapp('botao-2 whatsapp', '💬 Entrar no grupo da Liga')),
+      crianca ? h('p', { class: 'entrar-kids' }, 'O grupo da Liga é no WhatsApp, que pede 13 anos ou mais. O canal kids da Liga vem aí. Até lá, guarde o seu certificado e mostre a um responsável.') : null,
+      h('button', { class: 'link-discreto', type: 'button', onclick: refazer }, 'Refazer o cadastro'));
+  }
+
   // ------------------------------------------------------------ navegacao
   async function recarregarInicio() {
     try { E.inicio = await api('GET', 'inicio'); } catch { return; }
@@ -3950,6 +4106,7 @@
     else if (E.rota.tela === 'moedas') renderMoedas();
     else if (E.rota.tela === 'evoluir') renderEvoluir();
     else if (E.rota.tela === 'liga') renderLiga();
+    else if (E.rota.tela === 'entrar') renderEntrar();
     else renderDisciplina(E.rota);
     atualizarBancada();
   }
@@ -3993,8 +4150,10 @@
       document.body.classList.add('site');
       document.querySelector('.topo').after(h('div', { class: 'site-faixa', role: 'note' },
         h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
+        h('a', { class: 'site-entrar', href: '#/entrar' }),
         h('a', { href: rotaEtapa1() }, 'Instale a Jornada na sua máquina ▶'),
         linkWhatsapp('whatsapp', '💬 Entre no grupo da Liga no WhatsApp')));
+      pintarFaixaSite();
     }
     $('j-principal').addEventListener('click', aoClicarNoConteudo);
     $('j-lateral').addEventListener('click', aoClicarNoConteudo);
