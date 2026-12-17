@@ -1156,3 +1156,4 @@ body.site #j-noar, body.site #j-alternar-bancada, body.site #j-terminais, body.s
 a.whatsapp { color: #25D366 !important; }
 .botao-2.whatsapp { border-color: rgba(37, 211, 102, .55); }
 .botao-2.whatsapp:hover { border-color: #25D366; background: rgba(37, 211, 102, .08); }
+a.chat-cogno { color: #25D366; }

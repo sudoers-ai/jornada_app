@@ -100,7 +100,8 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `mestre.json`, só com o que já é público, feito aqui com
   `JORNADA_CONFIG=<cadastro do Mestre> python3 -m jornada.site --exportar-mestre mestre.json`, e gera com `--mestre mestre.json`.
 - O grupo da Liga no WhatsApp (`GRUPO_WHATSAPP` no `app.js`) aparece na faixa do site, no destaque de Primeiros passos
-  e no convite "Entrar na Liga" da Jornada instalada.
+  e no convite "Entrar na Liga" da Jornada instalada. Ele é o chat do Cogno, onde o aluno pega os códigos de abertura e
+  entrega a chave: cada "chat do Cogno" na tela é um link para ele (`chatCogno()` e `comChat()`).
 
 ## Como criar o repositório de uma disciplina
 
