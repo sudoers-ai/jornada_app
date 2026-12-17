@@ -3982,8 +3982,11 @@
 
   /** O link da faixa do site: Entrar na Liga, ou o certificado de quem ja fez o cadastro. */
   function pintarFaixaSite() {
+    const al = alunoSite();
     const a = document.querySelector('.site-entrar');
-    if (a) a.textContent = alunoSite() ? 'Meu certificado ▶' : 'Entrar na Liga ▶';
+    if (a) a.textContent = al ? 'Meu certificado ▶' : 'Entrar na Liga ▶';
+    const grupo = document.querySelector('.site-faixa a.whatsapp');
+    if (grupo) grupo.hidden = !!al && al.faixa === 1;   // ate 12 anos: sem o grupo do WhatsApp, nem na faixa
   }
 
   /** Entrar na Liga: na Jornada instalada, a apresentacao com o cadastro; no site, a tela do certificado de aluno. */
@@ -4039,7 +4042,7 @@
         const dia = hojeLocal();
         const heroi = 'LIGA-' + base32(await codigoEmail(v.email), 30);
         const cert = await tokenAluno(v.email, 0, v.faixa, dia);
-        memoria.gravar(ALUNO_SITE, { nome: v.nome, email: v.email, faixa: v.faixa, dia, heroi, cert });
+        memoria.gravar(ALUNO_SITE, { nome: v.nome, faixa: v.faixa, dia, heroi, cert });   // o e-mail nao fica guardado
       } catch {
         botao.disabled = false;
         recado('Este navegador não conseguiu gerar o certificado. Abra o site num navegador atualizado.', true);
@@ -4070,7 +4073,8 @@
       crianca ? null : h('ol', { class: 'lista-passos entrar-passos' },
         h('li', null, 'Copie a mensagem.'),
         h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
-        h('li', null, 'Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.')),
+        h('li', null, 'Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.'),
+        h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
       h('p', { class: 'entrar-mensagem' }, mensagem),
       h('div', { class: 'acoes' },
         h('button', { class: 'botao', type: 'button', onclick: () => copiarParaColar(mensagem, 'Mensagem copiada.') }, 'Copiar mensagem'),

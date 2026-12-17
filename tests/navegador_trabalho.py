@@ -512,7 +512,8 @@ def site_aluno(nav, foto, tmp):
     assert cogno_teste.ler_certificado(token) == {"tipo": "titulo", "heroi": cogno_teste.codigo_heroi(EMAIL), "titulo": 0,
                                                   "nome_titulo": "Recruta", "faixa": 4, "dia": hoje.isoformat()}
     expect(pg.locator(".entrar-passos li")).to_have_text(["Copie a mensagem.", "Entre no grupo da Liga no WhatsApp.",
-                                                          "Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos."])
+                                                          "Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.",
+                                                          "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
     pg.get_by_role("button", name="Copiar mensagem").click()
     mensagem = "Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token
     assert pg.evaluate("window.copiado") == mensagem, pg.evaluate("window.copiado")
@@ -522,8 +523,9 @@ def site_aluno(nav, foto, tmp):
     assert principal.evaluate("(el) => el.scrollWidth <= el.clientWidth"), "a tela passa da largura do celular"
     foto(pg, "site-certificado")
     # fica só neste navegador, numa chave propria; volta no dia seguinte
-    salvo = json.loads(pg.evaluate("localStorage.getItem('jornada.aluno_site')"))
-    assert (salvo["email"], salvo["cert"]) == (EMAIL, token), salvo
+    guardado = pg.evaluate("localStorage.getItem('jornada.aluno_site')")
+    salvo = json.loads(guardado)
+    assert salvo["cert"] == token and "email" not in salvo and EMAIL not in guardado.lower(), salvo   # o e-mail nao fica
     pg.reload()
     expect(pg.locator(".cert-token")).to_have_text(token)
     mesma_tela(inicio, tela_do_mestre())
@@ -543,7 +545,7 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".entrar .whatsapp")).to_have_count(0)
     expect(pg.locator(".entrar-passos")).to_have_count(0)
     expect(pg.get_by_role("button", name="Copiar mensagem")).to_be_visible()
-    expect(pg.locator(".site-faixa a.whatsapp")).to_have_attribute("href", grupo)   # o link do grupo continua na faixa
+    expect(pg.locator(".site-faixa a.whatsapp")).to_be_hidden()   # nem o link do grupo na faixa do topo
     foto(pg, "site-certificado-ate-12")
     mesma_tela(inicio, tela_do_mestre())
     # nada foi para servidor nenhum: nenhuma requisicao levou o e-mail nem o nome
