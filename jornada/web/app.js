@@ -3835,9 +3835,10 @@
         h('div', null,
           h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho.'),
           linkWhatsapp('botao whatsapp', '💬 Entrar no grupo da Liga')),
-        h('dl', null, exemplos.map(([quando, frase], i) => [h('dt', null, quando), h('dd', null, frase), i ? null
-          : h('p', { class: 'fale-cadastro' }, SITE ? h('a', { href: '#/entrar' }, 'Ainda não tem o certificado de aluno? Faça o cadastro ▶')
-            : ['O certificado de aluno sai no cadastro do site da Jornada: ', fora(SITE_JORNADA + '#/entrar', 'sudoers-ai.github.io/#/entrar'), '.'])]))),
+        h('div', null,
+          h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)])),
+          h('p', { class: 'fale-cadastro' }, SITE ? h('a', { href: '#/entrar' }, 'Ainda não tem o certificado de aluno? Faça o cadastro ▶')
+            : ['O certificado de aluno sai no cadastro do site da Jornada: ', fora(SITE_JORNADA + '#/entrar', 'sudoers-ai.github.io/#/entrar'), '.']))),
       h('h2', { class: 'liga-h2' }, 'O que ele não faz'),
       h('ul', { class: 'oraculo-nao' },
         h('li', null, 'Não dá moedas a quem pede: o Oráculo entrega, ninguém pede.'),
