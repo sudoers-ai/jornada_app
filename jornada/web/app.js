@@ -3488,7 +3488,7 @@
       : episodio(proxima[0] === 'bit1' ? 'O Despertar do Bit · missão de vídeo' : 'A Guerra dos Dados · sua missão agora', proxima);
     const caixa = h('section', { class: 'transmissao', id: 'j-transmissao', 'aria-label': 'Transmissão da Liga Sudoers' },
       h('div', { class: 'transmissao-barra' },
-        h('span', { class: 'ao-vivo' }, h('i', { 'aria-hidden': 'true' }), 'Transmissão do Oráculo'),
+        h('a', { class: 'ao-vivo', href: '#/liga/oraculo', title: 'Quem é o Oráculo?' }, h('i', { 'aria-hidden': 'true' }), 'Transmissão do Oráculo'),
         h('span', { class: 'ameaca' }, '⚠ Invasão em curso · Legião do Dado Sujo')),
       h('div', { class: 'transmissao-corpo' },
         h('div', { class: 'cresce' },
@@ -3527,6 +3527,7 @@
     ['identidade', 'Identidade', 'brasão e insígnias'],
     ['certificados', 'Certificados', 'trilhas concluídas'],
     ['lenda', 'A lenda', 'a Liga contra a Legião'],
+    ['oraculo', 'O Oráculo', 'quem é o Cogno'],
     ['saga', 'A saga', 'vídeos e livros'],
     ['mandamentos', 'Mandamentos', 'o caminho do Mestre'],
     ['missoes', 'Missões', 'pontos de herói'],
@@ -3716,7 +3717,7 @@
         h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda as técnicas para dominar os dados.'),
         h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. O antigo Mestre desapareceu, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
         h('p', null, 'Nas disciplinas, a Liga também é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
-        h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é o Cogno, o Oráculo da Liga.')),
+        h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é ', h('a', { href: '#/liga/oraculo' }, 'o Cogno, o Oráculo da Liga'), '.')),
       h('div', { class: 'versus' },
         h('section', { class: 'lado lado-liga' },
           h('p', { class: 'lado-rotulo' }, 'Os Guardiões'), h('h2', null, 'A Liga Sudoers'),
@@ -3737,6 +3738,71 @@
             ['Infiltração silenciosa', 'Tática 2', 'Agem nas sombras do sistema e deixam portas dos fundos que olhos destreinados não veem.'],
             ['Atalhos falsos', 'Tática 3', 'Vendem atalhos para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
           ].map(ficha)))));
+  }
+
+  // O Oraculo: quem e o Cogno. A mente dele e de verdade e tem codigo aberto (os repositorios publicos cogno-* da sudoers-ai)
+  const REPO_COGNO = (r) => 'https://github.com/sudoers-ai/' + r;
+  const MENTE_ORACULO = [
+    ['NOUMENO', 'percebe', 'Entende a gíria e o idioma e reescreve a sua mensagem do jeito mais claro.'],
+    ['NER', 'entende', 'Acha a intenção, o sentimento, os nomes e os dados pessoais. Os dados pessoais são achados por regra, nunca pelo modelo.'],
+    ['ID', 'decide o caminho', 'Lembra o objetivo da conversa, presta atenção e barra o que não é seguro, sem usar modelo de linguagem.'],
+    ['EGO', 'age', 'Chama as ferramentas e junta os dados. Ele não escreve a resposta.'],
+    ['SUPEREGO', 'julga e fala', 'Confere se é verdade, se está no escopo e se bate com os dados. Só então responde, na voz do Oráculo.'],
+  ];
+  const CORPO_ORACULO = [
+    ['A mente', [['cogno-anima', 'as cinco etapas acima: o cérebro do Oráculo'], ['cogno-soma', 'roda as etapas na ordem e devolve ao EGO o que o SUPEREGO não aprovou'], ['cogno-persona', 'quem ele é em cada lugar: o escopo, os limites e a voz']]],
+    ['A memória', [['cogno-engram', 'as lembranças, o mapa do que ele sabe e a conversa recente. O hypnos arruma tudo enquanto ele dorme']]],
+    ['Os sentidos', [['cogno-gateway', 'os canais: WhatsApp, Telegram e web. É por aqui que você fala com ele'], ['cogno-vox', 'a boca e os ouvidos: transforma áudio em texto e texto em áudio'], ['cogno-synapse', 'as sinapses: ligam a mente aos modelos de linguagem, locais ou na nuvem, com reserva se um falhar']]],
+    ['As mãos', [['cogno-cortex', 'as habilidades que ele aprende'], ['cogno-mcp', 'as ferramentas de fora, pelo protocolo MCP'], ['cogno-praxis', 'os ofícios prontos; o primeiro é a recepção e a agenda']]],
+    ['O escudo', [['cogno-aegis', 'a segurança: criptografia e conferência de segredos'], ['cogno-homeo', 'a homeostase: mantém tudo de pé quando um serviço cai'], ['cogno-sync', 'a coordenação quando ele roda em vários lugares ao mesmo tempo']]],
+    ['Quem cuida dele', [['cogno-observability', 'os olhos de quem opera o Oráculo'], ['cogno-meter', 'a medida do uso'], ['cogno-herald', 'o mensageiro: e-mail e convites de agenda']]],
+  ];
+
+  function salaOraculo() {
+    const fazer = [
+      ['🔓', 'Manda o código de abertura', 'De cada nível de cada disciplina (começa com OS-). Sem ele, as etapas ficam guardadas, mas não valem moedas.'],
+      ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e dá a nota do trabalho.'],
+      ['❓', 'Faz a pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
+      ['🪙', 'Entrega moedas, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
+      ['📜', 'Confere certificados e missões', 'Os certificados pelo código único de cada um, e as missões das redes pelo seu # de herói.'],
+    ];
+    const exemplos = [
+      ['Pedir o código de abertura', 'Quero o código de abertura do Júnior de jornada_primeiros_passos.'],
+      ['Entregar o trabalho', 'Cole a chave que a Jornada copiou em Meu trabalho.'],
+      ['Conferir um certificado', 'Este certificado é válido? CERT-…'],
+      ['Cumprir uma missão das redes', 'Comentei no episódio 00 com o meu #. O link é…'],
+    ];
+    return h('div', { class: 'oraculo' },
+      h('blockquote', { class: 'lenda-pergaminho' }, h('small', null, 'Transmissão do Oráculo'),
+        h('p', null, '«A Legião polui a verdade com dúvidas. Eu não acredito no que não posso conferir.»')),
+      h('div', { class: 'oraculo-intro' },
+        h('p', null, 'O Oráculo da Liga se chama ', h('b', null, 'Cogno'), '. Ele é uma ', h('b', null, 'inteligência artificial'), ' feita pela Sudoers: é quem fala na Transmissão, quem confere cada passo da sua jornada e quem, no fim, reconhece o novo ', h('b', null, 'Mestre dos Dados'), '.'),
+        h('p', null, 'A Legião do Dado Sujo vence quando ninguém confere. Por isso o Oráculo foi feito para conferir: o que dá para conferir por regra, ele confere por regra, e o modelo de linguagem só fala depois que o juiz aprova.'),
+        h('p', null, 'Por trás dele estão os professores e a coordenação. As insígnias dos professores e o primeiro mandamento dependem de gente, não de máquina.')),
+      h('h2', { class: 'liga-h2' }, 'Como o Oráculo pensa'),
+      h('ol', { class: 'oraculo-mente' }, MENTE_ORACULO.map(([nome, faz, texto]) =>
+        h('li', null, h('small', null, faz), h('b', null, nome), h('p', null, texto)))),
+      h('p', { class: 'oraculo-drift' }, 'E o ', h('b', null, 'Drift'), ', atravessando tudo: percebe quando a conversa se desvia do objetivo.'),
+      h('p', { class: 'oraculo-aula' }, h('b', null, 'Para quem estuda dados e IA: '), 'o Oráculo é um caso real. O código das partes abaixo é aberto, no GitHub da Sudoers. Abra, leia e compare com o que você aprende nas disciplinas.'),
+      h('h2', { class: 'liga-h2' }, 'O corpo do Oráculo'),
+      h('div', { class: 'oraculo-corpo' }, CORPO_ORACULO.map(([titulo, partes]) =>
+        h('section', null, h('h3', null, titulo), h('ul', null, partes.map(([repo, texto]) =>
+          h('li', null, fora(REPO_COGNO(repo), repo), h('span', null, texto))))))),
+      h('h2', { class: 'liga-h2' }, 'O que ele faz por você'),
+      h('ul', { class: 'oraculo-faz' }, fazer.map(([icone, titulo, texto]) =>
+        h('li', null, h('span', { class: 'icone', 'aria-hidden': 'true' }, icone), h('div', null, h('b', null, titulo), h('p', null, texto))))),
+      h('h2', { class: 'liga-h2' }, 'Fale com ele'),
+      h('div', { class: 'oraculo-fale' },
+        h('div', null,
+          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho.'),
+          linkWhatsapp('botao whatsapp', '💬 Entrar no grupo da Liga')),
+        h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)]))),
+      h('h2', { class: 'liga-h2' }, 'O que ele não faz'),
+      h('ul', { class: 'oraculo-nao' },
+        h('li', null, 'Não dá moedas a quem pede: o Oráculo entrega, ninguém pede.'),
+        h('li', null, 'Não tira nota por dica: dica tira moedas, não nota.'),
+        h('li', null, 'Não guarda as suas notas nem as suas entregas: tudo vai na chave que você cola.'),
+        h('li', null, 'Não vê a sua máquina: quem confere os passos é a Jornada, com o ', h('code', null, 'make conferir'), '.')));
   }
 
   function salaSaga() {
@@ -3786,7 +3852,7 @@
       h('h1', null, 'Procuram-se novos Guardiões'));
     const pedida = lerRota().sala;
     let sala = SALAS_LIGA.some(([id]) => id === pedida) ? pedida : (ehAluno() ? 'identidade' : 'lenda');
-    const conteudo = { identidade: salaIdentidade, certificados: salaCertificados, lenda: salaLenda, saga: salaSaga, mandamentos: secaoMandamentos, missoes: salaMissoes, evoluir: salaEvoluir };
+    const conteudo = { identidade: salaIdentidade, certificados: salaCertificados, lenda: salaLenda, oraculo: salaOraculo, saga: salaSaga, mandamentos: secaoMandamentos, missoes: salaMissoes, evoluir: salaEvoluir };
     const salas = SALAS_LIGA.map(([id]) => h('section', { class: 'liga-sala', id: 'sala-' + id, role: 'tabpanel', 'aria-labelledby': 'aba-' + id, hidden: id !== sala }, conteudo[id]()));
     const abas = h('div', { class: 'liga-abas', role: 'tablist', 'aria-label': 'Salas da Liga' }, SALAS_LIGA.map(([id, nome, sub], i) =>
       h('button', { class: 'liga-aba', type: 'button', role: 'tab', id: 'aba-' + id, 'aria-controls': 'sala-' + id, 'aria-selected': String(id === sala),

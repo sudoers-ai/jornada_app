@@ -1157,3 +1157,44 @@ a.whatsapp { color: #25D366 !important; }
 .botao-2.whatsapp { border-color: rgba(37, 211, 102, .55); }
 .botao-2.whatsapp:hover { border-color: #25D366; background: rgba(37, 211, 102, .08); }
 a.chat-cogno { color: #25D366; }
+/* a sala O Oraculo: quem e o Cogno */
+a.ao-vivo { text-decoration: none; }
+a.ao-vivo:hover { text-decoration: underline; }
+.oraculo-intro { columns: 2 320px; column-gap: 28px; margin: 0 0 4px; }
+.oraculo-intro p { margin: 0 0 10px; break-inside: avoid; }
+.oraculo-mente { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.oraculo-mente li { position: relative; padding: 14px 14px 12px; border: 1px solid #1c4a30; border-radius: 12px; background: rgba(0, 0, 0, .35); }
+.oraculo-mente li:not(:last-child)::after { content: '→'; position: absolute; right: -12px; top: 16px; color: var(--destaque); font: 700 14px var(--mono); }
+.oraculo-mente small { font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-3); }
+.oraculo-mente b { display: block; font: 800 15px var(--mono); letter-spacing: .06em; color: var(--destaque); text-shadow: 0 0 14px rgba(61, 255, 143, .35); }
+.oraculo-mente p { margin: 6px 0 0; font-size: 13.5px; color: var(--tinta-2); }
+.oraculo-drift { margin: 10px 0 0; font-size: 13.5px; color: var(--tinta-2); }
+.oraculo-aula { margin: 16px 0 0; padding: 12px 16px; border-left: 3px solid var(--ouro); border-radius: 0 10px 10px 0; background: rgba(255, 200, 60, .06); color: var(--tinta-2); }
+.oraculo-corpo { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.oraculo-corpo section { padding: 14px 16px; border: 1px solid #1c4a30; border-radius: 12px; background: rgba(0, 0, 0, .3); }
+.oraculo-corpo h3 { margin: 0 0 8px; font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--destaque); }
+.oraculo-corpo ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.oraculo-corpo li a { font: 700 14px var(--mono); }
+.oraculo-corpo li span { display: block; font-size: 13px; color: var(--tinta-2); }
+.oraculo-faz { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.oraculo-faz li { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid #1c4a30; border-radius: 12px; background: rgba(0, 0, 0, .3); }
+.oraculo-faz .icone { font-size: 22px; line-height: 1.2; }
+.oraculo-faz b { display: block; color: var(--tinta); }
+.oraculo-faz p { margin: 2px 0 0; font-size: 13.5px; color: var(--tinta-2); }
+.oraculo-fale { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 18px; align-items: start; padding: 16px 18px;
+  border: 1px solid rgba(37, 211, 102, .45); border-radius: 12px; background: rgba(37, 211, 102, .05); }
+.oraculo-fale p { margin: 0 0 12px; color: var(--tinta-2); }
+.oraculo-fale .botao.whatsapp { display: inline-block; color: #04120a !important; background: #25D366; border-color: #25D366; }
+.oraculo-fale dl { margin: 0; display: grid; gap: 6px; }
+.oraculo-fale dt { font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-3); }
+.oraculo-fale dd { margin: 0 0 6px; padding: 7px 10px; border-radius: 8px; background: rgba(0, 0, 0, .45); font: 13.5px var(--mono); color: var(--tinta); }
+.oraculo-nao { margin: 0; padding-left: 20px; color: var(--tinta-2); }
+.oraculo-nao li { margin: 4px 0; }
+@media (max-width: 960px) {
+  .oraculo-mente { grid-template-columns: 1fr; }
+  .oraculo-mente li::after { display: none; }
+  .oraculo-fale { grid-template-columns: 1fr; }
+}
+/* com 8 salas, as abas cabem numa linha so na largura da central */
+.liga-aba { padding: 9px 10px 10px; }
+.liga-aba b { font-size: 14.5px; }
