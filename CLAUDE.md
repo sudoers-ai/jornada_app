@@ -34,7 +34,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
 * **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`; e-mail 0 = código da turma),
   o crédito (`CREDITO-…`; a disciplina 0, `LIGA_ID`, é reservada para o crédito de uma tarefa da Liga: o nível é ignorado e só a classe extra vale), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
   herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
-  (`CERT-…`: o código de herói, a disciplina e o dia em que a trilha fechou, com 16 bits de conferência; o título de Mestre dos Dados, o `BRASAO-` regra 25, também vira um `CERT-`, com a disciplina reservada `0xFFFFF`) e o
+  (`CERT-…`: o código de herói, a disciplina e o dia em que a trilha fechou, com 16 bits de conferência; o título de Mestre dos Dados, o `BRASAO-` regra 25, também vira um `CERT-`, com a disciplina reservada `0xFFFFF`; a versão 2 é o certificado de aluno e os títulos, logo abaixo) e o
   `BRASAO-…` (insígnia, pontos de resiliência ou borda, com a frase do Cogno entre « » conferida por 16
   bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato, inclusive os badges das jornadas, de 20 a 24 e o 26 (DBRE), a Base própria, 27, e a GitHub, 28; que insígnia
   cumpre cada mandamento está em `MANDAMENTOS`, no `app.js`). `tests/cogno_teste.py` é uma
@@ -43,6 +43,29 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
 * **A lista de etapas do `catalogo.json` só cresce no fim** enquanto houver turma: a chave confere as
   etapas pela ordem (`conferencia` de 8 bits sobre os ids). Mudar a ordem ou tirar uma etapa invalida
   as chaves já entregues.
+
+### O `CERT-` versão 2: o certificado de aluno e os títulos
+
+O texto é igual ao da versão 1, `CERT-XXXXXX-XXXX-XXXX-XXX`: n tem 67 bits, herói(30) | versão(3) | campo(20) | dia(14),
+e a conferência é `_crc('CERT', n, 67)`, de 16 bits. O dia conta a partir de `CERT_EPOCA` (1º/1/2026). Na versão 1 o
+campo é a disciplina; na versão 2, título(5) | faixa(3) | reservado(12, sempre 0), com os números de `trabalho.py`:
+
+* `TITULOS`: 0 Recruta, 1 Iniciante, 2 Júnior, 3 Pleno, 4 Sênior, 5 Mestre da jornada, 6 Mestre dos Dados;
+* `FAIXAS` (de idade): 0 não informada, 1 até 12 anos, 2 de 13 a 17, 3 de 18 a 24, 4 de 25 a 34, 5 de 35 a 44,
+  6 de 45 a 59, 7 60 anos ou mais.
+
+O primeiro, o certificado de aluno (Recruta), sai do cadastro no site da Jornada, calculado no navegador (`app.js`);
+só o Cogno sobe o título. `token_aluno(email, titulo, faixa, dia)` gera o token; `ler_certificado` lê as duas
+versões (`tipo` `disciplina` ou `titulo`) e recusa, como versão mais nova, título fora da lista, reservado diferente
+de 0 e versão de 3 a 7. O `tests/cogno_teste.py` faz o mesmo (`certificado_titulo`). Os vetores, que o app, o
+navegador e o Cogno precisam bater:
+
+| e-mail | título | faixa | dia | token |
+|---|---|---|---|---|
+| ana.souza@email.com | 0 | 4 | 2026-12-17 | `CERT-F5VBE7-8200-02QH-SB0` |
+| bruno.lima@email.com | 0 | 2 | 2027-04-12 | `CERT-7GC25T-8100-03MG-Q60` |
+| ana.souza@email.com | 3 | 4 | 2027-05-02 | `CERT-F5VBE7-8E00-03SQ-NWM` |
+| versão 1: ana.souza@email.com, `jornada_primeiros_passos` | | | 2026-12-17 | `CERT-F5VBE7-67XJ-G2QH-HK8` |
 
 ## Mapa do código
 
@@ -100,6 +123,15 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   Actions gera e publica a cada push lá, todo dia e no botão "Run workflow". Ele não tem o e-mail do Mestre: usa o
   `mestre.json`, só com o que já é público, feito aqui com
   `JORNADA_CONFIG=<cadastro do Mestre> python3 -m jornada.site --exportar-mestre mestre.json`, e gera com `--mestre mestre.json`.
+- O cadastro do aluno, só no modo site: a tela `#/entrar` pede nome, e-mail e faixa de idade (1 a 7, obrigatória), com as
+  regras e mensagens do `cadastrar()`, e gera o certificado de aluno, o `CERT-` versão 2 com o título Recruta e o dia de
+  hoje (o contrato está nas regras do app, acima). O navegador calcula tudo (o SHA-256 do código de herói com
+  `crypto.subtle`, o CRC-32 do zlib e a base 32): nenhuma requisição leva o nome ou o e-mail. O e-mail não é guardado; o nome e o certificado ficam só no
+  `localStorage` (`jornada.aluno_site`), longe do que é do Mestre. A tela mostra o cartão, a mensagem para colar no grupo
+  da Liga (o Cogno responde com o código de abertura de Primeiros passos), o link do grupo e "Refazer o cadastro";
+  até 12 anos, sem o grupo (nem na faixa do topo). Todo "Entrar na Liga" do site leva a `#/entrar`, e a faixa do topo ganha
+  "Entrar na Liga ▶", que vira "Meu certificado ▶". O resto do site continua a Jornada do Mestre, só de olhar. O teste
+  de navegador é o `site_aluno`, no fim de `tests/navegador_trabalho.py`.
 - O grupo da Liga no WhatsApp (`GRUPO_WHATSAPP` no `app.js`) aparece na faixa do site, no destaque de Primeiros passos
   e no convite "Entrar na Liga" da Jornada instalada. Ele é o chat do Cogno, onde o aluno pega os códigos de abertura e
   entrega a chave: cada "chat do Cogno" na tela é um link para ele (`chatCogno()` e `comChat()`).

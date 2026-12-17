@@ -9,11 +9,15 @@ Precisa do Playwright e do Chrome.
 """
 import re
 import datetime as dt
+import difflib
+import http.server
+import json
 import os
 import sys
 import tempfile
 import threading
 from pathlib import Path
+from urllib.parse import quote, quote_plus
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
@@ -413,6 +417,7 @@ def main(fotos=None):
         expect(pg.locator(".item", has_text="Créditos da Liga").locator(".valor")).to_have_text("🪙 25")
         expect(pg.locator(".item", has_text="Liga de teste").locator(".valor")).to_have_text("🪙 116")
         foto(pg, "moedas-com-a-liga")
+        erros += site_aluno(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -420,6 +425,138 @@ def main(fotos=None):
         print("ERROS NA PAGINA:", erros)
         return 1
     return 0
+
+
+def site_aluno(nav, foto, tmp):
+    """O site da Jornada (a vitrine): o cadastro do aluno gera o certificado de aluno no navegador, no celular, sem
+    mandar o e-mail nem o nome a lugar nenhum; a Jornada do Mestre continua igual. Devolve os erros da página."""
+    from jornada import site, trabalho
+    mestre = {"aluno": {"nome": "Mestre de Teste", "brasao": {"emblema": 2, "cor": 3}, "desde": "2026-02-01T10:00:00",
+                        "codigo": cogno_teste.codigo_heroi("mestre.teste@email.com")}, "certificados": [], "resiliencia": 0}
+    saida = tmp / "site"
+    site.gerar(saida, Path(os.environ["JORNADA_HOME"]), mestre)
+    grupo = re.search(r"GRUPO_WHATSAPP = '([^']+)'", (saida / "app.js").read_text(encoding="utf-8")).group(1)
+
+    class Pagina(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=str(saida), **kw)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Pagina)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d/" % srv.server_address[1]
+    ctx = nav.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")  # um celular
+    ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
+    pg = ctx.new_page()
+    pg.set_default_timeout(20000)
+    erros, pedidos = [], []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    pg.on("request", lambda r: pedidos.append(r.method + " " + r.url + " " + (r.post_data or "")))
+    principal = pg.locator("#j-principal")
+
+    def tela_do_mestre():
+        """A tela inicial com os dados do Mestre ja carregados (a primeira pintura vem antes deles)."""
+        pg.wait_for_timeout(800)
+        pg.evaluate("location.hash = '#/liga'")
+        expect(pg.locator(".liga h1")).to_be_visible()
+        pg.evaluate("location.hash = '#/'")
+        expect(pg.locator(".painel-aluno h2")).to_have_text("Olá, Mestre")
+        expect(pg.locator(".painel-aluno .moedas")).to_be_visible()
+        pg.wait_for_timeout(300)
+        return principal.inner_text()
+
+    def mesma_tela(antes, depois):
+        diferenca = "\n".join(difflib.unified_diff(antes.splitlines(), depois.splitlines(), lineterm="", n=0))
+        assert antes == depois, "a tela inicial do Mestre mudou com o cadastro do aluno:\n" + diferenca
+
+    pg.goto(url + "#/")
+    inicio = tela_do_mestre()
+    entrar = pg.locator(".site-faixa a.site-entrar")
+    expect(entrar).to_have_text("Entrar na Liga ▶")
+    expect(pg.locator(".site-faixa a.whatsapp")).to_have_attribute("href", grupo)
+    entrar.click()
+    expect(pg).to_have_url(re.compile("#/entrar$"))
+    expect(pg.locator(".entrar h1")).to_have_text("Entre na Liga Sudoers")
+    expect(pg.locator(".entrar .abre")).to_contain_text("o Cogno, o Oráculo, responde com o código de abertura de Primeiros passos")
+    expect(pg.locator(".entrar .campo-nota")).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
+                                                           "O e-mail fica só neste navegador; nada é enviado.")
+    # a faixa e obrigatoria, de 1 a 7: a 0 (nao informada) nao aparece
+    expect(pg.locator("#j-site-faixa option")).to_have_text(["Escolha"] + list(trabalho.FAIXAS[1:]))
+    # as mesmas regras do cadastro da Jornada
+    gerar = pg.get_by_role("button", name="Gerar meu certificado")
+    pg.get_by_label("Seu nome completo").fill("An")
+    gerar.click()
+    expect(pg.locator(".campo-erro:visible")).to_have_text("Escreva o seu nome completo, como está na faculdade.")
+    pg.get_by_label("Seu nome completo").fill("  Ana   Souza ")
+    pg.get_by_label("Seu e-mail").fill("ana@")
+    gerar.click()
+    expect(pg.locator(".campo-erro:visible")).to_have_text("Este e-mail não parece completo. Exemplo: ana.souza@email.com")
+    pg.get_by_label("Seu e-mail").fill(" Ana.Souza@Email.com ")
+    gerar.click()
+    expect(pg.locator(".campo-erro:visible")).to_have_text("Escolha a sua faixa de idade.")
+    pg.get_by_label("Sua faixa de idade").select_option(label="25 a 34 anos")
+    foto(pg, "site-entrar")
+    gerar.click()
+    # o navegador chega ao mesmo CERT- que o Python, no dia de hoje
+    hoje = dt.date.today()
+    token = trabalho.token_aluno(EMAIL, 0, 4, hoje.isoformat())
+    expect(pg.locator(".cert-token")).to_have_text(token)
+    cartao = pg.locator(".cert.aluno")
+    expect(cartao.locator(".cert-rotulo")).to_have_text("Certificado de aluno")
+    expect(cartao.locator(".cert-titulo")).to_have_text("Ana Souza")
+    expect(cartao).to_contain_text("Recruta da Liga Sudoers")
+    expect(cartao).to_contain_text("Código de herói " + cogno_teste.codigo_heroi(EMAIL))
+    expect(cartao).to_contain_text("desde " + hoje.strftime("%d/%m/%Y"))
+    assert cogno_teste.ler_certificado(token) == {"tipo": "titulo", "heroi": cogno_teste.codigo_heroi(EMAIL), "titulo": 0,
+                                                  "nome_titulo": "Recruta", "faixa": 4, "dia": hoje.isoformat()}
+    expect(pg.locator(".entrar-passos li")).to_have_text(["Copie a mensagem.", "Entre no grupo da Liga no WhatsApp.",
+                                                          "Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.",
+                                                          "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
+    pg.get_by_role("button", name="Copiar mensagem").click()
+    mensagem = "Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token
+    assert pg.evaluate("window.copiado") == mensagem, pg.evaluate("window.copiado")
+    expect(pg.locator(".entrar").get_by_role("link", name="💬 Entrar no grupo da Liga")).to_have_attribute("href", grupo)
+    expect(entrar).to_have_text("Meu certificado ▶")
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a tela passa da largura do celular"
+    assert principal.evaluate("(el) => el.scrollWidth <= el.clientWidth"), "a tela passa da largura do celular"
+    foto(pg, "site-certificado")
+    # fica só neste navegador, numa chave propria; volta no dia seguinte
+    guardado = pg.evaluate("localStorage.getItem('jornada.aluno_site')")
+    salvo = json.loads(guardado)
+    assert salvo["cert"] == token and "email" not in salvo and EMAIL not in guardado.lower(), salvo   # o e-mail nao fica
+    pg.reload()
+    expect(pg.locator(".cert-token")).to_have_text(token)
+    mesma_tela(inicio, tela_do_mestre())
+    # refazer o cadastro apaga a chave e volta ao formulario; ate 12 anos, o certificado sai sem o grupo do WhatsApp
+    entrar.click()
+    pg.get_by_role("button", name="Refazer o cadastro").click()
+    expect(pg.get_by_label("Seu nome completo")).to_have_value("")
+    assert pg.evaluate("localStorage.getItem('jornada.aluno_site')") is None
+    expect(entrar).to_have_text("Entrar na Liga ▶")
+    pg.get_by_label("Seu nome completo").fill("Bruno Lima")
+    pg.get_by_label("Seu e-mail").fill("bruno.lima@email.com")
+    pg.get_by_label("Sua faixa de idade").select_option(label="até 12 anos")
+    gerar.click()
+    expect(pg.locator(".cert-token")).to_have_text(trabalho.token_aluno("bruno.lima@email.com", 0, 1, hoje.isoformat()))
+    expect(pg.locator(".entrar-kids")).to_have_text("O grupo da Liga é no WhatsApp, que pede 13 anos ou mais. O canal kids da Liga vem aí. "
+                                                    "Até lá, guarde o seu certificado e mostre a um responsável.")
+    expect(pg.locator(".entrar .whatsapp")).to_have_count(0)
+    expect(pg.locator(".entrar-passos")).to_have_count(0)
+    expect(pg.get_by_role("button", name="Copiar mensagem")).to_be_visible()
+    expect(pg.locator(".site-faixa a.whatsapp")).to_be_hidden()   # nem o link do grupo na faixa do topo
+    foto(pg, "site-certificado-ate-12")
+    mesma_tela(inicio, tela_do_mestre())
+    # nada foi para servidor nenhum: nenhuma requisicao levou o e-mail nem o nome
+    proibidos = {f(x).lower() for x in (EMAIL, "Ana Souza", "bruno.lima@email.com", "Bruno Lima") for f in (str, quote, quote_plus)}
+    vazou = [r for r in pedidos if any(x in r.lower() for x in proibidos)]
+    assert not vazou and pedidos, vazou
+    assert not [r for r in pedidos if not r.startswith("GET ")], pedidos
+    print("ok  o site gerou o certificado de aluno no navegador; %d requisições, nenhuma com o e-mail ou o nome" % len(pedidos))
+    ctx.close()
+    srv.shutdown()
+    return erros
 
 
 if __name__ == "__main__":
