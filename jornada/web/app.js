@@ -3311,6 +3311,7 @@
   const fora = (href, texto, aoAbrir) => h('a', { class: 'externo', href, target: '_blank', rel: 'noopener noreferrer', onclick: aoAbrir }, texto);
   const feita = (m) => !!(W.missoes && W.missoes.feitas.includes(m));
   const SITE_LIGA = 'https://a-liga-sudoers-herois-do-6y167n9.gamma.site/';
+  const SITE_JORNADA = 'https://sudoers-ai.github.io/';
 
   /** Os Mandamentos do Guardiao, do site da Liga (la estao as historias inteiras).
    *  Cada um pede uma insignia, e as dos 8 sao obrigatorias para se tornar Mestre dos Dados.
@@ -3727,6 +3728,21 @@
         h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
   }
 
+  // O Pergaminho Sagrado: 4 fragmentos, cada um revelado pelo Cogno (o BRASAO- regra 29 a 32). Nao sao insignias.
+  const PERGAMINHO = ['Os Sete Selos', '', '', ''];
+
+  function muralPergaminho() {
+    const lista = (W.resumo && W.resumo.pergaminho) || PERGAMINHO.map((nome, i) => ({ fragmento: i + 1, nome, revelado: false }));
+    return h('section', { class: 'pergaminho-mural' },
+      h('h2', { class: 'liga-h2' }, 'O Pergaminho Sagrado'),
+      h('p', null, 'Quatro fragmentos. Cada um se revela numa missão da Liga, e quem confirma é o Cogno. As missões do Pergaminho começam em janeiro.'),
+      h('ol', { class: 'fragmentos' }, lista.map((f) => h('li', { class: 'fragmento ' + (f.revelado ? 'revelado' : 'selado') },
+        h('span', { class: 'fragmento-selo', 'aria-hidden': 'true' }, f.revelado ? '📜' : '🔒'),
+        h('small', null, 'Fragmento ' + f.fragmento),
+        f.nome ? h('b', null, f.nome) : null,
+        h('span', { class: 'fragmento-estado' }, f.revelado ? 'Revelado' : 'Selado')))));
+  }
+
   function salaLenda() {
     const ficha = ([nome, classe, texto, caido]) => h('li', { class: 'ficha' + (caido ? ' caido' : '') },
       h('span', { class: 'sigilo', 'aria-hidden': 'true' }, iniciais(nome)),
@@ -3739,6 +3755,7 @@
         h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. O antigo Mestre desapareceu, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
         h('p', null, 'Nas disciplinas, a Liga também é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
         h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é ', h('a', { href: '#/liga/oraculo' }, 'o Cogno, o Oráculo da Liga'), '.')),
+      muralPergaminho(),
       h('div', { class: 'versus' },
         h('section', { class: 'lado lado-liga' },
           h('p', { class: 'lado-rotulo' }, 'Os Guardiões'), h('h2', null, 'A Liga Sudoers'),
@@ -3788,6 +3805,7 @@
       ['📜', 'Confere certificados e missões', 'Os certificados pelo código único de cada um, e as missões das redes pelo seu # de herói.'],
     ];
     const exemplos = [
+      ['Entrar na Liga', 'Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: CERT-…'],
       ['Pedir o código de abertura', 'Quero o código de abertura do Júnior de jornada_primeiros_passos.'],
       ['Entregar o trabalho', 'Cole a chave que a Jornada copiou em Meu trabalho.'],
       ['Conferir um certificado', 'Este certificado é válido? CERT-…'],
@@ -3817,7 +3835,10 @@
         h('div', null,
           h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho.'),
           linkWhatsapp('botao whatsapp', '💬 Entrar no grupo da Liga')),
-        h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)]))),
+        h('div', null,
+          h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)])),
+          h('p', { class: 'fale-cadastro' }, SITE ? h('a', { href: '#/entrar' }, 'Ainda não tem o certificado de aluno? Faça o cadastro ▶')
+            : ['O certificado de aluno sai no cadastro do site da Jornada: ', fora(SITE_JORNADA + '#/entrar', 'sudoers-ai.github.io/#/entrar'), '.']))),
       h('h2', { class: 'liga-h2' }, 'O que ele não faz'),
       h('ul', { class: 'oraculo-nao' },
         h('li', null, 'Não dá moedas a quem pede: o Oráculo entrega, ninguém pede.'),

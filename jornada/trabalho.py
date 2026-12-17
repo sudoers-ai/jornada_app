@@ -482,7 +482,10 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
         bs.append(item)
         _gravar(dados)
     tipo = TIPOS_BRASAO[info["tipo"]]
-    if tipo == "regra":
+    if tipo == "regra" and info["valor"] in _FRAGMENTO:
+        k, nome = _FRAGMENTO[info["valor"]]
+        mensagem = "Fragmento %d do Pergaminho%s revelado! O Cogno confirmou." % (k, ", %s," % nome if nome else "")
+    elif tipo == "regra":
         nome = _NOME_INSIGNIA.get(info["valor"], ("", "nova"))[1]
         mensagem = "Insígnia %s! O Cogno confirmou." % nome
     elif tipo == "decisao":
@@ -893,7 +896,7 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     liga = _liga_publica(_ler() if al else {})
     return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
-            "resiliencia": resiliencia(bs),
+            "resiliencia": resiliencia(bs), "pergaminho": pergaminho(bs),
             "insignias": insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas),
             "certificados": certs}
 
@@ -1201,6 +1204,10 @@ _SO_COGNO = {
     # o titulo mais alto da Liga: tambem vira certificado (certificados)
     25: ("mestre_dados", "Mestre dos Dados", "O título mais alto da Liga: as insígnias dos 8 mandamentos do Guardião, confirmadas pelo Cogno."),
 }
+# O Pergaminho Sagrado: o BRASAO- tipo regra com valor 29 a 32 e um fragmento (1 a 4), contrato com o Cogno. Nao e
+# insignia (fora da lista e da contagem) e nao da moedas: so acende o mural da sala A lenda. (valor, nome; "" = sem nome)
+PERGAMINHO = ((29, "Os Sete Selos"), (30, ""), (31, ""), (32, ""))
+_FRAGMENTO = {num: (k + 1, nome) for k, (num, nome) in enumerate(PERGAMINHO)}
 _NOME_INSIGNIA = {num: (i, nome) for i, nome, _, _, num in INSIGNIAS}
 _NOME_INSIGNIA.update({k: v[:2] for k, v in _SO_COGNO.items()})
 DIAS_CONSTANCIA = 10
@@ -1228,6 +1235,12 @@ def resiliencia(brasoes: List[Dict[str, Any]]) -> int:
         if b["tipo"] == 0:
             por[b["disciplina"]] = max(por.get(b["disciplina"], 0), b["valor"])
     return sum(por.values())
+
+
+def pergaminho(brasoes: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+    """Os 4 fragmentos do Pergaminho: revelado quando o Cogno mandou o BRASAO- regra do fragmento."""
+    vindos = {b["valor"] for b in brasoes or [] if b["tipo"] == 1}
+    return [{"fragmento": k + 1, "nome": nome, "revelado": num in vindos} for k, (num, nome) in enumerate(PERGAMINHO)]
 
 
 def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None,
@@ -1278,7 +1291,7 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
             ganhou.add(ins)
     cogno: Dict[int, Dict[str, Any]] = {}
     for b in brasoes or []:
-        if b["tipo"] == 1:
+        if b["tipo"] == 1 and b["valor"] not in _FRAGMENTO:
             cogno.setdefault(b["valor"], b)
     lista = []
     for i, nome, como, grupo, num in INSIGNIAS:

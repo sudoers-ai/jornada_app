@@ -367,6 +367,13 @@ def main(fotos=None):
         pg.get_by_role("tab", name=re.compile("A lenda")).click()
         expect(pg.locator(".versus")).to_contain_text("Capitão Manza")
         expect(pg.locator(".lado-sombra")).to_contain_text("Pai da Mentira")
+        # o mural do Pergaminho: 4 fragmentos, o 1 com nome, nenhum revelado ainda
+        mural = pg.locator(".pergaminho-mural")
+        expect(mural.locator("h2")).to_have_text("O Pergaminho Sagrado")
+        expect(mural).to_contain_text("As missões do Pergaminho começam em janeiro.")
+        expect(mural.locator(".fragmento")).to_have_count(4)
+        expect(mural.locator(".fragmento.selado .fragmento-estado")).to_have_text(["Selado"] * 4)
+        expect(mural.locator(".fragmento").first).to_contain_text("Os Sete Selos")
         foto(pg, "liga-lenda")
         # o Oraculo: quem e o Cogno, a mente em cinco etapas e as partes com codigo aberto
         pg.get_by_role("tab", name=re.compile("O Oráculo")).click()
@@ -378,6 +385,10 @@ def main(fotos=None):
         expect(pg.locator(".oraculo")).not_to_contain_text("dá a nota")
         expect(pg.locator(".oraculo-corpo a.externo").first).to_have_attribute("href", "https://github.com/sudoers-ai/cogno-anima")
         expect(pg.locator(".oraculo-fale a.whatsapp")).to_have_attribute("href", re.compile("^https://chat.whatsapp.com/"))
+        # o primeiro exemplo e entrar na Liga, com o certificado de aluno, que sai no site da Jornada
+        expect(pg.locator(".oraculo-fale dt").first).to_have_text("Entrar na Liga")
+        expect(pg.locator(".oraculo-fale dd").first).to_have_text("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: CERT-…")
+        expect(pg.locator(".oraculo-fale .fale-cadastro a")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
         foto(pg, "liga-oraculo")
         pg.get_by_role("tab", name=re.compile("A saga")).click()
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
@@ -548,6 +559,14 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".site-faixa a.whatsapp")).to_be_hidden()   # nem o link do grupo na faixa do topo
     foto(pg, "site-certificado-ate-12")
     mesma_tela(inicio, tela_do_mestre())
+    # na Liga do site: o Pergaminho com os dados do Mestre (nada forcado aceso) e o Oraculo leva ao cadastro
+    pg.evaluate("location.hash = '#/liga/lenda'")
+    expect(pg.locator(".pergaminho-mural .fragmento")).to_have_count(4)
+    expect(pg.locator(".pergaminho-mural .fragmento.revelado")).to_have_count(0)
+    pg.evaluate("location.hash = '#/liga/oraculo'")
+    expect(pg.locator(".oraculo-fale dt").first).to_have_text("Entrar na Liga")
+    pg.locator(".oraculo-fale .fale-cadastro a").click()
+    expect(pg).to_have_url(re.compile("#/entrar$"))
     # nada foi para servidor nenhum: nenhuma requisicao levou o e-mail nem o nome
     proibidos = {f(x).lower() for x in (EMAIL, "Ana Souza", "bruno.lima@email.com", "Bruno Lima") for f in (str, quote, quote_plus)}
     vazou = [r for r in pedidos if any(x in r.lower() for x in proibidos)]

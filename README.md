@@ -120,6 +120,9 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * o **`BRASAO-…`** entrega insígnias, insígnias dos professores, pontos de
   resiliência e a borda do brasão; a mensagem do Cogno vem entre « » e aparece na
   insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito;
+* o **Pergaminho Sagrado**, na sala A lenda da página da Liga, tem 4 fragmentos. Cada um se revela numa
+  missão da Liga, quando o Cogno manda o `BRASAO-…` do fragmento. Os fragmentos não são insígnias e não
+  valem moedas;
 * a trilha inteira certa e confirmada pelo Cogno vira um **certificado** de conclusão, na
   sala Certificados da página da Liga, com o código de herói do aluno e um **token único**
   (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
