@@ -660,6 +660,35 @@ class Caminho(Ambiente):
         base = [i for i in r["insignias"] if i["grupo"] not in ("professor", "jornadas") and i["id"] not in ("recrutador", "segredo", "nova")]
         self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
 
+    def test_fragmentos_do_pergaminho(self):
+        """O BRASAO- regra 29 a 32: os fragmentos 1 a 4 do Pergaminho. Nao sao insignias e nao dao moedas."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        antes = trabalho.resumo(self.cat, pasta, DIA)
+        self.assertEqual([f["revelado"] for f in antes["pergaminho"]], [False] * 4)
+        self.assertEqual([f["nome"] for f in antes["pergaminho"]], ["Os Sete Selos", "", "", ""])
+        um = self.cogno.brasao(EMAIL, "regra", 29, frase="O primeiro selo caiu.")
+        r = trabalho.colar_brasao(um, DIA)
+        self.assertEqual(r["mensagem"], "Fragmento 1 do Pergaminho, Os Sete Selos, revelado! O Cogno confirmou.")
+        with self.assertRaisesRegex(trabalho.Recusa, "já foi usado"):
+            trabalho.colar_brasao(um, DIA)
+        r = trabalho.colar_codigo(self.d, self.cogno.brasao(EMAIL, "regra", 31), self.cat, DIA)
+        self.assertEqual(r["mensagem"], "Fragmento 3 do Pergaminho revelado! O Cogno confirmou.")
+        depois = trabalho.resumo(self.cat, pasta, DIA)
+        self.assertEqual([f["revelado"] for f in depois["pergaminho"]], [True, False, True, False])
+        # nem insignia nem moedas: a lista, a contagem e o saldo ficam iguais
+        self.assertEqual(depois["insignias"], antes["insignias"])
+        self.assertEqual((depois["total"], depois["liga"]), (antes["total"], antes["liga"]))
+        for v in (30, 32):
+            trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", v), DIA)
+        fim = trabalho.resumo(self.cat, pasta, DIA)
+        self.assertTrue(all(f["revelado"] for f in fim["pergaminho"]))
+        self.assertEqual((fim["insignias"], fim["total"]), (antes["insignias"], antes["total"]))
+        # a regra das redes (pelo menos 40%) nao muda
+        base = [i for i in fim["insignias"] if i["grupo"] not in ("professor", "jornadas")]
+        self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
+        self.assertFalse({29, 30, 31, 32} & ({i[4] for i in trabalho.INSIGNIAS} | set(trabalho._SO_COGNO)))
+
     def test_insignia_10_e_disciplina_dominada(self):
         """A 10 (id mestre) e a Disciplina dominada: so o nome mudou. Mestre dos Dados e o titulo, a 25."""
         self.assertEqual([i for i in trabalho.INSIGNIAS if i[4] == 10],
@@ -971,10 +1000,12 @@ class Site(Ambiente):
         self.assertEqual(r["total"], sum(i["maximo"] for i in r["disciplinas"]))
         self.assertEqual(r["liga"], {"saldo": 0, "creditos": []})
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))
+        self.assertEqual([f["revelado"] for f in r["pergaminho"]], [False] * 4)   # o Pergaminho e o do Mestre, nada forcado
 
     def test_site_do_arquivo_publico_do_mestre_nao_leva_email(self):
         from jornada import site
         trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 29), DIA)
         mestre = site.exportar_mestre()
         self.assertNotIn(EMAIL, json.dumps(mestre))
         self.assertEqual(mestre["aluno"]["codigo"], trabalho.codigo_heroi(EMAIL))
@@ -995,6 +1026,7 @@ class Site(Ambiente):
         r = json.loads((saida / "dados" / "trabalho.json").read_text(encoding="utf-8"))
         self.assertEqual(r["aluno"]["codigo"], trabalho.codigo_heroi(EMAIL))
         self.assertTrue(all(i["ganhou"] for i in r["insignias"]))
+        self.assertEqual([f["revelado"] for f in r["pergaminho"]], [True, False, False, False])
 
     def test_jornada_instalada_nunca_esta_em_modo_site(self):
         # quem instala comeca como aluno novo: o modo site so existe na pagina que o gerador escreve

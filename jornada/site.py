@@ -132,7 +132,7 @@ def exportar_mestre() -> Dict[str, Any]:
         raise SystemExit("jornada.site: ninguém cadastrado em JORNADA_CONFIG (o site mostra a Jornada de quem está lá)")
     r = trabalho.resumo(disciplinas.carregar_catalogo(), disciplinas.pasta_da)
     return {"aluno": _publico(al), "certificados": [c for c in r["certificados"] if c["estado"] == "emitido"],
-            "resiliencia": r.get("resiliencia") or 0}
+            "resiliencia": r.get("resiliencia") or 0, "pergaminho": r["pergaminho"]}
 
 
 def gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None) -> Dict[str, int]:
@@ -203,6 +203,7 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None) -> Dict[str
     r = trabalho.resumo(cat, disciplinas.pasta_da)
     if mestre:
         r["certificados"], r["resiliencia"] = list(mestre.get("certificados") or []), mestre.get("resiliencia") or 0
+        r["pergaminho"] = mestre.get("pergaminho") or r["pergaminho"]
     _escrever(dados / "trabalho.json", _vitrine(r, publico))
     proibidos = [al["email"], str(Path.home()), str(caminhos.config())]
     if mestre:
