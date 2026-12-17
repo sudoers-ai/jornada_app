@@ -125,6 +125,9 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
 * o título de **Mestre dos Dados**, que só o Cogno entrega (quando o coordenador confirma as insígnias dos
   8 mandamentos), também vira certificado, com o mesmo token `CERT-…`.
+* no [site da Jornada](https://sudoers-ai.github.io/), **Entrar na Liga** gera o **certificado de aluno** (`CERT-…`,
+  título Recruta) sem instalar nada: o aluno cola a mensagem no grupo da Liga, e o Cogno responde com o código de
+  abertura de Primeiros passos. O nome e o e-mail ficam só no navegador.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se

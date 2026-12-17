@@ -123,6 +123,15 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   Actions gera e publica a cada push lá, todo dia e no botão "Run workflow". Ele não tem o e-mail do Mestre: usa o
   `mestre.json`, só com o que já é público, feito aqui com
   `JORNADA_CONFIG=<cadastro do Mestre> python3 -m jornada.site --exportar-mestre mestre.json`, e gera com `--mestre mestre.json`.
+- O cadastro do aluno, só no modo site: a tela `#/entrar` pede nome, e-mail e faixa de idade (1 a 7, obrigatória), com as
+  regras e mensagens do `cadastrar()`, e gera o certificado de aluno, o `CERT-` versão 2 com o título Recruta e o dia de
+  hoje (o contrato está nas regras do app, acima). O navegador calcula tudo (o SHA-256 do código de herói com
+  `crypto.subtle`, o CRC-32 do zlib e a base 32): nenhuma requisição leva o nome ou o e-mail, que ficam só no
+  `localStorage` (`jornada.aluno_site`), longe do que é do Mestre. A tela mostra o cartão, a mensagem para colar no grupo
+  da Liga (o Cogno responde com o código de abertura de Primeiros passos), o link do grupo e "Refazer o cadastro";
+  até 12 anos, sem o grupo. Todo "Entrar na Liga" do site leva a `#/entrar`, e a faixa do topo ganha
+  "Entrar na Liga ▶", que vira "Meu certificado ▶". O resto do site continua a Jornada do Mestre, só de olhar. O teste
+  de navegador é o `site_aluno`, no fim de `tests/navegador_trabalho.py`.
 - O grupo da Liga no WhatsApp (`GRUPO_WHATSAPP` no `app.js`) aparece na faixa do site, no destaque de Primeiros passos
   e no convite "Entrar na Liga" da Jornada instalada. Ele é o chat do Cogno, onde o aluno pega os códigos de abertura e
   entrega a chave: cada "chat do Cogno" na tela é um link para ele (`chatCogno()` e `comChat()`).
