@@ -95,9 +95,12 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * o que o aluno resolve aparece como **a confirmar**;
 * **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
   que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp,
-  onde ele também pega os códigos de abertura. Quem dá a nota é o Cogno;
+  onde ele também pega os códigos de abertura. O Cogno confere a chave;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma as moedas do nível;
   perguntas certas no chat rendem créditos extras, que somam;
+* o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da
+  Liga, fora das disciplinas: cola-se no campo Código do Cogno de qualquer disciplina ou na sala
+  Missões da página da Liga, e soma no saldo total sem entrar em nenhuma disciplina;
 * o **brasão** (emblema e cor, escolhidos no cadastro) e as **insígnias** ficam no
   topo da página da Liga, com o cartão para baixar. O escudo no topo da tela e a
   linha "Seu brasão e suas insígnias", na tela inicial, levam até lá. Clicar numa
@@ -133,6 +136,7 @@ Para testar sem o Cogno, `tests/cogno_teste.py` gera os códigos e lê a chave:
 python3 tests/cogno_teste.py abertura --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel iniciante --prazo 2027-05-24
 python3 tests/cogno_teste.py abertura --turma --disciplina jornada_dados_modelagem_ds --nivel junior --prazo 2027-06-07
 python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_dados_modelagem_ds --nivel junior --classe pergunta --valor 20
+python3 tests/cogno_teste.py credito --email ana@email.com --nivel iniciante --classe extra --valor 15   # da Liga: sem disciplina
 python3 tests/cogno_teste.py brasao --email ana@email.com --tipo regra --valor 11 --frase "Comentário certeiro, Guardiã!"
 python3 tests/cogno_teste.py ler LIGA2-...
 python3 tests/cogno_teste.py certificado CERT-... --disciplina jornada_dados_modelagem_ds

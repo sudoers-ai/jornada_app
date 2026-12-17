@@ -390,6 +390,11 @@ class Tratador(BaseHTTPRequestHandler):
         if p == ["missao"] and metodo == "POST":
             self._json(trabalho.cumprir_missao(self._corpo_json().get("m")))
             return
+        if p == ["liga", "codigo"] and metodo == "POST":
+            # o campo Código do Cogno da pagina da Liga: o credito das tarefas da Liga, fora das disciplinas
+            r = trabalho.colar_codigo(None, str(self._corpo_json().get("codigo", ""))[:600], cat)
+            self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
+            return
         if not p:
             raise Erro(404, "nao encontrado")
         d = self._disciplina(p[0])

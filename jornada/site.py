@@ -87,6 +87,7 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
             n.update(estado="feito", feitos=n["total"], a_confirmar=0)
             n["moedas"] = resto if k == len(i["niveis"]) - 1 else round(i["maximo"] * PESOS.get(n["nivel"], 1) / 10)
             resto -= n["moedas"]
+    r["liga"] = {"saldo": 0, "creditos": []}  # os creditos da Liga do cadastro (valores e datas) nao vao para o site
     r["total"] = sum(i["saldo"] for i in r["disciplinas"])
     ids = {i["id"] for i in r["insignias"]}
     for i in r["insignias"]:

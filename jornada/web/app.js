@@ -549,7 +549,7 @@
       { t: 'Código do Cogno', s: 'peça no chat e cole', ok: !!comCodigo,
         diz: ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem moedas.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
-      { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.total > 0),
+      { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
         diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende moedas, que o Cogno confirma quando você entrega a chave.',
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
     ].filter(Boolean);
@@ -2175,7 +2175,7 @@
         h('ol', { class: 'lista-passos' },
           h('li', null, 'Em cada etapa, clique em ', h('b', null, 'Conferir'), '. Só conta o que passa pelo app.'),
           h('li', null, 'Terminou um nível? Clique em ', h('b', null, 'Entregar'), ' e copie a chave.'),
-          h('li', null, 'Cole a chave no grupo do Cogno. Ele responde com a nota, o crédito das suas moedas e o código do próximo nível.')),
+          h('li', null, 'Cole a chave no grupo do Cogno. Ele confere e responde com o crédito das suas moedas e o código do próximo nível.')),
         h('p', null, 'Errar não custa nada. Nos chamados, as dicas ajudam quando você travar: a 1ª é sempre grátis.'),
         botoes(voltar(), seguir('Começar ▶', () => { fechouCerto = true; dlg.close(); }))],
     ];
@@ -2375,22 +2375,36 @@
         h('p', null, r.contou === false ? '' : 'Errar não custa moedas. Corrija e confira de novo.')));
   }
 
+  /** O campo Código do Cogno. Sem disciplina (d null), é o campo da página da Liga: o crédito das tarefas da Liga. */
   function caixaCodigo(d) {
-    const entrada = h('input', { id: 'j-codigo', placeholder: 'cole aqui: OS-… ou CREDITO-…', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Código do Cogno' });
+    const guardado = d ? d.id : 'liga';
+    const entrada = h('input', { id: 'j-codigo', placeholder: d ? 'cole aqui: OS-… ou CREDITO-…' : 'cole aqui: CREDITO-…', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Código do Cogno' });
     // o painel se redesenha sozinho (fim de uma conferencia, relogio): o que o aluno colou nao pode sumir
     W.digitado = W.digitado || {};
-    entrada.value = W.digitado[d.id] || '';
-    entrada.addEventListener('input', () => { W.digitado[d.id] = entrada.value; });
+    entrada.value = W.digitado[guardado] || '';
+    entrada.addEventListener('input', () => { W.digitado[guardado] = entrada.value; });
     const erro = h('p', { class: 'codigo-erro', role: 'alert', hidden: true });
-    const aj = ajuda('O Cogno manda dois tipos de código: o de abertura (começa com OS-) libera um nível e traz o prazo; o crédito (CREDITO-) confirma as suas moedas depois que você entrega a chave, ou soma um extra quando você acerta uma pergunta dele.');
+    const aj = ajuda(d ? 'O Cogno manda dois tipos de código: o de abertura (começa com OS-) libera um nível e traz o prazo; o crédito (CREDITO-) confirma as suas moedas depois que você entrega a chave, ou soma um extra quando você acerta uma pergunta dele.'
+      : 'Aqui entra só o crédito das tarefas da Liga. O código de abertura (OS-) e os créditos de uma disciplina vão no Meu trabalho dela.');
     const colar = async () => {
       erro.hidden = true;
       if (!entrada.value.trim()) { entrada.focus(); return; }
       try {
+        if (!d) {
+          const r = await api('POST', 'trabalho/liga/codigo', { codigo: entrada.value });
+          W.digitado[guardado] = '';
+          W.resumo = r.resumo;
+          recado(r.mensagem);
+          pintarMoedas();
+          if (r.tipo === 'brasao') { renderLiga(); return; }
+          const velho = document.querySelector('.creditos-liga');
+          if (velho) velho.replaceWith(creditosDaLiga());
+          return;
+        }
         const r = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/codigo', { codigo: entrada.value });
         novoPainel(r.painel);
-        W.ganhou = r.tipo === 'credito';
-        W.digitado[d.id] = '';
+        W.ganhou = r.tipo === 'credito' && !r.liga;
+        W.digitado[guardado] = '';
         recado(r.mensagem);
         carregarResumo();
         desenharTrabalho();
@@ -2792,7 +2806,7 @@
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
         h('li', null, 'Cole no grupo do Cogno.'),
-        h('li', null, 'O Cogno responde com a sua nota e um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: as moedas entram no saldo.')),
+        h('li', null, 'O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: as moedas entram no saldo.')),
       caixa, depois,
       caixaCodigo(d),
       h('ul', { class: 'notas' },
@@ -2813,18 +2827,24 @@
     await carregarResumo();
     const r = W.resumo;
     if (!r || lerRota().tela !== 'moedas') return;
+    // os creditos das tarefas da Liga: no total, fora das disciplinas
+    const liga = r.liga && r.liga.saldo ? h('li', { class: 'item' },
+      h('span', { class: 'estado-icone' }, '🪙'),
+      h('span', { class: 'titulo-item' }, 'Créditos da Liga', h('span', { class: 'sub-item' }, 'tarefas da Liga, fora das disciplinas')),
+      h('span', { class: 'valor' }, moeda(r.liga.saldo)),
+      h('span', { class: 'acoes-item' }, h('a', { class: 'botao-2', href: '#/liga/missoes', style: 'text-decoration:none' }, 'A Liga'))) : null;
     principal.replaceChildren(h('div', { class: 'trabalho' },
       h('header', { class: 'cabeca' }, h('div', { class: 'cabeca-texto' }, h('p', { class: 'sobre' }, 'Suas moedas'), h('h1', null, r.aluno.nome)),
-        h('div', { class: 'saldo' }, h('span', { class: 'saldo-rotulo' }, 'em todas as disciplinas'), h('strong', null, moeda(r.total)),
+        h('div', { class: 'saldo' }, h('span', { class: 'saldo-rotulo' }, liga ? 'nas disciplinas e na Liga' : 'em todas as disciplinas'), h('strong', null, moeda(r.total)),
           r.a_confirmar ? h('span', { class: 'saldo-falta' }, '+ ', moeda(r.a_confirmar), ' a confirmar') : null)),
       h('p', null, 'As moedas da Liga mostram o quanto você trabalhou. Não são dinheiro e não mudam a nota. Elas entram no saldo quando você entrega a chave e cola o crédito que o Cogno devolve.'),
       r.a_confirmar ? h('p', { class: 'como-confirmar' }, h('b', null, 'Para confirmar as '), moeda(r.a_confirmar), h('b', null, ' a confirmar: '),
         'abra o Meu trabalho da disciplina e clique em Entregar. Copie a chave, cole no grupo do Cogno e cole no campo Código do Cogno o crédito que ele devolver.') : null,
-      r.disciplinas.length ? h('ul', { class: 'itens' }, r.disciplinas.map((x) => h('li', { class: 'item' },
+      r.disciplinas.length || liga ? h('ul', { class: 'itens' }, r.disciplinas.map((x) => h('li', { class: 'item' },
         h('span', { class: 'estado-icone' }, '🪙'),
         h('span', { class: 'titulo-item' }, x.titulo, h('span', { class: 'sub-item' }, x.niveis.filter((n) => n.moedas || n.a_confirmar).map((n) => n.nome + ' ' + fmt(n.moedas) + (n.a_confirmar ? ' (+' + fmt(n.a_confirmar) + ' a confirmar)' : '')).join(' · ') || 'nada ainda')),
         h('span', { class: 'valor' }, moeda(x.saldo)),
-        h('span', { class: 'acoes-item' }, h('a', { class: 'botao-2', href: rotaTrabalho(x.id), style: 'text-decoration:none' }, 'Meu trabalho')))))
+        h('span', { class: 'acoes-item' }, h('a', { class: 'botao-2', href: rotaTrabalho(x.id), style: 'text-decoration:none' }, 'Meu trabalho')))), liga)
         : h('p', { class: 'vazio-nivel' }, 'Instale a disciplina do seu módulo para começar.')));
   }
 
@@ -3761,7 +3781,7 @@
   function salaOraculo() {
     const fazer = [
       ['🔓', 'Manda o código de abertura', 'De cada nível de cada disciplina (começa com OS-). Sem ele, as etapas ficam guardadas, mas não valem moedas.'],
-      ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e dá a nota do trabalho.'],
+      ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma as moedas do trabalho.'],
       ['❓', 'Faz a pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
       ['🪙', 'Entrega moedas, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
       ['📜', 'Confere certificados e missões', 'Os certificados pelo código único de cada um, e as missões das redes pelo seu # de herói.'],
@@ -3801,7 +3821,7 @@
       h('ul', { class: 'oraculo-nao' },
         h('li', null, 'Não dá moedas a quem pede: o Oráculo entrega, ninguém pede.'),
         h('li', null, 'Não tira nota por dica: dica tira moedas, não nota.'),
-        h('li', null, 'Não guarda as suas notas nem as suas entregas: tudo vai na chave que você cola.'),
+        h('li', null, 'Não guarda as suas entregas: tudo vai na chave que você cola.'),
         h('li', null, 'Não vê a sua máquina: quem confere os passos é a Jornada, com o ', h('code', null, 'make conferir'), '.')));
   }
 
@@ -3833,11 +3853,24 @@
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Missões da Liga'), h('span', { class: 'pontos-total' })),
       h('p', null, 'Desafios fora das disciplinas. Os ', h('b', null, 'pontos de herói'), ' mostram o quanto você vive a Liga: não são moedas e não mudam a sua nota. Cada missão diz como é conferida.'),
       missoesDaLiga(),
+      ehAluno() ? creditosDaLiga() : null,
       h('div', { class: 'proximo' },
         h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Pronto para começar?'),
           h('p', null, ehAluno() ? 'Abra a disciplina do seu módulo e vá em Meu trabalho.' : 'Escolha uma disciplina. Se você é da Liga Sudoers (Os escolhidos), entre para entregar o trabalho pelo app.')),
         ehAluno() ? h('a', { class: 'botao', href: '#/', style: 'text-decoration:none' }, 'Escolher a disciplina ▶')
           : h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => { location.hash = '#/'; }) }, 'Entrar na Liga (Os escolhidos) ▶')));
+  }
+
+  /** Na sala Missões: o campo do crédito das tarefas da Liga, fora das disciplinas, e quanto ele já somou. */
+  function creditosDaLiga() {
+    const liga = W.resumo && W.resumo.liga;
+    const n = liga ? liga.creditos.length : 0;
+    return h('section', { class: 'creditos-liga' },
+      h('h2', { class: 'liga-h2' }, 'Créditos da Liga'),
+      h('p', null, 'Algumas tarefas da Liga, fora das disciplinas, valem ', h('span', { class: 'm' }, '🪙 moedas'),
+        '. Quando o Cogno confirma, ele manda um crédito (CREDITO-): cole aqui. As moedas entram no seu saldo, sem entrar em nenhuma disciplina.'),
+      n ? h('p', { class: 'noar-nota' }, 'Já somados: ', moeda(liga.saldo), ' em ' + n + (n === 1 ? ' crédito.' : ' créditos.')) : null,
+      caixaCodigo(null));
   }
 
   function renderLiga() {
@@ -3884,6 +3917,8 @@
       if (mand) mand.replaceWith(secaoMandamentos());
       const cert = raiz.querySelector('#sala-certificados');
       if (cert) cert.replaceChildren(salaCertificados());
+      const creditos = raiz.querySelector('.creditos-liga');
+      if (creditos) creditos.replaceWith(creditosDaLiga());
       pintarPontos();
     });
   }

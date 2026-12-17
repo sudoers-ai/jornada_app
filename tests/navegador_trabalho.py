@@ -88,6 +88,9 @@ def main(fotos=None):
         pg.get_by_role("button", name="Salvar e continuar ▶").click()
         expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
         pg.get_by_role("button", name="Próximo ▶").click()
+        # o Cogno so confere e confirma moedas: a nota nao e dele
+        expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
+            "Cole a chave no grupo do Cogno. Ele confere e responde com o crédito das suas moedas e o código do próximo nível.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
@@ -100,6 +103,14 @@ def main(fotos=None):
         expect(pg.locator("#ev-padrao")).to_be_in_viewport()
         foto(pg, "evoluir")
         pg.locator("#j-voltar").click()
+        # so um credito da Liga, sem etapa nenhuma: o 🪙 do fim do caminho soma, mas a etapa Etapas nao acende
+        pg.goto(url.split("?")[0] + "#/liga/missoes")
+        pg.locator(".creditos-liga #j-codigo").fill(cogno.credito(EMAIL, None, "iniciante", "extra", 15))
+        pg.locator(".creditos-liga").get_by_role("button", name="Colar", exact=True).click()
+        expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
+        pg.goto(url.split("?")[0] + "#/")
+        expect(pg.locator(".caminho-moedas li.final")).to_contain_text("15")
+        expect(pg.locator(".caminho-moedas li", has_text="Etapas")).not_to_have_class(re.compile(r"\bfeito\b"))
         pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
         # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
         expect(pg.locator(".entrada-matrix")).to_be_attached()
@@ -195,6 +206,8 @@ def main(fotos=None):
         print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["total"]))
         # o credito se cola ali mesmo, na tela de Entregar
         expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
+        expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no "
+                                                              "campo Código do Cogno, aqui embaixo: as moedas entram no saldo.")
         for cred in avaliado["creditos"]:
             pg.fill("#j-codigo", cred)
             pg.get_by_role("button", name="Colar", exact=True).click()
@@ -206,7 +219,7 @@ def main(fotos=None):
         expect(pg.locator(".saldo-falta")).to_have_count(0)
         foto(pg, "meu-trabalho-com-creditos")
         pg.goto(url.split("?")[0] + "#/moedas")
-        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 131")  # 116 da disciplina e 15 da Liga
         foto(pg, "moedas")
         # marcar a pagina como concluida segue para a proxima do roteiro ("➡️ Comece em"); sem proxima, volta para a tela anterior
         pg.emulate_media(reduced_motion="reduce")
@@ -233,7 +246,7 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/")
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
-        expect(pg.locator(".caminho-moedas li.final")).to_contain_text("116")
+        expect(pg.locator(".caminho-moedas li.final")).to_contain_text("131")
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 25 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
@@ -290,6 +303,7 @@ def main(fotos=None):
         expect(pg.locator(".grupo-insignias:visible")).to_have_count(1)
         pg.get_by_role("tab", name=re.compile("Jornadas")).click()
         expect(pg.locator("#insignias-jornadas")).to_contain_text("Data Engineer")
+        expect(pg.locator("#insignias-resiliencia")).to_contain_text("Disciplina dominada")
         pg.get_by_role("tab", name=re.compile("Redes")).click()
         # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
         pg.locator(".insignia-botao", has_text="YouTube").click()
@@ -355,6 +369,9 @@ def main(fotos=None):
         expect(pg).to_have_url(re.compile("#/liga/oraculo$"))
         expect(pg.locator(".oraculo")).to_contain_text("inteligência artificial")
         expect(pg.locator(".oraculo-mente > li")).to_have_count(5)
+        expect(pg.locator(".oraculo-faz")).to_contain_text("Ele confere tudo e confirma as moedas do trabalho.")
+        expect(pg.locator(".oraculo-nao")).to_contain_text("Não guarda as suas entregas: tudo vai na chave que você cola.")
+        expect(pg.locator(".oraculo")).not_to_contain_text("dá a nota")
         expect(pg.locator(".oraculo-corpo a.externo").first).to_have_attribute("href", "https://github.com/sudoers-ai/cogno-anima")
         expect(pg.locator(".oraculo-fale a.whatsapp")).to_have_attribute("href", re.compile("^https://chat.whatsapp.com/"))
         foto(pg, "liga-oraculo")
@@ -370,8 +387,32 @@ def main(fotos=None):
         foto(pg, "liga")
         pg.locator(".missoes-caixa > .missoes").scroll_into_view_if_needed()
         foto(pg, "missoes")
+        # o credito de uma tarefa da Liga: na sala Missoes, no mesmo campo Codigo do Cogno; soma no total, em nenhuma disciplina
+        expect(pg.locator("#j-moedas")).to_have_text("🪙 131")
+        caixa = pg.locator(".creditos-liga")
+        caixa.scroll_into_view_if_needed()
+        caixa.locator("#j-codigo").fill(cogno.credito(EMAIL, disciplina_teste.ID, "junior", "extra", 10))
+        caixa.get_by_role("button", name="Colar", exact=True).click()
+        expect(caixa.locator(".codigo-erro")).to_contain_text("Abra o Meu trabalho dessa disciplina")
+        liga = cogno.credito(EMAIL, None, "iniciante", "extra", 10)
+        caixa.locator("#j-codigo").fill(liga)
+        caixa.get_by_role("button", name="Colar", exact=True).click()
+        expect(pg.locator(".recado", has_text="Crédito da Liga de 🪙 10 somado.")).to_be_visible()
+        expect(pg.locator("#j-moedas")).to_have_text("🪙 141")
+        expect(caixa).to_contain_text("Já somados: 🪙 25 em 2 créditos.")
+        caixa.locator("#j-codigo").fill(liga)
+        caixa.get_by_role("button", name="Colar", exact=True).click()
+        expect(caixa.locator(".codigo-erro")).to_have_text("Este código já foi usado.")
+        foto(pg, "credito-da-liga")
         pg.locator("#j-voltar").click()  # volta para a tela anterior
         expect(pg.locator("#j-voltar")).to_be_hidden()
+        # Suas moedas: o credito da Liga entra no total, numa linha propria, e a disciplina continua com o que era dela
+        pg.goto(url.split("?")[0] + "#/moedas")
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 141")
+        expect(pg.locator(".saldo-rotulo")).to_have_text("nas disciplinas e na Liga")
+        expect(pg.locator(".item", has_text="Créditos da Liga").locator(".valor")).to_have_text("🪙 25")
+        expect(pg.locator(".item", has_text="Liga de teste").locator(".valor")).to_have_text("🪙 116")
+        foto(pg, "moedas-com-a-liga")
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()

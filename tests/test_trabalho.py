@@ -4,6 +4,7 @@ import http.client
 import itertools
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -53,6 +54,17 @@ class Ambiente(unittest.TestCase):
 
     def item(self, c, agora=DIA):
         return next(x for x in self.painel(agora)["chamados"] if x["id"] == c)
+
+
+class OCognoNaoDaANota(unittest.TestCase):
+    """O Cogno so confere e confirma moedas: nenhum texto diz que ele da a nota ou responde com ela."""
+
+    def test_nenhum_texto_diz_que_o_cogno_da_a_nota(self):
+        raiz = Path(__file__).resolve().parent.parent
+        proibido = re.compile(r"\b(d[áa]|responde com) a (sua )?nota\b|\ba nota [ée] do cogno", re.I)
+        for rel in ("jornada/web/app.js", "jornada/trabalho.py", "README.md", "CLAUDE.md"):
+            achados = [l.strip() for l in (raiz / rel).read_text(encoding="utf-8").splitlines() if proibido.search(l)]
+            self.assertEqual(achados, [], rel)
 
 
 class Missoes(Ambiente):
@@ -208,6 +220,89 @@ class Codigos(Ambiente):
         self.recusa(self.abrir("junior"), "cadastro")
 
 
+class CreditoDaLiga(Ambiente):
+    """O CREDITO- de uma tarefa da Liga: disciplina 0, classe extra. Soma no total e em nenhuma disciplina."""
+
+    def setUp(self):
+        super().setUp()
+        trabalho.cadastrar("Ana Souza", EMAIL)
+
+    def liga(self, valor, email=EMAIL, classe="extra"):
+        return self.cogno.credito(email, None, "iniciante", classe, valor)
+
+    def colar(self, d, codigo):
+        return trabalho.colar_codigo(d, codigo, self.cat, DIA)
+
+    def recusa(self, d, codigo, trecho):
+        with self.assertRaises(trabalho.Recusa) as r:
+            self.colar(d, codigo)
+        self.assertIn(trecho, r.exception.mensagem)
+        return r.exception.mensagem
+
+    def resumo(self):
+        return trabalho.resumo(self.cat, lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada", DIA)
+
+    def test_cola_na_disciplina_e_na_liga(self):
+        r = self.colar(self.d, self.liga(15))  # o campo Código do Cogno de qualquer disciplina
+        self.assertEqual((r["tipo"], r["liga"], r["mensagem"]), ("credito", True, "Crédito da Liga de 🪙 15 somado."))
+        r = self.colar(None, self.liga(25))  # o campo da pagina da Liga
+        self.assertEqual(r["mensagem"], "Crédito da Liga de 🪙 25 somado.")
+        p = self.painel()
+        self.assertEqual((p["saldo"], p["creditos"], p["a_confirmar"]), (0, [], 0))  # em nenhuma disciplina
+        self.assertEqual(sorted(trabalho._ler()["liga"]), ["creditos", "usados"])
+
+    def test_saldo_total(self):
+        self.colar(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "pergunta", 20))
+        antes = trabalho.chave(self.d, self.raiz, DIA)["chave"]
+        self.colar(None, self.liga(15))
+        self.colar(self.d, self.liga(10))
+        self.assertEqual(trabalho.chave(self.d, self.raiz, DIA)["chave"], antes)  # a chave LIGA2 nao muda
+        r = self.resumo()
+        self.assertEqual((r["total"], r["liga"]["saldo"], r["disciplinas"][0]["saldo"]), (45, 25, 20))
+        self.assertEqual([c["valor"] for c in r["liga"]["creditos"]], [15, 10])
+        self.assertNotIn("numero", r["liga"]["creditos"][0])
+        trabalho.cadastrar("Ana Souza Lima", EMAIL)
+        self.assertEqual(self.resumo()["total"], 45)
+
+    def test_codigo_repetido(self):
+        c = self.liga(15)
+        self.colar(None, c)
+        self.assertEqual(self.recusa(None, c, "já foi usado"), "Este código já foi usado.")
+        self.assertEqual(self.recusa(self.d, c, "já foi usado"), "Este código já foi usado.")
+        self.assertEqual(self.resumo()["total"], 15)
+
+    def test_email_de_outro(self):
+        for d in (None, self.d):
+            self.recusa(d, self.liga(15, email="bia@email.com"), "outro e-mail")
+        self.assertEqual(self.resumo()["total"], 0)
+
+    def test_classe_errada(self):
+        for classe in ("trabalho", "pergunta"):
+            for d in (None, self.d):
+                self.assertIn("Crédito de %s" % classe, self.recusa(d, self.liga(15, classe=classe), "Na Liga só vale o crédito extra"))
+        self.assertEqual(self.resumo()["total"], 0)
+
+    def test_abertura_com_disciplina_0(self):
+        do_aluno = self.cogno.abertura(EMAIL, None, "iniciante", PRAZO, abertura=DIA.date())
+        da_turma = self.cogno.abertura(None, None, "junior", PRAZO, abertura=DIA.date())
+        for c in (do_aluno, da_turma):
+            for d in (None, self.d):
+                self.recusa(d, c, "Este código de abertura não é de nenhuma disciplina")
+        self.assertEqual([n["estado"] for n in self.painel()["niveis"]], ["sem_codigo"] * 4)
+        self.assertNotIn("liga", trabalho._ler())
+
+    def test_campo_da_liga_manda_o_da_disciplina_para_o_meu_trabalho(self):
+        self.recusa(None, self.abrir("iniciante"), "Este código é de Liga de teste. Abra o Meu trabalho")
+        self.recusa(None, self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "extra", 10), "Abra o Meu trabalho")
+        self.assertEqual(self.colar(None, self.cogno.brasao(EMAIL, "regra", 16))["tipo"], "brasao")  # o BRASAO- tambem vale
+        self.assertEqual(self.resumo()["total"], 0)
+
+    def test_nao_troca_o_email_depois_de_colar_o_credito_da_liga(self):
+        self.colar(None, self.liga(15))
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.cadastrar("Ana Souza", "outro@email.com")
+
+
 class Cadastro(Ambiente):
     def test_valida(self):
         for nome, email, campo in (("A", EMAIL, "nome"), ("Ana Souza", "ana@", "email"), ("Ana Souza", "", "email")):
@@ -255,6 +350,8 @@ class Caminho(Ambiente):
             self.conferir(DIA, e=e)
         p = self.painel()["proximo"]
         self.assertEqual((p["acao"], p["nivel"]), ("entregar", "junior"))
+        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no chat do Cogno: ele confere e responde com o "
+                                     "código de abertura do Júnior.")
         trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)
         self.assertEqual(self.painel()["proximo"]["rotulo"], "Abrir o chamado j1")
         trabalho.abrir_chamado(self.d, self.raiz, "j1", DIA)
@@ -563,6 +660,14 @@ class Caminho(Ambiente):
         base = [i for i in r["insignias"] if i["grupo"] not in ("professor", "jornadas") and i["id"] not in ("recrutador", "segredo", "nova")]
         self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
 
+    def test_insignia_10_e_disciplina_dominada(self):
+        """A 10 (id mestre) e a Disciplina dominada: so o nome mudou. Mestre dos Dados e o titulo, a 25."""
+        self.assertEqual([i for i in trabalho.INSIGNIAS if i[4] == 10],
+                         [("mestre", "Disciplina dominada", "Fechou os 4 níveis de uma disciplina.", "resiliencia", 10)])
+        r = trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", 10), DIA)
+        self.assertEqual(r["mensagem"], "Insígnia Disciplina dominada! O Cogno confirmou.")
+        self.assertEqual(trabalho._NOME_INSIGNIA[25][1], "Mestre dos Dados")
+
     def test_chave_com_etapa_antes_do_codigo_e_brasao(self):
         trabalho.cadastrar("Ana Souza", EMAIL, indicado=trabalho.codigo_heroi("bia@email.com"), brasao={"emblema": 7, "cor": 1})
         antes = DIA - dt.timedelta(days=4)
@@ -641,6 +746,15 @@ class Repositorio(Ambiente):
         cat["disciplinas"][1]["trilha"] = "j"  # o jeito antigo ainda vale
         disciplinas._validar_jornadas(cat, {"a", "b"})
         self.assertEqual(cat["trilhas"][0]["disciplinas"], ["a", "c", "b"])
+
+    def test_nenhuma_disciplina_tem_o_numero_da_liga(self):
+        """A disciplina 0 e a Liga (LIGA_ID): um credito de disciplina nunca pode cair na Liga, nem o contrario."""
+        self.assertEqual(trabalho.LIGA_ID, 0)
+        os.environ.pop("JORNADA_CATALOGO")
+        cat = disciplinas.carregar_catalogo()
+        ids = [d["id"] for d in cat["disciplinas"]] + [e["id"] for e in cat.get("em_breve", [])]
+        self.assertGreater(len(ids), 10)
+        self.assertNotIn(trabalho.LIGA_ID, {trabalho.codigo_disciplina(i) for i in ids})
 
     def test_disciplinas_com_entrega_no_catalogo_de_verdade(self):
         os.environ.pop("JORNADA_CATALOGO")
@@ -732,6 +846,18 @@ class Http(Ambiente):
         self.assertEqual((st, b["aluno"]["brasao"]), (200, {"emblema": 3, "cor": 5}))
         self.assertEqual(self.pedir("POST", "/api/trabalho/brasao", {"brasao": {"emblema": 9, "cor": 0}})[0], 409)
 
+    def test_credito_da_liga_pelo_servidor(self):
+        self.pedir("POST", "/api/trabalho/cadastro", {"nome": "Ana Souza", "email": EMAIL})
+        st, r = self.pedir("POST", "/api/trabalho/liga/codigo", {"codigo": self.cogno.credito(EMAIL, None, "iniciante", "extra", 15)})
+        self.assertEqual((st, r["mensagem"], r["resumo"]["total"], r["resumo"]["liga"]["saldo"]), (200, "Crédito da Liga de 🪙 15 somado.", 15, 15))
+        st, r = self.pedir("POST", "/api/trabalho/%s/codigo" % disciplina_teste.ID, {"codigo": self.cogno.credito(EMAIL, None, "iniciante", "extra", 10)})
+        self.assertEqual((st, r["mensagem"], r["painel"]["saldo"]), (200, "Crédito da Liga de 🪙 10 somado.", 0))
+        st, r = self.pedir("POST", "/api/trabalho/liga/codigo", {"codigo": self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "extra", 10)})
+        self.assertEqual(st, 409)
+        self.assertIn("Abra o Meu trabalho", r["erro"])
+        st, g = self.pedir("GET", "/api/trabalho")
+        self.assertEqual((g["total"], g["liga"]["saldo"], g["disciplinas"][0]["saldo"]), (25, 25, 0))
+
     def test_disciplina_sem_entrega(self):
         (caminhos.pasta() / "jornada_dados_sql").mkdir()
         self.assertEqual(self.pedir("GET", "/api/trabalho/jornada_dados_sql")[0], 404)
@@ -749,6 +875,7 @@ class Site(Ambiente):
 
     def test_site_mostra_tudo_concluido_sem_email_nem_pasta(self):
         trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(None, self.cogno.credito(EMAIL, None, "iniciante", "extra", 15), self.cat)  # nao vai para o site
         saida = self.gerar()
         html = (saida / "index.html").read_text(encoding="utf-8")
         self.assertIn("window.JORNADA_SITE", html)
@@ -776,6 +903,7 @@ class Site(Ambiente):
         self.assertEqual(r["nivel_brasao"], 3)
         self.assertTrue(all(n["estado"] == "feito" for i in r["disciplinas"] for n in i["niveis"]))
         self.assertEqual(r["total"], sum(i["maximo"] for i in r["disciplinas"]))
+        self.assertEqual(r["liga"], {"saldo": 0, "creditos": []})
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))
 
     def test_site_do_arquivo_publico_do_mestre_nao_leva_email(self):
