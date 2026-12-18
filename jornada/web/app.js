@@ -4748,12 +4748,20 @@
     const lista = (titulo, itens, cls) => h('section', { class: 'mapa-lista ' + cls },
       h('h2', null, titulo),
       h('ul', null, itens.map((t) => h('li', null, t))));
-    const temProblemas = j.problemas && j.problemas.length;
+    // os problemas vem agrupados por nivel (os 9 chamados do curso), em linguagem de negocio
+    const NIVEIS_PROB = [['Júnior', 'junior'], ['Pleno', 'pleno'], ['Sênior', 'senior']];
+    const pr = j.problemas || {};
+    const temProblemas = NIVEIS_PROB.some(([, k]) => (pr[k] || []).length);
+    const problemas = () => h('section', { class: 'mapa-lista mapa-problemas' },
+      h('h2', null, 'Os problemas que você resolve'),
+      NIVEIS_PROB.map(([rot, k]) => (pr[k] || []).length ? h('div', { class: 'mapa-nivel' },
+        h('h3', null, rot),
+        h('ul', null, pr[k].map((t) => h('li', null, t)))) : null));
     const corpo = h('div', { class: 'mapa-curso-corpo' },
       h('p', { class: 'mapa-promessa' }, j.promessa),
       h('div', { class: 'mapa-duas-listas' },
         lista('O que você aprende', j.aprende, 'mapa-aprende'),
-        temProblemas ? lista('Os problemas que você resolve', j.problemas, 'mapa-problemas') : null),
+        temProblemas ? problemas() : null),
       h('a', { class: 'botao mapa-botao', href: '#/d/' + encodeURIComponent(d.id), style: 'text-decoration:none' }, 'Ver o passo a passo ▶'));
     const raiz = h('div', { class: 'trabalho cronologia mapa mapa-curso' }, topo, corpo, criador());
     $('j-principal').replaceChildren(raiz);

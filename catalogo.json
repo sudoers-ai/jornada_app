@@ -221,7 +221,7 @@
       "titulo": "Modelagem de Dados",
       "resumo": "Três demandas da diretoria que o modelo atual não responde: você evolui o transacional, o dimensional, o ETL e os dashboards.",
       "jornada": {
-        "nome": "A fatura que triplicou",
+        "nome": "O faturamento que não bate",
         "obstaculo": "O relatório de faturamento do mês mostra o triplo do que o caixa fechou.",
         "promessa": "Você dá forma aos dados para que cada relatório conte a mesma verdade, do pedido à diretoria.",
         "aprende": [
@@ -231,11 +231,23 @@
           "levar o dado da origem ao relatório sem perder nada",
           "criar travas que barram o dado errado antes do relatório"
         ],
-        "problemas": [
-          "O relatório de faturamento do mês mostra mais de três vezes o que o financeiro fechou.",
-          "Clientes novos entram no sistema, mas não aparecem no relatório de relacionamento.",
-          "Um pedido pago apareceu com o status escrito errado, e o painel aceitou sem reclamar."
-        ]
+        "problemas": {
+          "junior": [
+            "O relatório de faturamento do mês mostra mais de três vezes o que o financeiro fechou.",
+            "Clientes novos entram no sistema, mas somem do relatório de quem a campanha vai receber.",
+            "Um pedido pago entrou com o status escrito errado, e nada impede um status que não existe."
+          ],
+          "pleno": [
+            "Uma cliente mudou de cidade, e as compras antigas dela foram parar na cidade nova no relatório.",
+            "Para renegociar as taxas, é preciso saber, por forma de pagamento, quantas tentativas e quantas recusas.",
+            "Desde a integração com as transportadoras, o painel da logística leva uma eternidade para abrir."
+          ],
+          "senior": [
+            "Há três noites a carga para no mesmo ponto, e o painel da diretoria amanhece com dados de anteontem.",
+            "Uma transportadora reajustou a tabela, e o custo antigo sumiu do relatório de frete.",
+            "A cópia de pedidos para a equipe de relatórios é refeita do zero toda noite, mesmo quando quase nada mudou."
+          ]
+        }
       },
       "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem.git",
       "inicio": "README.md",
@@ -291,11 +303,23 @@
           "fazer a carga rodar sozinha, todo dia, no horário certo",
           "guardar os dados num formato que o painel lê rápido"
         ],
-        "problemas": [
-          "O painel de clientes novos parou de atualizar depois de uma manutenção no sistema.",
-          "O arquivo de pedidos de um parceiro entrou desalinhado, com os números trocados de lugar.",
-          "A diretoria quer saber quantos pedidos vêm de fora da região de entrega, onde o frete come a margem."
-        ]
+        "problemas": {
+          "junior": [
+            "O painel de clientes novos parou de atualizar depois que alguém mexeu na integração durante uma manutenção.",
+            "Um arquivo de pedidos de um parceiro entrou desalinhado: tudo numa coluna só e os acentos virados.",
+            "A diretoria quer um painel de pedidos por estado, mas ele mostra tudo como interrogação."
+          ],
+          "pleno": [
+            "A carga da madrugada falhou e o painel de receita por categoria amanheceu vazio.",
+            "Um produto recolhido e apagado do cadastro continua aparecendo no catálogo e nas recomendações.",
+            "Toda noite o histórico de avaliações é reescrito inteiro, com pouca novidade, e cresce sem parar."
+          ],
+          "senior": [
+            "O mesmo cliente aparece com dois ou três telefones, e quem pediu para sair do cadastro continua lá.",
+            "Três dias vieram em dobro no fechamento; é preciso refazer só esses dias, sem mexer no resto.",
+            "Um número cem vezes maior chegou até a reunião do conselho, e nada confere a publicação antes."
+          ]
+        }
       },
       "repo": "https://github.com/sudoers-ai/jornada_dados.git",
       "inicio": "README.md",
@@ -352,11 +376,23 @@
           "organizar os dados pela pergunta que se vai fazer",
           "manter o serviço no ar mesmo quando uma peça cai"
         ],
-        "problemas": [
-          "A regra antifraude ainda enxerga o aparelho antigo da cliente e barraria uma compra legítima.",
-          "Carrinhos de clientes que não voltam há meses não somem e vão inchando o sistema.",
-          "Um pedido suspeito veio de um aparelho já usado em outras contas, e o antifraude quer todas elas."
-        ]
+        "problemas": {
+          "junior": [
+            "A regra antifraude ainda enxerga o aparelho antigo da cliente e vai barrar uma compra legítima.",
+            "Carrinhos de clientes que não voltam há meses não somem mais e vão inchando o sistema.",
+            "Um pedido suspeito veio de um aparelho já usado em outras contas, e é preciso listar todas elas."
+          ],
+          "pleno": [
+            "A busca de produtos do site ficou lenta depois de uma faxina no banco.",
+            "A página do produto campeão de vendas não abre, e não dá para avaliá-lo.",
+            "O bloco «quem comprou isto também comprou» recomenda o próprio produto e fora de ordem."
+          ],
+          "senior": [
+            "A consulta das entregas do dia, feita toda manhã, trava o sistema.",
+            "Um servidor caiu por minutos e, depois, faltam pedidos na conciliação com o cartão.",
+            "Um serviço caiu no meio das vendas e o ranking do dia ficou diferente do que foi vendido de fato."
+          ]
+        }
       },
       "repo": "https://github.com/sudoers-ai/jornada_dados_nosql.git",
       "integracao": { "com": "jornada_dados", "roteiro": "integracao/README.md" },
@@ -412,11 +448,23 @@
           "definir uma vez o que cada número quer dizer, para todos",
           "revisar o que a IA respondeu antes de confiar"
         ],
-        "problemas": [
-          "A lista de uma campanha tem o mesmo cliente repetido, e o brinde sairia duplicado.",
-          "O painel de clientes fiéis e o relatório do CRM discordam sobre quantos clientes compram sempre.",
-          "O gráfico de peso por dia tem buracos: os dias sem entrega simplesmente somem."
-        ]
+        "problemas": {
+          "junior": [
+            "A lista de uma campanha tem o mesmo cliente repetido, cada vez com uma cidade diferente.",
+            "O painel de clientes fiéis e o relatório do CRM discordam sobre quantos clientes compram sempre.",
+            "O gráfico de peso por dia tem buracos: os dias sem entrega somem e distorcem a média."
+          ],
+          "pleno": [
+            "Uma detecção de fraude era um sonho no teste e desaba em produção, pegando bem menos do que prometia.",
+            "A regra que manda compras suspeitas para análise manual não está pegando quem compra rápido demais.",
+            "A previsão de peso para reservar caminhão sai quase no dobro do que é realmente transportado."
+          ],
+          "senior": [
+            "A fraude caiu numa semana; dá para reduzir a equipe, ou foi só um ponto fora da curva?",
+            "A carga que alimenta as análises da manhã leva a noite inteira e às vezes não termina a tempo.",
+            "Uma tabela ficou errada por três dias sem ninguém perceber, e decisões foram tomadas em cima dela."
+          ]
+        }
       },
       "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem_ds.git",
       "inicio": "README.md",
@@ -495,11 +543,23 @@
           "prever um valor, como quanto um pedido vai render",
           "achar grupos de clientes parecidos sem rótulo"
         ],
-        "problemas": [
-          "O cálculo de risco dos pedidos de um parceiro novo quebra no meio, e ninguém sabe onde.",
-          "Querem pôr em produção algo que «acerta 93%»; é bom mesmo, ou é só sorte?",
-          "O mesmo treino, rodado duas vezes sem mudar nada, dá resultados diferentes."
-        ]
+        "problemas": {
+          "junior": [
+            "O cálculo de risco dos pedidos de um parceiro novo quebra no meio e nenhum pedido recebe nota.",
+            "Dizem que algo «acerta 93%»; antes de pôr em produção, é bom mesmo ou é a medida errada?",
+            "O mesmo treino, rodado duas vezes sem mudar nada, dá resultados diferentes."
+          ],
+          "pleno": [
+            "A fila de análise de fraude triplicou sem ninguém mexer em nada; o que mudou?",
+            "Uma alternativa parece ganhar da campeã por pouco; vale a pena trocar mesmo?",
+            "Clientes bons de um estado só estão sendo barrados na análise de fraude."
+          ],
+          "senior": [
+            "Uma versão nova «acerta quase tudo» na validação e quer ir para produção amanhã; dá para confiar?",
+            "No teste a previsão vai sempre um pouco melhor do que na vida real; por quê?",
+            "A equipe analisa cinco pedidos por dia, mas a fila não respeita isso e vem fora de ordem."
+          ]
+        }
       },
       "repo": "https://github.com/sudoers-ai/jornada_dados_ml.git",
       "inicio": "README.md",
@@ -585,11 +645,23 @@
           "acompanhar em tempo real se está funcionando",
           "perceber quando a decisão começa a errar e reagir"
         ],
-        "problemas": [
-          "A decisão automática foi acertando cada vez menos com o tempo, e ninguém percebeu a tempo.",
-          "Uma versão nova entrou no ar e derrubou o serviço, sem um jeito rápido de voltar atrás.",
-          "A diretoria quer saber quanto a decisão automática poupou, de fato, para o negócio."
-        ]
+        "problemas": {
+          "junior": [
+            "Depois de uma entrega à noite, a fila de revisão mudou, mas o registro diz que nada foi trocado.",
+            "Os pedidos de um parceiro novo derrubam o serviço porque mandam a data com fusos diferentes.",
+            "O empacotamento do processamento noturno monta na máquina de sempre, mas quebra na máquina nova."
+          ],
+          "pleno": [
+            "Um alerta toca o dia inteiro, em dia calmo, e as pessoas pararam de olhar.",
+            "O retreino do mês aprovou e subiu uma versão pior, que deixou fraude passar.",
+            "Depois de uma promoção, os números pararam de bater e ninguém percebeu a tempo."
+          ],
+          "senior": [
+            "A produção responde por uma versão que não devia estar no ar, e ninguém sabe quem a trocou.",
+            "O código do cliente apareceu em texto puro no registro da produção, o que não podia mais acontecer.",
+            "O acerto foi caindo só para um grupo de clientes, enquanto o número geral parecia normal."
+          ]
+        }
       },
       "repo": "https://github.com/sudoers-ai/jornada_dados_mlops.git",
       "inicio": "README.md",

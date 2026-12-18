@@ -4,15 +4,24 @@ A Jornada é a sua missão na Liga Sudoers. Em poucas palavras, aqui está como 
 
 ## Como o seu trabalho vira nota
 
-A sua nota tem três partes: o trabalho que você entrega, as perguntas que o Cogno faz depois da entrega, e a sua participação na turma e no chat. O trabalho é a maior parte.
+A Jornada tem a sua própria avaliação, independente de qualquer curso ou faculdade. A sua nota na Jornada tem três partes: 60% o trabalho que você entrega, 30% as perguntas que o Cogno faz depois da entrega, e 10% a sua participação na turma e no chat.
 
-Dentro do trabalho, o passo a passo de cada curso é a maior fatia: vale até 5 de 10. Os chamados do dia a dia completam o restante, em três níveis: Júnior, Pleno e Sênior.
+O trabalho vale 10 por dentro, repartido assim: o passo a passo do curso vale 5, os chamados Júnior valem 3, os Pleno valem 1 e os Sênior valem 1.
 
-Fazer o passo a passo e os chamados Júnior é o mínimo que se espera para ser aprovado. Quem segue até o Sênior chega perto da nota máxima.
+Sem o passo a passo e o Júnior completos, a sua nota fica limitada a 6,9. Quem segue até o Sênior chega perto do máximo.
 
-As etapas marcadas como «extra» são opcionais: você pode fazê-las para aprender mais, mas elas não contam para a nota nem para a trilha completa.
+O atraso só tira nota do trabalho, item por item, comparando o dia em que você fez cada etapa ou chamado com o prazo do nível:
 
-Quem calcula a nota é o Cogno, a partir do que você entrega pelo app. Você pode entregar de novo depois de corrigir: vale a melhor nota.
+- até o prazo: vale 100%;
+- de 1 a 7 dias depois: vale 90%;
+- de 8 a 14 dias depois: vale 75%;
+- mais de 14 dias depois: vale 50%.
+
+Fazer tarde sempre vale mais que não fazer: você nunca perde mais que a metade de um item pelo atraso.
+
+As etapas marcadas como «extra» são opcionais e não contam para a nota. As moedas da Liga são à parte, e não mudam a sua nota.
+
+Se você faz a Jornada por uma turma parceira, como um curso ou um MBA, é ela quem diz quanto disso entra na sua nota de lá.
 
 ## Os títulos e os certificados
 
