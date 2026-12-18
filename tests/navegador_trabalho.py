@@ -568,7 +568,13 @@ def main(fotos=None):
         # a Cronologia da Jornada no app: a foto do comeco carrega e os marcos vem da lista
         pg.goto(url.split("?")[0] + "#/cronologia")
         expect(pg.locator(".cronologia h1")).to_have_text("A Cronologia da Jornada")
-        pg.wait_for_function("document.querySelector('.crono-foto img') && document.querySelector('.crono-foto img').naturalWidth > 0")
+        # espera a foto com evaluate em laco: wait_for_function com texto cai no CSP da pagina (sem unsafe-eval)
+        for _ in range(150):
+            if pg.evaluate("() => { const i = document.querySelector('.crono-foto img'); return !!(i && i.naturalWidth > 0); }"):
+                break
+            time.sleep(0.1)
+        else:
+            raise AssertionError("a foto da cronologia nao carregou")
         n_marcos = int(pg.locator(".cronologia").get_attribute("data-marcos"))
         expect(pg.locator(".crono-capitulo")).to_have_count(5)
         expect(pg.locator(".crono-marco")).to_have_count(n_marcos)
