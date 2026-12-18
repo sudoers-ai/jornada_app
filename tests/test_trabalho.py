@@ -264,6 +264,20 @@ class CreditoDaLiga(Ambiente):
         trabalho.cadastrar("Ana Souza Lima", EMAIL)
         self.assertEqual(self.resumo()["total"], 45)
 
+    def test_maximo_inclui_as_perguntas(self):
+        """Regra B: o teto do curso é a fórmula do catálogo (maximo_por_etapas), com 1 pergunta do Cogno por nível.
+        painel e resumo devolvem o MESMO máximo para o mesmo curso, com e sem etapas extra."""
+        esperado = trabalho.maximo_por_etapas(trabalho.etapas_que_contam(self.d["avaliacao"]))
+        self.assertEqual(esperado, 3 * 20 + 3 * (40 + 140 + 360) + (10 + 20 + 35 + 60))  # 1.805: 3 etapas, sem extra
+        self.assertEqual(self.painel()["maximo"], esperado)
+        self.assertEqual(self.resumo()["disciplinas"][0]["maximo"], esperado)  # o resumo copia o máximo do painel
+        # com etapas extra (opcionais): não entram no teto; contam só as 3 que valem
+        com_extra = dict(self.d, avaliacao={"etapas": self.d["avaliacao"]["etapas"] + [
+            {"e": "x1", "titulo": "Extra 1", "extra": True}, {"e": "x2", "titulo": "Extra 2", "extra": True}]})
+        pe = trabalho.painel(com_extra, self.raiz, DIA)
+        self.assertEqual(pe["maximo"], trabalho.maximo_por_etapas(trabalho.etapas_que_contam(com_extra["avaliacao"])))
+        self.assertEqual(pe["maximo"], esperado)  # as 2 etapas extra não mudam o teto
+
     def test_codigo_repetido(self):
         c = self.liga(15)
         self.colar(None, c)
@@ -1054,10 +1068,11 @@ class Site(Ambiente):
         self.assertIn("mestre_dados", {i["id"] for i in r["insignias"]})
         self.assertEqual(r["nivel_brasao"], 3)
         self.assertTrue(all(n["estado"] == "feito" for i in r["disciplinas"] for n in i["niveis"]))
-        # o total soma as disciplinas com entrega e os cursos "em breve" do Mapa, contados como concluidos pelo Mestre
+        # o total do Mestre vem da lista fixa (mestre_cursos.json) e nunca encolhe: continua 62.105,
+        # mesmo com só uma disciplina instalada; os "em breve" do Mapa entram no grupo de construção
         em_breve = sum(b["valor"] for b in r["em_breve_mestre"])
-        self.assertEqual(em_breve, 45200)
-        self.assertEqual(r["total"], sum(i["maximo"] for i in r["disciplinas"]) + em_breve)
+        self.assertEqual(em_breve, 43355)
+        self.assertEqual(r["total"], 62105)
         self.assertEqual(r["liga"], {"saldo": 0, "creditos": []})
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))
         self.assertEqual([f["revelado"] for f in r["pergaminho"]], [False] * 4)   # o Pergaminho e o do Mestre, nada forcado

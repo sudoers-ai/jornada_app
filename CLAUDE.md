@@ -145,17 +145,33 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 
 ## O Mapa da Jornada e "Como a Jornada funciona"
 
-- A **tela inicial** (`#/`) tem duas visões da jornada, com um seletor no topo da lista de cursos (`painelVisoes`): o **Mapa da Jornada**
-  (capítulos recolhíveis, cada um mostra o número, o nome e quantos cursos estão no ar e em breve; abre e fecha no clique) e **A Jornada por
-  perfis** (as trilhas: Fundamentos e as de carreira, `painelJornadas`). A escolha fica no `localStorage` (`memoria`, chave `home_visao`);
-  quem chega pela primeira vez vê o Mapa. Os capítulos vêm de `mapaMarcos({recolhivel})`, que o `#/mapa` reaproveita aberto.
+- A **tela inicial** (`#/`) tem duas visões da jornada, com um seletor no topo da lista de cursos (`painelVisoes`): o **Mapa da
+  Jornada** (os capítulos como abas) e **A Jornada por perfis** (os perfis como abas: Fundamentos e as de carreira). As **duas mostram
+  os mesmos cartões de trilha** (`cartao`/`cartaoEmBreve`) por uma só função, `painelGrupos`; só muda o agrupamento — por capítulo ou por
+  perfil. A escolha e a aba aberta ficam no `localStorage` (`memoria`: `home_visao`, e `mapa_aberto`/`jornada_aberta`); quem chega pela
+  primeira vez vê o Mapa. Os capítulos vêm de `mapaCapitulos()`: o 0 «O mundo comum» são os gratuitos (a trilha Fundamentos, na ordem
+  dela); 1 a 4 saem do `modulo` do `catalogo.json`, nos capítulos da Cronologia (1 = «O chamado»; 2 = «As provações»; 3 = «O caminho de
+  volta»; 4 = «O retorno com o elixir»).
+- No **Mapa**, cada cartão ganha ainda (em `envolverMapa`) um número por capítulo, o nome da jornada por cima (quando há), um «▶ Comece
+  aqui» no Primeiros passos (fora do site) e um link discreto «ver o obstáculo» para `#/mapa/<id>`; no topo, a frase de que a ordem é só
+  uma sugestão. Os cursos «em breve» aparecem como o cartão «em breve» dos perfis.
 
-**`#/mapa`** é o Mapa da Jornada (a mesma visão, com todos os capítulos abertos, para os links dos READMEs): uma vitrine sem nomes técnicos que mostra os cursos com trilha como obstáculos de uma jornada do
-  herói, nos mesmos capítulos da Cronologia (Módulo 1 = «O chamado»; 2 e 3 = «As provações»; 4 = «O caminho de volta»; projeto final =
-  «O retorno com o elixir»). Cada curso vira um cartão a partir do campo `jornada` da disciplina no `catalogo.json`
-  (`{nome, obstaculo, promessa, aprende[], problemas[]}`); só o nome oficial aparece em letra menor. Abrir um cartão (`#/mapa/<id>`) mostra
-  as duas listas de negócio e um botão para o passo a passo técnico (`#/d/<id>`). Um capítulo sem curso pronto mostra «provações a caminho». As disciplinas da Fase 3, ainda sem repositório, entram como cartões «em breve» (nome de jornada, frase do obstáculo, nome oficial em letra menor e o selo «em breve», sem link), lidos de **`jornada/web/mapa_em_breve.json`** — um arquivo à parte, **nunca** o `catalogo.json` (de que o Cogno depende). Cada cartão tem `{id, titulo, modulo, nome, obstaculo}`; o `modulo` segue a convenção dos capítulos (5 = projeto final). Quando o mesmo id entra em `disciplinas`, o cartão «em breve» some sozinho (o id no catálogo vence).
-  Os textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
+- **`#/mapa`** é o Mapa inteiro (todos os capítulos, para os links dos READMEs) e **`#/mapa/<id>`** é a página do obstáculo de um curso:
+  o nome da jornada como título, o obstáculo, a promessa e, logo abaixo, **o mesmo cartão de trilha**; depois as duas listas de negócio
+  («O que você aprende» e «Os problemas que você resolve») e um botão «Ver o passo a passo ▶» para `#/d/<id>`. O cartão vem do campo
+  `jornada` da disciplina no `catalogo.json` (`{nome, obstaculo, promessa, aprende[], problemas{junior,pleno,senior}}`); só o nome
+  oficial aparece em letra menor. Os gratuitos do capítulo 0 abrem a mesma página (sem o campo `jornada`, caem no nome oficial e no
+  `resumo`). Um curso ainda sem repositório vai em `em_breve` no `catalogo.json` e aparece nas duas visões com o cadeado.
+- **A etiqueta de tokens** no cartão (centralizada em `etiquetaTokens`, com `TOKEN_ICONE`) mostra o teto do curso: quem não começou vê
+  «🪙 até N tokens»; o aluno com crédito confirmado vê «🪙 X de N»; o site do Mestre vê «🪙 N de N». `N` é o teto do curso por
+  `trabalho.maximo_por_etapas(etapas que contam)` (as etapas sem `extra`), exposto como `tokens` em cada disciplina do `inicio`; `X` é o
+  saldo confirmado (o mesmo de «Seus tokens»). Os cartões «em breve» não têm etiqueta.
+- **O saldo do Mestre** (a vitrine, no topo) sai de **`jornada/mestre_cursos.json`** (público: só `id` e `etapas`, sem gabarito) e nunca
+  encolhe: por curso da lista, o site usa o maior número de etapas entre a lista e o catálogo (ou o em breve) de agora, pela mesma
+  `trabalho.maximo_por_etapas` (`site._total_mestre`). Some um curso do catálogo ou mude as etapas e o total não cai; um curso novo só
+  soma quando entra na lista — **quem acrescenta um curso atualiza `mestre_cursos.json` no mesmo commit** (um teste cobra isso). O total
+  de hoje são 62.105. O grupo «em construção» da vitrine continua vindo de **`jornada/web/mapa_em_breve.json`**, um arquivo à parte,
+  **nunca** o `catalogo.json` (de que o Cogno depende). Os textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
 - **`#/como`** é "Como a Jornada funciona": nota, títulos e certificados, moedas e insígnias, e os grupos, na voz da Liga e sem nomes
   técnicos. A página monta a partir de `jornada/web/como_funciona.md` com um leitor mínimo de Markdown (`##`/`###`, parágrafos, listas
   `- ` e `**negrito**`, em nós do DOM, sem biblioteca nem `innerHTML`). O mesmo `.md` é publicado na raiz do site (o gerador copia
@@ -165,12 +181,14 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 ## A Galeria dos Heróis e o modo Herói
 
 - **`#/herois`** é a Galeria: os Guardiões fundadores da lenda (fixos no `app.js`, na lista `FUNDADORES` — nome,
-  classe, título, brasão, frase, papel na lenda e `estado`: `ativo`, `desaparecido` ou `memoria`; o dono troca ali) e,
+  classe, título, brasão, frase, papel na lenda e `estado`: `ativo`, `aposentado`, `desaparecido` ou `memoria`; o dono troca ali) e,
   abaixo, os Heróis da Liga lidos do `herois.json`. Cada fundador tem a própria página de Herói em `#/herois/<slug>`
   (igual à do Mestre, sem progresso de aluno: no lugar dele, a classe e o papel). Sudoers é o Herói de origem e o card
   dele aponta para a página inicial; o de Aelthar (em memória) é sóbrio, sem selo, link nem apadrinhar.
 - **O `herois.json`** é do Cogno: `{"versao":1,"atualizado_em":"AAAA-MM-DD","herois":[{codigo,nome,titulo,github,
-  padrinho,selo,desde}]}`, publicado em `https://sudoers-ai.github.io/herois.json`. Não há campo `cert`: o `selo` são 8
+  padrinho,selo,desde}]}`, publicado em `https://sudoers-ai.github.io/herois.json`. Para quem saiu, o registro pode vir
+  **reduzido** (`{codigo, nome, status, estado}`): a Galeria mostra o `estado` como nos fundadores (`ROTULO_ESTADO`,
+  `classeBrasaoEstado`), e em `memoria` sem link para página; sem a chave `estado`, o cartão fica como sempre. Não há campo `cert`: o `selo` são 8
   caracteres que só o Cogno reconhece. **A leitura fica num lugar só**, a `lerHerois()` do `app.js` (URL em `HEROIS_URL`,
   trocável por `window.JORNADA_HEROIS_URL` nos testes). Sem o arquivo, a galeria mostra só os fundadores.
 - **O modo Herói** (um fork do site) liga com `window.JORNADA_HEROI`, que o gerador põe a partir de um `heroi.json`

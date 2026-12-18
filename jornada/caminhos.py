@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict
 RAIZ_APP = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "web"
 CATALOGO = RAIZ_APP / "catalogo.json"
+MESTRE_CURSOS = Path(__file__).resolve().parent / "mestre_cursos.json"
 
 
 def catalogo() -> Path:

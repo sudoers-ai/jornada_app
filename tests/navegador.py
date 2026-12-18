@@ -21,6 +21,7 @@ def main(url: str) -> int:
         pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.goto(url, wait_until="domcontentloaded")
         pg.get_by_role("button", name="Pular o tutorial").click()  # abre sozinho na primeira vez
+        pg.get_by_role("button", name="A Jornada por perfis").click()  # a home abre no Mapa; as jornadas de carreira ficam na visao por perfis
         pg.get_by_role("tab", name=re.compile("DBRE")).click()  # as jornadas ficam em abas
         cartao = pg.locator(".cartao", has=pg.get_by_text(ID, exact=True))
         cartao.get_by_role("button", name="Instalar").click()

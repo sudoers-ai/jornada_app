@@ -58,6 +58,14 @@ def main(fotos=None):
         (raiz / rel).parent.mkdir(parents=True, exist_ok=True)
         (raiz / rel).write_text("ok")
 
+    import shutil
+
+    def instalar_vazio(cid):   # instala um curso do catalogo so com a pasta (sem cenarios): niveis de carreira com 0 chamados
+        (raiz.parent / cid).mkdir(parents=True, exist_ok=True)
+
+    def remover_curso(cid):
+        shutil.rmtree(raiz.parent / cid, ignore_errors=True)
+
     with sync_playwright() as p:
         nav = p.chromium.launch(channel="chrome", headless=True)
         pg = nav.new_page(viewport={"width": 1440, "height": 900})
@@ -116,31 +124,38 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("15")
         expect(pg.locator(".caminho-moedas li", has_text="Etapas")).not_to_have_class(re.compile(r"\bfeito\b"))
-        # a home abre no Mapa da Jornada (a visao de quem chega pela primeira vez): os 4 capitulos recolhidos
+        # a home abre no Mapa da Jornada: os capítulos viram abas (como os perfis) e mostram os mesmos cartões da trilha
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(5)
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 9
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 24
-        expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
-        # o capítulo 0: os gratuitos de Fundamentos (3 no ar) e o Linux do zero (em breve), cada um com o selo gratuito
-        cap0 = pg.locator(".home-visoes .mapa-capitulo", has_text="O mundo comum")
-        expect(cap0.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
-        expect(cap0.locator(".mapa-capitulo-conta")).to_contain_text("1 em breve")
-        cap0.locator(".mapa-capitulo-cabeca").click()
-        expect(cap0.locator(".mapa-cartao-breve")).to_have_count(4)
-        expect(cap0.locator(".mapa-cartao-selo.gratuito")).to_have_count(4)
-        cap0.locator(".mapa-capitulo-cabeca").click()
-        capm = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
-        expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
-        expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("7 em breve")
-        capm.locator(".mapa-capitulo-cabeca").click()
-        expect(capm.locator(".mapa-cartao")).to_have_count(3)
-        expect(capm.locator(".mapa-cartao-breve")).to_have_count(7)
-        capm.locator(".mapa-capitulo-cabeca").click()
-        expect(capm.locator(".mapa-capitulo-corpo")).to_be_hidden()
-        # trocar para a visao por perfis e entrar no Meu trabalho pelo cartao do curso
+        expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        expect(pg.locator(".home-visoes .mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        # o capítulo 0 "O mundo comum": os gratuitos de Fundamentos, numerados, o Linux do zero (no ar) e "ver o obstáculo"
+        pg.locator(".home-visoes .mapa-aba", has_text="O mundo comum").click()
+        cap0 = pg.locator(".home-visoes .mapa-painel:visible")
+        expect(cap0.locator(".jornada-texto h2")).to_have_text("O mundo comum")
+        expect(cap0.locator(".mapa-cartao-env")).to_have_count(5)   # primeiros, sql, python, liga_teste e o linux (todos no ar)
+        expect(cap0.locator(".mapa-cartao-num").first).to_have_text("1")
+        expect(cap0.locator(".cartao:not(.em-breve) h3", has_text="Linux do zero")).to_have_count(1)
+        expect(cap0.locator(".mapa-cartao-obst").first).to_have_attribute("href", "#/mapa/jornada_primeiros_passos")
+        expect(cap0.locator(".mapa-cartao-comece")).to_have_text("▶ Comece aqui")
+        # o capítulo 1 "O chamado": os cursos no ar ganham a linha com o nome de jornada
+        pg.locator(".home-visoes .mapa-aba", has_text="O chamado").click()
+        painel1 = pg.locator(".home-visoes .mapa-painel:visible")
+        expect(painel1.locator(".mapa-cartao-jornada", has_text="O faturamento que não bate")).to_have_count(1)
+        # a chamada do curso é a MESMA no Mapa e nos perfis: mesmos botões e etiquetas (fora a linha do nome de jornada)
+        mcard = painel1.locator(".mapa-cartao-env", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).locator(".cartao")
+        mapa_btns = mcard.locator(".pe a, .pe button").all_inner_texts()
+        mapa_etqs = mcard.locator(".etiquetas .etiqueta").all_inner_texts()
+        # um curso ainda não instalado mostra "até N tokens"
+        expect(mcard.locator(".etiqueta.tokens")).to_contain_text("até")
+        # trocar para a visao por perfis e conferir que o cartão do mesmo curso é idêntico
         pg.get_by_role("button", name="A Jornada por perfis").click()
         expect(pg.locator(".jornadas-aba")).to_have_count(8)
+        pg.locator(".jornadas-aba", has_text="Data Engineer").click()
+        pcard = pg.locator(".jornada-painel:visible .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).first
+        assert pcard.locator(".pe a, .pe button").all_inner_texts() == mapa_btns, "botões diferentes entre Mapa e perfis"
+        assert pcard.locator(".etiquetas .etiqueta").all_inner_texts() == mapa_etqs, "etiquetas diferentes entre Mapa e perfis"
+        # entrar no Meu trabalho pelo cartao do curso
+        pg.locator(".jornadas-aba", has_text="Fundamentos").click()
         pg.locator("#jornada-fundamentos .cartao .botao-2", has_text="Meu trabalho").first.click()
         # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
         expect(pg.locator(".entrada-matrix")).to_be_attached()
@@ -247,6 +262,9 @@ def main(fotos=None):
         expect(pg.locator(".como-confirmar")).to_have_count(0)
         expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
         expect(pg.locator(".saldo-falta")).to_have_count(0)
+        # revisao PR 48, item 6: o Meu trabalho real mostra o MESMO teto do cartão (🪙 116 de 1.805) e do obstáculo
+        # (regra B: painel/resumo incluem as perguntas do Cogno). Antes aqui dava 1.680, e o cartão 1.805.
+        expect(pg.locator(".saldo-max")).to_contain_text("o máximo é 1.805")
         foto(pg, "meu-trabalho-com-creditos")
         pg.goto(url.split("?")[0] + "#/moedas")
         expect(pg.locator(".saldo strong")).to_have_text("🪙 131")  # 116 da disciplina e 15 da Liga
@@ -300,31 +318,30 @@ def main(fotos=None):
         expect(pg.locator(".home-visoes")).to_be_visible()
         expect(pg.get_by_role("button", name="A Jornada por perfis")).to_have_attribute("aria-pressed", "true")
         expect(pg.locator(".jornadas-aba")).to_have_count(8)
-        # o seletor volta ao Mapa: os 4 capitulos recolhidos, so o cabecalho com as contagens, nenhum cartao ainda
+        # o seletor volta ao Mapa: os capítulos em abas, os mesmos cartões da trilha
         pg.get_by_role("button", name="Mapa da Jornada").click()
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(5)
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 9
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 24
-        expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
-        expect(pg.locator(".home-visoes .mapa-cartao-breve")).to_have_count(0)
-        cap1 = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
-        expect(cap1.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
-        expect(cap1.locator(".mapa-capitulo-conta")).to_contain_text("7 em breve")
+        expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        pg.locator(".home-visoes .mapa-aba", has_text="O chamado").click()
+        cap1 = pg.locator(".home-visoes .mapa-painel:visible")
+        expect(cap1.locator(".jornada-numeros")).to_contain_text("3 no ar")
+        expect(cap1.locator(".jornada-numeros")).to_contain_text("7 em breve")
         foto(pg, "home-mapa-recolhido")
-        # clicar expande os cartoes do capitulo; clicar de novo recolhe
-        cap1.locator(".mapa-capitulo-cabeca").click()
-        expect(cap1.locator(".mapa-cartao")).to_have_count(3)
-        expect(cap1.locator(".mapa-cartao-breve")).to_have_count(7)
-        expect(cap1.locator(".mapa-capitulo-cabeca")).to_have_attribute("aria-expanded", "true")
+        # os cartões do capítulo são os mesmos da trilha, com a linha "ver o obstáculo" e a numeração
+        expect(cap1.locator(".mapa-cartao-env")).to_have_count(10)
+        expect(cap1.locator(".mapa-cartao-obst").first).to_be_visible()
         foto(pg, "home-mapa-aberto")
-        cap1.locator(".mapa-capitulo-cabeca").click()
-        expect(cap1.locator(".mapa-capitulo-corpo")).to_be_hidden()
-        expect(cap1.locator(".mapa-capitulo-cabeca")).to_have_attribute("aria-expanded", "false")
+        # o liga_teste (trilha cheia) mostra os tokens já confirmados: "X de N". O teto N é sempre a fórmula
+        # do catálogo (20×3 etapas + 1.620 chamados + 125 perguntas = 1.805), não o máximo do painel (1.680,
+        # sem as perguntas): por isso o teto não cai ao instalar e o X não passa de N.
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.locator(".jornadas-aba", has_text="Fundamentos").click()
+        expect(pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")).to_have_text("🪙 116 de 1.805")
+        pg.get_by_role("button", name="Mapa da Jornada").click()
         # voltar para a visao por perfis: as jornadas em abas proprias (Fundamentos, as 6 de carreira e os laboratorios)
         pg.get_by_role("button", name="A Jornada por perfis").click()
         expect(pg.get_by_role("button", name="A Jornada por perfis")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(0)
+        expect(pg.locator(".home-visoes .mapa-jornadas")).to_have_count(0)
         expect(pg.locator(".jornadas-aba")).to_have_count(8)
         expect(pg.locator("#jornada-fundamentos .cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         expect(pg.get_by_role("tab", name=re.compile("Fundamentos"))).to_have_attribute("aria-selected", "true")
@@ -508,52 +525,101 @@ def main(fotos=None):
         expect(pg.locator(".crono-marco").last.locator(".crono-titulo")).to_have_text("A Jornada ganha casa")
         expect(pg.locator(".crono-fecho a")).to_have_attribute("href", "#/liga/oraculo")
         foto(pg, "cronologia")
-        # O Mapa da Jornada: os 6 cursos com trilha viram obstaculos, agrupados nos capitulos da jornada do heroi
+        # O Mapa da Jornada: os capítulos em abas, com os mesmos cartões da trilha (nunca o visual antigo de obstáculo)
         pg.goto(url.split("?")[0] + "#/mapa")
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
-        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 9
-        expect(pg.locator(".mapa-capitulo")).to_have_count(5)
-        expect(pg.locator(".mapa-cartao")).to_have_count(6)
-        expect(pg.locator(".mapa-capitulo", has_text="O chamado").locator(".mapa-cartao")).to_have_count(3)
-        # o capitulo 0 "O mundo comum": os 3 gratuitos de Fundamentos (no ar) e o Linux do zero (em breve), todos com o selo gratuito
-        mundo = pg.locator(".mapa-capitulo", has_text="O mundo comum")
-        expect(mundo.locator(".mapa-cartao-breve")).to_have_count(4)
-        expect(mundo.locator(".mapa-cartao-selo.gratuito")).to_have_count(4)
-        expect(mundo.locator(".mapa-cartao")).to_have_count(0)
-        # os 24 cartoes "em breve" (23 da Fase 3 mais o Linux) preenchem os capitulos; nenhum capitulo fica "a caminho"
-        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 24
-        expect(pg.locator(".mapa-cartao-breve")).to_have_count(27)
-        expect(pg.locator(".mapa-acaminho")).to_have_count(0)
-        # o cartao "em breve" tem nome de jornada, frase, nome oficial e o selo, e nao e um link
-        breve = pg.locator(".mapa-cartao-breve", has_text="O caminhão que sai meio vazio")
-        expect(breve.locator(".mapa-cartao-selo")).to_have_text("em breve")
-        expect(breve.locator(".mapa-cartao-oficial")).to_have_text("ML avançado e séries temporais")
-        assert breve.evaluate("el => el.tagName.toLowerCase()") == "div"
-        expect(breve.locator("a")).to_have_count(0)
-        # o chamado (cap. 1), as provacoes (2 e 3) e os dois projetos finais (o retorno com o elixir)
-        expect(pg.locator(".mapa-capitulo", has_text="O chamado").locator(".mapa-cartao-breve")).to_have_count(7)
-        expect(pg.locator(".mapa-capitulo", has_text="As provações").locator(".mapa-cartao-breve")).to_have_count(12)
-        expect(pg.locator(".mapa-capitulo", has_text="O caminho de volta").locator(".mapa-cartao-breve")).to_have_count(2)
-        expect(pg.locator(".mapa-capitulo", has_text="O retorno com o elixir").locator(".mapa-cartao-breve")).to_have_count(2)
-        # os cartões do MBA (capítulos 1 a 4) não têm jargão técnico; o capítulo 0 (gratuitos) mostra o nome oficial do curso
-        vitrine = ""
-        for nome in ["O chamado", "As provações", "O caminho de volta", "O retorno com o elixir"]:
-            cap = pg.locator(".mapa-capitulo", has_text=nome)
-            vitrine += " " + " ".join(cap.locator(".mapa-cartao-nome, .mapa-cartao-obst, .mapa-cartao-promessa").all_inner_texts()).lower()
-        for termo in ["spark", "kafka", "redis", "mongo", "cassandra", "airflow", "docker", " sql", "postgres", "notebook", "python"]:
-            assert termo not in vitrine, "termo tecnico na vitrine: " + termo
-        # o capítulo 0 (gratuitos) mostra o nome oficial do curso no lugar do nome de jornada
-        mundo = pg.locator(".mapa-capitulo", has_text="O mundo comum")
-        expect(mundo.locator(".mapa-cartao-nome", has_text="SQL do zero")).to_have_count(1)
+        expect(pg.locator(".mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 11   # 10 de antes + o Linux do zero (agora no ar)
+        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 23    # os 23 cursos de carreira ainda em breve
+        expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        # o capítulo 0 "O mundo comum": os gratuitos, o Linux do zero (no ar) e cada cartão com "ver o obstáculo"
+        pg.locator(".mapa-aba", has_text="O mundo comum").click()
+        mundo = pg.locator(".mapa-painel:visible")
+        expect(mundo.locator(".mapa-cartao-env")).to_have_count(5)
+        expect(mundo.locator(".cartao:not(.em-breve) h3", has_text="Linux do zero")).to_have_count(1)
+        expect(mundo.locator(".cartao h3", has_text="SQL do zero")).to_have_count(1)
+        # o capítulo 1 "O chamado": os cursos no ar com a linha do nome de jornada
+        pg.locator(".mapa-aba", has_text="O chamado").click()
+        cap = pg.locator(".mapa-painel:visible")
+        expect(cap.locator(".mapa-cartao-env")).to_have_count(10)
+        expect(cap.locator(".mapa-cartao-jornada", has_text="O faturamento que não bate")).to_have_count(1)
         foto(pg, "mapa-pc")
-        # um obstaculo aberto: as duas listas de negocio e o botao para o passo a passo (tecnico)
-        pg.locator(".mapa-cartao", has_text="O faturamento que não bate").click()
+        # fix 3: os cursos "em breve" (do catalogo.em_breve, sem jornada) ganham o nome de jornada e o
+        # obstáculo de mapa_em_breve.json, juntados pelo id, como os cursos do catálogo
+        gov = cap.locator(".mapa-cartao-env.em-breve", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_governanca$")))
+        expect(gov.locator(".mapa-cartao-jornada")).to_have_text("O dado que ninguém assume")
+        gov.locator(".mapa-cartao-obst").click()
+        expect(pg.locator(".mapa-curso h1")).to_have_text("O dado que ninguém assume")
+        expect(pg.locator(".mapa-curso .crono-sub")).to_contain_text("Dois relatórios mostram números diferentes")
+        expect(pg.locator(".mapa-curso-chamada .cartao.em-breve")).to_have_count(1)
+        pg.goto(url.split("?")[0] + "#/mapa")
+        pg.locator(".mapa-aba", has_text="O chamado").click()
+        cap = pg.locator(".mapa-painel:visible")
+        # o cartao de cada curso: a caixa de tokens e a trilha SEMPRE visiveis; "Ver os 9 cenarios" (fechado por padrao)
+        # abre a lista por nivel. Num curso instalado, os cenarios vem do estado real do aluno (um pedido so, ao abrir).
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(700)   # o resumo chega e redesenha a home; so depois mexer no cartao
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.locator(".jornadas-aba", has_text="Fundamentos").first.click()
+        card = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^liga_teste$"))).first
+        expect(card.locator(".tokens-caixa")).to_be_visible()
+        expect(card.locator(".vitrine-trilha .caminho .no")).to_have_count(4)
+        expect(card.locator(".cenarios-corpo")).to_be_hidden()   # fechado por padrao
+        card.get_by_role("button", name="Ver os 9 cenários").click()
+        expect(card.locator(".cenarios-corpo .secao-trabalho")).to_have_count(3)   # Junior, Pleno e Senior
+        expect(card.locator(".cenarios-corpo .item")).to_have_count(9)
+        expect(card.locator(".cenarios-corpo .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes
+        expect(card.locator(".cenarios-corpo .titulo-item", has_text="Quantos clientes compraram 3 vezes")).to_have_count(1)
+        foto(pg, "inicial-perfis-cenarios")
+        # a MESMA home na visao Mapa: o cartao e o mesmo e o painel segue aberto ao trocar de visao
+        pg.get_by_role("button", name="Mapa da Jornada").click()
+        pg.locator(".mapa-aba", has_text="O mundo comum").click()
+        cardx = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^liga_teste$"))).first
+        expect(cardx.locator(".cenarios-corpo .item")).to_have_count(9)
+        foto(pg, "inicial-mapa-cenarios")
+        # o mesmo cartao no celular: a trilha pode quebrar em duas linhas, sem estourar a largura do cartao
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(300)
+        cardm = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^liga_teste$"))).first
+        cardm.locator(".vitrine-trilha").scroll_into_view_if_needed()
+        expect(cardm.locator(".cenarios-corpo .item").first).to_be_visible()
+        assert cardm.locator(".vitrine-trilha .caminho").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do cartao estoura no celular"
+        foto(pg, "inicial-cenarios-celular")
+        pg.set_viewport_size({"width": 1440, "height": 900})
+        pg.goto(url.split("?")[0] + "#/mapa")
+        pg.locator(".mapa-aba", has_text="O chamado").click()
+        cap = pg.locator(".mapa-painel:visible")
+        # a página do obstáculo: a promessa, o cartão da trilha (os mesmos botões), as duas listas e o passo a passo
+        cap.locator(".mapa-cartao-env", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).locator(".mapa-cartao-obst").click()
         expect(pg.locator(".mapa-curso h1")).to_have_text("O faturamento que não bate")
+        expect(pg.locator(".mapa-curso .mapa-promessa")).to_be_visible()
+        expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         expect(pg.locator(".mapa-aprende li").first).to_be_visible()
-        expect(pg.locator(".mapa-problemas .mapa-nivel")).to_have_count(3)
-        expect(pg.locator(".mapa-problemas li")).to_have_count(9)
-        expect(pg.locator(".mapa-botao")).to_have_attribute("href", "#/d/jornada_dados_modelagem")
+        # a vitrine do obstaculo: as MESMAS pecas do Meu trabalho, em modo so-olhar (sem botoes). A caixa de tokens, a
+        # trilha dos 4 niveis, o passo a passo e os 9 chamados por nivel, em linguagem de negocio (catalogo: jornada.problemas)
+        vit = pg.locator(".mapa-vitrine")
+        expect(vit.locator(".tokens-caixa")).to_be_visible()
+        expect(vit.locator(".tokens-max")).to_contain_text("o máximo é")
+        expect(vit.locator(".caminho .no")).to_have_count(4)
+        expect(vit.locator(".secao-trabalho")).to_have_count(4)   # Passo a passo + Junior, Pleno e Senior
+        expect(vit.locator(".secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".itens .item")).to_have_count(3)
+        expect(vit.locator(".secao-trabalho", has=pg.locator("h2", has_text="Sênior")).locator(".itens .item")).to_have_count(3)
+        expect(vit.locator(".titulo-item", has_text="mostra mais de três vezes o que o financeiro fechou")).to_have_count(1)
+        expect(vit.locator(".acoes-item")).to_have_count(0)   # modo vitrine: sem botao de acao em cada chamado
+        expect(pg.locator("a.mapa-botao")).to_have_attribute("href", "#/d/jornada_dados_modelagem")
         foto(pg, "mapa-curso-pc")
+        # revisao PR 48, item 4: no obstáculo de um curso INSTALADO o painel real chega depois, com o máximo SEM as
+        # perguntas do Cogno (1.680). A caixa da vitrine mostra sempre o teto do catálogo (d.tokens = 1.805), não cai.
+        pg.goto(url.split("?")[0] + "#/mapa/liga_teste")
+        vit_lt = pg.locator(".mapa-vitrine")
+        expect(vit_lt.locator(".titulo-item", has_text="Quantos clientes compraram 3 vezes")).to_be_visible()   # o painel real chegou
+        expect(vit_lt.locator(".tokens-max")).to_contain_text("o máximo é 1.805")
+        expect(vit_lt.locator(".tokens-max")).not_to_contain_text("1.680")
+        # um gratuito do capítulo 0 também abre a página do obstáculo (nome oficial, descrição e o mesmo cartão)
+        pg.goto(url.split("?")[0] + "#/mapa/jornada_sql_do_zero")
+        expect(pg.locator(".mapa-curso h1")).to_have_text("SQL do zero")
+        expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         # a pagina Como a Jornada funciona monta a partir do markdown publicado
         pg.goto(url.split("?")[0] + "#/como")
         expect(pg.locator(".como-pagina h1")).to_have_text("Como a Jornada funciona")
@@ -564,15 +630,88 @@ def main(fotos=None):
         # as mesmas telas no celular
         pg.set_viewport_size({"width": 390, "height": 844})
         pg.goto(url.split("?")[0] + "#/mapa")
-        expect(pg.locator(".mapa-cartao")).to_have_count(6)
+        expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        pg.locator(".mapa-aba", has_text="O chamado").click()
         foto(pg, "mapa-celular", full=True)
-        pg.locator(".mapa-cartao", has_text="O faturamento que não bate").click()
+        pg.goto(url.split("?")[0] + "#/mapa/jornada_dados_modelagem")
         expect(pg.locator(".mapa-curso h1")).to_have_text("O faturamento que não bate")
+        expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
+        # no celular a vitrine aparece inteira e a trilha nao estoura a largura
+        expect(pg.locator(".mapa-vitrine .caminho .no")).to_have_count(4)
+        expect(pg.locator(".mapa-vitrine .secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".itens .item")).to_have_count(3)
+        assert pg.locator(".mapa-vitrine").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a vitrine do obstaculo estoura a largura"
+        assert pg.locator(".mapa-vitrine .caminho").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do obstaculo estoura a largura"
         foto(pg, "mapa-curso-celular", full=True)
         pg.goto(url.split("?")[0] + "#/como")
         pg.wait_for_selector(".como-corpo h2")
         foto(pg, "como-funciona-celular", full=True)
         pg.set_viewport_size({"width": 1440, "height": 900})
+        # revisao PR 48, item 1: o mesmo curso aparece em varios paineis (Modelagem em DE, AE e DBRE). Abrir
+        # "Ver os cenarios" num painel abre em TODOS, e os paineis compartilham um unico GET trabalho/<id> (cache).
+        instalar_vazio("jornada_dados_modelagem")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(700)
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.get_by_role("tab", name=re.compile("Data Engineer")).click()
+        mod = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$")))
+        expect(mod).to_have_count(3)   # as 3 jornadas de carreira com Modelagem, todas montadas
+        pg.locator("#jornada-data_engineer .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).get_by_role("button", name=re.compile("cenários")).click()
+        pg.wait_for_timeout(500)
+        # abriu nas 3 instancias (mesmo nas abas escondidas), nao so na clicada
+        expect(mod.locator(".cenarios-corpo:not([hidden])")).to_have_count(3)
+        # um so pedido por curso: redesenhar o inicio reabre as 3 instancias sem repetir o GET
+        reqs = []
+        pg.on("request", lambda r: reqs.append(r.url))
+        pg.evaluate("location.hash = '#/liga'")
+        pg.wait_for_timeout(200)
+        pg.evaluate("location.hash = '#/'")
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(900)
+        n_get = len([u for u in reqs if "/api/trabalho/jornada_dados_modelagem" in u])
+        assert n_get <= 1, "o inicio pediu trabalho/<id> %d vezes (um por painel; deveria ser 1, em cache)" % n_get
+        foto(pg, "cenarios-multipainel")
+        remover_curso("jornada_dados_modelagem")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(400)
+        # revisao PR 48, item 5: com o painel REAL, um nível sem chamados (nv.total 0) diz "chegam em breve",
+        # não "3 chamados" (só o sintético do site mostra 3); e o botão do cartão não promete "9 cenários".
+        instalar_vazio("jornada_dados_modelagem")   # instalado, mas sem cenarios: níveis de carreira com 0 chamados
+        pg.goto(url.split("?")[0] + "#/mapa/jornada_dados_modelagem")
+        pg.reload()
+        jr5 = pg.locator(".mapa-vitrine .secao-trabalho", has=pg.locator("h2", has_text="Júnior"))
+        expect(jr5.locator(".vazio-nivel")).to_contain_text("chegam em breve")   # painel real: nível vazio
+        expect(jr5.locator(".vazio-nivel")).not_to_contain_text("3 chamados")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(700)
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.get_by_role("tab", name=re.compile("Data Engineer")).click()
+        btn5 = pg.locator("#jornada-data_engineer .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).get_by_role("button", name=re.compile("cenários"))
+        expect(btn5).to_contain_text("Ver os cenários")   # 0 cenários reais: não promete 9
+        expect(btn5).not_to_contain_text("9 cenários")
+        remover_curso("jornada_dados_modelagem")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(400)
+        # fix 1: um extra leva o saldo da disciplina além do teto (1.805). Como o teto é a fórmula, e não o
+        # máximo do painel (1.680), o cartão mostra só o X, sem o "de N" (nunca "X de N" com X maior que N).
+        pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
+        pg.fill("#j-codigo", cogno.credito(EMAIL, disciplina_teste.ID, "junior", "extra", 1800))
+        pg.get_by_role("button", name="Colar", exact=True).click()
+        pg.wait_for_timeout(400)
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.locator(".jornadas-aba", has_text="Fundamentos").click()
+        etq_over = pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")
+        expect(etq_over).to_contain_text("🪙 1.916")
+        expect(etq_over).not_to_contain_text(" de ")
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)
@@ -609,7 +748,11 @@ def site_aluno(nav, foto, tmp):
     # o herois.json que o Cogno publica: aqui, um registro falso (dois Heróis, um com o padrinho do outro)
     registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
         {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Guardião Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "status": "heroi", "desde": "2026-12-16"},
-        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"}]}
+        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"},
+        {"codigo": "LIGA-CCCCCC", "nome": "Caio", "status": "saiu", "estado": "aposentado"},
+        {"codigo": "LIGA-DDDDDD", "nome": "Dara", "status": "saiu", "estado": "desaparecido"},
+        {"codigo": "LIGA-EEEEEE", "nome": "Elis", "status": "saiu", "estado": "memoria"},
+        {"codigo": "LIGA-FFFFFF", "nome": "Fausto", "status": "candidato", "estado": "aposentado"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
     ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
     ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
@@ -750,10 +893,22 @@ def site_aluno(nav, foto, tmp):
     pg.evaluate("location.hash = '#/herois'")
     expect(pg.locator(".galeria-fundadores .heroi-card")).to_have_count(5)
     expect(pg.locator(".heroi-card.origem")).to_contain_text("Herói de origem")
-    expect(pg.locator(".heroi-card.estado-desaparecido")).to_contain_text("Desaparecido · paradeiro desconhecido")
-    expect(pg.locator(".heroi-card.estado-memoria")).to_contain_text("Em memória")
-    expect(pg.locator(".galeria-herois .heroi-card")).to_have_count(2)
+    expect(pg.locator(".galeria-fundadores .heroi-card.estado-desaparecido")).to_contain_text("Desaparecido · paradeiro desconhecido")
+    expect(pg.locator(".galeria-fundadores .heroi-card.estado-memoria")).to_contain_text("Em memória")
+    expect(pg.locator(".galeria-herois .heroi-card")).to_have_count(5)   # 2 Heróis ativos e 3 registros reduzidos de quem saiu
     expect(pg.locator(".galeria-herois .heroi-linhagem").last).to_contain_text("Sudoers › Aurora › Breno")
+    # os registros reduzidos de quem saiu mostram o estado como os fundadores; "em memória" não leva a página
+    expect(pg.locator(".galeria-herois .heroi-card.estado-aposentado")).to_contain_text("Aposentado")
+    expect(pg.locator(".galeria-herois .heroi-card.estado-desaparecido")).to_contain_text("Desaparecido · paradeiro desconhecido")
+    expect(pg.locator(".galeria-herois .heroi-card.estado-memoria")).to_contain_text("Em memória")
+    expect(pg.locator(".galeria-herois .heroi-card.estado-memoria a")).to_have_count(0)
+    # os registros completos (sem a chave "estado") ficam como hoje: com a linhagem
+    expect(pg.locator(".galeria-herois .heroi-card.heroi-liga:not([class*=estado-])")).to_have_count(2)
+    # fix 2: só entram 'heroi' e os reduzidos de quem saiu; um 'candidato' (mesmo com estado) não aparece,
+    # e o status interno cru ("saiu") nunca é mostrado ao aluno — só o rótulo amigável (ROTULO_ESTADO)
+    expect(pg.locator(".galeria-herois")).not_to_contain_text("Fausto")
+    expect(pg.locator(".galeria-herois")).not_to_contain_text("candidato")
+    expect(pg.locator(".galeria-herois")).not_to_contain_text("saiu")
     foto(pg, "site-galeria")
     # as 5 páginas dos fundadores (modo Herói), com a classe e o papel na lenda no lugar do progresso.
     # fotos no celular (este contexto) e no computador (um contexto novo), para o dono conferir antes de publicar.
@@ -779,6 +934,42 @@ def site_aluno(nav, foto, tmp):
         pgd.wait_for_timeout(150)
         foto(pgd, "fundador-%s" % slug)
     ctxd.close()
+    # o Meu trabalho no site (#/t/<id>): a MESMA tela em modo vitrine (sem botoes), tudo concluido, com o convite
+    # para instalar no fim. O curso de teste nao tem jornada.problemas (gratuito): mostra "3 chamados" por nivel, sem titulos.
+    pg.evaluate("location.hash = '#/t/liga_teste'")
+    expect(pg.locator(".trabalho.vitrine h1")).to_have_text("Liga de teste")
+    expect(pg.locator(".trabalho.vitrine .tokens-caixa")).to_be_visible()
+    expect(pg.locator(".trabalho.vitrine .tokens-max")).to_contain_text("o máximo é")
+    expect(pg.locator(".trabalho.vitrine .caminho .no")).to_have_count(4)
+    expect(pg.locator(".trabalho.vitrine .caminho .no.feito")).to_have_count(4)   # o Mestre: tudo concluido
+    expect(pg.locator(".trabalho.vitrine .trilha-100-faixa")).to_contain_text("Trilha 100% concluída")
+    # revisao PR 48, item 2: a vitrine do site é sintética (sem data real): não inventa "concluída em DD/MM/AAAA"
+    expect(pg.locator(".trabalho.vitrine .trilha-100-faixa")).not_to_contain_text("concluída em")
+    expect(pg.locator(".trabalho.vitrine .trilha-100-faixa")).not_to_contain_text(re.compile(r"\d{2}/\d{2}/\d{4}"))
+    expect(pg.locator(".trabalho.vitrine .secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".vazio-nivel")).to_have_text("3 chamados")
+    expect(pg.locator(".trabalho.vitrine .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes
+    expect(pg.locator(".trabalho.vitrine .codigo-caixa")).to_have_count(0)   # nem o campo de codigo nem a entrega
+    expect(pg.locator(".vitrine-convite")).to_contain_text("Instale a Jornada")
+    expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
+    assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "o Meu trabalho no site estoura a largura do celular"
+    foto(pg, "site-meu-trabalho")
+    # revisao PR 48, item 3: um curso com etapas extra (Modelagem DS: 9 etapas, 3 extra) conta no Iniciante só as
+    # 6 que valem token, como o trabalho.py — não 9. O nó Iniciante da trilha mostra "6 de 6", nunca "9 de 9".
+    pg.evaluate("location.hash = '#/t/jornada_dados_modelagem_ds'")
+    expect(pg.locator(".trabalho.vitrine h1")).to_be_visible()
+    ini = pg.locator(".trabalho.vitrine .caminho .no", has=pg.locator(".no-nome", has_text="Iniciante"))
+    expect(ini.locator(".no-sub")).to_contain_text("6 de 6")
+    expect(ini.locator(".no-sub")).not_to_contain_text("9 de 9")
+    # a mesma tela no computador, para o dono conferir antes de publicar
+    ctxt = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    pgt = ctxt.new_page()
+    pgt.set_default_timeout(20000)
+    pgt.goto(url + "#/t/liga_teste")
+    expect(pgt.locator(".trabalho.vitrine .tokens-caixa")).to_be_visible()
+    expect(pgt.locator(".vitrine-convite")).to_contain_text("Instale a Jornada")
+    pgt.wait_for_timeout(200)
+    foto(pgt, "site-meu-trabalho-pc", full=True)
+    ctxt.close()
     pg.evaluate("location.hash = '#/'")
     pg.wait_for_timeout(200)
     # nada foi para servidor nenhum: nenhuma requisicao levou o e-mail nem o nome

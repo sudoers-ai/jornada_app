@@ -1459,3 +1459,60 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
 .mapa-nivel:first-child { margin-top: 0; }
 .mapa-nivel h3 { margin: 0 0 4px; font: 700 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); }
 .mapa-nivel ul { margin: 0; padding-left: 20px; }
+
+/* O Mapa é a mesma trilha dos perfis: o mesmo cartão, só com a linha do alto (número, nome de jornada
+   quando houver e "ver o obstáculo") e os capítulos como abas. */
+.mapa-cartao-env { display: flex; flex-direction: column; }
+.mapa-cartao-env .cartao { flex: 1 1 auto; }
+.mapa-cartao-linha { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 6px; }
+.mapa-cartao-num { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(61, 255, 143, .12); border: 1px solid var(--linha); color: var(--destaque); font: 700 12px var(--mono); }
+.mapa-cartao-env.comece .mapa-cartao-num { background: var(--destaque); color: #04120a; border-color: var(--destaque); }
+.mapa-cartao-jornada { font: 650 13px var(--mono); color: var(--destaque-2); }
+.mapa-cartao-comece { font: 700 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--destaque); }
+.mapa-cartao-obst { margin-left: auto; font: 600 12px var(--mono); color: var(--tinta-3); text-decoration: none; border-bottom: 1px dotted currentColor; }
+.mapa-cartao-obst:hover { color: var(--destaque-2); }
+.mapa-ordem { max-width: 62ch; margin: 10px auto 0; font-size: 13px; color: var(--tinta-3); line-height: 1.5; }
+.jornadas-aba.mapa-aba .mapa-aba-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(61, 255, 143, .12); color: var(--destaque); font: 700 14px var(--mono); }
+.mapa-painel .jornada-icone { font: 700 44px var(--mono); color: var(--destaque); }
+.mapa-curso-chamada { max-width: 520px; margin: 0 auto 8px; }
+.etiqueta.tokens { color: var(--ouro); border-color: #5a4a17; background: rgba(255, 215, 106, .06); }
+
+/* ---------------------------------------------------- vitrine (cartao, obstaculo, Meu trabalho no site) */
+.vitrine-bloco { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linha); min-width: 0; }
+.vitrine-bloco.apagada, .secao-trabalho.apagada { opacity: .55; }
+.vitrine-tokens { margin-bottom: 10px; }
+.tokens-caixa { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #5a4a17; border-radius: 12px;
+  padding: 10px 16px; background: radial-gradient(120px 60px at 80% 0, rgba(255, 215, 106, .12), transparent), rgba(255, 215, 106, .03); }
+.tokens-caixa strong { font: 700 22px var(--mono); color: var(--ouro); display: block; }
+.tokens-rotulo { display: block; font-size: 12px; color: var(--tinta-2); }
+.tokens-max { display: block; font-size: 12px; color: var(--tinta-3); }
+.tokens-falta { display: block; font-size: 12px; color: var(--ouro); }
+.vitrine-trilha { min-width: 0; overflow: hidden; }
+.vitrine-trilha .caminho { margin: 2px 0 6px; }
+.cenarios-ver { width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px;
+  border: 1px dashed var(--linha-2); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; }
+.cenarios-ver[aria-expanded="true"] { border-style: solid; background: var(--linha-2); color: var(--tinta); }
+.cenarios-ver .seta { font-size: 11px; }
+.cenarios-corpo { margin-top: 10px; }
+.cenarios-corpo .secao-trabalho, .mapa-vitrine .secao-trabalho { margin: 0 0 14px; }
+.cenarios-carregando { color: var(--tinta-2); font-size: 13px; padding: 6px 2px; }
+/* dentro do cartão a coluna é estreita: o valor e os botões descem para baixo do título, como no celular */
+.cenarios-corpo .item { grid-template-columns: 30px 1fr; }
+.cenarios-corpo .item .valor, .cenarios-corpo .item .acoes-item { grid-column: 2; justify-content: flex-start; text-align: left; }
+.proximo.vitrine { background: var(--papel-2); }
+.secao-trabalho.vitrine > header .prazo { margin-left: auto; }
+/* o obstaculo: a vitrine ja aberta */
+.mapa-vitrine { max-width: 640px; margin: 10px auto 0; }
+.mapa-vitrine-titulo { max-width: 640px; margin: 22px auto 10px; }
+.mapa-vitrine .tokens-caixa { max-width: 320px; }
+/* o convite para instalar, no fim do Meu trabalho no site */
+.vitrine-convite { margin-top: 24px; padding: 18px; border: 1px solid var(--linha); border-radius: 12px;
+  background: var(--papel-2); text-align: center; }
+.vitrine-convite p { margin: 0 0 12px; color: var(--tinta-2); }
+/* celular: a trilha pode quebrar em duas linhas, sem estourar a largura */
+@media (max-width: 560px) {
+  .vitrine-trilha .caminho { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+  .vitrine-trilha .caminho .no::after { display: none; }
+}

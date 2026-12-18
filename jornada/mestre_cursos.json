@@ -1,0 +1,137 @@
+{
+  "descricao": "Os cursos que o Mestre conta como concluídos no site (o saldo máximo). Público: só o id e as etapas que contam — sem gabarito. Por curso, o site usa o maior número de etapas entre esta lista e o catálogo (ou o em breve do Mapa) atual, pela tabela do trabalho.py. Quem acrescenta um curso atualiza esta lista no mesmo commit.",
+  "cursos": [
+    {
+      "id": "jornada_primeiros_passos",
+      "etapas": 5
+    },
+    {
+      "id": "jornada_sql_do_zero",
+      "etapas": 5
+    },
+    {
+      "id": "jornada_python_do_zero",
+      "etapas": 5
+    },
+    {
+      "id": "jornada_dados_modelagem",
+      "etapas": 5
+    },
+    {
+      "id": "jornada_dados",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_nosql",
+      "etapas": 5
+    },
+    {
+      "id": "jornada_dados_modelagem_ds",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ml",
+      "etapas": 11
+    },
+    {
+      "id": "jornada_dados_mlops",
+      "etapas": 12
+    },
+    {
+      "id": "jornada_dados_governanca",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_cloud",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_fundamentos",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_escala",
+      "etapas": 4
+    },
+    {
+      "id": "jornada_dados_ds_cloud",
+      "etapas": 5
+    },
+    {
+      "id": "jornada_dados_ds_estatistica",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_ds_eda",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_python",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_spark",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_lakehouse",
+      "etapas": 10
+    },
+    {
+      "id": "jornada_dados_ingestao",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_plataformas",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_python",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_ds_deep_learning",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_series_temporais",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_microsservicos",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_streaming",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_dataops",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_ds_ia_analytics",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_rag",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_storytelling",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_capstone",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_capstone",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_linux_do_zero",
+      "etapas": 5
+    }
+  ]
+}

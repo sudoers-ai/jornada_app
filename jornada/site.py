@@ -79,29 +79,49 @@ def _arquivos(raiz: Path) -> List[str]:
 # para o total ficar sempre no maximo. O valor sai da mesma tabela do trabalho.py de um curso completo:
 # as etapas do iniciante, tres chamados por nivel de carreira e uma pergunta do Cogno por nivel. Quando o
 # id entra no catalogo (vira disciplina de verdade), o catalogo passa a valer e o cartao nao conta mais.
-CHAMADOS_POR_NIVEL = 3
-
-
 def _valor_curso_em_breve(etapas: int) -> int:
-    iniciante = etapas * trabalho.valor_item("iniciante")
-    chamados = CHAMADOS_POR_NIVEL * sum(trabalho.valor_item(n) for n in trabalho.NIVEIS[1:])
-    perguntas = trabalho.PERGUNTAS_POR_NIVEL * sum(trabalho.PADRAO[n]["pergunta"] for n in trabalho.NIVEIS)
-    return iniciante + chamados + perguntas
+    return trabalho.maximo_por_etapas(etapas)
 
 
-def _em_breve_mestre(ids_catalogo: set) -> List[Dict[str, Any]]:
+def _cartoes_em_breve() -> List[Dict[str, Any]]:
+    """Os cartoes "em breve" do Mapa (jornada/web/mapa_em_breve.json) que tem etapas que contam."""
     try:
         dados = json.loads((caminhos.WEB / "mapa_em_breve.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     cartoes = dados.get("cartoes") if isinstance(dados, dict) else dados
+    return [c for c in (cartoes or []) if c.get("id") and c.get("etapas")]
+
+
+def _em_breve_mestre(ids_catalogo: set) -> List[Dict[str, Any]]:
     fora = []
-    for c in cartoes or []:
-        if c.get("id") in ids_catalogo or not c.get("etapas"):
+    for c in _cartoes_em_breve():
+        if c["id"] in ids_catalogo:
             continue
         fora.append({"id": c["id"], "titulo": c.get("titulo"), "nome": c.get("nome"),
                      "etapas": c["etapas"], "valor": _valor_curso_em_breve(c["etapas"])})
     return fora
+
+
+def _mestre_cursos() -> Dict[str, int]:
+    """A lista que fixa o saldo do Mestre (jornada/mestre_cursos.json): por curso, as etapas que contam."""
+    try:
+        dados = json.loads(caminhos.MESTRE_CURSOS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {c["id"]: c["etapas"] for c in dados.get("cursos", []) if c.get("id")}
+
+
+def _total_mestre(r: Dict[str, Any]) -> int:
+    """O saldo do Mestre nunca encolhe: por curso da lista fixa, o maior numero de etapas entre a lista
+    e o catalogo/em breve atual, pela tabela do trabalho.py. Um curso novo so soma quando entra na lista."""
+    pin = _mestre_cursos()
+    atual: Dict[str, int] = {}
+    for i in r["disciplinas"]:
+        atual[i["id"]] = next((n["total"] for n in i["niveis"] if n["nivel"] == "iniciante"), 0)
+    for c in _cartoes_em_breve():
+        atual.setdefault(c["id"], c["etapas"])
+    return sum(trabalho.maximo_por_etapas(max(pin[cid], atual.get(cid, 0))) for cid in pin)
 
 
 def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
@@ -120,10 +140,11 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
         # entao uma disciplina ou uma pergunta nova no catalogo ja entra no total sem ninguem editar nada
         i["saldo"] = i["maximo"] = sum(n["moedas"] for n in i["niveis"])
     r["liga"] = {"saldo": 0, "creditos": []}  # os creditos da Liga do cadastro (valores e datas) nao vao para o site
-    r["total"] = sum(i["saldo"] for i in r["disciplinas"])
     # o Mestre conta tambem os cursos "em breve" do Mapa como concluidos (so o site; o aluno comum nao ganha nada)
     r["em_breve_mestre"] = _em_breve_mestre({i["id"] for i in r["disciplinas"]})
-    r["total"] += sum(b["valor"] for b in r["em_breve_mestre"])
+    # o saldo sai da lista fixa (mestre_cursos.json) e nunca encolhe: some um curso ou mude as etapas, o
+    # total nao cai; um curso novo so soma quando a lista e atualizada (o teste cobra isso no mesmo commit)
+    r["total"] = _total_mestre(r)
     ids = {i["id"] for i in r["insignias"]}
     for i in r["insignias"]:
         i["ganhou"] = True
@@ -248,6 +269,8 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
     for d in cat["disciplinas"]:
         raiz = disciplinas.pasta_da(d["id"])
         item = dict(d, instalada=raiz.is_dir(), disponivel=bool(d.get("repo")), caminho="~/jornada/" + d["id"], containers=0)
+        if d.get("avaliacao"):
+            item["tokens"] = trabalho.maximo_por_etapas(trabalho.etapas_que_contam(d["avaliacao"]))
         if item["instalada"]:
             try:
                 item["commit"] = _git("log", "-1", "--format=%h %cs", cwd=raiz)

@@ -9,7 +9,8 @@
       "disciplinas": [
         "jornada_primeiros_passos",
         "jornada_sql_do_zero",
-        "jornada_python_do_zero"
+        "jornada_python_do_zero",
+        "jornada_linux_do_zero"
       ]
     },
     {
@@ -171,6 +172,56 @@
           {"e": "3", "titulo": "Repetição: for, somar e contar", "roteiro": "trilha/03_repeticao/README.md"},
           {"e": "4", "titulo": "Funções: def, parâmetros e return", "roteiro": "trilha/04_funcoes/README.md"},
           {"e": "5", "titulo": "O relatório por estado: CSV e dicionários", "roteiro": "trilha/05_relatorio_por_estado/README.md"}
+        ]
+      }
+    },
+    {
+      "id": "jornada_linux_do_zero",
+      "trilha": "fundamentos",
+      "titulo": "Linux do zero",
+      "resumo": "A primeira de Linux, para quem nunca usou o terminal do Linux: navegar e mexer em arquivos, grep, pipes, permissões, scripts, processos, cron, find e sed — tudo a serviço do trabalho com dados, em 5 etapas e 9 chamados. O Linux roda num container leve, só seu.",
+      "repo": "https://github.com/sudoers-ai/jornada_linux_do_zero.git",
+      "inicio": "README.md",
+      "tempo": "4 a 6 horas",
+      "disco_gb": 1,
+      "docker": true,
+      "comandos": [
+        {"nome": "terminal", "descricao": "entra no seu Linux (um bash em /trabalho; saia com exit)", "comando": "docker exec -it -w /trabalho linux_do_zero bash"}
+      ],
+      "jornada": {
+        "promessa": "Você vai se virar no terminal do Linux como quem trabalha com dados se vira: achar o arquivo certo, limpar um CSV, ler o log, descobrir o processo preso e deixar a carga rodando sozinha de madrugada.",
+        "aprende": [
+          "Navegar e mexer em arquivos no terminal (ls, cd, mkdir, cp, mv, cat)",
+          "Ver e filtrar arquivos grandes (head, tail, wc, grep)",
+          "Ligar comandos com pipes e guardar resultados (|, >, >>, cut, sort, uniq, awk)",
+          "Permissões, scripts em bash e o cron para agendar a carga",
+          "Processos (ps, kill), variáveis de ambiente, e find e sed para achar e trocar em massa"
+        ],
+        "problemas": {
+          "junior": [
+            "A carga de ontem sumiu na pasta de downloads",
+            "Quantos pedidos deram erro na carga da noite?",
+            "O relatório só pode ter as vendas de SP"
+          ],
+          "pleno": [
+            "A carga da madrugada travou e não larga a máquina",
+            "A configuração não pode ficar escrita dentro do script",
+            "O backup da madrugada não dispara"
+          ],
+          "senior": [
+            "O sistema antigo exporta com ponto e vírgula",
+            "O faturamento por estado, somado",
+            "O log da carga não para de crescer"
+          ]
+        }
+      },
+      "avaliacao": {
+        "etapas": [
+          {"e": "1", "titulo": "Navegar e arrumar arquivos", "roteiro": "trilha/01_navegar/README.md"},
+          {"e": "2", "titulo": "Ver e filtrar o conteúdo", "roteiro": "trilha/02_ver_filtrar/README.md"},
+          {"e": "3", "titulo": "Redirecionamento e pipes", "roteiro": "trilha/03_pipes/README.md"},
+          {"e": "4", "titulo": "Permissões e um script em bash", "roteiro": "trilha/04_permissoes_script/README.md"},
+          {"e": "5", "titulo": "find e sed: achar e trocar em massa", "roteiro": "trilha/05_find_sed/README.md"}
         ]
       }
     },

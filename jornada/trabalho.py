@@ -249,6 +249,24 @@ def valor_item(nivel: str) -> int:
     return moedas(r["hora"], r["minutos"], r["dica"], 0, 0, 0)
 
 
+CHAMADOS_POR_NIVEL = 3
+
+
+def maximo_por_etapas(etapas: int) -> int:
+    """O teto de um curso, em tokens, pela mesma tabela do painel: cada etapa que conta no prazo e sem
+    dica, os chamados de carreira (3 por nivel, de Junior a Senior) e 1 pergunta do Cogno por nivel.
+    Sem numero solto: Modelagem (5 etapas) = 1.845, Machine Learning (11) = 1.965."""
+    iniciante = etapas * valor_item("iniciante")
+    chamados = CHAMADOS_POR_NIVEL * sum(valor_item(n) for n in NIVEIS[1:])
+    perguntas = PERGUNTAS_POR_NIVEL * sum(PADRAO[n]["pergunta"] for n in NIVEIS)
+    return iniciante + chamados + perguntas
+
+
+def etapas_que_contam(avaliacao: Dict[str, Any]) -> int:
+    """Quantas etapas da entrega contam no teto (as marcadas com "extra" nao contam)."""
+    return sum(1 for e in (avaliacao or {}).get("etapas", []) if not e.get("extra"))
+
+
 # ------------------------------------------------------------------- estado
 def _arquivo() -> Path:
     return caminhos.config() / "trabalho.json"
@@ -841,8 +859,10 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
             "regra": {k: (r or PADRAO[n])[k] for k in ("hora", "minutos", "dica")},
         })
     saldo = sum(nv["moedas"] for nv in niveis)
-    maximo = len([e for e in etapas if not e["extra"]]) * (regras["iniciante"] or PADRAO["iniciante"])["hora"] + sum(
-        _valor(dict(regras[c["nivel"]] or PADRAO[c["nivel"]], prazo=hoje.isoformat()), 0, 0, iso) for c in chamados)
+    # o teto do curso e a formula do catalogo (regra B): as etapas que contam, 3 chamados por nivel de carreira e
+    # 1 pergunta do Cogno por nivel. painel e resumo devolvem o MESMO maximo que maximo_por_etapas (e que d.tokens),
+    # sem mudar como os tokens ganhos (saldo, a_confirmar) sao somados.
+    maximo = maximo_por_etapas(etapas_que_contam(d.get("avaliacao") or {}))
     atual = next((nv for nv in reversed(niveis) if nv["estado"] != "sem_codigo"), None)
     return {
         "aluno": dados.get("aluno"), "disciplina": d["id"], "titulo": d.get("titulo", d["id"]),
