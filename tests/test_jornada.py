@@ -84,6 +84,27 @@ class Conteudo(Base):
         com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
         self.assertFalse(com_jornada & set(ids))
 
+    def test_perfis_ampliados_preservam_insignia(self):
+        # Data Scientist com todas as 15 DS, Governança no Data Engineer, jornada_dados no Analytics Engineer.
+        # Como esses perfis ainda têm curso "em breve", a insígnia é só do Mestre (que conclui tudo): nenhum
+        # aluno da Liga podia tê-la, então somar disciplinas não derruba insígnia de ninguém (regra do Linux).
+        cat = disciplinas.carregar_catalogo()
+        em_breve = {e["id"] for e in cat.get("em_breve", [])}
+        trilhas = {t["id"]: t for t in cat["trilhas"]}
+        todas = {d["id"] for d in cat["disciplinas"]} | em_breve
+        jornadas = {t["insignia"]: t["disciplinas"] for t in cat["trilhas"] if t.get("insignia")}
+        esperado = {
+            "data_scientist": {"jornada_dados_ds_deep_learning", "jornada_dados_ds_series_temporais", "jornada_dados_ds_ia_analytics", "jornada_dados_mlops", "jornada_dados_ds_storytelling"},
+            "data_engineer": {"jornada_dados_governanca"},
+            "analytics_engineer": {"jornada_dados"},
+        }
+        for pid, novos in esperado.items():
+            ids = trilhas[pid]["disciplinas"]
+            self.assertLessEqual(novos, set(ids), pid)              # a ampliação entrou
+            self.assertTrue(any(i in em_breve for i in ids), pid)  # ainda tem "em breve": insígnia só do Mestre
+            self.assertTrue(all(x in todas for x in jornadas[pid]), pid)  # o Mestre continua ganhando a insígnia
+        self.assertEqual(len(trilhas["data_scientist"]["disciplinas"]), 15)
+
     def test_linux_em_breve_nao_tira_insignia_de_fundamentos(self):
         # o Linux do zero entra na trilha Fundamentos (repositório publicado: disciplina de verdade no catálogo)
         cat = disciplinas.carregar_catalogo()

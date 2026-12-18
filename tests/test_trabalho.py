@@ -814,7 +814,7 @@ class Repositorio(Ambiente):
         reais = {d["id"] for d in cat["disciplinas"]}
         self.assertFalse(reais & {e["id"] for e in cat["em_breve"]})
         de = next(t for t in cat["trilhas"] if t["id"] == "data_engineer")["disciplinas"]
-        self.assertEqual((de[0], len(de)), ("jornada_dados", 13))
+        self.assertEqual((de[0], len(de)), ("jornada_dados", 14))
         # a DBRE so com as disciplinas que ja existem, nada em breve
         dbre = next(t for t in cat["trilhas"] if t["id"] == "dbre")["disciplinas"]
         self.assertEqual((len(dbre), set(dbre) <= reais), (5, True))

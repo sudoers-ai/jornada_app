@@ -21,6 +21,7 @@
       "disciplinas": [
         "jornada_dados",
         "jornada_dados_modelagem",
+        "jornada_dados_governanca",
         "jornada_dados_cloud",
         "jornada_dados_python",
         "jornada_dados_spark",
@@ -40,6 +41,7 @@
       "descricao": "A ponte entre a engenharia e a análise: modelagem, métricas, governança e qualidade, e o dbt em produção.",
       "insignia": "analytics_engineer",
       "disciplinas": [
+        "jornada_dados",
         "jornada_dados_modelagem",
         "jornada_dados_modelagem_ds",
         "jornada_dados_governanca",
@@ -76,6 +78,11 @@
         "jornada_dados_ds_plataformas",
         "jornada_dados_ds_python",
         "jornada_dados_ml",
+        "jornada_dados_ds_deep_learning",
+        "jornada_dados_ds_series_temporais",
+        "jornada_dados_ds_ia_analytics",
+        "jornada_dados_mlops",
+        "jornada_dados_ds_storytelling",
         "jornada_dados_ds_capstone"
       ]
     },
