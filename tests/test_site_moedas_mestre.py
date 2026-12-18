@@ -71,8 +71,8 @@ class MoedasDoMestre(unittest.TestCase):
     def test_total_do_mestre(self):
         # a base das disciplinas com entrega (16.905) mais os cursos "em breve" do Mapa contados como concluidos
         em_breve = sum(b["valor"] for b in self.out["em_breve_mestre"])
-        self.assertEqual(self.out["total"] - em_breve, 16905)
-        self.assertEqual(em_breve, 45200)
+        self.assertEqual(self.out["total"] - em_breve, 18750)
+        self.assertEqual(em_breve, 43355)
         self.assertEqual(self.out["total"], 62105)
 
     def test_valor_de_um_curso_em_breve_sai_da_tabela(self):
@@ -84,8 +84,8 @@ class MoedasDoMestre(unittest.TestCase):
 
     def test_em_breve_do_mestre_lido_do_mapa(self):
         fora = site._em_breve_mestre(set())
-        self.assertEqual(len(fora), 24)                         # os 23 da Fase 3 mais o Linux do zero
-        self.assertEqual(sum(b["valor"] for b in fora), 45200)
+        self.assertEqual(len(fora), 23)                         # os 23 cursos da Fase 3 ainda sem repositório
+        self.assertEqual(sum(b["valor"] for b in fora), 43355)
         # quando o id entra no catalogo, o cartao nao conta mais (o catalogo vale)
         algum = fora[0]["id"]
         self.assertFalse(any(b["id"] == algum for b in site._em_breve_mestre({algum})))

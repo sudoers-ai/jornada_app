@@ -1057,7 +1057,7 @@ class Site(Ambiente):
         # o total do Mestre vem da lista fixa (mestre_cursos.json) e nunca encolhe: continua 62.105,
         # mesmo com só uma disciplina instalada; os "em breve" do Mapa entram no grupo de construção
         em_breve = sum(b["valor"] for b in r["em_breve_mestre"])
-        self.assertEqual(em_breve, 45200)
+        self.assertEqual(em_breve, 43355)
         self.assertEqual(r["total"], 62105)
         self.assertEqual(r["liga"], {"saldo": 0, "creditos": []})
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))

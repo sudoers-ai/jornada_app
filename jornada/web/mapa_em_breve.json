@@ -185,15 +185,5 @@
       "nome": "A decisão que você vai defender",
       "obstaculo": "Escolher uma decisão real da Liga e entregar a recomendação, com o impacto esperado.",
       "etapas": 6
-    },
-    {
-      "id": "jornada_linux_do_zero",
-      "titulo": "Linux do zero",
-      "modulo": 0,
-      "etapas": 5,
-      "gratuito": true,
-      "nome": "O terminal que ninguém quer abrir",
-      "obstaculo": "O arquivo da carga chega todo dia num servidor Linux, e ninguém da equipe sabe entrar lá para ver o que deu errado."
-    }
-  ]
+    }  ]
 }

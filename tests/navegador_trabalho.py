@@ -120,13 +120,13 @@ def main(fotos=None):
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
         expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
         expect(pg.locator(".home-visoes .mapa-ordem")).to_contain_text("A ordem é uma sugestão")
-        # o capítulo 0 "O mundo comum": os gratuitos de Fundamentos, numerados, o Linux do zero em breve e "ver o obstáculo"
+        # o capítulo 0 "O mundo comum": os gratuitos de Fundamentos, numerados, o Linux do zero (no ar) e "ver o obstáculo"
         pg.locator(".home-visoes .mapa-aba", has_text="O mundo comum").click()
         cap0 = pg.locator(".home-visoes .mapa-painel:visible")
         expect(cap0.locator(".jornada-texto h2")).to_have_text("O mundo comum")
-        expect(cap0.locator(".mapa-cartao-env")).to_have_count(5)   # primeiros, sql, python, liga_teste (no ar) e o linux (em breve)
+        expect(cap0.locator(".mapa-cartao-env")).to_have_count(5)   # primeiros, sql, python, liga_teste e o linux (todos no ar)
         expect(cap0.locator(".mapa-cartao-num").first).to_have_text("1")
-        expect(cap0.locator(".mapa-cartao-env.em-breve .cartao.em-breve", has_text="Linux do zero")).to_have_count(1)
+        expect(cap0.locator(".cartao:not(.em-breve) h3", has_text="Linux do zero")).to_have_count(1)
         expect(cap0.locator(".mapa-cartao-obst").first).to_have_attribute("href", "#/mapa/jornada_primeiros_passos")
         expect(cap0.locator(".mapa-cartao-comece")).to_have_text("▶ Comece aqui")
         # o capítulo 1 "O chamado": os cursos no ar ganham a linha com o nome de jornada
@@ -516,14 +516,14 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/mapa")
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
         expect(pg.locator(".mapa-ordem")).to_contain_text("A ordem é uma sugestão")
-        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 10   # 6 com jornada + 4 gratuitos (3 Fundamentos + liga_teste)
-        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 24    # 23 de carreira + o Linux
+        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 11   # 10 de antes + o Linux do zero (agora no ar)
+        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 23    # os 23 cursos de carreira ainda em breve
         expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
-        # o capítulo 0 "O mundo comum": os gratuitos, o Linux em breve e cada cartão com "ver o obstáculo"
+        # o capítulo 0 "O mundo comum": os gratuitos, o Linux do zero (no ar) e cada cartão com "ver o obstáculo"
         pg.locator(".mapa-aba", has_text="O mundo comum").click()
         mundo = pg.locator(".mapa-painel:visible")
         expect(mundo.locator(".mapa-cartao-env")).to_have_count(5)
-        expect(mundo.locator(".mapa-cartao-env.em-breve .cartao.em-breve", has_text="Linux do zero")).to_have_count(1)
+        expect(mundo.locator(".cartao:not(.em-breve) h3", has_text="Linux do zero")).to_have_count(1)
         expect(mundo.locator(".cartao h3", has_text="SQL do zero")).to_have_count(1)
         # o capítulo 1 "O chamado": os cursos no ar com a linha do nome de jornada
         pg.locator(".mapa-aba", has_text="O chamado").click()

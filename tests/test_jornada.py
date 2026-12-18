@@ -62,9 +62,9 @@ class Conteudo(Base):
         self.assertNotIn("mapa_em_breve", cat)
         dados = json.loads((caminhos.WEB / "mapa_em_breve.json").read_text(encoding="utf-8"))
         cartoes = dados["cartoes"]
-        self.assertEqual(len(cartoes), 24)
+        self.assertEqual(len(cartoes), 23)
         ids = [c["id"] for c in cartoes]
-        self.assertEqual(len(set(ids)), 24)
+        self.assertEqual(len(set(ids)), 23)
         # nome de jornada, frase do obstaculo, nome oficial e as etapas (para o total do Mestre); nada de planejamento privado
         for c in cartoes:
             self.assertLessEqual({"id", "titulo", "modulo", "nome", "obstaculo", "etapas"}, set(c))
@@ -76,23 +76,20 @@ class Conteudo(Base):
         # os nomes de jornada nao repetem nem sao os 6 que ja existem
         existentes = {d["jornada"]["nome"].lower() for d in cat["disciplinas"] if d.get("jornada")}
         nomes = [c["nome"].lower() for c in cartoes]
-        self.assertEqual(len(set(nomes)), 24)
+        self.assertEqual(len(set(nomes)), 23)
         self.assertFalse(existentes & set(nomes))
         # os dois projetos finais fecham o ultimo capitulo (modulo 5, "O retorno com o elixir")
         self.assertEqual(sum(1 for c in cartoes if c["modulo"] == 5), 2)
-        # o Linux do zero: capitulo 0 (os gratuitos de Fundamentos), em breve, 5 etapas
-        linux = next(c for c in cartoes if c["id"] == "jornada_linux_do_zero")
-        self.assertEqual((linux["modulo"], linux["etapas"], linux.get("gratuito")), (0, 5, True))
         # nenhum id ja tem cartao de verdade no catalogo (o mesmo id no catalogo venceria)
         com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
         self.assertFalse(com_jornada & set(ids))
 
     def test_linux_em_breve_nao_tira_insignia_de_fundamentos(self):
-        # o Linux do zero entra na trilha Fundamentos como "em breve" (ainda sem repositório no GitHub)
+        # o Linux do zero entra na trilha Fundamentos (repositório publicado: disciplina de verdade no catálogo)
         cat = disciplinas.carregar_catalogo()
         fund = next(t for t in cat["trilhas"] if t["id"] == "fundamentos")
         self.assertIn("jornada_linux_do_zero", fund["disciplinas"])
-        self.assertNotIn("jornada_linux_do_zero", {d["id"] for d in cat["disciplinas"]})  # só em "em_breve", não no catálogo
+        self.assertIn("jornada_linux_do_zero", {d["id"] for d in cat["disciplinas"]})  # entrega no catálogo
         # Fundamentos não tem badge: nenhuma insígnia de jornada depende dos seus cursos, nem do Linux
         self.assertNotIn("insignia", fund)
         jornadas = {t["insignia"]: t["disciplinas"] for t in cat["trilhas"] if t.get("insignia")}
