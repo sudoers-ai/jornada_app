@@ -3539,7 +3539,7 @@
     const paineis = grupos.map(([g, , texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g, role: 'tabpanel', id: 'insignias-' + g, 'aria-labelledby': 'aba-insignias-' + g },
       h('small', null, texto),
       h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
-        h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como)))))));
+        h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como), !i.ganhou && i.em_breve ? h('small', { class: 'insignia-em-breve' }, 'Em breve') : null))))));
     const pintar = () => {
       for (const b of abas.children) { const sim = b.dataset.grupo === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
       for (const p of paineis) p.hidden = p.dataset.grupo !== aberta;
@@ -3599,6 +3599,9 @@
         h('li', null, 'No chat, peça ao Cogno a pergunta sobre a saga.'),
         h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.em_breve) {
+      // o interruptor e BILINGUE_ABERTA no trabalho.py: ligado, o campo "em_breve" some e vale o pedido de codigo abaixo
+      passos.push(h('p', { class: 'insignia-em-breve' }, 'Em breve: o Cogno avisa quando o desafio começar.'));
     } else if (!i.ganhou && i.id === 'bilingue') {
       passos.push(h('ol', { class: 'insignia-passos' },
         h('li', null, 'Leia um artigo em inglês.'),

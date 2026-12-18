@@ -517,6 +517,7 @@ details[open] > .comandos-titulo::before { content: "▾"; }
 .video-cartao-pe .titulo { flex: 1; min-width: 0; }
 .videos-etapa { margin: 0 0 22px; }
 .videos-etapa-titulo { margin: 0 0 6px; font: 650 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
+.insignia-em-breve { color: var(--ouro); font-weight: 600; }
 .artigo-apoio { margin: 6px 0 0; font-size: 14px; }
 .dica-apoio .noar-nota { margin: 0 0 10px; }
 .dica-apoio-vitrine { display: block; margin-top: 6px; font-weight: 400; }

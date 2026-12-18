@@ -1198,6 +1198,9 @@ def ler_chave(texto: str) -> Dict[str, Any]:
 BILINGUE = ("bilingue", "🇬🇧 Bilíngue",
             "Leu um artigo em inglês e conversou sobre ele com o Cogno, em inglês. Só a insígnia: ela não rende tokens de conhecimento.",
             "missoes", 33)
+# O interruptor da Bilingue: enquanto for False, a insignia aparece como "Em breve" (sem pedido de codigo) e o site a mostra
+# como ainda nao ganha. Quando o Cogno abrir o desafio, mude para True: nao ha mais nada para ligar.
+BILINGUE_ABERTA = False
 INSIGNIAS = (
     ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
     ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
@@ -1342,6 +1345,8 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         b = cogno.pop(num, None)
         lista.append({"id": i, "nome": nome, "como": como, "grupo": grupo, "ganhou": i in ganhou or b is not None,
                       "frase": (b or {}).get("frase")})
+        if i == BILINGUE[0] and not BILINGUE_ABERTA:
+            lista[-1]["em_breve"] = True
     for num, b in sorted(cogno.items()):
         i, nome, como = _SO_COGNO.get(num, ("nova", "Insígnia nova", "Atualize a Jornada (jornada atualizar) para ver o nome."))
         lista.append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": b.get("frase")})

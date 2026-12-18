@@ -25,6 +25,9 @@
     }
    }
   },
+  "jornada_sql_do_zero": {},
+  "jornada_python_do_zero": {},
+  "jornada_linux_do_zero": {},
   "jornada_dados_modelagem": {
    "etapas": {
     "01_legado": {
@@ -524,6 +527,7 @@
     }
    }
   },
+  "jornada_dados_nosql": {},
   "jornada_dados_modelagem_ds": {
    "etapas": {
     "01_conhecer_o_dw": {
@@ -3678,6 +3682,7 @@
      ]
     }
    }
-  }
+  },
+  "jornada_dados_ds_capstone": {}
  }
 }

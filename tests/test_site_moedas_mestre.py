@@ -102,7 +102,9 @@ class MestreSempreNoMaximo(unittest.TestCase):
         self.assertFalse(de["ganhou"])  # fora do site, a insignia de trilha nao estaria ganha
         # ...mas o Mestre do site fica com tudo ganho, sem ninguem mexer no mestre.json
         out = site._vitrine({"disciplinas": [], "insignias": crua, "missoes": {}, "resiliencia": 0}, {"nome": "Mestre"})
-        self.assertTrue(all(i["ganhou"] for i in out["insignias"]))
+        # tudo ganho, menos a que ainda nao abriu (Bilingue: "em breve" enquanto trabalho.BILINGUE_ABERTA for False)
+        self.assertEqual([i["id"] for i in out["insignias"] if not i["ganhou"]], ["bilingue"])
+        self.assertTrue(next(i for i in out["insignias"] if i["id"] == "bilingue")["em_breve"])
         ids = {i["id"] for i in out["insignias"]}
         self.assertIn("data_engineer", ids)
         self.assertIn("mestre_dados", ids)  # o titulo mais alto (Mestre dos Dados)

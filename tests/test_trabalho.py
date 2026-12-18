@@ -715,6 +715,7 @@ class Caminho(Ambiente):
         antes = trabalho.resumo(self.cat, pasta, DIA)
         i0 = next(i for i in antes["insignias"] if i["id"] == "bilingue")
         self.assertEqual((i0["nome"], i0["grupo"], i0["ganhou"]), ("🇬🇧 Bilíngue", "missoes", False))
+        self.assertTrue(i0["em_breve"])   # o desafio ainda nao comecou: o interruptor e trabalho.BILINGUE_ABERTA
         self.assertIn("artigo em inglês", i0["como"])
         self.assertIn("conversou sobre ele com o Cogno, em inglês", i0["como"])
         self.assertEqual(trabalho.BILINGUE[4], 33)
@@ -1083,7 +1084,7 @@ class Site(Ambiente):
         self.assertTrue((dados / "doc" / disciplina_teste.ID / "trilha.json").is_file())   # a pasta tambem abre
         r = json.loads((dados / "trabalho.json").read_text(encoding="utf-8"))
         self.assertNotIn("email", r["aluno"])
-        self.assertTrue(all(i["ganhou"] for i in r["insignias"]))
+        self.assertTrue(all(i["ganhou"] for i in r["insignias"] if not i.get("em_breve")))   # so a Bilingue (ainda nao aberta) fica de fora
         self.assertIn("mestre_dados", {i["id"] for i in r["insignias"]})
         self.assertEqual(r["nivel_brasao"], 3)
         self.assertTrue(all(n["estado"] == "feito" for i in r["disciplinas"] for n in i["niveis"]))
@@ -1120,7 +1121,7 @@ class Site(Ambiente):
             self.assertNotIn(trabalho.codigo_heroi(site.FICTICIO), texto, f)
         r = json.loads((saida / "dados" / "trabalho.json").read_text(encoding="utf-8"))
         self.assertEqual(r["aluno"]["codigo"], trabalho.codigo_heroi(EMAIL))
-        self.assertTrue(all(i["ganhou"] for i in r["insignias"]))
+        self.assertTrue(all(i["ganhou"] for i in r["insignias"] if not i.get("em_breve")))   # so a Bilingue (ainda nao aberta) fica de fora
         self.assertEqual([f["revelado"] for f in r["pergaminho"]], [True, False, False, False])
 
     def test_jornada_instalada_nunca_esta_em_modo_site(self):

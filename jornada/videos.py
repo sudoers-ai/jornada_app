@@ -196,8 +196,7 @@ def gerar(cat: Dict[str, Any], leitor: Callable[[Dict[str, Any]], Callable[[str]
         medium_tsv = (ler(dados["catalogo_medium"]) if dados.get("catalogo_medium") else None) or ""
         canal_nome = canal_nome or dados.get("canal", "")
         c = curso(yml, canal_tsv, medium_tsv, d["id"])
-        if c:
-            cursos[d["id"]] = c
+        cursos[d["id"]] = c   # curso com videos.yml e sem video de etapa nem de chamado (so apoio) fica com {}
     return {"versao": VERSAO, "ramo": ramo, "canal": canal_nome, "cursos": cursos}
 
 

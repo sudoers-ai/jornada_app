@@ -117,6 +117,7 @@ python3 -m jornada.videos --de ~/pasta     # ou lê clones locais em ~/pasta/<cu
 python3 -m jornada.videos --conferir       # não escreve: sai com 1 se o videos.json está velho
 ```
 
+- O `videos.json` traz todo curso que tem `videos.yml`; o que só tem apoio e aprofundar (sem vídeo de etapa nem de chamado) entra como `{}`.
 - Cada **etapa** (a chave é o nome da pasta dela, `trilha/05_proveniencia`) mostra, logo abaixo do título do roteiro, o **short** dela (`curto`: origem
   `shorts` no catálogo) e os artigos do Medium, se houver. Sem short, sem bloco; os vídeos longos continuam só nos links do README.
 - A tela do **chamado** (app) ganha «💡 Dica de apoio (grátis)» ao lado das 3 dicas de código: o short do chamado e o artigo. Não é dica: não custa
@@ -125,7 +126,9 @@ python3 -m jornada.videos --conferir       # não escreve: sai com 1 se o videos
   A política de segurança da página (`CSP_PAGINA`) já deixava o `frame-src` só para `youtube-nocookie.com` e `youtube.com`; nada além disso.
 - A insígnia **🇬🇧 Bilíngue** (ler um artigo em inglês e conversar sobre ele com o Cogno, em inglês; só a insígnia, sem tokens) é **provisória**: o Cogno
   ainda vai fechar. Para trocar, mude `BILINGUE` no `trabalho.py` (id, nome, texto e número, hoje 33) e a arte em `ICONE_INSIGNIA.bilingue` no `app.js`;
-  o site pega da mesma linha. Avise o Cogno do número que ficar.
+  o site pega da mesma linha. Avise o Cogno do número que ficar. Enquanto o desafio não abre, `BILINGUE_ABERTA = False` (no `trabalho.py`, o único interruptor):
+  a insígnia aparece «Em breve», o diálogo diz «Em breve: o Cogno avisa quando o desafio começar.» no lugar do pedido de código, e nem o Mestre do site a tem como ganha.
+  Mude para `True` quando o Cogno abrir.
 
 ## O site da Jornada (a vitrine)
 

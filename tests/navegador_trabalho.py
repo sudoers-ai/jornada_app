@@ -514,7 +514,9 @@ def main(fotos=None):
         pg.locator(".insignia-botao", has_text="Bilíngue").click()
         expect(pg.locator(".dialogo-insignia h2")).to_have_text("🇬🇧 Bilíngue")
         expect(pg.locator(".dialogo-insignia")).to_contain_text("Leu um artigo em inglês e conversou sobre ele com o Cogno, em inglês. Só a insígnia: ela não rende tokens de conhecimento.")
-        expect(pg.locator(".dialogo-insignia")).to_contain_text("converse sobre o artigo, em inglês")
+        expect(pg.locator(".dialogo-insignia .insignia-em-breve")).to_have_text("Em breve: o Cogno avisa quando o desafio começar.")
+        expect(pg.locator(".dialogo-insignia .campo-brasao")).to_have_count(0)   # ainda nao se pede codigo
+        expect(pg.locator("#insignias-missoes .insignia-botao", has_text="Bilíngue")).to_contain_text("Em breve")
         foto(pg, "insignia-bilingue")
         pg.get_by_role("button", name="Fechar", exact=True).click()
         recorte(pg, "#insignias-missoes", "brasao-bilingue")
@@ -1112,7 +1114,7 @@ def site_aluno(nav, foto, tmp):
     foto(pg, "site-dica-de-apoio")
     # a Bilingue na lista de insignias do site (todas ganhas no nivel do Mestre)
     pg.evaluate("location.hash = '#/liga'")
-    expect(pg.locator(".insignias li.ganhou", has_text="Bilíngue")).to_have_count(1)
+    expect(pg.locator(".insignias li.falta", has_text="Bilíngue")).to_have_count(1)   # nem o Mestre a tem: o desafio ainda nao comecou
     # a trilha no topo do roteiro (#/d/liga_teste/) no site: as mesmas pecas da vitrine, tudo concluido, fechado por padrao
     pg.evaluate("location.hash = '#/d/liga_teste/'")
     expect(pg.locator(".roteiro .md h1")).to_be_visible()

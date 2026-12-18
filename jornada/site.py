@@ -190,7 +190,7 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
     r["total"] = _total_mestre(r)
     ids = {i["id"] for i in r["insignias"]}
     for i in r["insignias"]:
-        i["ganhou"] = True
+        i["ganhou"] = not i.get("em_breve")   # a que ainda nao abriu (Bilingue) nao e ganha nem pelo Mestre
     for _, (i, nome, como) in sorted(trabalho._SO_COGNO.items()):
         if i not in ids:
             r["insignias"].append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": None})

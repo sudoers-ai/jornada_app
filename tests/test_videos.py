@@ -76,9 +76,12 @@ class Gerar(unittest.TestCase):
             (raiz / "liga_a" / "cat" / "canal.tsv").write_text(CANAL, encoding="utf-8")
             (raiz / "liga_a" / "cat" / "medium.tsv").write_text(MEDIUM, encoding="utf-8")
             (raiz / "liga_b").mkdir()   # sem videos.yml: fica de fora
-            cat = {"disciplinas": [{"id": "liga_a", "repo": "x"}, {"id": "liga_b", "repo": "x"}, {"id": "liga_c"}]}
+            (raiz / "liga_d").mkdir()   # videos.yml so com apoio (sem etapa nem chamado): entra vazio
+            (raiz / "liga_d" / "videos.yml").write_text("canal: \"@Canal\"\napoio:\n  Tema:\n    - CURTO000002\n", encoding="utf-8")
+            cat = {"disciplinas": [{"id": "liga_a", "repo": "x"}, {"id": "liga_b", "repo": "x"}, {"id": "liga_c"}, {"id": "liga_d", "repo": "x"}]}
             d = videos.gerar(cat, lambda disc: videos._de_pasta(raiz / disc["id"]), "ramo/teste")
-        self.assertEqual((d["versao"], d["ramo"], d["canal"], list(d["cursos"])), (1, "ramo/teste", "@Canal", ["liga_a"]))
+        self.assertEqual((d["versao"], d["ramo"], d["canal"], list(d["cursos"])), (1, "ramo/teste", "@Canal", ["liga_a", "liga_d"]))
+        self.assertEqual(d["cursos"]["liga_d"], {})
         self.assertTrue(videos.texto(d).endswith("}\n"))
 
 
