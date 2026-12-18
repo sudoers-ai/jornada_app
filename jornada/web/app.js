@@ -4103,11 +4103,16 @@
     const estado = opts.estado || 'ativo';
     const rotulo = opts.origem ? 'Herói de origem' : ROTULO_ESTADO[estado] || null;
     const selo = opts.validar && estado === 'ativo' ? h('span', { class: 'heroi-estado declarado' }, 'Herói declarado') : null;
+    // Só o Cogno sobe o título: numa página validada mostramos o título do registro (herois.json);
+    // o título do heroi.json só vale enquanto a página está «declarada».
+    const tituloEl = opts.validar && estado === 'ativo'
+      ? h('small', d.titulo ? null : { style: 'display:none' }, d.titulo || '')
+      : (d.titulo ? h('small', null, d.titulo) : null);
     const faixa = h('div', { class: 'heroi-faixa estado-' + estado + (opts.origem ? ' origem' : '') },
       h('div', { class: 'heroi-faixa-id' },
         h('span', { class: 'heroi-faixa-brasao' + classeBrasaoEstado(estado) }, brasao({ nome: d.nome, brasao: d.brasao, codigo: d.codigo }, estado === 'memoria' ? 0 : 3, 60)),
         h('div', { class: 'cresce' },
-          d.titulo ? h('small', null, d.titulo) : null,
+          tituloEl,
           h('b', null, d.nome),
           rotulo ? h('span', { class: 'heroi-estado-rotulo' }, rotulo) : null,
           d.frase ? h('p', { class: 'heroi-frase' }, '«' + d.frase + '»') : null)),
@@ -4122,6 +4127,11 @@
         const ok = !!(reg && reg.github && dono && String(reg.github).toLowerCase() === dono);
         selo.textContent = ok ? '✓ Herói validado pelo Cogno' : 'Herói declarado';
         selo.className = 'heroi-estado ' + (ok ? 'validado' : 'declarado');
+        if (tituloEl) {
+          const t = ok ? (reg && reg.titulo ? reg.titulo : '') : (d.titulo || '');
+          tituloEl.textContent = t;
+          tituloEl.style.display = t ? '' : 'none';
+        }
       });
     }
     return faixa;
