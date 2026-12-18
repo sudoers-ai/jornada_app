@@ -118,6 +118,9 @@
     if (resto === 'evoluir') return { tela: 'evoluir' };
     if (resto === 'moedas') return { tela: 'moedas' };
     if (resto === 'cronologia') return { tela: 'cronologia' };
+    if (resto === 'mapa') return { tela: 'mapa' };
+    if (resto.startsWith('mapa/')) return { tela: 'mapa', curso: dec(resto.slice(5)) };
+    if (resto === 'como') return { tela: 'como' };
     if (resto === 'herois') return { tela: 'herois' };
     if (resto.startsWith('herois/')) return { tela: 'herois', slug: dec(resto.slice(7)) };
     if (SITE && resto === 'entrar') return { tela: 'entrar' };   // o cadastro do aluno no site, com o certificado de aluno
@@ -359,6 +362,7 @@
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(chamadaEvoluir());
     if (SITE) caixa.append(h('p', { class: 'inicio-crono' }, h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
+    caixa.append(h('p', { class: 'inicio-mapa' }, h('a', { href: '#/mapa' }, 'O Mapa da Jornada ▶')));
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
       'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'), criador());
     $('j-principal').replaceChildren(caixa);
@@ -371,6 +375,7 @@
   /** Quem criou a Jornada. */
   function criador() {
     return h('p', { class: 'criador' }, 'Criado por ', h('a', { class: 'externo', href: 'https://www.viniciusvale.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Vinicius Vale'), ' · Sudoers AI · ',
+      h('a', { href: '#/mapa' }, 'O Mapa da Jornada'), ' · ',
       h('a', { href: '#/herois' }, 'A Galeria dos Heróis'), ' · ',
       h('a', { href: '#/evoluir' }, 'Ajude-nos a evoluir'));
   }
@@ -2586,6 +2591,7 @@
     raiz.append(h('footer', { class: 'rodape-trabalho' },
       h('span', null, 'Só conta o que você confere por aqui. Um make conferir digitado direto no terminal não entra na entrega.'),
       h('a', { class: 'botao-2', href: rotaTrabalho(d.id, 'entregar'), style: 'text-decoration:none' }, 'Entregar'),
+      h('a', { class: 'botao-leve', href: '#/como', style: 'text-decoration:none' }, 'Como a Jornada funciona'),
       h('button', { class: 'botao-leve', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Como funciona')));
     return raiz;
   }
@@ -4676,6 +4682,147 @@
     chuva(topo.querySelector('canvas'));
   }
 
+  // ------------------------------------------------------ mapa da jornada
+  // O Mapa da Jornada: a mesma jornada do herói da Cronologia, mas aplicada aos cursos. Cada capítulo reúne os
+  // cursos de um módulo (1 = O chamado; 2 e 3 = As provações; 4 = O caminho de volta; o projeto final = O retorno
+  // com o elixir). Os textos de vitrine vêm do campo "jornada" de cada disciplina no catalogo.json; capítulo sem
+  // curso pronto mostra uma linha discreta. Nada de nome técnico aqui, só o nome oficial em letra menor.
+  const MAPA_CAPITULOS = [
+    { titulo: 'O chamado', sub: 'Módulo 1', modulos: [1] },
+    { titulo: 'As provações', sub: 'Módulos 2 e 3', modulos: [2, 3] },
+    { titulo: 'O caminho de volta', sub: 'Módulo 4', modulos: [4] },
+    { titulo: 'O retorno com o elixir', sub: 'Projeto final', modulos: [5] },
+  ];
+
+  /** O Mapa da Jornada: os cursos com trilha como obstáculos de uma jornada do herói, em capítulos por módulo. */
+  function renderMapa(rota) {
+    const cursos = (E.inicio.disciplinas || []).filter((d) => d.jornada);
+    if (rota.curso) { renderMapaCurso(cursos.find((d) => d.id === rota.curso)); return; }
+    document.title = 'O Mapa da Jornada · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'O Mapa da Jornada'));
+    E.doc = null;
+    renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers · a jornada de obstáculos'),
+      h('h1', null, 'O Mapa da Jornada'),
+      h('p', { class: 'crono-sub' }, 'Cada curso é um obstáculo a vencer, do chamado ao retorno com o elixir.'),
+      h('p', { class: 'mapa-como' }, h('a', { href: '#/como' }, 'Como a Jornada funciona ▶')));
+    const cartao = (d) => h('a', { class: 'mapa-cartao', href: '#/mapa/' + encodeURIComponent(d.id) },
+      h('b', { class: 'mapa-cartao-nome' }, d.jornada.nome),
+      h('p', { class: 'mapa-cartao-obst' }, d.jornada.obstaculo),
+      h('span', { class: 'mapa-cartao-oficial' }, d.titulo),
+      h('p', { class: 'mapa-cartao-promessa' }, d.jornada.promessa),
+      h('span', { class: 'mapa-cartao-ir' }, 'Abrir o obstáculo ▶'));
+    const capitulo = (c, i) => {
+      const seus = cursos.filter((d) => c.modulos.includes(d.modulo));
+      return h('li', { class: 'mapa-capitulo' },
+        h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + (i + 1)),
+        h('h2', { class: 'crono-cap-titulo' }, c.titulo),
+        h('span', { class: 'crono-cap-periodo' }, c.sub),
+        seus.length ? h('div', { class: 'mapa-cartoes' }, seus.map(cartao))
+          : h('p', { class: 'mapa-acaminho' }, 'provações a caminho'));
+    };
+    const marcos = h('ol', { class: 'crono-marcos mapa-capitulos' }, MAPA_CAPITULOS.map(capitulo));
+    const raiz = h('div', { class: 'trabalho cronologia mapa', dataset: { cursos: String(cursos.length) } }, topo, marcos, criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+  }
+
+  /** Um obstáculo aberto: o que o aluno aprende, os problemas que resolve e o botão para o passo a passo (técnico). */
+  function renderMapaCurso(d) {
+    if (!d) { location.hash = '#/mapa'; return; }
+    const j = d.jornada;
+    document.title = j.nome + ' · O Mapa da Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'),
+      h('a', { href: '#/mapa' }, 'O Mapa da Jornada'), h('span', { class: 'sep' }, '/'), h('span', null, j.nome));
+    E.doc = null;
+    renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi crono-heroi mapa-curso-topo' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('p', { class: 'sobre' }, 'Um obstáculo da jornada'),
+      h('h1', null, j.nome),
+      h('p', { class: 'crono-sub' }, j.obstaculo),
+      h('span', { class: 'mapa-cartao-oficial' }, d.titulo));
+    const lista = (titulo, itens, cls) => h('section', { class: 'mapa-lista ' + cls },
+      h('h2', null, titulo),
+      h('ul', null, itens.map((t) => h('li', null, t))));
+    // os problemas vem agrupados por nivel (os 9 chamados do curso), em linguagem de negocio
+    const NIVEIS_PROB = [['Júnior', 'junior'], ['Pleno', 'pleno'], ['Sênior', 'senior']];
+    const pr = j.problemas || {};
+    const temProblemas = NIVEIS_PROB.some(([, k]) => (pr[k] || []).length);
+    const problemas = () => h('section', { class: 'mapa-lista mapa-problemas' },
+      h('h2', null, 'Os problemas que você resolve'),
+      NIVEIS_PROB.map(([rot, k]) => (pr[k] || []).length ? h('div', { class: 'mapa-nivel' },
+        h('h3', null, rot),
+        h('ul', null, pr[k].map((t) => h('li', null, t)))) : null));
+    const corpo = h('div', { class: 'mapa-curso-corpo' },
+      h('p', { class: 'mapa-promessa' }, j.promessa),
+      h('div', { class: 'mapa-duas-listas' },
+        lista('O que você aprende', j.aprende, 'mapa-aprende'),
+        temProblemas ? problemas() : null),
+      h('a', { class: 'botao mapa-botao', href: '#/d/' + encodeURIComponent(d.id), style: 'text-decoration:none' }, 'Ver o passo a passo ▶'));
+    const raiz = h('div', { class: 'trabalho cronologia mapa mapa-curso' }, topo, corpo, criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+  }
+
+  // ------------------------------------------------------ como a jornada funciona
+  // A página "Como a Jornada funciona" monta a partir de jornada/web/como_funciona.md, o mesmo arquivo que o site
+  // publica na raiz para o Cogno ler. Leitor mínimo de Markdown (## ### títulos, parágrafos, listas com "- " e
+  // **negrito**), construído em nós do DOM, sem biblioteca nova e sem innerHTML. Sem nada técnico, sem segredo.
+  function mdParaNos(texto) {
+    const linhas = String(texto).replace(/\r\n/g, '\n').split('\n');
+    const inline = (s) => s.split(/\*\*/).map((t, k) => (k % 2 ? h('strong', null, t) : t));
+    const nos = [];
+    let i = 0;
+    while (i < linhas.length) {
+      const l = linhas[i];
+      if (!l.trim()) { i++; continue; }
+      if (l.startsWith('### ')) { nos.push(h('h3', null, ...inline(l.slice(4)))); i++; continue; }
+      if (l.startsWith('## ')) { nos.push(h('h2', null, ...inline(l.slice(3)))); i++; continue; }
+      if (l.startsWith('# ')) { nos.push(h('h1', null, ...inline(l.slice(2)))); i++; continue; }
+      if (l.startsWith('- ')) {
+        const itens = [];
+        while (i < linhas.length && linhas[i].startsWith('- ')) { itens.push(h('li', null, ...inline(linhas[i].slice(2)))); i++; }
+        nos.push(h('ul', null, itens));
+        continue;
+      }
+      const buf = [l];
+      i++;
+      while (i < linhas.length && linhas[i].trim() && !/^(#{1,3} |- )/.test(linhas[i])) { buf.push(linhas[i]); i++; }
+      nos.push(h('p', null, ...inline(buf.join(' '))));
+    }
+    return nos;
+  }
+
+  /** A página "Como a Jornada funciona": lê o Markdown publicado e o mostra no visual da Cronologia. */
+  function renderComo() {
+    document.title = 'Como a Jornada funciona · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'Como a Jornada funciona'));
+    E.doc = null;
+    renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers · o guia'),
+      h('h1', null, 'Como a Jornada funciona'),
+      h('p', { class: 'crono-sub' }, 'Como o seu esforço vira nota, título, moedas e insígnias.'));
+    const corpo = h('div', { class: 'como-corpo' }, h('p', { class: 'como-carregando' }, 'Carregando…'));
+    const raiz = h('div', { class: 'trabalho cronologia mapa como-pagina' }, topo, corpo, criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+    fetch(new URL('como_funciona.md', location.href)).then((resp) => (resp.ok ? resp.text() : Promise.reject(resp.status)))
+      .then((t) => {
+        const nos = mdParaNos(t);
+        if (nos[0] && nos[0].tagName === 'H1') nos.shift();
+        corpo.replaceChildren(...nos);
+      })
+      .catch(() => corpo.replaceChildren(h('p', null, 'Não consegui carregar o guia agora. Recarregue a página para tentar de novo.')));
+  }
+
   function navegar() {
     if (!E.inicio) return;
     const antes = E.rota;
@@ -4696,6 +4843,8 @@
     else if (E.rota.tela === 'entrar') renderEntrar();
     else if (E.rota.tela === 'heroi') renderCertificadoHeroi();
     else if (E.rota.tela === 'cronologia') renderCronologia();
+    else if (E.rota.tela === 'mapa') renderMapa(E.rota);
+    else if (E.rota.tela === 'como') renderComo();
     else if (E.rota.tela === 'herois') renderHerois(E.rota);
     else renderDisciplina(E.rota);
     atualizarBancada();

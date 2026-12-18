@@ -81,8 +81,8 @@ navegador e o Cogno precisam bater:
 | `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
 | `jornada/site.py` | o site da Jornada: a vitrine estática, só de leitura, para a internet (ver abaixo) |
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
-| `jornada/web/` | a página: `index.html`, `app.js`, `app.css` |
-| `catalogo.json` | as disciplinas, as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
+| `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, e `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) |
+| `catalogo.json` | as disciplinas (cada uma com um campo `jornada` opcional, a vitrine do Mapa da Jornada), as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
 | `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
 | `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
 
@@ -141,6 +141,20 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 - O grupo da Liga no WhatsApp (`GRUPO_WHATSAPP` no `app.js`) aparece na faixa do site, no destaque de Primeiros passos
   e no convite "Entrar na Liga" da Jornada instalada. Ele é o chat do Cogno, onde o aluno pega os códigos de abertura e
   entrega a chave: cada "chat do Cogno" na tela é um link para ele (`chatCogno()` e `comChat()`).
+
+## O Mapa da Jornada e "Como a Jornada funciona"
+
+- **`#/mapa`** é o Mapa da Jornada: uma vitrine sem nomes técnicos que mostra os cursos com trilha como obstáculos de uma jornada do
+  herói, nos mesmos capítulos da Cronologia (Módulo 1 = «O chamado»; 2 e 3 = «As provações»; 4 = «O caminho de volta»; projeto final =
+  «O retorno com o elixir»). Cada curso vira um cartão a partir do campo `jornada` da disciplina no `catalogo.json`
+  (`{nome, obstaculo, promessa, aprende[], problemas[]}`); só o nome oficial aparece em letra menor. Abrir um cartão (`#/mapa/<id>`) mostra
+  as duas listas de negócio e um botão para o passo a passo técnico (`#/d/<id>`). Um capítulo sem curso pronto mostra «provações a caminho».
+  Os textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
+- **`#/como`** é "Como a Jornada funciona": nota, títulos e certificados, moedas e insígnias, e os grupos, na voz da Liga e sem nomes
+  técnicos. A página monta a partir de `jornada/web/como_funciona.md` com um leitor mínimo de Markdown (`##`/`###`, parágrafos, listas
+  `- ` e `**negrito**`, em nós do DOM, sem biblioteca nem `innerHTML`). O mesmo `.md` é publicado na raiz do site (o gerador copia
+  `jornada/web/` para a raiz), para o Cogno usar como documento das personas. Ele leva **só regras ao aluno**: nada de token, segredo
+  (o Mandamento 1), gabarito nem resposta de etapa ou chamado.
 
 ## A Galeria dos Heróis e o modo Herói
 
