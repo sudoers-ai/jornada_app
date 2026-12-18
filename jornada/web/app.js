@@ -2693,7 +2693,8 @@
     const prob = (d.jornada && d.jornada.problemas) || {};
     const bv = (breve && MAPA_BREVE[d.id]) || null;
     const avalEtapas = (!breve && d.avaliacao && d.avaliacao.etapas) || [];
-    const nEtapas = breve ? ((bv && bv.etapas) || 0) : avalEtapas.length;
+    // só as etapas que contam (sem as "extra", opcionais) rendem tokens e entram no teto, como no trabalho.py
+    const nEtapas = breve ? ((bv && bv.etapas) || 0) : avalEtapas.filter((e) => !e.extra).length;
     const niveis = NIVEIS_V.map((n) => {
       const total = n === 'iniciante' ? nEtapas : 3;
       const nr = rd && (rd.niveis || []).find((x) => x.nivel === n);

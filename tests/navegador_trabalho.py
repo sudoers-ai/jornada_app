@@ -921,6 +921,13 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
     assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "o Meu trabalho no site estoura a largura do celular"
     foto(pg, "site-meu-trabalho")
+    # revisao PR 48, item 3: um curso com etapas extra (Modelagem DS: 9 etapas, 3 extra) conta no Iniciante só as
+    # 6 que valem token, como o trabalho.py — não 9. O nó Iniciante da trilha mostra "6 de 6", nunca "9 de 9".
+    pg.evaluate("location.hash = '#/t/jornada_dados_modelagem_ds'")
+    expect(pg.locator(".trabalho.vitrine h1")).to_be_visible()
+    ini = pg.locator(".trabalho.vitrine .caminho .no", has=pg.locator(".no-nome", has_text="Iniciante"))
+    expect(ini.locator(".no-sub")).to_contain_text("6 de 6")
+    expect(ini.locator(".no-sub")).not_to_contain_text("9 de 9")
     # a mesma tela no computador, para o dono conferir antes de publicar
     ctxt = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     pgt = ctxt.new_page()
