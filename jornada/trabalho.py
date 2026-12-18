@@ -859,8 +859,10 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
             "regra": {k: (r or PADRAO[n])[k] for k in ("hora", "minutos", "dica")},
         })
     saldo = sum(nv["moedas"] for nv in niveis)
-    maximo = len([e for e in etapas if not e["extra"]]) * (regras["iniciante"] or PADRAO["iniciante"])["hora"] + sum(
-        _valor(dict(regras[c["nivel"]] or PADRAO[c["nivel"]], prazo=hoje.isoformat()), 0, 0, iso) for c in chamados)
+    # o teto do curso e a formula do catalogo (regra B): as etapas que contam, 3 chamados por nivel de carreira e
+    # 1 pergunta do Cogno por nivel. painel e resumo devolvem o MESMO maximo que maximo_por_etapas (e que d.tokens),
+    # sem mudar como os tokens ganhos (saldo, a_confirmar) sao somados.
+    maximo = maximo_por_etapas(etapas_que_contam(d.get("avaliacao") or {}))
     atual = next((nv for nv in reversed(niveis) if nv["estado"] != "sem_codigo"), None)
     return {
         "aluno": dados.get("aluno"), "disciplina": d["id"], "titulo": d.get("titulo", d["id"]),
