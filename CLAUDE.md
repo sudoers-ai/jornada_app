@@ -129,12 +129,35 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `crypto.subtle`, o CRC-32 do zlib e a base 32): nenhuma requisição leva o nome ou o e-mail. O e-mail não é guardado; o nome e o certificado ficam só no
   `localStorage` (`jornada.aluno_site`), longe do que é do Mestre. A tela mostra o cartão, a mensagem para colar no grupo
   da Liga (o Cogno responde com o código de abertura de Primeiros passos), o link do grupo e "Refazer o cadastro";
-  até 12 anos, sem o grupo (nem na faixa do topo). Todo "Entrar na Liga" do site leva a `#/entrar`, e a faixa do topo ganha
-  "Entrar na Liga ▶", que vira "Meu certificado ▶". O resto do site continua a Jornada do Mestre, só de olhar. O teste
-  de navegador é o `site_aluno`, no fim de `tests/navegador_trabalho.py`.
+  até 12 anos, sem o grupo (nem na faixa do topo). O formulário tem ainda dois campos opcionais: o código de herói do
+  padrinho (conferido no formato `LIGA-XXXXXX`) e o usuário do GitHub. A mensagem que o aluno cola para o Cogno
+  termina sempre com `Padrinho: LIGA-XXXXXX` (ou `Padrinho: nenhum`) e, só quando informado, `GitHub: usuario`; sem
+  padrinho, a tela avisa que os grupos de curso são só por indicação. Todo "Entrar na Liga" do site leva a `#/entrar`, e a
+  faixa do topo ganha "Entrar na Liga ▶", que vira "Meu certificado ▶". O resto do site continua a Jornada do Mestre, só de
+  olhar. O teste de navegador é o `site_aluno`, no fim de `tests/navegador_trabalho.py`.
 - O grupo da Liga no WhatsApp (`GRUPO_WHATSAPP` no `app.js`) aparece na faixa do site, no destaque de Primeiros passos
   e no convite "Entrar na Liga" da Jornada instalada. Ele é o chat do Cogno, onde o aluno pega os códigos de abertura e
   entrega a chave: cada "chat do Cogno" na tela é um link para ele (`chatCogno()` e `comChat()`).
+
+## A Galeria dos Heróis e o modo Herói
+
+- **`#/herois`** é a Galeria: os Guardiões fundadores da lenda (fixos no `app.js`, na lista `FUNDADORES` — nome,
+  classe, título, brasão, frase, papel na lenda e `estado`: `ativo`, `desaparecido` ou `memoria`; o dono troca ali) e,
+  abaixo, os Heróis da Liga lidos do `herois.json`. Cada fundador tem a própria página de Herói em `#/herois/<slug>`
+  (igual à do Mestre, sem progresso de aluno: no lugar dele, a classe e o papel). Sudoers é o Herói de origem e o card
+  dele aponta para a página inicial; o de Aelthar (em memória) é sóbrio, sem selo, link nem apadrinhar.
+- **O `herois.json`** é do Cogno: `{"versao":1,"atualizado_em":"AAAA-MM-DD","herois":[{codigo,nome,titulo,github,
+  padrinho,selo,desde}]}`, publicado em `https://sudoers-ai.github.io/herois.json`. Não há campo `cert`: o `selo` são 8
+  caracteres que só o Cogno reconhece. **A leitura fica num lugar só**, a `lerHerois()` do `app.js` (URL em `HEROIS_URL`,
+  trocável por `window.JORNADA_HEROIS_URL` nos testes). Sem o arquivo, a galeria mostra só os fundadores.
+- **O modo Herói** (um fork do site) liga com `window.JORNADA_HEROI`, que o gerador põe a partir de um `heroi.json`
+  (nome, `titulo` da lista fechada dos certificados, `brasao`, `frase` até 80, `codigo` e `selo`); ver
+  `site.carregar_heroi` e o `--heroi`. A página inicial fica igual à do Mestre (o progresso vem do mesmo
+  `mestre.json`), com a identidade do Herói e a faixa de linhagem (Sudoers no topo). No navegador, a página lê o
+  `herois.json` central: o selo «Herói validado pelo Cogno» só aparece quando o código está lá **e** o `github` do
+  registro é o dono do fork (o `<usuario>` de `<usuario>.github.io`, sem diferenciar maiúsculas); senão, «declarado».
+  Testes: `tests/test_site_heroi.py` (o gerador) e `site_heroi` em `tests/navegador_trabalho.py` (a página, validado e
+  declarado). Os fundadores **não** vão no `herois.json` (ele é gerado pelo Cogno e entra por PR que o dono aprova).
 
 ## Como criar o repositório de uma disciplina
 

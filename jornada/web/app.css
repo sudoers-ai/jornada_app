@@ -1185,7 +1185,8 @@ a.chat-cogno { color: #25D366; }
 .cert.aluno .cert-titulo { font-size: 21px; color: var(--destaque); text-shadow: var(--brilho); overflow-wrap: anywhere; }
 .entrar-passos { margin: 0; }
 .entrar-mensagem { margin: 0; padding: 10px 12px; border: 1px solid #23573a; border-radius: 8px; background: var(--codigo-fundo);
-  font: 13px/1.5 var(--mono); color: var(--tinta); overflow-wrap: anywhere; }
+  font: 13px/1.5 var(--mono); color: var(--tinta); overflow-wrap: anywhere; white-space: pre-line; }
+.entrar-aviso { margin: 0; padding: 10px 12px; border: 1px dashed var(--alerta); border-radius: 8px; background: var(--alerta-fundo); color: var(--tinta); font-size: 13.5px; line-height: 1.5; }
 .entrar-kids { margin: 0; padding: 12px 14px; border: 1px dashed var(--alerta); border-radius: 10px; background: var(--alerta-fundo); color: var(--tinta); }
 .link-discreto { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--tinta-3); font-size: 13px; text-decoration: underline; cursor: pointer; }
 .link-discreto:hover { color: var(--tinta-2); }
@@ -1304,3 +1305,52 @@ a.ao-vivo:hover { text-decoration: underline; }
   .crono-fecho { padding: 18px 16px; }
   .crono-fecho-titulo { font-size: 17px; }
 }
+
+/* ---------------------------------------------------- A Galeria dos Heróis */
+.galeria .galeria-origem, .galeria .galeria-liga { margin-top: 10px; }
+.galeria-fundadores, .galeria-herois { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.heroi-card { border: 1px solid #1c4a30; border-radius: 12px; background: rgba(0, 0, 0, .35); overflow: hidden; }
+.heroi-card .heroi-card-link { display: flex; gap: 12px; align-items: flex-start; padding: 14px; color: var(--tinta); text-decoration: none; }
+a.heroi-card-link:hover { background: var(--destaque-fundo); }
+.heroi-card small { font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-3); }
+.heroi-card b { display: block; font: 700 16px var(--mono); margin: 2px 0; }
+.heroi-card p { margin: 4px 0 0; font-size: 13.5px; color: var(--tinta-2); line-height: 1.5; }
+.heroi-card .botao-2 { display: inline-block; margin-top: 10px; }
+.heroi-card-brasao { flex: 0 0 auto; display: inline-flex; width: 46px; }
+.heroi-card-brasao svg, .heroi-faixa-brasao svg { width: 100%; height: auto; }
+.heroi-estado-rotulo { display: inline-block; margin: 2px 0 0; font: 600 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-3); }
+.heroi-card.origem { border-color: var(--destaque); box-shadow: var(--brilho); }
+.heroi-card.origem .heroi-estado-rotulo { color: var(--destaque); }
+.heroi-card.estado-desaparecido { opacity: .66; border-style: dashed; }
+.heroi-card.estado-desaparecido .heroi-estado-rotulo { color: var(--alerta); }
+.heroi-card.estado-memoria { opacity: .72; border-color: #2a2f2c; background: rgba(255, 255, 255, .02); }
+.heroi-card.estado-memoria b, .heroi-card.estado-memoria small, .heroi-card.estado-memoria p, .heroi-card.estado-memoria .heroi-estado-rotulo { color: #9aa39d; }
+.heroi-card-brasao.silhueta svg { filter: grayscale(1) brightness(.5) contrast(.8); }
+.heroi-card-brasao.memoria svg { filter: grayscale(1) brightness(.7); }
+.galeria-carregando, .galeria-vazio { grid-column: 1 / -1; padding: 16px; border: 1px dashed var(--linha); border-radius: 10px; color: var(--tinta-3); font-size: 14px; }
+.heroi-linhagem { font: 12.5px/1.6 var(--mono); color: var(--tinta-3); overflow-wrap: anywhere; }
+
+/* O modo Herói: a faixa de identidade e a linhagem */
+.heroi-faixa { margin: 6px 0 18px; padding: 16px; border: 1px solid #1c4a30; border-radius: 12px; background: rgba(0, 0, 0, .3); display: flex; flex-direction: column; gap: 8px; }
+.heroi-faixa-id { display: flex; gap: 14px; align-items: center; }
+.heroi-faixa-brasao { flex: 0 0 auto; width: 60px; display: inline-flex; }
+.heroi-faixa small { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-3); }
+.heroi-faixa b { display: block; font: 700 20px var(--mono); color: var(--destaque); text-shadow: var(--brilho); }
+.heroi-frase { margin: 4px 0 0; font-size: 14px; font-style: italic; color: var(--tinta-2); }
+.heroi-selo { margin: 0; font: 12.5px var(--mono); color: var(--tinta-3); }
+.heroi-selo code { color: var(--tinta); }
+.heroi-estado { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font: 600 11.5px var(--mono); border: 1px solid var(--linha); }
+.heroi-estado.validado { color: var(--destaque); border-color: var(--destaque); background: var(--destaque-fundo); }
+.heroi-estado.declarado { color: var(--alerta); border-color: rgba(255, 209, 102, .4); background: var(--alerta-fundo); }
+.heroi-faixa.estado-desaparecido { opacity: .8; border-style: dashed; }
+.heroi-faixa.estado-desaparecido b { color: var(--alerta); text-shadow: none; }
+.heroi-faixa.estado-memoria { opacity: .82; border-color: #2a2f2c; }
+.heroi-faixa.estado-memoria b { color: #b9c2bc; text-shadow: none; }
+.heroi-faixa.origem b { color: var(--destaque); }
+.heroi-faixa-brasao.silhueta svg { filter: grayscale(1) brightness(.5) contrast(.8); }
+.heroi-faixa-brasao.memoria svg { filter: grayscale(1) brightness(.7); }
+.heroi-papel { margin-top: 18px; padding: 16px; border: 1px solid var(--linha); border-radius: 12px; background: var(--papel); }
+.heroi-papel-classe { margin: 0 0 4px; font: 700 15px var(--mono); color: var(--tinta); }
+.heroi-papel p { font-size: 14px; color: var(--tinta-2); line-height: 1.6; }
+.heroi-papel .botao-2 { display: inline-block; margin-top: 10px; }
+.heroi-pagina.estado-memoria .heroi-papel { opacity: .85; }
