@@ -130,6 +130,9 @@
       "inicio": "README.md",
       "tempo": "1 a 2 horas",
       "docker": false,
+      "jornada": {
+        "nome": "A tela preta que dá medo"
+      },
       "avaliacao": {
         "etapas": [
           {"e": "1", "titulo": "Instale a Jornada na sua máquina", "roteiro": "trilha/01_sua_maquina/README.md", "insignia": "base_propria"},
@@ -153,6 +156,9 @@
       "comandos": [
         {"nome": "psql", "descricao": "abre o psql no banco liga (saia com \\q)", "comando": "docker exec -it postgres_sql_do_zero psql -P pager=off -U sudoers -d liga"}
       ],
+      "jornada": {
+        "nome": "A contagem que levava a manhã inteira"
+      },
       "avaliacao": {
         "etapas": [
           {"e": "1", "titulo": "O banco no ar e a primeira consulta", "roteiro": "trilha/01_primeira_consulta/README.md"},
@@ -172,6 +178,9 @@
       "inicio": "README.md",
       "tempo": "6 a 8 horas",
       "docker": false,
+      "jornada": {
+        "nome": "A planilha que se copia toda sexta"
+      },
       "avaliacao": {
         "etapas": [
           {"e": "1", "titulo": "O primeiro programa: print e variáveis", "roteiro": "trilha/01_primeiro_programa/README.md"},
@@ -196,6 +205,7 @@
         {"nome": "terminal", "descricao": "entra no seu Linux (um bash em /trabalho; saia com exit)", "comando": "docker exec -it -w /trabalho linux_do_zero bash"}
       ],
       "jornada": {
+        "nome": "O servidor que só obedece por escrito",
         "promessa": "Você vai se virar no terminal do Linux como quem trabalha com dados se vira: achar o arquivo certo, limpar um CSV, ler o log, descobrir o processo preso e deixar a carga rodando sozinha de madrugada.",
         "aprende": [
           "Navegar e mexer em arquivos no terminal (ls, cd, mkdir, cp, mv, cat)",

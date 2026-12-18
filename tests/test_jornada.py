@@ -84,6 +84,25 @@ class Conteudo(Base):
         com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
         self.assertFalse(com_jornada & set(ids))
 
+    def test_nomes_de_jornada_do_capitulo_0(self):
+        # o capitulo 0 do Mapa (os gratuitos, a trilha Fundamentos) mostra um nome de jornada em cada cartao
+        cat = disciplinas.carregar_catalogo()
+        disc = {d["id"]: d for d in cat["disciplinas"]}
+        esperado = {
+            "jornada_primeiros_passos": "A tela preta que dá medo",
+            "jornada_sql_do_zero": "A contagem que levava a manhã inteira",
+            "jornada_python_do_zero": "A planilha que se copia toda sexta",
+            "jornada_linux_do_zero": "O servidor que só obedece por escrito",
+        }
+        fund = next(t for t in cat["trilhas"] if t["id"] == "fundamentos")
+        self.assertEqual(set(fund["disciplinas"]), set(esperado))     # os 4 gratuitos sao o capitulo 0
+        for cid, nome in esperado.items():
+            self.assertEqual(disc[cid]["jornada"]["nome"], nome, cid)
+        # os nomes do capitulo 0 nao repetem os outros nomes de jornada ja existentes
+        outros = [d["jornada"]["nome"] for d in cat["disciplinas"]
+                  if d.get("jornada", {}).get("nome") and d["id"] not in esperado]
+        self.assertFalse(set(esperado.values()) & set(outros))
+
     def test_perfis_ampliados_preservam_insignia(self):
         # Data Scientist com todas as 15 DS, Governança no Data Engineer, jornada_dados no Analytics Engineer.
         # Como esses perfis ainda têm curso "em breve", a insígnia é só do Mestre (que conclui tudo): nenhum
