@@ -727,11 +727,16 @@
   // para quem já tem crédito confirmado, o X da tela "Seus tokens" (o saldo da disciplina no resumo).
   function etiquetaTokens(d) {
     const rd = W.resumo && (W.resumo.disciplinas || []).find((i) => i.id === d.id);
-    // instalado: o teto real do curso (a mesma conta da tela "Seus tokens"); novo: a estimativa do catálogo
-    const N = rd ? rd.maximo : d.tokens;
+    // o teto N é sempre a fórmula do catálogo (d.tokens): 20×etapas que contam + os chamados + as perguntas do
+    // Cogno. O máximo do painel (rd.maximo) deixa de fora as perguntas e os extras que o rd.saldo já conta, então
+    // usá-lo faria o teto cair ao instalar e o saldo passar do teto. Se os extras levarem o saldo além de N,
+    // mostra só o X (sem o "de N"), nunca "X de N" com X maior que N.
+    const N = d.tokens;
     if (!N) return null;
-    const txt = rd && rd.saldo > 0 ? TOKEN_ICONE + ' ' + fmt(rd.saldo) + ' de ' + fmt(N)
-      : TOKEN_ICONE + ' até ' + fmt(N) + ' ' + TOKENS_CURTO;
+    const saldo = rd && rd.saldo > 0 ? rd.saldo : 0;
+    const txt = !saldo ? TOKEN_ICONE + ' até ' + fmt(N) + ' ' + TOKENS_CURTO
+      : saldo > N ? TOKEN_ICONE + ' ' + fmt(saldo) + ' ' + TOKENS_CURTO
+      : TOKEN_ICONE + ' ' + fmt(saldo) + ' de ' + fmt(N);
     return h('span', { class: 'etiqueta tokens', title: 'Tokens de conhecimento deste curso' }, txt);
   }
 

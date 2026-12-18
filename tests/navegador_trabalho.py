@@ -320,10 +320,12 @@ def main(fotos=None):
         expect(cap1.locator(".mapa-cartao-env")).to_have_count(10)
         expect(cap1.locator(".mapa-cartao-obst").first).to_be_visible()
         foto(pg, "home-mapa-aberto")
-        # o liga_teste (trilha cheia) mostra os tokens já confirmados: "X de N"
+        # o liga_teste (trilha cheia) mostra os tokens já confirmados: "X de N". O teto N é sempre a fórmula
+        # do catálogo (20×3 etapas + 1.620 chamados + 125 perguntas = 1.805), não o máximo do painel (1.680,
+        # sem as perguntas): por isso o teto não cai ao instalar e o X não passa de N.
         pg.get_by_role("button", name="A Jornada por perfis").click()
         pg.locator(".jornadas-aba", has_text="Fundamentos").click()
-        expect(pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")).to_contain_text(" de ")
+        expect(pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")).to_have_text("🪙 116 de 1.805")
         pg.get_by_role("button", name="Mapa da Jornada").click()
         # voltar para a visao por perfis: as jornadas em abas proprias (Fundamentos, as 6 de carreira e os laboratorios)
         pg.get_by_role("button", name="A Jornada por perfis").click()
@@ -566,6 +568,19 @@ def main(fotos=None):
         pg.wait_for_selector(".como-corpo h2")
         foto(pg, "como-funciona-celular", full=True)
         pg.set_viewport_size({"width": 1440, "height": 900})
+        # fix 1: um extra leva o saldo da disciplina além do teto (1.805). Como o teto é a fórmula, e não o
+        # máximo do painel (1.680), o cartão mostra só o X, sem o "de N" (nunca "X de N" com X maior que N).
+        pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)
+        pg.fill("#j-codigo", cogno.credito(EMAIL, disciplina_teste.ID, "junior", "extra", 1800))
+        pg.get_by_role("button", name="Colar", exact=True).click()
+        pg.wait_for_timeout(400)
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.locator(".jornadas-aba", has_text="Fundamentos").click()
+        etq_over = pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")
+        expect(etq_over).to_contain_text("🪙 1.916")
+        expect(etq_over).not_to_contain_text(" de ")
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)
