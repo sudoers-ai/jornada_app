@@ -37,7 +37,6 @@ IMAGEM = re.compile(r"\.(png|jpe?g|gif|svg|webp)$", re.I)
 TEXTO = re.compile(r"(\.(py|sql|sh|ya?ml|toml|dbml|txt)|(^|/)(Makefile|Dockerfile))$", re.I)
 # o que vai para a pagina do cadastro: sem o e-mail
 PUBLICO = ("nome", "brasao", "desde")
-PESOS = {"iniciante": 5, "junior": 3, "pleno": 1, "senior": 1}
 # com --mestre, o site sai de um arquivo so com o que ja e publico; o cadastro da conta e este, de mentira
 FICTICIO = "vitrine@jornada.invalid"
 
@@ -81,12 +80,16 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
     Os certificados ficam so os de verdade: um token CERT- e uma prova que o Cogno confere."""
     r = dict(r, aluno=publico, a_confirmar=0, nivel_brasao=3, resiliencia=max(r.get("resiliencia") or 0, 120))
     for i in r["disciplinas"]:
-        i["saldo"], i["a_confirmar"] = i["maximo"], 0
-        resto = i["maximo"]
-        for k, n in enumerate(i["niveis"]):
+        i["a_confirmar"] = 0
+        for n in i["niveis"]:
             n.update(estado="feito", feitos=n["total"], a_confirmar=0)
-            n["moedas"] = resto if k == len(i["niveis"]) - 1 else round(i["maximo"] * PESOS.get(n["nivel"], 1) / 10)
-            resto -= n["moedas"]
+            # o maximo do nivel pela tabela do trabalho.py: cada item no prazo e sem dica, mais as
+            # perguntas do Cogno somadas no teto (PERGUNTAS_POR_NIVEL, meia hora cada), no nivel certo
+            n["moedas"] = (n["total"] * trabalho.valor_item(n["nivel"])
+                           + trabalho.PERGUNTAS_POR_NIVEL * trabalho.PADRAO[n["nivel"]]["pergunta"])
+        # o Mestre fica sempre no maximo: o saldo e o maximo saem da conta acima, nunca do mestre.json,
+        # entao uma disciplina ou uma pergunta nova no catalogo ja entra no total sem ninguem editar nada
+        i["saldo"] = i["maximo"] = sum(n["moedas"] for n in i["niveis"])
     r["liga"] = {"saldo": 0, "creditos": []}  # os creditos da Liga do cadastro (valores e datas) nao vao para o site
     r["total"] = sum(i["saldo"] for i in r["disciplinas"])
     ids = {i["id"] for i in r["insignias"]}

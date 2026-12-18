@@ -473,7 +473,7 @@ def main(fotos=None):
         liga = cogno.credito(EMAIL, None, "iniciante", "extra", 10)
         caixa.locator("#j-codigo").fill(liga)
         caixa.get_by_role("button", name="Colar", exact=True).click()
-        expect(pg.locator(".recado", has_text="Crédito da Liga de 🪙 10 somado.")).to_be_visible()
+        expect(pg.locator(".recado", has_text="Crédito da Liga de 🪙 10 tokens de conhecimento somado.")).to_be_visible()
         expect(pg.locator("#j-moedas")).to_have_text("🪙 141")
         expect(caixa).to_contain_text("Já somados: 🪙 25 em 2 créditos.")
         caixa.locator("#j-codigo").fill(liga)
