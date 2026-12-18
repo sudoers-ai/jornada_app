@@ -222,7 +222,7 @@ class Cogno:
                                    (CLASSES.index(classe), 2), (valor, 14), (numero, 24)])
 
     def brasao(self, email, tipo, valor, disciplina=None, nivel="iniciante", frase="", numero=None):
-        """BRASAO-: tipo resiliencia, regra (valor = numero da insignia), decisao (valor = motivo) ou borda.
+        """BRASAO-: tipo resiliencia, regra (valor = numero da insignia), decisao (valor = motivo; valor 16383 = código de Herói) ou borda.
         A frase vai entre « » depois do codigo, como o Cogno responde."""
         numero = numero or self._numero()
         f = " ".join(unicodedata.normalize("NFC", frase).split())

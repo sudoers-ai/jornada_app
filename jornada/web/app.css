@@ -1340,10 +1340,16 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
 .heroi-faixa b { display: block; font: 700 20px var(--mono); color: var(--destaque); text-shadow: var(--brilho); }
 .heroi-frase { margin: 4px 0 0; font-size: 14px; font-style: italic; color: var(--tinta-2); }
 .heroi-selo { margin: 0; font: 12.5px var(--mono); color: var(--tinta-3); }
+.heroi-padrinho { margin: 0; font: 12.5px var(--mono); color: var(--tinta-3); overflow-wrap: anywhere; }
 .heroi-selo code { color: var(--tinta); }
 .heroi-estado { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font: 600 11.5px var(--mono); border: 1px solid var(--linha); }
 .heroi-estado.validado { color: var(--destaque); border-color: var(--destaque); background: var(--destaque-fundo); }
 .heroi-estado.declarado { color: var(--alerta); border-color: rgba(255, 209, 102, .4); background: var(--alerta-fundo); }
+.heroi-estado.conferindo { color: var(--tinta-3); }
+.heroi-estado.aluno { color: var(--destaque); border-color: rgba(61, 255, 143, .35); background: var(--destaque-fundo); }
+.heroi-estado.nao-reconhecida { color: var(--alerta); border-color: rgba(255, 209, 102, .4); background: var(--alerta-fundo); }
+.cert.heroi .cert-folha { border-color: #b8943f; box-shadow: 0 0 22px rgba(255, 209, 102, .12); }
+.entrar-heroi-link { margin: 4px 0 0; text-align: center; font-size: 13.5px; color: var(--tinta-3); }
 .heroi-faixa.estado-desaparecido { opacity: .8; border-style: dashed; }
 .heroi-faixa.estado-desaparecido b { color: var(--alerta); text-shadow: none; }
 .heroi-faixa.estado-memoria { opacity: .82; border-color: #2a2f2c; }

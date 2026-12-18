@@ -121,6 +121,7 @@
     if (resto === 'herois') return { tela: 'herois' };
     if (resto.startsWith('herois/')) return { tela: 'herois', slug: dec(resto.slice(7)) };
     if (SITE && resto === 'entrar') return { tela: 'entrar' };   // o cadastro do aluno no site, com o certificado de aluno
+    if (SITE && resto === 'heroi') return { tela: 'heroi' };   // o Certificado de Herói, a partir do código BRASAO- do Cogno
     if (resto === 'liga' || resto.startsWith('liga/')) return { tela: 'liga', sala: resto.slice(5) };
     if (resto.startsWith('t/')) {
       const [id = '', sub = '', c = ''] = resto.slice(2).split('/').filter(Boolean).map(dec);
@@ -3998,6 +3999,42 @@
     const corpo = base32(((n & ((1n << 37n) - 1n)) << 16n) | BigInt(crc32(bytes) & 0xFFFF), 53);
     return 'CERT-' + base32(heroi, 30) + '-' + corpo.slice(0, 4) + '-' + corpo.slice(4, 8) + '-' + corpo.slice(8);
   }
+  // O codigo de Heroi que o Cogno entrega e um BRASAO- do tipo 4 (Heroi da Liga), valor 0, sem dado pessoal: so o
+  // codigo de heroi do campo email prova de quem e. Mesmo contrato do trabalho.py (_BRASAO), lido aqui no navegador.
+  const MSG_CORTADO = 'O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui.';
+  const BRASAO_CAMPOS = [['versao', 4], ['email', 30], ['disciplina', 20], ['nivel', 2], ['tipo', 2], ['valor', 14], ['numero', 24], ['frase', 16]];
+  const ehCodigoHeroi = (v) => v && v.tipo === TIPO_DECISAO && v.valor === VALOR_HEROI && v.disciplina === 0;
+  const TIPO_DECISAO = 2, VALOR_HEROI = (1 << 14) - 1;   // o código de Herói é um BRASAO- tipo decisao, sem disciplina, valor 16383
+  /** O inverso do base32: le um numero (BigInt) de um texto na base 32 de Crockford, conferindo a sobra. */
+  function deBase32(texto, bits) {
+    const sobra = (5 - (bits % 5)) % 5;
+    if (texto.length !== (bits + sobra) / 5) throw new Error('tamanho');
+    let valor = 0n;
+    for (const ch of texto) { const i = BASE32.indexOf(ch); if (i < 0) throw new Error('char'); valor = valor * 32n + BigInt(i); }
+    if (valor & ((1n << BigInt(sobra)) - 1n)) throw new Error('sobra');
+    return valor >> BigInt(sobra);
+  }
+  /** Le um BRASAO- colado: confere o CRC e a versao e devolve os campos, ou { erro } com a mensagem para o aluno. */
+  function lerBrasao(texto) {
+    const bruto = String(texto || '');
+    const achou = bruto.toUpperCase().indexOf('BRASAO');
+    if (achou < 0) return { erro: 'Isso não parece um código de Herói: ele começa com BRASAO-. Copie de novo do Cogno.' };
+    const bits = BRASAO_CAMPOS.reduce((s, c) => s + c[1], 0);
+    const tam = Math.floor((bits + 16 + 4) / 5);
+    let corpo = bruto.slice(achou + 6).split('«')[0].replace(/[\s\-_.]/g, '').toUpperCase();
+    corpo = (corpo.match(/[0-9A-Z]*/) || [''])[0].slice(0, tam).replace(/O/g, '0').replace(/I/g, '1').replace(/L/g, '1');
+    let total;
+    try { total = deBase32(corpo, bits + 16); } catch { return { erro: MSG_CORTADO }; }
+    const n = total >> 16n, crc = Number(total & 0xFFFFn);
+    const bytes = [66, 82, 65, 83, 65, 79];   // 'BRASAO'
+    for (let i = Math.ceil(bits / 8) - 1; i >= 0; i--) bytes.push(Number((n >> BigInt(8 * i)) & 255n));
+    if ((crc32(bytes) & 0xFFFF) !== crc) return { erro: MSG_CORTADO };
+    let resto = BigInt(bits);
+    const v = {};
+    for (const c of BRASAO_CAMPOS) { resto -= BigInt(c[1]); v[c[0]] = Number((n >> resto) & ((1n << BigInt(c[1])) - 1n)); }
+    if (v.versao !== 1) return { erro: 'Este código é de uma versão mais nova do app. Atualize a Jornada e cole de novo.' };
+    return v;
+  }
   const hojeLocal = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-'); };
   /** As mesmas regras e mensagens do cadastrar() do trabalho.py, mais a faixa de idade. */
   function validarAlunoSite(nome, email, faixa) {
@@ -4099,16 +4136,29 @@
   /** A faixa de identidade do Herói: brasão, título, nome, frase e a linhagem com Sudoers no topo.
    *  No fork (opts.validar), confere o selo no herois.json: validado se o código está lá E o github do
    *  registro é o dono do fork; senão, declarado. Os fundadores não têm selo. */
+  /** O estado de um fork pelo registro do Cogno (herois.json): 'validado' (Herói com o github do dono),
+   *  'aluno'/'aluno-sem' (afilhado, com ou sem padrinho) ou 'nao' (fora do registro ou github diferente). */
+  function estadoDoFork(reg, dono) {
+    if (!reg) return 'nao';
+    if (reg.status === 'heroi') return (reg.github && dono && String(reg.github).toLowerCase() === dono) ? 'validado' : 'nao';
+    if (reg.status === 'aluno') return reg.padrinho ? 'aluno' : 'aluno-sem';
+    return 'nao';
+  }
+
   function bannerHeroi(d, opts) {
     opts = opts || {};
     const estado = opts.estado || 'ativo';
     const rotulo = opts.origem ? 'Herói de origem' : ROTULO_ESTADO[estado] || null;
-    const selo = opts.validar && estado === 'ativo' ? h('span', { class: 'heroi-estado declarado' }, 'Herói declarado') : null;
-    // Só o Cogno sobe o título: numa página validada mostramos o título do registro (herois.json);
-    // o título do heroi.json só vale enquanto a página está «declarada».
-    const tituloEl = opts.validar && estado === 'ativo'
-      ? h('small', d.titulo ? null : { style: 'display:none' }, d.titulo || '')
-      : (d.titulo ? h('small', null, d.titulo) : null);
+    const validar = opts.validar && estado === 'ativo';
+    // No fork, o herois.json decide um de quatro estados; até ele carregar, fica "Conferindo…".
+    const selo = validar ? h('span', { class: 'heroi-estado conferindo' }, 'Conferindo com a Liga…') : null;
+    // Só o Cogno sobe o título e reconhece a página: no fork o título e a linhagem só aparecem quando a Liga valida.
+    const tituloEl = validar ? h('small', { style: 'display:none' }, '') : (d.titulo ? h('small', null, d.titulo) : null);
+    const linhagemEl = h('p', { class: 'heroi-linhagem' },
+      opts.origem ? 'Sudoers · Herói de origem' : validar ? '' : ('Sudoers (Herói de origem) › ' + d.nome));
+    if (validar) linhagemEl.hidden = true;
+    // Nos estados de aluno e de Herói, a linha do padrinho mostra o nome de herói dele e o título dele.
+    const padrinhoEl = h('p', { class: 'heroi-padrinho', hidden: true }, '');
     const faixa = h('div', { class: 'heroi-faixa estado-' + estado + (opts.origem ? ' origem' : '') },
       h('div', { class: 'heroi-faixa-id' },
         h('span', { class: 'heroi-faixa-brasao' + classeBrasaoEstado(estado) }, brasao({ nome: d.nome, brasao: d.brasao, codigo: d.codigo }, estado === 'memoria' ? 0 : 3, 60)),
@@ -4117,21 +4167,44 @@
           h('b', null, d.nome),
           rotulo ? h('span', { class: 'heroi-estado-rotulo' }, rotulo) : null,
           d.frase ? h('p', { class: 'heroi-frase' }, '«' + d.frase + '»') : null)),
-      h('p', { class: 'heroi-linhagem' }, opts.origem ? 'Sudoers · Herói de origem' : 'Sudoers (Herói de origem) › ' + d.nome),
+      linhagemEl,
+      padrinhoEl,
       selo || '');
-    if (opts.validar && d.codigo && estado === 'ativo') {
-      faixa.append(h('p', { class: 'heroi-selo' }, d.selo ? ['Selo ', h('code', null, d.selo), ': confira com o Cogno.'] : ''));
+    if (validar && d.selo) faixa.append(h('p', { class: 'heroi-selo' }, ['Selo ', h('code', null, d.selo), ': confira com o Cogno.']));
+    if (validar && !d.codigo && selo) { selo.textContent = 'Página não reconhecida pela Liga'; selo.className = 'heroi-estado nao-reconhecida'; }
+    if (validar && d.codigo) {
       const dono = donoDoFork();
       lerHerois().then((lista) => {
-        if (!faixa.isConnected || !Array.isArray(lista) || !selo) return;
+        if (!faixa.isConnected || !selo) return;
+        if (lista === null) { selo.textContent = 'Não foi possível conferir com a Liga agora.'; return; }
+        if (!Array.isArray(lista)) return;
         const reg = lista.find((x) => x.codigo === d.codigo);
-        const ok = !!(reg && reg.github && dono && String(reg.github).toLowerCase() === dono);
-        selo.textContent = ok ? '✓ Herói validado pelo Cogno' : 'Herói declarado';
-        selo.className = 'heroi-estado ' + (ok ? 'validado' : 'declarado');
-        if (tituloEl) {
-          const t = ok ? (reg && reg.titulo ? reg.titulo : '') : (d.titulo || '');
-          tituloEl.textContent = t;
-          tituloEl.style.display = t ? '' : 'none';
+        const st = estadoDoFork(reg, dono);
+        const mostraPadrinho = () => {
+          const pad = reg.padrinho && lista.find((x) => x.codigo === reg.padrinho);
+          if (!pad) { padrinhoEl.hidden = true; return null; }
+          padrinhoEl.textContent = 'Padrinho: ' + pad.nome + (pad.titulo ? ' · ' + pad.titulo : '');
+          padrinhoEl.hidden = false;
+          return pad;
+        };
+        if (st === 'validado') {
+          selo.textContent = '✓ Herói validado pelo Cogno';
+          selo.className = 'heroi-estado validado';
+          const t = reg.titulo || '';
+          tituloEl.textContent = t; tituloEl.style.display = t ? '' : 'none';
+          linhagemEl.textContent = linhagemDe(reg, lista).join(' › '); linhagemEl.hidden = false;
+          mostraPadrinho();
+        } else if (st === 'aluno') {
+          const pad = mostraPadrinho();
+          selo.textContent = 'Aluno da Liga · afilhado de ' + ((pad && pad.nome) || reg.padrinho);
+          selo.className = 'heroi-estado aluno';
+          linhagemEl.textContent = linhagemDe(reg, lista).join(' › '); linhagemEl.hidden = false;
+        } else if (st === 'aluno-sem') {
+          selo.textContent = 'Aluno da Liga · sem padrinho';
+          selo.className = 'heroi-estado aluno';
+        } else {
+          selo.textContent = 'Página não reconhecida pela Liga';
+          selo.className = 'heroi-estado nao-reconhecida';
         }
       });
     }
@@ -4220,8 +4293,11 @@
     lerHerois().then((lista) => {
       if (!liga.isConnected) return;
       if (lista === null) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Não foi possível carregar os Heróis agora. Veja os fundadores acima e tente de novo mais tarde.'));
-      else if (!lista.length) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Ainda não há outros Heróis cadastrados. O próximo pode ser você.'));
-      else liga.replaceChildren(...lista.map((x) => cartaoHeroi(x, lista)));
+      else {
+        const herois = lista.filter((x) => (x.status || 'heroi') === 'heroi');   // a Galeria mostra só os Heróis
+        if (!herois.length) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Ainda não há outros Heróis cadastrados. O próximo pode ser você.'));
+        else liga.replaceChildren(...herois.map((x) => cartaoHeroi(x, lista)));
+      }
     });
   }
 
@@ -4235,7 +4311,8 @@
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Entre na Liga Sudoers'),
       al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga: o Cogno, o Oráculo, responde com o código de abertura de Primeiros passos, e a sua jornada começa.'));
-    const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(), criador());
+    const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(),
+      h('p', { class: 'entrar-heroi-link' }, 'Já virou Herói da Liga? ', h('a', { href: '#/heroi' }, 'Pegue o seu Certificado de Herói')), criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
@@ -4294,6 +4371,9 @@
 
   function certificadoAlunoSite(al) {
     const crianca = al.faixa === 1;   // ate 12 anos: o WhatsApp pede 13 ou mais
+    // O site ainda não lê subida de título: mostra o único que o app conhece hoje (Recruta) e deixa o lugar
+    // pronto, no mesmo lugar em que o Certificado de Herói mostra o dele. O Cogno proporá o formato da subida.
+    const tituloAluno = 'Recruta';
     // o texto que o aluno cola para o Cogno termina com as linhas do padrinho e, so quando informado, do GitHub
     const linhasMsg = ['Sou ' + al.nome + ' e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: ' + al.cert,
       'Padrinho: ' + (al.padrinho || 'nenhum')];
@@ -4308,7 +4388,7 @@
       h('div', { class: 'cert aluno' }, h('div', { class: 'cert-folha' },
         h('small', { class: 'cert-rotulo' }, 'Certificado de aluno'),
         h('b', { class: 'cert-titulo' }, al.nome),
-        h('span', { class: 'cert-meta' }, 'Recruta da Liga Sudoers'),
+        h('span', { class: 'cert-meta' }, tituloAluno + ' da Liga Sudoers'),
         h('span', { class: 'cert-quem' }, 'Código de herói ', h('b', null, al.heroi)),
         h('span', { class: 'cert-meta' }, 'desde ' + dataCompleta(al.dia)),
         h('code', { class: 'cert-token' }, al.cert))),
@@ -4324,6 +4404,147 @@
         crianca ? null : linkWhatsapp('botao-2 whatsapp', '💬 Entrar no grupo da Liga')),
       crianca ? h('p', { class: 'entrar-kids' }, 'O grupo da Liga é no WhatsApp, que pede 13 anos ou mais. O canal kids da Liga vem aí. Até lá, guarde o seu certificado e mostre a um responsável.') : null,
       h('button', { class: 'link-discreto', type: 'button', onclick: refazer }, 'Refazer o cadastro'));
+  }
+
+  // ------------------------------------------------------ Certificado de Herói no site
+  // Quem virou Herói (o padrinho confirmou no Cogno) recebe do Cogno um código de Herói: um BRASAO- do tipo 4.
+  // O site lê o código, confere o CRC e que o código de herói dentro dele é o mesmo do cadastro guardado neste
+  // navegador, e então mostra o Certificado de Herói, para baixar como imagem. Nada é enviado; o e-mail, quando
+  // pedido, fica só neste navegador.
+  const HEROI_SITE = 'heroi_site';   // localStorage: jornada.heroi_site
+  const heroiSite = () => {
+    const a = memoria.ler(HEROI_SITE, null);
+    return a && [a.nome, a.heroi, a.dia, a.codigo].every((x) => typeof x === 'string') ? a : null;
+  };
+
+  function formHeroi() {
+    const al = alunoSite();
+    const campo = (rotulo, entrada, ...extra) => {
+      const erro = h('p', { class: 'campo-erro', hidden: true });
+      return { el: h('label', { class: 'campo' }, h('span', null, rotulo), entrada, ...extra, erro), entrada, erro };
+    };
+    const codigo = campo('Seu código de Herói (o BRASAO- do Cogno)', h('textarea', { id: 'j-heroi-codigo', class: 'campo-brasao', rows: '2', placeholder: 'BRASAO-…' }));
+    const email = al ? null : campo('Seu e-mail', h('input', { id: 'j-heroi-email', type: 'email', autocomplete: 'email', maxlength: '120' }),
+      h('small', { class: 'campo-nota' }, 'O mesmo e-mail do seu cadastro na Liga: é dele que vem o seu código de herói. Fica só neste navegador; nada é enviado.'));
+    const campos = email ? { codigo, email } : { codigo };
+    const botao = h('button', { class: 'botao', type: 'submit' }, 'Gerar meu Certificado de Herói');
+    const falhar = (c, msg) => { c.el.classList.add('ruim'); c.erro.textContent = msg; c.erro.hidden = false; c.entrada.focus(); };
+    const enviar = async (ev) => {
+      ev.preventDefault();
+      for (const c of Object.values(campos)) { c.el.classList.remove('ruim'); c.erro.hidden = true; }
+      const info = lerBrasao(codigo.entrada.value);
+      if (info.erro) return falhar(codigo, info.erro);
+      if (!ehCodigoHeroi(info)) return falhar(codigo, 'Este código não é um código de Herói. Peça ao Cogno o seu código de Herói (ele começa com BRASAO-).');
+      let esperado;
+      if (al) { esperado = al.heroi; } else {
+        const e = normalizarEmail(email.entrada.value);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || [...e].length > 120) return falhar(email, 'Este e-mail não parece completo. Exemplo: ana.souza@email.com');
+        try { esperado = 'LIGA-' + base32(await codigoEmail(e), 30); } catch { return falhar(codigo, 'Este navegador não conseguiu conferir o código.'); }
+      }
+      const heroi = 'LIGA-' + base32(info.email, 30);
+      if (heroi !== esperado) return falhar(codigo, 'Este código de Herói é de outro código de herói, não o do seu cadastro. Confira o e-mail do cadastro e peça o código de novo ao Cogno.');
+      botao.disabled = true;
+      const lista = await lerHerois();
+      const reg = Array.isArray(lista) ? lista.find((x) => x.codigo === heroi) : null;
+      const padrinho = (reg && reg.padrinho) || (al && al.padrinho) || '';
+      const padNome = padrinho ? (((Array.isArray(lista) && lista.find((x) => x.codigo === padrinho)) || {}).nome || padrinho) : '';
+      const limpo = (codigo.entrada.value.match(/BRASAO-[0-9A-Za-z]+/i) || [''])[0].toUpperCase();
+      memoria.gravar(HEROI_SITE, { nome: (reg && reg.nome) || (al && al.nome) || heroi, titulo: (reg && reg.titulo) || '', padrinho, padNome, heroi, dia: hojeLocal(), codigo: limpo });
+      renderCertificadoHeroi();
+    };
+    return h('form', { class: 'entrar-form', novalidate: true, onsubmit: enviar }, codigo.el, email ? email.el : null, h('div', { class: 'acoes' }, botao));
+  }
+
+  async function imagemCertificadoHeroi(hc) {
+    const W_ = 1400, H_ = 990;
+    const cv = h('canvas', { width: W_, height: H_ });
+    const g = cv.getContext('2d');
+    const mono = 'ui-monospace, "DejaVu Sans Mono", monospace', sans = 'system-ui, "DejaVu Sans", sans-serif';
+    const fundo = g.createRadialGradient(W_ / 2, 300, 0, W_ / 2, 300, 1000);
+    fundo.addColorStop(0, '#0d3320'); fundo.addColorStop(0.6, '#04100a'); fundo.addColorStop(1, '#020A05');
+    g.fillStyle = fundo; g.fillRect(0, 0, W_, H_);
+    const simbolos = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ01234567890$_<>{}=+*';
+    g.font = '18px ' + mono;
+    for (let x = 14, i = 0; x < W_; x += 30, i++) {
+      const n = 4 + (i * 7) % 9;
+      for (let k = 0, y = ((i * 89) % 520) - 60; k < n; k++, y += 24) {
+        g.fillStyle = 'rgba(61, 255, 143, ' + (0.02 + 0.06 * k / n).toFixed(3) + ')';
+        g.fillText(simbolos[(i * 5 + k * 3) % simbolos.length], x, y);
+      }
+    }
+    g.strokeStyle = '#2a6e48'; g.lineWidth = 3; g.strokeRect(24, 24, W_ - 48, H_ - 48);
+    g.strokeStyle = '#3DFF8F'; g.lineWidth = 1.5; g.strokeRect(40, 40, W_ - 80, H_ - 80);
+    g.lineWidth = 5;
+    for (const [x, y, dx, dy] of [[40, 40, 1, 1], [W_ - 40, 40, -1, 1], [40, H_ - 40, 1, -1], [W_ - 40, H_ - 40, -1, -1]]) {
+      g.beginPath(); g.moveTo(x, y + dy * 60); g.lineTo(x, y); g.lineTo(x + dx * 60, y); g.stroke();
+    }
+    g.textAlign = 'center';
+    g.fillStyle = '#3DFF8F'; g.font = '22px ' + mono; g.fillText('L I G A   S U D O E R S', W_ / 2, 112);
+    g.save(); g.shadowColor = 'rgba(61, 255, 143, .8)'; g.shadowBlur = 24;
+    g.fillStyle = '#E8FFF0'; g.font = 'bold 58px ' + mono; g.fillText('CERTIFICADO DE HERÓI', W_ / 2, 190);
+    g.restore();
+    g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText('A Liga Sudoers reconhece', W_ / 2, 262);
+    g.fillStyle = '#E8FFF0'; g.font = 'bold 56px ' + sans; g.fillText(linhasQueCabem(g, hc.nome, W_ - 240, 1)[0], W_ / 2, 334);
+    g.fillStyle = '#3DFF8F'; g.font = '26px ' + mono; g.fillText('Herói da Liga Sudoers · ' + hc.heroi, W_ / 2, 380);
+    g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText('com o título de', W_ / 2, 442);
+    g.save(); g.fillStyle = '#FFD166'; g.font = 'bold 54px ' + mono; g.shadowColor = 'rgba(255, 209, 102, .7)'; g.shadowBlur = 22;
+    const titulo = linhasQueCabem(g, (hc.titulo || 'Herói da Liga').toUpperCase(), W_ - 260, 2);
+    titulo.forEach((l, i) => g.fillText(l, W_ / 2, 506 + i * 54));
+    g.restore();
+    const y = 506 + titulo.length * 54 + 4;
+    g.fillStyle = '#c8e6d4'; g.font = '24px ' + sans;
+    g.fillText(hc.padrinho ? ('Apadrinhado por ' + (hc.padNome || hc.padrinho) + '.') : 'Herói da Liga Sudoers.', W_ / 2, y);
+    g.fillText('Reconhecido em ' + dataCompleta(hc.dia) + '.', W_ / 2, y + 36);
+    g.strokeStyle = '#2a6e48'; g.lineWidth = 2; g.fillStyle = 'rgba(61, 255, 143, .06)';
+    g.fillRect(410, 786, 580, 112); g.strokeRect(410, 786, 580, 112);
+    g.fillStyle = '#78AA8C'; g.font = '18px ' + mono; g.fillText('CÓDIGO DE HERÓI (BRASAO-)', W_ / 2, 818);
+    g.fillStyle = '#E8FFF0'; g.font = 'bold 23px ' + mono; g.fillText(hc.codigo, W_ / 2, 862);
+    g.fillStyle = '#78AA8C'; g.font = '17px ' + sans; g.fillText('Para conferir, cole o código no chat do Cogno.', W_ / 2, 888);
+    return cv;
+  }
+
+  async function baixarCertificadoHeroi(hc) {
+    const cv = await imagemCertificadoHeroi(hc);
+    const a = h('a', { href: cv.toDataURL('image/png'), download: 'certificado-heroi.png' });
+    document.body.append(a); a.click(); a.remove();
+  }
+
+  function certificadoHeroiSite(hc) {
+    const refazer = () => {
+      try { localStorage.removeItem('jornada.' + HEROI_SITE); } catch { /* modo privado */ }
+      renderCertificadoHeroi();
+    };
+    return h('div', { class: 'entrar-certificado' },
+      h('div', { class: 'cert heroi' }, h('div', { class: 'cert-folha' },
+        h('small', { class: 'cert-rotulo' }, 'Certificado de Herói'),
+        h('b', { class: 'cert-titulo' }, hc.nome),
+        h('span', { class: 'cert-meta' }, hc.titulo ? hc.titulo + ' · Herói da Liga Sudoers' : 'Herói da Liga Sudoers'),
+        h('span', { class: 'cert-quem' }, 'Código de herói ', h('b', null, hc.heroi)),
+        h('span', { class: 'cert-meta' }, hc.padrinho ? 'Apadrinhado por ' + (hc.padNome || hc.padrinho) : 'Sem padrinho'),
+        h('span', { class: 'cert-meta' }, 'Herói desde ' + dataCompleta(hc.dia)),
+        h('code', { class: 'cert-token' }, hc.codigo))),
+      h('div', { class: 'acoes' },
+        h('button', { class: 'botao', type: 'button', onclick: () => baixarCertificadoHeroi(hc).catch(() => recado('Este navegador não gerou a imagem. Tente num navegador atualizado.', true)) }, 'Baixar como imagem'),
+        h('a', { class: 'botao-2', href: '#/herois', style: 'text-decoration:none' }, 'A Galeria dos Heróis')),
+      h('button', { class: 'link-discreto', type: 'button', onclick: refazer }, 'Refazer'));
+  }
+
+  function renderCertificadoHeroi() {
+    document.title = 'Certificado de Herói · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'Certificado de Herói'));
+    E.doc = null;
+    const hc = heroiSite();
+    const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
+      h('h1', null, 'Certificado de Herói'),
+      hc ? null : h('p', { class: 'abre' }, 'Para virar Herói da Liga você precisa já ser Guardião (título 1 ou mais) e ter a aprovação do seu padrinho: o Cogno confirma, libera os grupos de curso e responde com o seu código de Herói (começa com BRASAO-). Cole o código aqui para gerar o seu Certificado de Herói.'));
+    const raiz = h('div', { class: 'trabalho entrar' }, topo, hc ? certificadoHeroiSite(hc) : formHeroi(), criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+    const primeiro = raiz.querySelector('textarea, input');
+    if (primeiro) primeiro.focus();
   }
 
   // ------------------------------------------------------------ navegacao
@@ -4432,6 +4653,7 @@
     else if (E.rota.tela === 'evoluir') renderEvoluir();
     else if (E.rota.tela === 'liga') renderLiga();
     else if (E.rota.tela === 'entrar') renderEntrar();
+    else if (E.rota.tela === 'heroi') renderCertificadoHeroi();
     else if (E.rota.tela === 'cronologia') renderCronologia();
     else if (E.rota.tela === 'herois') renderHerois(E.rota);
     else renderDisciplina(E.rota);

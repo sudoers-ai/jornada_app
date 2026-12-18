@@ -158,12 +158,22 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `brasao`, `frase` até 80, `codigo` e `selo`); ver
   `site.carregar_heroi` e o `--heroi`. A página inicial fica igual à do Mestre (o progresso vem do mesmo
   `mestre.json`), com a identidade do Herói e a faixa de linhagem (Sudoers no topo). No navegador, a página lê o
-  `herois.json` central: o selo «Herói validado pelo Cogno» só aparece quando o código está lá **e** o `github` do
-  registro é o dono do fork (o `<usuario>` de `<usuario>.github.io`, sem diferenciar maiúsculas); senão, «declarado».
-  Só o Cogno sobe o título de alguém: na página validada o título mostrado é o do registro (`titulo` do `herois.json`),
-  não o do `heroi.json`; o do `heroi.json` só vale enquanto a página está «declarada» (ver `bannerHeroi`).
-  Testes: `tests/test_site_heroi.py` (o gerador) e `site_heroi` em `tests/navegador_trabalho.py` (a página, validado e
-  declarado). Os fundadores **não** vão no `herois.json` (ele é gerado pelo Cogno e entra por PR que o dono aprova).
+  `herois.json` central (que ganhou o campo `status`: `heroi` ou `aluno`) e, pelo dono do fork (o `<usuario>` de
+  `<usuario>.github.io`, sem diferenciar maiúsculas), mostra um de quatro estados (ver `estadoDoFork` e `bannerHeroi`):
+  **✓ Herói validado pelo Cogno** (status heroi e o `github` do registro é o dono — mostra o título do registro e a
+  linhagem); **Aluno da Liga · afilhado de <padrinho>** (status aluno com padrinho — linhagem até Sudoers); **Aluno da
+  Liga · sem padrinho** (status aluno sem padrinho); **Página não reconhecida pela Liga** (código fora do registro ou
+  `github` de outra pessoa). Só o Cogno sobe o título: na página validada o título é o do registro, nunca o do
+  `heroi.json`. A Galeria mostra só `status: "heroi"`. Os fundadores **não** vão no `herois.json` (gerado pelo Cogno,
+  entra por PR que o dono aprova).
+- **O Certificado de Herói** (rota `#/heroi`, só no site): quem o padrinho confirmou recebe do Cogno um **código de
+  Herói**, que é um `BRASAO-` do tipo decisão (2), sem disciplina, com o valor reservado `trabalho.VALOR_HEROI` (16383).
+  O site lê o código com `lerBrasao`/`ehCodigoHeroi` (o mesmo contrato `_BRASAO`), confere o CRC e que o código de herói
+  dentro dele é o do cadastro guardado neste navegador (ou do e-mail pedido), e mostra o Certificado de Herói para baixar
+  como imagem. Esse valor reservado **não** vira insígnia de professor nem conta para «Honra e dignidade», borda ou título
+  (exclusão em `trabalho.insignias`); no mural, colar o código mostra «este é o seu código de Herói». Testes:
+  `tests/test_site_heroi.py` e `test_trabalho.py` (o gerador e a exclusão), `site_heroi`/`site_heroi_cert` em
+  `tests/navegador_trabalho.py` (os quatro estados e o certificado).
 
 ## Como criar o repositório de uma disciplina
 
