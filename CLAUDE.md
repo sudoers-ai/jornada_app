@@ -143,6 +143,8 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 
 - O gerador clona de novo cada disciplina do catálogo (raso, só roteiros, imagens e arquivos de texto): nada da
   pasta de trabalho de ninguém vai para o site.
+- Cada geração leva um carimbo (UTC, ao segundo): o gerador põe `?v=<carimbo>` nos arquivos do `index.html` (app.js, CSS, vendor, logo) e em `JORNADA_SITE.v`,
+  que o `app.js` usa nos JSON de `dados/`, no `mapa_em_breve.json` e no `como_funciona.md`. Sem isso o GitHub Pages deixa o navegador guardar a versão velha por 10 minutos. O app local não muda.
 - O `app.js` tem o modo site (`SITE`), que só liga quando a página traz `window.JORNADA_SITE`, e só o gerador
   põe isso. Na Jornada instalada ele fica desligado e nada muda.
 - No modo site as leituras vêm de `dados/*.json`; o que gravaria algo responde "No site da Jornada você só olha";
