@@ -369,17 +369,40 @@
           {
             "e": "5",
             "titulo": "Painel cliente × mês",
-            "roteiro": "trilha/05_painel/README.md"
+            "roteiro": "trilha/05_painel/README.md",
+            "extra": true
           },
           {
             "e": "6",
             "titulo": "Série temporal",
-            "roteiro": "trilha/06_serie_temporal/README.md"
+            "roteiro": "trilha/06_serie_temporal/README.md",
+            "extra": true
           },
           {
             "e": "7",
             "titulo": "Rótulo por regra",
-            "roteiro": "trilha/07_rotulo_por_regra/README.md"
+            "roteiro": "trilha/07_rotulo_por_regra/README.md",
+            "extra": true
+          },
+          {
+            "e": "8",
+            "titulo": "JSON e arrays: a cesta de cada pedido",
+            "roteiro": "trilha/08_json_e_arrays/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Coorte e funil",
+            "roteiro": "trilha/09_coorte_e_funil/README.md"
+          },
+          {
+            "e": "10",
+            "titulo": "Camada de métricas",
+            "roteiro": "trilha/10_camada_de_metricas/README.md"
+          },
+          {
+            "e": "11",
+            "titulo": "Conferindo uma consulta feita por IA",
+            "roteiro": "trilha/11_conferencia_ia/README.md"
           }
         ]
       }
