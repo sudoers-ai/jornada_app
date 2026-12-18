@@ -87,6 +87,24 @@ class Conteudo(Base):
         com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
         self.assertFalse(com_jornada & set(ids))
 
+    def test_linux_em_breve_nao_tira_insignia_de_fundamentos(self):
+        # o Linux do zero entra na trilha Fundamentos como "em breve" (ainda sem repositório no GitHub)
+        cat = disciplinas.carregar_catalogo()
+        fund = next(t for t in cat["trilhas"] if t["id"] == "fundamentos")
+        self.assertIn("jornada_linux_do_zero", fund["disciplinas"])
+        self.assertNotIn("jornada_linux_do_zero", {d["id"] for d in cat["disciplinas"]})  # só em "em_breve", não no catálogo
+        # Fundamentos não tem badge: nenhuma insígnia de jornada depende dos seus cursos, nem do Linux
+        self.assertNotIn("insignia", fund)
+        jornadas = {t["insignia"]: t["disciplinas"] for t in cat["trilhas"] if t.get("insignia")}
+        self.assertNotIn("fundamentos", jornadas)
+        self.assertFalse(any("jornada_linux_do_zero" in ids for ids in jornadas.values()))
+        # os dois casos: com ou sem o Linux concluído, as mesmas insígnias de jornada são ganhas (o Linux não derruba nenhuma)
+        tudo = {d for ids in jornadas.values() for d in ids}
+        ganhou = lambda conc: {i["id"] for i in trabalho.insignias([], [], None, jornadas, conc) if i["ganhou"]}
+        self.assertEqual(ganhou(set(tudo)), ganhou(set(tudo) | {"jornada_linux_do_zero"}))
+        self.assertTrue(ganhou(set(tudo)))                      # quem concluiu as jornadas tem os badges
+        self.assertEqual(ganhou(set()), ganhou({"jornada_linux_do_zero"}))  # quem não concluiu nada também não muda
+
     def test_modelagem_ds_em_data_scientist(self):
         cat = disciplinas.carregar_catalogo()
         trilhas = {t["id"]: t["disciplinas"] for t in cat["trilhas"]}

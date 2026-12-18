@@ -9,7 +9,8 @@
       "disciplinas": [
         "jornada_primeiros_passos",
         "jornada_sql_do_zero",
-        "jornada_python_do_zero"
+        "jornada_python_do_zero",
+        "jornada_linux_do_zero"
       ]
     },
     {
@@ -770,6 +771,7 @@
   "em_breve": [
     {"id": "jornada_sql_do_zero", "titulo": "SQL do zero", "resumo": "A primeira de SQL, para quem nunca escreveu uma consulta: SELECT, WHERE, ORDER BY, GROUP BY e JOIN no PostgreSQL, em 5 etapas e 9 chamados do dia a dia da Liga."},
     {"id": "jornada_python_do_zero", "titulo": "Python do zero", "resumo": "A primeira de Python, para quem nunca programou: variáveis, if, listas, for, funções e um relatório a partir de um CSV, em 5 etapas e 9 chamados. Não precisa de Docker."},
+    {"id": "jornada_linux_do_zero", "titulo": "Linux do zero", "resumo": "A primeira de Linux, para quem nunca usou o terminal do Linux: navegar e mexer em arquivos, grep, pipes, permissões, scripts, processos, cron, find e sed — tudo a serviço do trabalho com dados, em 5 etapas e 9 chamados. O Linux roda num container leve, só seu."},
     {"id": "jornada_dados_governanca", "sigla": "DE 3", "modulo": 1, "titulo": "Governança, catálogo, contratos e qualidade de dados", "resumo": "Dois relatórios da Liga mostram faturamentos diferentes, e ninguém sabe quem é o dono do número."},
     {"id": "jornada_dados_cloud", "sigla": "DE 4", "modulo": 1, "titulo": "Fundamentos de cloud e decisões de arquitetura", "resumo": "A Liga vai sair do servidor da sala ao lado. O que vai para a nuvem, em que serviço e quanto custa?"},
     {"id": "jornada_dados_python", "sigla": "DE 5", "modulo": 2, "titulo": "Python para pipelines confiáveis", "resumo": "Um script herdado carrega os pedidos da Liga. Quando falha no meio, alguém apaga tudo e roda de novo."},
