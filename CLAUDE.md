@@ -157,6 +157,8 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `mestre.json`), com a identidade do Herói e a faixa de linhagem (Sudoers no topo). No navegador, a página lê o
   `herois.json` central: o selo «Herói validado pelo Cogno» só aparece quando o código está lá **e** o `github` do
   registro é o dono do fork (o `<usuario>` de `<usuario>.github.io`, sem diferenciar maiúsculas); senão, «declarado».
+  Só o Cogno sobe o título de alguém: na página validada o título mostrado é o do registro (`titulo` do `herois.json`),
+  não o do `heroi.json`; o do `heroi.json` só vale enquanto a página está «declarada» (ver `bannerHeroi`).
   Testes: `tests/test_site_heroi.py` (o gerador) e `site_heroi` em `tests/navegador_trabalho.py` (a página, validado e
   declarado). Os fundadores **não** vão no `herois.json` (ele é gerado pelo Cogno e entra por PR que o dono aprova).
 
