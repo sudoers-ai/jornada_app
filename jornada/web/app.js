@@ -367,7 +367,6 @@
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(chamadaEvoluir());
     if (SITE) caixa.append(h('p', { class: 'inicio-crono' }, h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
-    caixa.append(h('p', { class: 'inicio-mapa' }, h('a', { href: '#/mapa' }, 'O Mapa da Jornada ▶')));
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
       'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'), criador());
     $('j-principal').replaceChildren(caixa);

@@ -1454,9 +1454,6 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
   .mapa-duas-listas { grid-template-columns: 1fr; }
 }
 
-.inicio-mapa { margin: 10px 0 0; text-align: center; }
-.inicio-mapa a { font: 600 13px var(--mono); color: var(--destaque); text-decoration: none; }
-.inicio-mapa a:hover { text-decoration: underline; }
 
 .mapa-nivel { margin-top: 12px; }
 .mapa-nivel:first-child { margin-top: 0; }
