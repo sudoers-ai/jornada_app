@@ -45,10 +45,13 @@
     if (p[0] === 'disciplinas' && p[2] === 'doc') return 'dados/doc/' + encodeURIComponent(p[1]) + '/' + segmentos(new URLSearchParams(consulta).get('c') || 'README.md') + '.json';
     return null;
   }
+  // No site, todo arquivo que a pagina busca leva ?v=<carimbo da geracao> (o gerador poe em JORNADA_SITE.v): o GitHub Pages deixa o
+  // navegador guardar por 10 minutos e, sem isso, quem abre logo apos uma publicacao ve o app.js e os dados velhos. No app local, nada muda.
+  const versao = (arq) => (SITE && SITE.v ? arq + '?v=' + encodeURIComponent(SITE.v) : arq);
   async function apiSite(metodo, caminho) {
     const arq = metodo === 'GET' && arquivoSite(caminho);
     if (!arq) throw Object.assign(new Error(SO_OLHAR), { status: 403 });
-    const r = await fetch(arq);
+    const r = await fetch(versao(arq));
     if (!r.ok) throw Object.assign(new Error('Este arquivo só abre na Jornada instalada na sua máquina.'), { status: r.status });
     return r.json();
   }
@@ -5167,7 +5170,7 @@
     if (_emBreveJornada) return _emBreveJornada;
     _emBreveJornada = {};
     try {
-      const resp = await fetch(new URL('mapa_em_breve.json', location.href));
+      const resp = await fetch(new URL(versao('mapa_em_breve.json'), location.href));
       if (!resp.ok) return _emBreveJornada;
       const dados = await resp.json();
       for (const c of (dados && dados.cartoes) || []) {
@@ -5351,7 +5354,7 @@
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
-    fetch(new URL('como_funciona.md', location.href)).then((resp) => (resp.ok ? resp.text() : Promise.reject(resp.status)))
+    fetch(new URL(versao('como_funciona.md'), location.href)).then((resp) => (resp.ok ? resp.text() : Promise.reject(resp.status)))
       .then((t) => {
         const nos = mdParaNos(t);
         if (nos[0] && nos[0].tagName === 'H1') nos.shift();

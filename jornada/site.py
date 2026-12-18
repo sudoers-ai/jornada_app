@@ -251,7 +251,10 @@ def _pagina(saida: Path, heroi: Dict[str, Any] = None) -> None:
             shutil.copyfile(f, alvo)
     html = (web / "index.html").read_text(encoding="utf-8")
     html = html.replace('href="/', 'href="').replace('src="/', 'src="')
-    config = json.dumps({"etapa1": list(ETAPA1), "gerado": dt.date.today().isoformat()})
+    # o carimbo da geracao (UTC, ao segundo): vai nos arquivos do index e, via JORNADA_SITE.v, nos JSON que o app.js busca
+    carimbo = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S")
+    html = re.sub(r'((?:href|src)="(?!#|https?:|data:)[^"?#]+\.(?:css|js|jpg|png|svg|ico))"', r'\1?v=%s"' % carimbo, html)
+    config = json.dumps({"etapa1": list(ETAPA1), "gerado": dt.date.today().isoformat(), "v": carimbo})
     extra = (" window.JORNADA_HEROI = %s;" % json.dumps(heroi, ensure_ascii=False)) if heroi else ""
     html = html.replace('<script src="vendor/marked', '<script>window.JORNADA_SITE = %s;%s</script>\n<script src="vendor/marked' % (config, extra), 1)
     html = html.replace("<title>Jornada</title>", "<title>Jornada · Liga Sudoers</title>\n<meta name=\"description\" content=\"A Jornada da Liga Sudoers: as jornadas de dados, os roteiros e a Liga. Para fazer, instale na sua máquina.\">")
