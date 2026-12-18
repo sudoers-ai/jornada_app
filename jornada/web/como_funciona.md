@@ -37,7 +37,7 @@ O título é da Liga e não muda a sua nota. A nota é só do seu trabalho.
 
 ## As moedas e as insígnias
 
-As moedas da Liga são o jogo, e não são nota. Você ganha moedas em cada etapa feita no prazo e em cada chamado que resolve. O prazo pesa nas moedas: quanto antes você resolve, mais o chamado vale.
+As moedas da Liga são o jogo, e não são nota. Você ganha moedas em cada etapa e em cada chamado que resolve. Depois do prazo, elas valem menos: 75% até 7 dias e 50% depois disso. Quanto antes você resolve, mais vale.
 
 Em cada chamado, a 1ª dica é grátis. A 2ª e a 3ª custam moedas daquele chamado, e o app sempre mostra o preço antes de você abrir.
 

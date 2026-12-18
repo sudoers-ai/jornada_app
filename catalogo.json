@@ -456,7 +456,7 @@
           ],
           "pleno": [
             "Uma detecção de fraude era um sonho no teste e desaba em produção, pegando bem menos do que prometia.",
-            "A regra que manda compras suspeitas para análise manual não está pegando quem compra rápido demais.",
+            "A regra de compras suspeitas manda quase todo pedido para a análise manual, até a primeira compra de um cliente.",
             "A previsão de peso para reservar caminhão sai quase no dobro do que é realmente transportado."
           ],
           "senior": [
