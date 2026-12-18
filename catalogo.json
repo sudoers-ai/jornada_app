@@ -220,6 +220,23 @@
       "modulo": 1,
       "titulo": "Modelagem de Dados",
       "resumo": "Três demandas da diretoria que o modelo atual não responde: você evolui o transacional, o dimensional, o ETL e os dashboards.",
+      "jornada": {
+        "nome": "A fatura que triplicou",
+        "obstaculo": "O relatório de faturamento do mês mostra o triplo do que o caixa fechou.",
+        "promessa": "Você dá forma aos dados para que cada relatório conte a mesma verdade, do pedido à diretoria.",
+        "aprende": [
+          "organizar os dados do dia a dia para o negócio crescer sem bagunça",
+          "guardar a história dos dados para comparar hoje com ontem",
+          "montar a base dos relatórios e dos painéis",
+          "levar o dado da origem ao relatório sem perder nada",
+          "criar travas que barram o dado errado antes do relatório"
+        ],
+        "problemas": [
+          "O relatório de faturamento do mês mostra mais de três vezes o que o financeiro fechou.",
+          "Clientes novos entram no sistema, mas não aparecem no relatório de relacionamento.",
+          "Um pedido pago apareceu com o status escrito errado, e o painel aceitou sem reclamar."
+        ]
+      },
       "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem.git",
       "inicio": "README.md",
       "ram_gb": 3,
@@ -262,6 +279,24 @@
       "modulo": 1,
       "titulo": "Do OLTP ao Delta Lake",
       "resumo": "A stack completa: PostgreSQL, Debezium, Kafka, Spark, Airflow, dbt e MinIO, com pipelines ponta a ponta e detecção de fraude.",
+      "jornada": {
+        "nome": "O painel que parou",
+        "obstaculo": "O painel de clientes parou de atualizar depois de uma manutenção, e a diretoria ficou no escuro.",
+        "promessa": "Você leva o dado da origem até o painel e faz a informação chegar todo dia, sem furos.",
+        "aprende": [
+          "levar o primeiro dado da origem até o painel",
+          "organizar os dados em camadas, do bruto ao confiável",
+          "capturar cada mudança assim que ela acontece",
+          "transformar dado bruto em informação pronta para decisão",
+          "fazer a carga rodar sozinha, todo dia, no horário certo",
+          "guardar os dados num formato que o painel lê rápido"
+        ],
+        "problemas": [
+          "O painel de clientes novos parou de atualizar depois de uma manutenção no sistema.",
+          "O arquivo de pedidos de um parceiro entrou desalinhado, com os números trocados de lugar.",
+          "A diretoria quer saber quantos pedidos vêm de fora da região de entrega, onde o frete come a margem."
+        ]
+      },
       "repo": "https://github.com/sudoers-ai/jornada_dados.git",
       "inicio": "README.md",
       "docker": true,
@@ -306,6 +341,23 @@
       "modulo": 2,
       "titulo": "O lado NoSQL",
       "resumo": "MongoDB, Redis, Neo4j, Cassandra e ClickHouse com o mesmo universo de dados: por que cada um existe e onde cada um falha.",
+      "jornada": {
+        "nome": "A informação que ficou velha",
+        "obstaculo": "O sistema responde com uma informação que já mudou, e a decisão sai errada.",
+        "promessa": "Você escolhe a forma certa de guardar cada dado para que a resposta venha na hora, mesmo com milhões de acessos.",
+        "aprende": [
+          "guardar cada pedido inteiro num só lugar, fácil de ler",
+          "responder em instantes o que é consultado o tempo todo",
+          "descobrir ligações escondidas entre contas e aparelhos",
+          "organizar os dados pela pergunta que se vai fazer",
+          "manter o serviço no ar mesmo quando uma peça cai"
+        ],
+        "problemas": [
+          "A regra antifraude ainda enxerga o aparelho antigo da cliente e barraria uma compra legítima.",
+          "Carrinhos de clientes que não voltam há meses não somem e vão inchando o sistema.",
+          "Um pedido suspeito veio de um aparelho já usado em outras contas, e o antifraude quer todas elas."
+        ]
+      },
       "repo": "https://github.com/sudoers-ai/jornada_dados_nosql.git",
       "integracao": { "com": "jornada_dados", "roteiro": "integracao/README.md" },
       "inicio": "README.md",
@@ -348,6 +400,24 @@
       "modulo": 1,
       "titulo": "Modelagem para Cientistas de Dados",
       "resumo": "Um notebook de antifraude com AUC de 0,99 que falha em produção. O algoritmo estava certo; a tabela estava errada.",
+      "jornada": {
+        "nome": "O número que mente",
+        "obstaculo": "A análise fecha com um número bonito que ninguém consegue repetir nem explicar.",
+        "promessa": "Você prepara a tabela certa para que a análise responda com a verdade, e não com um número bonito e errado.",
+        "aprende": [
+          "reunir num só lugar tudo o que se sabe de cada cliente",
+          "separar o passado para aprender sem colar do futuro",
+          "abrir a cesta de cada pedido, item por item",
+          "acompanhar grupos de clientes ao longo do tempo",
+          "definir uma vez o que cada número quer dizer, para todos",
+          "revisar o que a IA respondeu antes de confiar"
+        ],
+        "problemas": [
+          "A lista de uma campanha tem o mesmo cliente repetido, e o brinde sairia duplicado.",
+          "O painel de clientes fiéis e o relatório do CRM discordam sobre quantos clientes compram sempre.",
+          "O gráfico de peso por dia tem buracos: os dias sem entrega simplesmente somem."
+        ]
+      },
       "repo": "https://github.com/sudoers-ai/jornada_dados_modelagem_ds.git",
       "inicio": "README.md",
       "ram_gb": 2,
@@ -413,6 +483,24 @@
       "modulo": 2,
       "titulo": "Machine Learning",
       "resumo": "O antifraude da Liga Sudoers, do baseline à API em produção: features, modelos, threshold, MLflow, FastAPI e monitoramento.",
+      "jornada": {
+        "nome": "Os 93% que enganam",
+        "obstaculo": "Um acerto de 93% parece ótimo, até ver que ele barra justamente quem não devia.",
+        "promessa": "Você ensina o sistema a reconhecer a fraude e aprende a não se enganar com um número bonito.",
+        "aprende": [
+          "definir o problema e a régua que diz se a resposta é boa",
+          "lidar com os dados que faltam sem inventar",
+          "criar pistas novas a partir do que já se tem",
+          "escolher o ponto de corte entre barrar e liberar",
+          "prever um valor, como quanto um pedido vai render",
+          "achar grupos de clientes parecidos sem rótulo"
+        ],
+        "problemas": [
+          "O cálculo de risco dos pedidos de um parceiro novo quebra no meio, e ninguém sabe onde.",
+          "Querem pôr em produção algo que «acerta 93%»; é bom mesmo, ou é só sorte?",
+          "O mesmo treino, rodado duas vezes sem mudar nada, dá resultados diferentes."
+        ]
+      },
       "repo": "https://github.com/sudoers-ai/jornada_dados_ml.git",
       "inicio": "README.md",
       "docker": true,
@@ -485,6 +573,24 @@
       "modulo": 3,
       "titulo": "MLOps",
       "resumo": "A continuação de Machine Learning: o antifraude vira um sistema em produção, com imagem Docker, testes, deploy, monitoramento, governança, segurança e o valor para o negócio.",
+      "jornada": {
+        "nome": "O acerto que foi sumindo",
+        "obstaculo": "A decisão automática foi acertando cada vez menos com o tempo, e ninguém percebeu a tempo.",
+        "promessa": "Você coloca a decisão automática em produção e garante que ela continue certa com o tempo, sem susto.",
+        "aprende": [
+          "empacotar a solução para rodar igual em qualquer lugar",
+          "travar a entrega com testes antes de ir ao ar",
+          "promover só o que passou nos critérios",
+          "trocar a versão no ar sem derrubar o serviço, e voltar atrás se preciso",
+          "acompanhar em tempo real se está funcionando",
+          "perceber quando a decisão começa a errar e reagir"
+        ],
+        "problemas": [
+          "A decisão automática foi acertando cada vez menos com o tempo, e ninguém percebeu a tempo.",
+          "Uma versão nova entrou no ar e derrubou o serviço, sem um jeito rápido de voltar atrás.",
+          "A diretoria quer saber quanto a decisão automática poupou, de fato, para o negócio."
+        ]
+      },
       "repo": "https://github.com/sudoers-ai/jornada_dados_mlops.git",
       "inicio": "README.md",
       "docker": true,
