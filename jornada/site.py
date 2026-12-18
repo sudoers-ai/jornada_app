@@ -66,6 +66,49 @@ def _publico(al: Dict[str, Any]) -> Dict[str, Any]:
     return dict({k: al[k] for k in PUBLICO if k in al}, codigo=trabalho.codigo_heroi(al["email"]))
 
 
+# o curriculo (LinkedIn) do mestre.json: so estas chaves vao para o site, e nenhum texto com cara de e-mail ou telefone
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w][\w.-]*[\w]")
+_TELEFONE = re.compile(r"\d[\d\s().+-]{6,}\d")
+
+
+def _parece_contato(texto: str) -> bool:
+    """Um texto com cara de e-mail ou de telefone (uma sequencia com 8 digitos ou mais)."""
+    if _EMAIL.search(texto):
+        return True
+    return any(sum(c.isdigit() for c in t) >= 8 for t in _TELEFONE.findall(texto))
+
+
+def _textos_do_curriculo(cur: Dict[str, Any]) -> List[str]:
+    textos = [cur.get("fonte"), cur.get("nota"), cur.get("link")]
+    for j in cur.get("jornadas") or []:
+        textos += [j.get("perfil"), j.get("nivel"), j.get("evidencias")]
+    for a in cur.get("alem") or []:
+        textos += [a.get("tema"), a.get("evidencias")]
+    return [t for t in textos if isinstance(t, str) and t]
+
+
+def _curriculo_publico(cur: Dict[str, Any]) -> Dict[str, Any]:
+    """So as chaves conhecidas do curriculo (LinkedIn) vao para o site; o link so se for https://. Recusa a
+    geracao, com erro claro, se algum texto parecer e-mail ou telefone: o site nunca inventa nem publica contato."""
+    out: Dict[str, Any] = {}
+    for k in ("fonte", "nota"):
+        if cur.get(k):
+            out[k] = cur[k]
+    if isinstance(cur.get("link"), str) and cur["link"].startswith("https://"):
+        out["link"] = cur["link"]
+    jornadas = [{k: j[k] for k in ("perfil", "nivel", "evidencias") if k in j}
+                for j in cur.get("jornadas") or [] if isinstance(j, dict)]
+    if jornadas:
+        out["jornadas"] = jornadas
+    alem = [{k: a[k] for k in ("tema", "evidencias") if k in a}
+            for a in cur.get("alem") or [] if isinstance(a, dict)]
+    if alem:
+        out["alem"] = alem
+    if any(_parece_contato(t) for t in _textos_do_curriculo(out)):
+        raise SystemExit("jornada.site: o currículo tem algo com cara de e-mail ou telefone; o site não foi gerado")
+    return out
+
+
 def _escrever(arq: Path, dados: Any) -> None:
     arq.parent.mkdir(parents=True, exist_ok=True)
     arq.write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -216,7 +259,7 @@ def _pagina(saida: Path, heroi: Dict[str, Any] = None) -> None:
     (saida / ".nojekyll").write_text("", encoding="utf-8")
 
 
-def exportar_mestre(sem_identidade: bool = False) -> Dict[str, Any]:
+def exportar_mestre(sem_identidade: bool = False, destino: str = None) -> Dict[str, Any]:
     """O que o site mostra de quem esta em JORNADA_CONFIG, so o que ja e publico (nome, brasao, codigo de
     heroi e os certificados emitidos): para gerar o site em outro lugar, como o GitHub Actions, sem o e-mail.
     Com sem_identidade (a exportacao de um Herói, para um fork), sai sem o token CERT- dos certificados e sem
@@ -230,7 +273,18 @@ def exportar_mestre(sem_identidade: bool = False) -> Dict[str, Any]:
     if sem_identidade:
         certs = [dict(c, token=None) for c in certs]
         pub = dict(pub, nome="")
-    return {"aluno": pub, "certificados": certs, "resiliencia": r.get("resiliencia") or 0, "pergaminho": r["pergaminho"]}
+    dados = {"aluno": pub, "certificados": certs, "resiliencia": r.get("resiliencia") or 0, "pergaminho": r["pergaminho"]}
+    # preserva o curriculo que o dono ja pos no mestre.json do destino: a reexportacao nao o apaga (e nunca o inventa)
+    if not sem_identidade and destino:
+        p = Path(destino)
+        if p.exists():
+            try:
+                antigo = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                antigo = {}
+            if isinstance(antigo, dict) and antigo.get("curriculo"):
+                dados["curriculo"] = antigo["curriculo"]
+    return dados
 
 
 def gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict[str, Any] = None) -> Dict[str, int]:
@@ -311,7 +365,7 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
         r["certificados"], r["resiliencia"] = certs, mestre.get("resiliencia") or 0
         r["pergaminho"] = mestre.get("pergaminho") or r["pergaminho"]
         if mestre.get("curriculo") and not heroi:
-            r["curriculo"] = mestre["curriculo"]   # o resumo do currículo (LinkedIn), só na página do Mestre
+            r["curriculo"] = _curriculo_publico(mestre["curriculo"])   # só as chaves conhecidas, sem e-mail nem telefone
     _escrever(dados / "trabalho.json", _vitrine(r, publico))
     proibidos = [al["email"], str(Path.home()), str(caminhos.config())]
     if mestre:
@@ -342,7 +396,7 @@ def main(argv: List[str] = None) -> int:
     ap.add_argument("--exportar-mestre", metavar="ARQUIVO", help="escreve o arquivo público de quem está em JORNADA_CONFIG e sai")
     a = ap.parse_args(argv)
     if a.exportar_mestre:
-        dados_m = exportar_mestre(sem_identidade=bool(a.heroi))
+        dados_m = exportar_mestre(sem_identidade=bool(a.heroi), destino=a.exportar_mestre)
         Path(a.exportar_mestre).write_text(json.dumps(dados_m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print("arquivo público em %s (sem e-mail%s)" % (a.exportar_mestre, ", sem token e sem nome" if a.heroi else ""))
         return 0

@@ -3913,7 +3913,7 @@
       (cur.alem && cur.alem.length) ? h('h4', { class: 'cur-alem' }, 'Além dos perfis') : null,
       (cur.alem && cur.alem.length) ? h('ul', { class: 'cur-lista' }, cur.alem.map((a) =>
         h('li', null, h('b', null, a.tema + ':'), ' ' + a.evidencias))) : null,
-      cur.link ? h('p', { class: 'cur-link' }, h('a',
+      (cur.link && cur.link.indexOf('https://') === 0) ? h('p', { class: 'cur-link' }, h('a',
         { class: 'externo', href: cur.link, target: '_blank', rel: 'noopener noreferrer' }, 'Ver o perfil no LinkedIn')) : null);
   }
 
