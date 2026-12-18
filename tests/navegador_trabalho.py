@@ -620,7 +620,8 @@ def site_aluno(nav, foto, tmp):
         {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"},
         {"codigo": "LIGA-CCCCCC", "nome": "Caio", "status": "saiu", "estado": "aposentado"},
         {"codigo": "LIGA-DDDDDD", "nome": "Dara", "status": "saiu", "estado": "desaparecido"},
-        {"codigo": "LIGA-EEEEEE", "nome": "Elis", "status": "saiu", "estado": "memoria"}]}
+        {"codigo": "LIGA-EEEEEE", "nome": "Elis", "status": "saiu", "estado": "memoria"},
+        {"codigo": "LIGA-FFFFFF", "nome": "Fausto", "status": "candidato", "estado": "aposentado"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
     ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
     ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
@@ -772,6 +773,11 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".galeria-herois .heroi-card.estado-memoria a")).to_have_count(0)
     # os registros completos (sem a chave "estado") ficam como hoje: com a linhagem
     expect(pg.locator(".galeria-herois .heroi-card.heroi-liga:not([class*=estado-])")).to_have_count(2)
+    # fix 2: só entram 'heroi' e os reduzidos de quem saiu; um 'candidato' (mesmo com estado) não aparece,
+    # e o status interno cru ("saiu") nunca é mostrado ao aluno — só o rótulo amigável (ROTULO_ESTADO)
+    expect(pg.locator(".galeria-herois")).not_to_contain_text("Fausto")
+    expect(pg.locator(".galeria-herois")).not_to_contain_text("candidato")
+    expect(pg.locator(".galeria-herois")).not_to_contain_text("saiu")
     foto(pg, "site-galeria")
     # as 5 páginas dos fundadores (modo Herói), com a classe e o papel na lenda no lugar do progresso.
     # fotos no celular (este contexto) e no computador (um contexto novo), para o dono conferir antes de publicar.

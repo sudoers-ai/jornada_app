@@ -4396,7 +4396,7 @@
       h('div', { class: 'heroi-card-link' },
         h('span', { class: 'heroi-card-brasao' + classeBrasaoEstado(x.estado) }, brasao({ nome: x.nome, brasao: x.brasao, codigo: x.codigo }, x.estado === 'memoria' ? 0 : 3, 46)),
         h('div', { class: 'cresce' },
-          x.titulo ? h('small', null, x.titulo) : (x.status ? h('small', null, x.status) : null),
+          x.titulo ? h('small', null, x.titulo) : null,   // nunca o status interno cru: o estado vai no rótulo amigável abaixo
           h('b', null, x.nome),
           rotulo ? h('span', { class: 'heroi-estado-rotulo' }, rotulo) : h('p', { class: 'heroi-linhagem' }, linhagemDe(x, lista).join(' › ')),
           link ? h('a', { class: 'botao-2', href: link, target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:none' }, 'A página dele ▶') : null)));
@@ -4430,7 +4430,9 @@
       if (!liga.isConnected) return;
       if (lista === null) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Não foi possível carregar os Heróis agora. Veja os fundadores acima e tente de novo mais tarde.'));
       else {
-        const herois = lista.filter((x) => x.status === 'heroi' || x.estado);   // os Heróis e os registros reduzidos de quem saiu (têm "estado")
+        // só os Heróis ('heroi') e os registros reduzidos de quem saiu ('saiu' com um estado conhecido): um
+        // 'candidato' ou qualquer outro status não entra, mesmo que o registro traga a chave "estado".
+        const herois = lista.filter((x) => x.status === 'heroi' || (x.status === 'saiu' && ROTULO_ESTADO[x.estado]));
         if (!herois.length) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Ainda não há outros Heróis cadastrados. O próximo pode ser você.'));
         else liga.replaceChildren(...herois.map((x) => cartaoHeroi(x, lista)));
       }
