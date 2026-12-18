@@ -94,7 +94,7 @@ def main(fotos=None):
         pg.get_by_role("button", name="Próximo ▶").click()
         # o Cogno so confere e confirma moedas: a nota nao e dele
         expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
-            "Cole a chave no grupo do Cogno. Ele confere e responde com o crédito das suas moedas e o código do próximo nível.")
+            "Cole a chave no grupo do Cogno. Ele confere e responde com o crédito dos seus tokens e o código do próximo nível.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
@@ -113,9 +113,27 @@ def main(fotos=None):
         pg.locator(".creditos-liga").get_by_role("button", name="Colar", exact=True).click()
         expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
         pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("15")
         expect(pg.locator(".caminho-moedas li", has_text="Etapas")).not_to_have_class(re.compile(r"\bfeito\b"))
-        pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
+        # a home abre no Mapa da Jornada (a visao de quem chega pela primeira vez): os 4 capitulos recolhidos
+        expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(4)
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 6
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 23
+        expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
+        capm = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
+        expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
+        expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("7 em breve")
+        capm.locator(".mapa-capitulo-cabeca").click()
+        expect(capm.locator(".mapa-cartao")).to_have_count(3)
+        expect(capm.locator(".mapa-cartao-breve")).to_have_count(7)
+        capm.locator(".mapa-capitulo-cabeca").click()
+        expect(capm.locator(".mapa-capitulo-corpo")).to_be_hidden()
+        # trocar para a visao por perfis e entrar no Meu trabalho pelo cartao do curso
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        expect(pg.locator(".jornadas-aba")).to_have_count(8)
+        pg.locator("#jornada-fundamentos .cartao .botao-2", has_text="Meu trabalho").first.click()
         # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
         expect(pg.locator(".entrada-matrix")).to_be_attached()
         expect(pg.locator(".entrada-titulo span")).to_have_text("Liga de teste")
@@ -175,7 +193,7 @@ def main(fotos=None):
         pg.get_by_role("button", name="Pedir a dica 1").click()
         expect(pg.locator(".dica-vista")).to_contain_text("arquivo inteiro")
         pg.get_by_role("button", name="Pedir a dica 2").click()
-        expect(pg.locator("dialog")).to_contain_text("Esta dica custa 🪙 4.")
+        expect(pg.locator("dialog")).to_contain_text("Esta dica custa 🪙 4 tokens de conhecimento.")
         foto(pg, "dica-paga")
         pg.get_by_role("button", name="Mostrar a dica").click()
         expect(pg.locator(".dica-vista").nth(1)).to_contain_text("uniq -d")
@@ -211,7 +229,7 @@ def main(fotos=None):
         # o credito se cola ali mesmo, na tela de Entregar
         expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
         expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no "
-                                                              "campo Código do Cogno, aqui embaixo: as moedas entram no saldo.")
+                                                              "campo Código do Cogno, aqui embaixo: os tokens entram no saldo.")
         for cred in avaliado["creditos"]:
             pg.fill("#j-codigo", cred)
             pg.get_by_role("button", name="Colar", exact=True).click()
@@ -225,6 +243,17 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/moedas")
         expect(pg.locator(".saldo strong")).to_have_text("🪙 131")  # 116 da disciplina e 15 da Liga
         foto(pg, "moedas")
+        # o rotulo e sempre "tokens de conhecimento": a palavra "moeda" nao aparece em nenhuma tela do modo site
+        expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
+        # a rota nova #/tokens leva a mesma tela; a antiga #/moedas continua valendo (links do README e do Cogno)
+        pg.goto(url.split("?")[0] + "#/tokens")
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 131")
+        # o guia Como a Jornada funciona: so fala em tokens de conhecimento, com a secao e a tabela da economia
+        pg.goto(url.split("?")[0] + "#/como")
+        expect(pg.locator(".como-corpo")).to_contain_text("tokens de conhecimento não são dinheiro")
+        expect(pg.locator(".como-corpo")).to_contain_text("A economia do conhecimento")
+        expect(pg.locator(".como-corpo .md-tabela")).to_have_count(1)
+        expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
         # marcar a pagina como concluida segue para a proxima do roteiro ("➡️ Comece em"); sem proxima, volta para a tela anterior
         pg.emulate_media(reduced_motion="reduce")
         doc = url.split("?")[0] + "#/d/" + disciplina_teste.ID + "/"
@@ -253,24 +282,43 @@ def main(fotos=None):
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("131")
         expect(pg.locator(".linha-brasao")).to_contain_text("1 de 25 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
-        expect(pg.locator(".cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         # a identidade logo no inicio: o brasao leva o numero do Guardiao (o codigo de heroi sem o LIGA-)
         numero = cogno_teste.codigo_heroi(EMAIL)[len("LIGA-"):]
         expect(pg.locator(".transmissao .carteira")).to_contain_text("Nº " + numero)
         expect(pg.locator(".transmissao .carteira svg text")).to_have_text(numero)
         expect(pg.locator(".transmissao-texto p").last).to_have_text("A Liga procura o novo Mestre dos Dados. Você foi convocado.")
         foto(pg, "inicio-aluno")
-        # quem pediu menos movimento ao sistema entra direto, sem a chuva
-        pg.emulate_media(reduced_motion="reduce")
-        pg.locator(".painel-aluno .botao", has_text="Meu trabalho").first.click()
-        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
-        expect(pg.locator(".entrada-matrix")).to_have_count(0)
-        pg.emulate_media(reduced_motion="no-preference")
-        pg.goto(url.split("?")[0] + "#/")
-        pg.locator(".painel-aluno").wait_for()
-        # as jornadas em abas proprias: Fundamentos, as 6 de carreira (cada uma com o seu badge no destaque) e os
-        # outros laboratorios; o que ainda nao tem repositorio aparece em breve, sem instalar
+        # a home lembrou a escolha anterior: abre na Jornada por perfis
+        expect(pg.locator(".home-visoes")).to_be_visible()
+        expect(pg.get_by_role("button", name="A Jornada por perfis")).to_have_attribute("aria-pressed", "true")
         expect(pg.locator(".jornadas-aba")).to_have_count(8)
+        # o seletor volta ao Mapa: os 4 capitulos recolhidos, so o cabecalho com as contagens, nenhum cartao ainda
+        pg.get_by_role("button", name="Mapa da Jornada").click()
+        expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(4)
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 6
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 23
+        expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
+        expect(pg.locator(".home-visoes .mapa-cartao-breve")).to_have_count(0)
+        cap1 = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
+        expect(cap1.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
+        expect(cap1.locator(".mapa-capitulo-conta")).to_contain_text("7 em breve")
+        foto(pg, "home-mapa-recolhido")
+        # clicar expande os cartoes do capitulo; clicar de novo recolhe
+        cap1.locator(".mapa-capitulo-cabeca").click()
+        expect(cap1.locator(".mapa-cartao")).to_have_count(3)
+        expect(cap1.locator(".mapa-cartao-breve")).to_have_count(7)
+        expect(cap1.locator(".mapa-capitulo-cabeca")).to_have_attribute("aria-expanded", "true")
+        foto(pg, "home-mapa-aberto")
+        cap1.locator(".mapa-capitulo-cabeca").click()
+        expect(cap1.locator(".mapa-capitulo-corpo")).to_be_hidden()
+        expect(cap1.locator(".mapa-capitulo-cabeca")).to_have_attribute("aria-expanded", "false")
+        # voltar para a visao por perfis: as jornadas em abas proprias (Fundamentos, as 6 de carreira e os laboratorios)
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        expect(pg.get_by_role("button", name="A Jornada por perfis")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(0)
+        expect(pg.locator(".jornadas-aba")).to_have_count(8)
+        expect(pg.locator("#jornada-fundamentos .cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         expect(pg.get_by_role("tab", name=re.compile("Fundamentos"))).to_have_attribute("aria-selected", "true")
         expect(pg.locator(".jornada-painel:visible")).to_have_count(1)
         expect(pg.locator(".jornada-badge")).to_have_count(6)
@@ -283,7 +331,20 @@ def main(fotos=None):
         pg.get_by_role("tab", name=re.compile("DBRE")).click()
         expect(pg.locator("#jornada-dbre .cartao")).to_have_count(5)
         expect(pg.locator("#jornada-dbre .cartao.em-breve")).to_have_count(0)
+        # a escolha da visao fica lembrada no navegador: recarregar a home mantem a Jornada por perfis
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        expect(pg.get_by_role("button", name="A Jornada por perfis")).to_have_attribute("aria-pressed", "true")
+        expect(pg.locator(".jornadas-aba")).to_have_count(8)
         pg.get_by_role("tab", name=re.compile("Fundamentos")).click()
+        # entrar no Meu trabalho pelo cartao da visao por perfis, com menos movimento: sem a chuva da matrix
+        pg.emulate_media(reduced_motion="reduce")
+        pg.locator("#jornada-fundamentos .cartao .botao-2", has_text="Meu trabalho").first.click()
+        expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
+        expect(pg.locator(".entrada-matrix")).to_have_count(0)
+        pg.emulate_media(reduced_motion="no-preference")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         # a central: o HUD e as salas em abas; quem tem cadastro comeca pela Identidade
@@ -380,7 +441,7 @@ def main(fotos=None):
         expect(pg).to_have_url(re.compile("#/liga/oraculo$"))
         expect(pg.locator(".oraculo")).to_contain_text("inteligência artificial")
         expect(pg.locator(".oraculo-mente > li")).to_have_count(5)
-        expect(pg.locator(".oraculo-faz")).to_contain_text("Ele confere tudo e confirma as moedas do trabalho.")
+        expect(pg.locator(".oraculo-faz")).to_contain_text("Ele confere tudo e confirma os tokens do trabalho.")
         expect(pg.locator(".oraculo-nao")).to_contain_text("Não guarda as suas entregas: tudo vai na chave que você cola.")
         expect(pg.locator(".oraculo")).not_to_contain_text("dá a nota")
         expect(pg.locator(".oraculo-corpo a.externo").first).to_have_attribute("href", "https://github.com/sudoers-ai/cogno-anima")

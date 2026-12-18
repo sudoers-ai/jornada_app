@@ -31,6 +31,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   ("a confirmar"), o Cogno recalcula a partir da chave e devolve um crédito (`CREDITO-…`) com o total
   confirmado do nível. Para o trabalho vale o maior total colado; pergunta e extra somam. O limite de 3
   extras por nível fica no Cogno. O crédito da Liga (disciplina 0) soma no saldo total, em nenhuma disciplina; o nível dele é ignorado e só a classe extra vale.
+* **No texto para o aluno, «moedas» chama-se «tokens de conhecimento»** (ou «tokens», em espaço apertado): o rótulo e o ícone ficam numa constante só no `app.js` (`TOKENS`, `TOKENS_CURTO`, `TOKEN_ICONE` — hoje 🪙). Os nomes internos não mudam: campo `moedas`, função `trabalho.moedas()`, classe `moedas`, os códigos `CREDITO-` e a rota `#/moedas` (que `#/tokens` também abre). O guia `#/como` explica de onde vêm e para onde vão em «A economia do conhecimento» (ainda *em implantação*).
 * **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`; e-mail 0 = código da turma),
   o crédito (`CREDITO-…`; a disciplina 0, `LIGA_ID`, é reservada para o crédito de uma tarefa da Liga: o nível é ignorado e só a classe extra vale), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
   herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
@@ -144,7 +145,12 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 
 ## O Mapa da Jornada e "Como a Jornada funciona"
 
-- **`#/mapa`** é o Mapa da Jornada: uma vitrine sem nomes técnicos que mostra os cursos com trilha como obstáculos de uma jornada do
+- A **tela inicial** (`#/`) tem duas visões da jornada, com um seletor no topo da lista de cursos (`painelVisoes`): o **Mapa da Jornada**
+  (capítulos recolhíveis, cada um mostra o número, o nome e quantos cursos estão no ar e em breve; abre e fecha no clique) e **A Jornada por
+  perfis** (as trilhas: Fundamentos e as de carreira, `painelJornadas`). A escolha fica no `localStorage` (`memoria`, chave `home_visao`);
+  quem chega pela primeira vez vê o Mapa. Os capítulos vêm de `mapaMarcos({recolhivel})`, que o `#/mapa` reaproveita aberto.
+
+**`#/mapa`** é o Mapa da Jornada (a mesma visão, com todos os capítulos abertos, para os links dos READMEs): uma vitrine sem nomes técnicos que mostra os cursos com trilha como obstáculos de uma jornada do
   herói, nos mesmos capítulos da Cronologia (Módulo 1 = «O chamado»; 2 e 3 = «As provações»; 4 = «O caminho de volta»; projeto final =
   «O retorno com o elixir»). Cada curso vira um cartão a partir do campo `jornada` da disciplina no `catalogo.json`
   (`{nome, obstaculo, promessa, aprende[], problemas[]}`); só o nome oficial aparece em letra menor. Abrir um cartão (`#/mapa/<id>`) mostra

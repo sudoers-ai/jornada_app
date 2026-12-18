@@ -34,8 +34,8 @@
       "id": "jornada_dados_ds_cloud",
       "titulo": "Cloud para Data Science e IA",
       "modulo": 1,
-      "nome": "O trabalho preso numa máquina só",
-      "obstaculo": "O trabalho do cientista só roda no computador dele, e o próximo passo pede uma máquina que a Liga não tem."
+      "nome": "A máquina que ficou ligada o fim de semana",
+      "obstaculo": "O ambiente de análise fica ligado sem ninguém usar, e a conta chega."
     },
     {
       "id": "jornada_dados_ds_estatistica",
@@ -139,8 +139,8 @@
       "id": "jornada_dados_rag",
       "titulo": "Engenharia de dados para RAG e IA",
       "modulo": 4,
-      "nome": "O assistente que respondeu errado",
-      "obstaculo": "O assistente do atendimento respondeu a um cliente com a política de troca do ano passado."
+      "nome": "O assistente que não acha a resposta",
+      "obstaculo": "O assistente não encontra a política que está escrita nos documentos."
     },
     {
       "id": "jornada_dados_ds_storytelling",
