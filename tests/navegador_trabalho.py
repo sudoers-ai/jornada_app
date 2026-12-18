@@ -674,6 +674,28 @@ def main(fotos=None):
         pg.reload()
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(400)
+        # revisao PR 48, item 5: com o painel REAL, um nível sem chamados (nv.total 0) diz "chegam em breve",
+        # não "3 chamados" (só o sintético do site mostra 3); e o botão do cartão não promete "9 cenários".
+        instalar_vazio("jornada_dados_modelagem")   # instalado, mas sem cenarios: níveis de carreira com 0 chamados
+        pg.goto(url.split("?")[0] + "#/mapa/jornada_dados_modelagem")
+        pg.reload()
+        jr5 = pg.locator(".mapa-vitrine .secao-trabalho", has=pg.locator("h2", has_text="Júnior"))
+        expect(jr5.locator(".vazio-nivel")).to_contain_text("chegam em breve")   # painel real: nível vazio
+        expect(jr5.locator(".vazio-nivel")).not_to_contain_text("3 chamados")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(700)
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.get_by_role("tab", name=re.compile("Data Engineer")).click()
+        btn5 = pg.locator("#jornada-data_engineer .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).get_by_role("button", name=re.compile("cenários"))
+        expect(btn5).to_contain_text("Ver os cenários")   # 0 cenários reais: não promete 9
+        expect(btn5).not_to_contain_text("9 cenários")
+        remover_curso("jornada_dados_modelagem")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(400)
         # fix 1: um extra leva o saldo da disciplina além do teto (1.805). Como o teto é a fórmula, e não o
         # máximo do painel (1.680), o cartão mostra só o X, sem o "de N" (nunca "X de N" com X maior que N).
         pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)

@@ -2814,7 +2814,9 @@
     const aberto0 = cenariosAbertos.has(d.id);
     const corpo = h('div', { class: 'cenarios-corpo', hidden: !aberto0 });
     const seta = h('span', { class: 'seta', 'aria-hidden': 'true' }, aberto0 ? '▴' : '▾');
-    const btn = h('button', { class: 'cenarios-ver botao-leve', type: 'button', 'aria-expanded': String(aberto0) }, 'Ver os 9 cenários ', seta);
+    // o botão conta os cenários reais (os 3 níveis de carreira); só o painel sintético chega a 9. Sem nenhum, "Ver os cenários".
+    const nCen = ['junior', 'pleno', 'senior'].reduce((s, n) => { const nv = p.niveis.find((x) => x.nivel === n); return s + (nv && nv.total ? nv.total : 0); }, 0);
+    const btn = h('button', { class: 'cenarios-ver botao-leve', type: 'button', 'aria-expanded': String(aberto0) }, (nCen ? 'Ver os ' + nCen + ' cenários ' : 'Ver os cenários '), seta);
     registrarCenarios(d, { corpo, seta, btn, d });
     if (aberto0) carregarCenarios(d, corpo);   // um redesenho da home (o resumo que chega) recria o cartao: reabre e recarrega
     btn.addEventListener('click', () => alternarCenarios(d.id));   // abre/fecha todas as instancias deste curso juntas
@@ -2912,7 +2914,8 @@
       !vitrine && nv.prazo ? h('span', { class: 'prazo' }, 'prazo ' + dataBR(nv.prazo)) : null);
     const classe = 'secao-trabalho' + (vitrine ? ' vitrine' : '') + (vitrine && d.emBreve ? ' apagada' : '');
     if (!itens.length) return h('section', { class: classe }, cab,
-      h('p', { class: 'vazio-nivel' }, vitrine ? (nv.total || 3) + ' chamados' : 'Os chamados do ' + nv.nome + ' desta disciplina chegam em breve.'));
+      // sem chamados: o painel REAL (nv.total 0) diz "chegam em breve"; só o sintético (com 3 itens) chega a "N chamados" (linha abaixo)
+      h('p', { class: 'vazio-nivel' }, 'Os chamados do ' + nv.nome + ' desta disciplina chegam em breve.'));
     // na vitrine, cursos sem titulos de negocio (os gratuitos) mostram so a contagem, sem inventar titulos
     if (vitrine && itens.every((c) => c.contagem)) return h('section', { class: classe }, cab,
       h('p', { class: 'vazio-nivel' }, itens.length + ' chamados'));
