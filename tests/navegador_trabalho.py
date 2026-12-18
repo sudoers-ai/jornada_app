@@ -16,6 +16,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 from urllib.parse import quote, quote_plus
 
@@ -286,12 +287,60 @@ def main(fotos=None):
         titulo = pg.locator(".md h1").first
         pg.goto(doc + "README.md")
         expect(titulo).to_have_text("Liga de treino")
+        # a trilha da disciplina no topo do roteiro: as mesmas pecas do cartao (tokens, os 4 niveis, "Ver os cenarios" fechado)
+        rt = pg.locator(".roteiro-trilha")
+        expect(rt).to_be_visible()
+        expect(rt.locator(".tokens-caixa")).to_be_visible()
+        expect(rt.locator(".vitrine-trilha .caminho .no")).to_have_count(4)
+        # o circulo e um anel de progresso: o Iniciante completo leva o ✓; o Júnior com 1 de 3 fica parcial, sem ✓
+        ini = rt.locator(".vitrine-trilha .caminho .no").nth(0)
+        jun = rt.locator(".vitrine-trilha .caminho .no").nth(1)
+        expect(ini).to_have_class(re.compile(r"\bfeito\b"))
+        expect(ini.locator(".no-icone")).to_have_text("✓")
+        expect(jun.locator(".no-sub")).to_contain_text("1 de 3")
+        expect(jun).to_have_class(re.compile(r"\bparcial\b"))
+        expect(jun.locator(".no-icone")).not_to_have_text("✓")
+        assert 0 < float(jun.evaluate("el => el.style.getPropertyValue('--frac')")) < 1, "o anel do Júnior nao esta parcial"
+        expect(rt.locator(".cenarios-corpo")).to_be_hidden()           # "Ver os cenarios" fechado por padrao
+        expect(rt.locator(".vitrine-trilha")).not_to_have_class(re.compile(r"\binerte\b"))   # fechado: fileira normal
+        rt.get_by_role("button", name=re.compile("cenários")).click()
+        expect(rt.locator(".cenarios-corpo .secao-trabalho")).to_have_count(3)   # Junior, Pleno e Senior
+        # lista aberta: a fileira dos niveis de cima fica desativada (apagada, sem reagir), com aria-disabled para o leitor de tela
+        expect(rt.locator(".vitrine-trilha")).to_have_class(re.compile(r"\binerte\b"))
+        expect(rt.locator(".vitrine-trilha")).to_have_attribute("aria-disabled", "true")
+        assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do roteiro estoura a largura"
+        rt.get_by_role("button", name=re.compile("cenários")).click()   # fecha de novo: o estado "aberto" e global (nao vaza para o cartao)
+        expect(rt.locator(".cenarios-corpo")).to_be_hidden()
+        expect(rt.locator(".vitrine-trilha")).not_to_have_class(re.compile(r"\binerte\b"))   # fechou: fileira volta ao normal
+        expect(rt.locator(".vitrine-trilha")).to_have_attribute("aria-disabled", "false")
+        # recarregar o inicio do roteiro direto: navegar() pinta a trilha ANTES de carregarResumo() chegar (GET /api/trabalho).
+        # Atrasando so o resumo, a trilha nasce zerada; quando o resumo chega, tem de trocar pelos tokens e niveis reais.
+        def atrasar_resumo(rota):
+            time.sleep(2)
+            rota.continue_()
+        pg.route(re.compile(r"/api/trabalho$"), atrasar_resumo)
+        pg.reload()
+        expect(titulo).to_have_text("Liga de treino")
+        rt = pg.locator(".roteiro-trilha")
+        expect(rt).to_be_visible()
+        # o resumo chega atrasado: a trilha nasce zerada (0) e, quando ele chega, troca pelos tokens reais. Sem a
+        # correcao, carregarResumo so redesenha a home e o roteiro fica preso no 0 (este expect estoura na base).
+        expect(rt.locator(".tokens-caixa strong")).to_have_text("🪙 116")
+        expect(rt.locator(".vitrine-trilha .caminho .no.feito")).to_have_count(1)   # o Iniciante, com as etapas confirmadas
+        pg.unroute(re.compile(r"/api/trabalho$"))
+        # o reload zerou E.transmitiu (so na memoria): passar pela home reacende a transmissao para nao atrapalhar os checks adiante
+        pg.emulate_media(reduced_motion="no-preference")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".transmissao").wait_for()
+        pg.emulate_media(reduced_motion="reduce")
+        pg.goto(doc + "README.md")   # recomeca a pagina para o fluxo seguinte (marcar como concluida)
         expect(pg.locator("#j-pe")).to_contain_text("você segue para a próxima página")
         pg.get_by_role("button", name="Marcar esta página como concluída").click()
         expect(pg).to_have_url(re.compile(re.escape("/trilha/1/README.md") + "$"))
         expect(titulo).to_contain_text("Etapa 1")
         pg.goto(doc + "trilha/3/README.md")
         expect(titulo).to_contain_text("Etapa 3")
+        expect(pg.locator(".roteiro-trilha")).to_have_count(0)   # a trilha so vem no inicio do roteiro, nao nas paginas internas
         expect(pg.locator("#j-pe")).to_contain_text("você volta para a tela anterior")
         pg.get_by_role("button", name="Marcar esta página como concluída").click()
         expect(pg).to_have_url(re.compile(re.escape("/trilha/1/README.md") + "$"))
@@ -519,7 +568,13 @@ def main(fotos=None):
         # a Cronologia da Jornada no app: a foto do comeco carrega e os marcos vem da lista
         pg.goto(url.split("?")[0] + "#/cronologia")
         expect(pg.locator(".cronologia h1")).to_have_text("A Cronologia da Jornada")
-        pg.wait_for_function("document.querySelector('.crono-foto img') && document.querySelector('.crono-foto img').naturalWidth > 0")
+        # espera a foto com evaluate em laco: wait_for_function com texto cai no CSP da pagina (sem unsafe-eval)
+        for _ in range(150):
+            if pg.evaluate("() => { const i = document.querySelector('.crono-foto img'); return !!(i && i.naturalWidth > 0); }"):
+                break
+            time.sleep(0.1)
+        else:
+            raise AssertionError("a foto da cronologia nao carregou")
         n_marcos = int(pg.locator(".cronologia").get_attribute("data-marcos"))
         expect(pg.locator(".crono-capitulo")).to_have_count(5)
         expect(pg.locator(".crono-marco")).to_have_count(n_marcos)
@@ -569,6 +624,7 @@ def main(fotos=None):
         expect(card.locator(".cenarios-corpo")).to_be_hidden()   # fechado por padrao
         card.get_by_role("button", name="Ver os 9 cenários").click()
         expect(card.locator(".cenarios-corpo .secao-trabalho")).to_have_count(3)   # Junior, Pleno e Senior
+        expect(card.locator(".vitrine-trilha")).to_have_class(re.compile(r"\binerte\b"))   # aberto: fileira desativada no cartao tambem
         expect(card.locator(".cenarios-corpo .item")).to_have_count(9)
         expect(card.locator(".cenarios-corpo .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes
         expect(card.locator(".cenarios-corpo .titulo-item", has_text="Quantos clientes compraram 3 vezes")).to_have_count(1)
@@ -966,6 +1022,25 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
     assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "o Meu trabalho no site estoura a largura do celular"
     foto(pg, "site-meu-trabalho")
+    # a trilha no topo do roteiro (#/d/liga_teste/) no site: as mesmas pecas da vitrine, tudo concluido, fechado por padrao
+    pg.evaluate("location.hash = '#/d/liga_teste/'")
+    expect(pg.locator(".roteiro .md h1")).to_be_visible()
+    rt = pg.locator(".roteiro-trilha")
+    expect(rt).to_be_visible()
+    expect(rt.locator(".tokens-caixa")).to_be_visible()
+    expect(rt.locator(".vitrine-trilha .caminho .no")).to_have_count(4)
+    expect(rt.locator(".vitrine-trilha .caminho .no.feito")).to_have_count(4)   # o Mestre: tudo concluido
+    expect(rt.locator(".cenarios-corpo")).to_be_hidden()
+    rt.get_by_role("button", name=re.compile("cenários")).click()
+    expect(rt.locator(".cenarios-corpo .secao-trabalho")).to_have_count(3)
+    expect(rt.locator(".vitrine-trilha")).to_have_class(re.compile(r"\binerte\b"))   # aberto: fileira desativada (site/vitrine)
+    expect(pg.locator(".roteiro-trilha .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes de acao
+    assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do roteiro estoura a largura do celular"
+    # numa pagina interna do roteiro a trilha nao aparece (so no inicio)
+    pg.evaluate("location.hash = '#/d/liga_teste/trilha/1/README.md'")
+    expect(pg.locator(".roteiro .md h1")).to_be_visible()
+    expect(pg.locator(".roteiro-trilha")).to_have_count(0)
+    pg.evaluate("location.hash = '#/t/liga_teste'")
     # revisao PR 48, item 3: um curso com etapas extra (Modelagem DS: 9 etapas, 3 extra) conta no Iniciante só as
     # 6 que valem token, como o trabalho.py — não 9. O nó Iniciante da trilha mostra "6 de 6", nunca "9 de 9".
     pg.evaluate("location.hash = '#/t/jornada_dados_modelagem_ds'")
