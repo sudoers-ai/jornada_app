@@ -1011,7 +1011,9 @@
     E.doc = { id: d.id, caminho: ctx.caminho, raiz: r.raiz, videos: r.videos, sumario: r.sumario, tipo: doc.tipo };
     const ehRoteiro = doc.tipo === 'markdown' || doc.tipo === 'notebook';
     const pe = ehRoteiro ? h('div', { class: 'roteiro-pe', id: 'j-pe' }) : null;
-    principal.replaceChildren(h('div', { class: 'roteiro' }, ehRoteiro && ctx.caminho !== d.inicio ? avisoAmbiente(d) : null, r.raiz, pe));
+    // no inicio do roteiro, a trilha da disciplina vem antes do README (a mesma do cartao/obstaculo)
+    const trilha = ehRoteiro && ctx.caminho === d.inicio ? trilhaDoRoteiro(d) : null;
+    principal.replaceChildren(h('div', { class: 'roteiro' }, ehRoteiro && ctx.caminho !== d.inicio ? avisoAmbiente(d) : null, trilha, r.raiz, pe));
     const titulo = r.raiz.querySelector('h1');
     document.title = (titulo ? titulo.textContent.trim() + ' · ' : '') + d.titulo + ' · Jornada';
     migalhas(d, ctx.caminho === d.inicio ? '' : ctx.caminho);
@@ -2824,6 +2826,17 @@
       h('div', { class: 'vitrine-tokens' }, box.box, box.texto),
       h('div', { class: 'vitrine-trilha' }, caminhoNiveis(p)),
       btn, corpo);
+  }
+
+  /** A trilha no topo do roteiro: as MESMAS pecas do cartao (caixa de tokens, os 4 niveis e "Ver os cenarios"
+   *  fechado por padrao), compacta, antes do README. So nas disciplinas com entrega; nos cursos em breve, nada. */
+  function trilhaDoRoteiro(d) {
+    if (!d || d.emBreve || !comEntrega(d)) return null;
+    const bloco = blocoCenarios(d);
+    if (!bloco) return null;
+    return h('section', { class: 'roteiro-trilha' },
+      h('h2', { class: 'roteiro-trilha-titulo' }, 'A sua trilha nesta disciplina'),
+      bloco);
   }
 
   /** No obstaculo: a vitrine inteira ja aberta (caixa, trilha, passo a passo e os chamados por nivel). */

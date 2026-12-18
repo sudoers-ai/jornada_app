@@ -286,12 +286,25 @@ def main(fotos=None):
         titulo = pg.locator(".md h1").first
         pg.goto(doc + "README.md")
         expect(titulo).to_have_text("Liga de treino")
+        # a trilha da disciplina no topo do roteiro: as mesmas pecas do cartao (tokens, os 4 niveis, "Ver os cenarios" fechado)
+        rt = pg.locator(".roteiro-trilha")
+        expect(rt).to_be_visible()
+        expect(rt.locator(".tokens-caixa")).to_be_visible()
+        expect(rt.locator(".vitrine-trilha .caminho .no")).to_have_count(4)
+        expect(rt.locator(".cenarios-corpo")).to_be_hidden()           # "Ver os cenarios" fechado por padrao
+        rt.get_by_role("button", name=re.compile("cenários")).click()
+        expect(rt.locator(".cenarios-corpo .secao-trabalho")).to_have_count(3)   # Junior, Pleno e Senior
+        assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do roteiro estoura a largura"
+        rt.get_by_role("button", name=re.compile("cenários")).click()   # fecha de novo: o estado "aberto" e global (nao vaza para o cartao)
+        expect(rt.locator(".cenarios-corpo")).to_be_hidden()
+        pg.goto(doc + "README.md")   # recomeca a pagina para o fluxo seguinte (marcar como concluida)
         expect(pg.locator("#j-pe")).to_contain_text("você segue para a próxima página")
         pg.get_by_role("button", name="Marcar esta página como concluída").click()
         expect(pg).to_have_url(re.compile(re.escape("/trilha/1/README.md") + "$"))
         expect(titulo).to_contain_text("Etapa 1")
         pg.goto(doc + "trilha/3/README.md")
         expect(titulo).to_contain_text("Etapa 3")
+        expect(pg.locator(".roteiro-trilha")).to_have_count(0)   # a trilha so vem no inicio do roteiro, nao nas paginas internas
         expect(pg.locator("#j-pe")).to_contain_text("você volta para a tela anterior")
         pg.get_by_role("button", name="Marcar esta página como concluída").click()
         expect(pg).to_have_url(re.compile(re.escape("/trilha/1/README.md") + "$"))
@@ -966,6 +979,24 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
     assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "o Meu trabalho no site estoura a largura do celular"
     foto(pg, "site-meu-trabalho")
+    # a trilha no topo do roteiro (#/d/liga_teste/) no site: as mesmas pecas da vitrine, tudo concluido, fechado por padrao
+    pg.evaluate("location.hash = '#/d/liga_teste/'")
+    expect(pg.locator(".roteiro .md h1")).to_be_visible()
+    rt = pg.locator(".roteiro-trilha")
+    expect(rt).to_be_visible()
+    expect(rt.locator(".tokens-caixa")).to_be_visible()
+    expect(rt.locator(".vitrine-trilha .caminho .no")).to_have_count(4)
+    expect(rt.locator(".vitrine-trilha .caminho .no.feito")).to_have_count(4)   # o Mestre: tudo concluido
+    expect(rt.locator(".cenarios-corpo")).to_be_hidden()
+    rt.get_by_role("button", name=re.compile("cenários")).click()
+    expect(rt.locator(".cenarios-corpo .secao-trabalho")).to_have_count(3)
+    expect(pg.locator(".roteiro-trilha .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes de acao
+    assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do roteiro estoura a largura do celular"
+    # numa pagina interna do roteiro a trilha nao aparece (so no inicio)
+    pg.evaluate("location.hash = '#/d/liga_teste/trilha/1/README.md'")
+    expect(pg.locator(".roteiro .md h1")).to_be_visible()
+    expect(pg.locator(".roteiro-trilha")).to_have_count(0)
+    pg.evaluate("location.hash = '#/t/liga_teste'")
     # revisao PR 48, item 3: um curso com etapas extra (Modelagem DS: 9 etapas, 3 extra) conta no Iniciante só as
     # 6 que valem token, como o trabalho.py — não 9. O nó Iniciante da trilha mostra "6 de 6", nunca "9 de 9".
     pg.evaluate("location.hash = '#/t/jornada_dados_modelagem_ds'")
