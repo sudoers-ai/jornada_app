@@ -1264,6 +1264,16 @@ a.ao-vivo:hover { text-decoration: underline; }
 .crono-corpo a.externo { font: 600 12.5px var(--mono); color: var(--destaque); text-decoration: none; }
 .crono-corpo a.externo:hover { text-decoration: underline; }
 .crono-corpo a.externo::after { content: " ↗"; color: var(--tinta-3); }
+.crono-capitulo { position: relative; padding: 0 0 16px 32px; margin-top: 30px; }
+.crono-capitulo:first-child { margin-top: 0; }
+.crono-capitulo::before { content: ""; position: absolute; left: -1px; top: 4px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--destaque); box-shadow: var(--brilho); }
+.crono-cap-rotulo { display: block; font: 700 10.5px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--destaque-2); }
+.crono-cap-titulo { margin: 3px 0 0; font: 650 21px var(--mono); color: var(--tinta); text-shadow: var(--brilho); }
+.crono-cap-periodo { display: block; margin-top: 3px; font: 600 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
+.crono-links { display: flex; flex-wrap: wrap; gap: 5px 18px; }
+.crono-links a { font: 600 12.5px var(--mono); color: var(--destaque); text-decoration: none; }
+.crono-links a:hover { text-decoration: underline; }
 .inicio-crono { margin: 26px 0 0; text-align: center; }
 .inicio-crono a { font: 600 13px var(--mono); color: var(--destaque); text-decoration: none; }
 .inicio-crono a:hover { text-decoration: underline; }
@@ -1275,6 +1285,8 @@ a.ao-vivo:hover { text-decoration: underline; }
   .crono-foto { margin-bottom: 24px; }
   .crono-marco { padding-left: 28px; }
   .crono-titulo { font-size: 15px; }
+  .crono-capitulo { padding-left: 28px; }
+  .crono-cap-titulo { font-size: 18px; }
 }
 
 .crono-fecho { max-width: 720px; margin: 10px auto 0; padding: 22px 24px; text-align: center;
