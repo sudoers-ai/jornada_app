@@ -4208,7 +4208,9 @@
       linhagemEl,
       padrinhoEl,
       selo || '');
-    if (validar && d.selo) faixa.append(h('p', { class: 'heroi-selo' }, ['Selo ', h('code', null, d.selo), ': confira com o Cogno.']));
+    // O selo só existe no Herói: a linha aparece apenas quando a Liga valida; nos estados de aluno e na página não reconhecida, não.
+    const seloEl = (validar && d.selo) ? h('p', { class: 'heroi-selo', hidden: true }, ['Selo ', h('code', null, d.selo), ': confira com o Cogno.']) : null;
+    if (seloEl) faixa.append(seloEl);
     if (validar && !d.codigo && selo) { selo.textContent = 'Página não reconhecida pela Liga'; selo.className = 'heroi-estado nao-reconhecida'; }
     if (validar && d.codigo) {
       const dono = donoDoFork();
@@ -4228,6 +4230,7 @@
         if (st === 'validado') {
           selo.textContent = '✓ Herói validado pelo Cogno';
           selo.className = 'heroi-estado validado';
+          if (seloEl) seloEl.hidden = false;
           const t = reg.titulo || '';
           tituloEl.textContent = t; tituloEl.style.display = t ? '' : 'none';
           linhagemEl.textContent = linhagemDe(reg, lista).join(' › '); linhagemEl.hidden = false;

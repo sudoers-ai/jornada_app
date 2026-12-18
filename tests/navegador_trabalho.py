@@ -716,6 +716,7 @@ def site_heroi(nav, foto, tmp):
     expect(pg.locator(".heroi-faixa .heroi-linhagem")).to_contain_text("Capitão Manza")
     expect(pg.locator(".heroi-padrinho")).to_contain_text("Padrinho: Sudoers")
     expect(pg.locator(".heroi-padrinho")).to_contain_text("Guardião Supremo")   # o título do padrinho
+    expect(pg.locator(".heroi-selo")).to_contain_text("Selo ABCD1234")   # a linha do selo só aparece no Herói validado
     foto(pg, "heroi-fork-validado")
     ctx.close()
     ctx, pg = abrir("capitaomanza", {"width": 390, "height": 844}, heroi_reg)
@@ -733,6 +734,7 @@ def site_heroi(nav, foto, tmp):
     expect(pg.locator(".carteira")).not_to_contain_text("Herói")
     expect(pg.locator(".carteira-posto")).to_have_text("Guardião Júnior")   # título do registro na carteira
     expect(pg.locator(".heroi-padrinho")).to_contain_text("Padrinho: Sudoers · Guardião Supremo")
+    expect(pg.locator(".heroi-selo")).to_be_hidden()   # aluno não mostra a linha do selo
     foto(pg, "heroi-fork-aluno")
     ctx.close()
     ctx, pg = abrir("capitaomanza", {"width": 390, "height": 844}, aluno_reg)
@@ -747,6 +749,7 @@ def site_heroi(nav, foto, tmp):
     expect(pg.locator(".site-faixa")).not_to_contain_text("Herói")
     expect(pg.locator(".carteira")).not_to_contain_text("Herói")
     expect(pg.locator(".carteira-posto")).to_be_hidden()   # registro sem título: a carteira mostra só o nome
+    expect(pg.locator(".heroi-selo")).to_be_hidden()   # aluno sem padrinho não mostra a linha do selo
     foto(pg, "heroi-fork-aluno-sem")
     ctx.close()
     # (d) Página não reconhecida: código fora do registro — sem «Herói» nem título
@@ -756,6 +759,7 @@ def site_heroi(nav, foto, tmp):
     expect(pg.locator(".fork-abre")).not_to_contain_text("Herói")
     expect(pg.locator(".carteira")).not_to_contain_text("Herói")
     expect(pg.locator(".carteira-posto")).to_be_hidden()
+    expect(pg.locator(".heroi-selo")).to_be_hidden()   # página não reconhecida não mostra a linha do selo
     foto(pg, "heroi-fork-nao-reconhecida")
     ctx.close()
     # (d) não reconhecida quando o github do registro é de outra pessoa
