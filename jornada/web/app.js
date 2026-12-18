@@ -2205,6 +2205,7 @@
     try { W.resumo = await api('GET', 'trabalho'); } catch { return; }
     pintarMoedas();
     if (E.rota.tela === 'inicio' && E.inicio) renderInicio();
+    else atualizarTrilhaRoteiro();
   }
 
   function pintarMoedas() {
@@ -2400,14 +2401,19 @@
 
   function caminhoNiveis(p) {
     const icone = { feito: '✓', aberto: '▶', sem_codigo: '🔒' };
-    return h('ol', { class: 'caminho', 'aria-label': 'O seu caminho na disciplina' }, p.niveis.map((n) => h('li', {
-      class: 'no ' + n.estado + (p.atual === n.nivel && n.estado === 'aberto' ? ' atual' : ''),
+    return h('ol', { class: 'caminho', 'aria-label': 'O seu caminho na disciplina' }, p.niveis.map((n) => {
+      // o circulo e um anel de progresso: fecha na proporcao do que foi feito no nivel; so completo (feito) leva o ✓
+      const frac = n.total ? Math.max(0, Math.min(1, n.feitos / n.total)) : 0;
+      return h('li', {
+      class: 'no ' + n.estado + (p.atual === n.nivel && n.estado === 'aberto' ? ' atual' : '') + (frac > 0 && frac < 1 ? ' parcial' : ''),
+      style: '--frac:' + frac,
     },
       h('span', { class: 'no-icone', 'aria-hidden': 'true' }, n.nivel === 'iniciante' && n.estado === 'sem_codigo' ? '○' : icone[n.estado]),
       h('span', { class: 'no-nome' }, n.nome),
       h('span', { class: 'no-sub' }, n.estado === 'sem_codigo' ? (n.nivel === 'iniciante' ? 'falta o código' : (n.total ? 'trancado' : 'em breve'))
         : n.feitos + ' de ' + n.total + (n.moedas || n.a_confirmar ? ' · ' : ''), n.estado !== 'sem_codigo' && n.moedas ? moeda(n.moedas) : '',
-        n.estado !== 'sem_codigo' && n.a_confirmar ? h('small', { class: 'a-confirmar' }, ' +' + fmt(n.a_confirmar)) : ''))));
+        n.estado !== 'sem_codigo' && n.a_confirmar ? h('small', { class: 'a-confirmar' }, ' +' + fmt(n.a_confirmar)) : ''));
+    }));
   }
 
   function botaoProximo(d, p) {
@@ -2798,6 +2804,7 @@
       inst.corpo.hidden = !aberto;
       inst.btn.setAttribute('aria-expanded', String(aberto));
       inst.seta.textContent = aberto ? '▴' : '▾';
+      if (inst.trilha) { inst.trilha.classList.toggle('inerte', aberto); inst.trilha.setAttribute('aria-disabled', String(aberto)); }
       if (aberto) carregarCenarios(inst.d, inst.corpo);
     }
   }
@@ -2819,13 +2826,14 @@
     // o botão conta os cenários reais (os 3 níveis de carreira); só o painel sintético chega a 9. Sem nenhum, "Ver os cenários".
     const nCen = ['junior', 'pleno', 'senior'].reduce((s, n) => { const nv = p.niveis.find((x) => x.nivel === n); return s + (nv && nv.total ? nv.total : 0); }, 0);
     const btn = h('button', { class: 'cenarios-ver botao-leve', type: 'button', 'aria-expanded': String(aberto0) }, (nCen ? 'Ver os ' + nCen + ' cenários ' : 'Ver os cenários '), seta);
-    registrarCenarios(d, { corpo, seta, btn, d });
+    // com a lista aberta, a fileira dos níveis fica inerte (apagada, sem clique): a lista já mostra cada nível em detalhe
+    const trilha = h('div', { class: 'vitrine-trilha' + (aberto0 ? ' inerte' : ''), 'aria-disabled': aberto0 ? 'true' : 'false' }, caminhoNiveis(p));
+    registrarCenarios(d, { corpo, seta, btn, d, trilha });
     if (aberto0) carregarCenarios(d, corpo);   // um redesenho da home (o resumo que chega) recria o cartao: reabre e recarrega
     btn.addEventListener('click', () => alternarCenarios(d.id));   // abre/fecha todas as instancias deste curso juntas
     return h('div', { class: 'vitrine-bloco' },
       h('div', { class: 'vitrine-tokens' }, box.box, box.texto),
-      h('div', { class: 'vitrine-trilha' }, caminhoNiveis(p)),
-      btn, corpo);
+      trilha, btn, corpo);
   }
 
   /** A trilha no topo do roteiro: as MESMAS pecas do cartao (caixa de tokens, os 4 niveis e "Ver os cenarios"
@@ -2837,6 +2845,18 @@
     return h('section', { class: 'roteiro-trilha' },
       h('h2', { class: 'roteiro-trilha-titulo' }, 'A sua trilha nesta disciplina'),
       bloco);
+  }
+
+  /** O resumo (W.resumo) chega depois da primeira pintura: quando o aluno abre o início de um roteiro direto
+   *  (recarregar, favorito, primeira tela), a trilha já está na tela zerada. Ao chegar o resumo, troca o bloco
+   *  pelos tokens e níveis reais. Não faz nada quando não há .roteiro-trilha na tela. */
+  function atualizarTrilhaRoteiro() {
+    const atual = $('j-principal').querySelector('.roteiro-trilha');
+    if (!atual) return;
+    const d = E.rota && E.rota.tela === 'disciplina' && E.rota.id && disciplina(E.rota.id);
+    if (!d) return;
+    const nova = trilhaDoRoteiro(d);
+    if (nova) atual.replaceWith(nova);
   }
 
   /** No obstaculo: a vitrine inteira ja aberta (caixa, trilha, passo a passo e os chamados por nivel). */
