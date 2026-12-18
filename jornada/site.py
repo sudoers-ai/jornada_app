@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
-from . import __version__, caminhos, disciplinas, trabalho
+from . import __version__, caminhos, disciplinas, trabalho, videos
 
 ETAPA1 = ("jornada_primeiros_passos", "trilha/01_sua_maquina/README.md")
 # o que o site mostra de cada disciplina: os roteiros, as imagens e os arquivos de texto que eles citam
@@ -190,7 +190,7 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
     r["total"] = _total_mestre(r)
     ids = {i["id"] for i in r["insignias"]}
     for i in r["insignias"]:
-        i["ganhou"] = True
+        i["ganhou"] = not i.get("em_breve")   # a que ainda nao abriu (Bilingue) nao e ganha nem pelo Mestre
     for _, (i, nome, como) in sorted(trabalho._SO_COGNO.items()):
         if i not in ids:
             r["insignias"].append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": None})
@@ -367,6 +367,7 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
         if mestre.get("curriculo") and not heroi:
             r["curriculo"] = _curriculo_publico(mestre["curriculo"])   # só as chaves conhecidas, sem e-mail nem telefone
     _escrever(dados / "trabalho.json", _vitrine(r, publico))
+    _escrever(dados / "videos.json", videos.carregar())   # os mesmos videos do app: o roteiro e a dica de apoio
     proibidos = [al["email"], str(Path.home()), str(caminhos.config())]
     if mestre:
         proibidos.append(trabalho.codigo_heroi(al["email"]))   # o codigo do cadastro de mentira

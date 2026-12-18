@@ -29,7 +29,7 @@ from socketserver import TCPServer
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import __version__, ambiente, caminhos, disciplinas, estado, noar, trabalho
+from . import __version__, ambiente, caminhos, disciplinas, estado, noar, trabalho, videos
 from .sessoes import Central, Recusa
 
 COOKIE = "jornada_t"
@@ -314,6 +314,9 @@ class Tratador(BaseHTTPRequestHandler):
 
         if p == ["convite"] and metodo == "POST":
             self._json({"c": self.server.convite()})
+            return
+        if p == ["videos"] and metodo == "GET":
+            self._json(videos.carregar())
             return
         if p == ["inicio"] and metodo == "GET":
             self._json({

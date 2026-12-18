@@ -37,7 +37,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
   (`CERT-…`: o código de herói, a disciplina e o dia em que a trilha fechou, com 16 bits de conferência; o título de Mestre dos Dados, o `BRASAO-` regra 25, também vira um `CERT-`, com a disciplina reservada `0xFFFFF`; a versão 2 é o certificado de aluno e os títulos, logo abaixo) e o
   `BRASAO-…` (insígnia, pontos de resiliência ou borda, com a frase do Cogno entre « » conferida por 16
-  bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato, inclusive os badges das jornadas, de 20 a 24 e o 26 (DBRE), a Base própria, 27, e a GitHub, 28; o `BRASAO-` tipo regra com valor de 29 a 32 é um fragmento (1 a 4) do Pergaminho Sagrado, em `PERGAMINHO`: acende o mural da sala A lenda, não é insígnia (fica fora da lista e da contagem) e não dá moedas; que insígnia
+  bits; os números das insígnias em `INSIGNIAS` e `_SO_COGNO`, no `trabalho.py`, também são contrato, inclusive os badges das jornadas, de 20 a 24 e o 26 (DBRE), a Base própria, 27, a GitHub, 28 e a Bilíngue, 33 (provisória: ver «Os vídeos do roteiro e a dica de apoio»); o `BRASAO-` tipo regra com valor de 29 a 32 é um fragmento (1 a 4) do Pergaminho Sagrado, em `PERGAMINHO`: acende o mural da sala A lenda, não é insígnia (fica fora da lista e da contagem) e não dá moedas; que insígnia
   cumpre cada mandamento está em `MANDAMENTOS`, no `app.js`). `tests/cogno_teste.py` é uma
   implementação independente do lado do Cogno. Mudou um formato ou a conta das moedas: mude os dois
   lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
@@ -83,6 +83,7 @@ navegador e o Cogno precisam bater:
 | `jornada/site.py` | o site da Jornada: a vitrine estática, só de leitura, para a internet (ver abaixo) |
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
 | `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) e `mapa_em_breve.json` (os cartões «em breve» do Mapa) |
+| `jornada/videos.py`, `videos.json` | os shorts e artigos por etapa e por chamado (ver «Os vídeos do roteiro e a dica de apoio») |
 | `catalogo.json` | as disciplinas (cada uma com um campo `jornada` opcional, a vitrine do Mapa da Jornada), as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
 | `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
 | `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
@@ -103,6 +104,31 @@ Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele r
 
 O GitHub Actions roda os testes em Linux (Python 3.8 e 3.13), Mac (3.9 e 3.13) e o caminho do aluno em
 Linux, Mac e Windows (WSL). Mudanças entram por pull request; o histórico usa merge commits.
+
+## Os vídeos do roteiro e a dica de apoio
+
+O `videos.json` (ao lado do `catalogo.json`) é lido pelo app (`GET /api/videos`) e pelo site (`dados/videos.json`, copiado pelo gerador): o mesmo
+arquivo, sem build do front. Ele nasce do `videos.yml` de cada curso no ramo `unif/2027.1`, que só guarda ids; os **títulos vêm sempre do
+catálogo do canal e do Medium** (os dois TSV dentro do curso), nunca daqui. Id que não está no catálogo é erro, não título inventado.
+
+```bash
+python3 -m jornada.videos                  # baixa do GitHub (ramo unif/2027.1) e reescreve videos.json; confira o diff antes do commit
+python3 -m jornada.videos --de ~/pasta     # ou lê clones locais em ~/pasta/<curso>/ (use --ramo para só registrar o ramo)
+python3 -m jornada.videos --conferir       # não escreve: sai com 1 se o videos.json está velho
+```
+
+- O `videos.json` traz todo curso que tem `videos.yml`; o que só tem apoio e aprofundar (sem vídeo de etapa nem de chamado) entra como `{}`.
+- Cada **etapa** (a chave é o nome da pasta dela, `trilha/05_proveniencia`) mostra, logo abaixo do título do roteiro, o **short** dela (`curto`: origem
+  `shorts` no catálogo) e os artigos do Medium, se houver. Sem short, sem bloco; os vídeos longos continuam só nos links do README.
+- A tela do **chamado** (app) ganha «💡 Dica de apoio (grátis)» ao lado das 3 dicas de código: o short do chamado e o artigo. Não é dica: não custa
+  tokens e não conta como vista. No site e no obstáculo (vitrine), o mesmo conteúdo abre dentro do chamado, na lista dos níveis.
+- O vídeo é um cartão: o YouTube (`youtube-nocookie`) só carrega quando o aluno clica, ali mesmo, sem abrir a bancada e sem contar como vídeo visto.
+  A política de segurança da página (`CSP_PAGINA`) já deixava o `frame-src` só para `youtube-nocookie.com` e `youtube.com`; nada além disso.
+- A insígnia **🇬🇧 Bilíngue** (ler um artigo em inglês e conversar sobre ele com o Cogno, em inglês; só a insígnia, sem tokens) é **provisória**: o Cogno
+  ainda vai fechar. Para trocar, mude `BILINGUE` no `trabalho.py` (id, nome, texto e número, hoje 33) e a arte em `ICONE_INSIGNIA.bilingue` no `app.js`;
+  o site pega da mesma linha. Avise o Cogno do número que ficar. Enquanto o desafio não abre, `BILINGUE_ABERTA = False` (no `trabalho.py`, o único interruptor):
+  a insígnia aparece «Em breve», o diálogo diz «Em breve: o Cogno avisa quando o desafio começar.» no lugar do pedido de código, e nem o Mestre do site a tem como ganha.
+  Mude para `True` quando o Cogno abrir.
 
 ## O site da Jornada (a vitrine)
 
