@@ -310,6 +310,8 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
             certs = [dict(c, token=None) for c in certs]   # o fork nunca publica o token CERT- do Mestre
         r["certificados"], r["resiliencia"] = certs, mestre.get("resiliencia") or 0
         r["pergaminho"] = mestre.get("pergaminho") or r["pergaminho"]
+        if mestre.get("curriculo") and not heroi:
+            r["curriculo"] = mestre["curriculo"]   # o resumo do currículo (LinkedIn), só na página do Mestre
     _escrever(dados / "trabalho.json", _vitrine(r, publico))
     proibidos = [al["email"], str(Path.home()), str(caminhos.config())]
     if mestre:
