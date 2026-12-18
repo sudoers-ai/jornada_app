@@ -247,6 +247,11 @@
             "e": "7",
             "titulo": "O ETL novo",
             "roteiro": "etl/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Regras de validação em SQL",
+            "roteiro": "validacao/README.md"
           }
         ]
       }
@@ -286,6 +291,11 @@
             "e": "5",
             "titulo": "Airflow: a DAG no ar",
             "roteiro": "airflow_dags/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Formatos de arquivo: CSV, JSON e Parquet",
+            "roteiro": "formatos/README.md"
           }
         ]
       }
@@ -323,6 +333,11 @@
             "e": "5",
             "titulo": "Cassandra: modelagem por consulta",
             "roteiro": "cassandra/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Réplica e consistência",
+            "roteiro": "replica/README.md"
           }
         ]
       }
@@ -422,6 +437,21 @@
             "e": "8",
             "titulo": "Threshold",
             "roteiro": "trilha/08_threshold/README.md"
+          },
+          {
+            "e": "12",
+            "titulo": "Regressão: prever o valor do pedido",
+            "roteiro": "trilha/12_regressao/README.md"
+          },
+          {
+            "e": "13",
+            "titulo": "Agrupamento: achar grupos sem rótulo",
+            "roteiro": "trilha/13_agrupamento/README.md"
+          },
+          {
+            "e": "14",
+            "titulo": "Erro por grupo: a média esconde o pior caso",
+            "roteiro": "trilha/14_erro_por_grupo/README.md"
           }
         ]
       }
@@ -489,6 +519,16 @@
             "e": "11",
             "titulo": "Valor para o negócio",
             "roteiro": "trilha/11_valor_para_o_negocio/README.md"
+          },
+          {
+            "e": "12",
+            "titulo": "Onde o modelo erra, ao longo do tempo",
+            "roteiro": "trilha/12_erro_por_grupo/README.md"
+          },
+          {
+            "e": "13",
+            "titulo": "Previsão em lote",
+            "roteiro": "trilha/13_previsao_em_lote/README.md"
           }
         ]
       }

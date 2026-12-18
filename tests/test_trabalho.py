@@ -789,7 +789,12 @@ class Repositorio(Ambiente):
         os.environ.pop("JORNADA_CATALOGO")
         cat = disciplinas.carregar_catalogo()
         com = {d["id"]: [e["e"] for e in d["avaliacao"]["etapas"]] for d in cat["disciplinas"] if d.get("avaliacao")}
+        self.assertEqual(com["jornada_dados"], ["1", "2", "3", "4", "5", "6"])
+        self.assertEqual(com["jornada_dados_modelagem"], ["3", "4", "6", "7", "9"])
         self.assertEqual(com["jornada_dados_modelagem_ds"], ["3", "4", "5", "6", "7"])
+        self.assertEqual(com["jornada_dados_ml"], ["1", "2", "3", "4", "5", "6", "7", "8", "12", "13", "14"])
+        self.assertEqual(com["jornada_dados_mlops"], ["1", "2", "3", "4", "5", "6", "7", "8", "9", "11", "12", "13"])
+        self.assertEqual(com["jornada_dados_nosql"], ["2", "3", "4", "5", "9"])
         self.assertNotIn("jornada_dados_sql", com)
 
 
