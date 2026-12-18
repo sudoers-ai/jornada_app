@@ -2650,7 +2650,8 @@
     return h('div', { class: 'trilha-100-faixa' },
       h('span', { class: 'trilha-100-selo', 'aria-hidden': 'true' }, '100%'),
       h('div', { class: 'cresce' }, h('b', null, 'Trilha 100% concluída'),
-        h('small', null, (contamNota(p).length === 1 ? 'a etapa' : 'as ' + contamNota(p).length + ' etapas') + ' do passo a passo · concluída em ' + dataBR(fimDaTrilha(p)))),
+        // no painel sintetico (site, vitrine) nao ha data real de conclusao: nao mostra "concluída em DD/MM/AAAA"
+        h('small', null, (contamNota(p).length === 1 ? 'a etapa' : 'as ' + contamNota(p).length + ' etapas') + ' do passo a passo' + (p.sintetico ? '' : ' · concluída em ' + dataBR(fimDaTrilha(p))))),
       vitrine ? null : h('button', { class: 'botao-2', type: 'button', onclick: () => celebrarTrilha(d, p) }, 'Ver a imagem'),
       !vitrine && W.resumo && (W.resumo.certificados || []).some((c) => c.disciplina === d.id && c.estado === 'emitido')
         ? h('a', { class: 'botao-2', href: '#/liga/certificados', style: 'text-decoration:none' }, '📜 Ver o certificado') : null);
@@ -2718,7 +2719,7 @@
       : { texto: 'Instale o curso e cole o código de abertura no Meu trabalho para começar.' };
     return { aluno: (W.resumo && W.resumo.aluno) || { nome: '' }, disciplina: d.id, titulo: d.titulo || d.id,
       saldo, a_confirmar: rd ? rd.a_confirmar : 0, maximo, niveis, atual: (rd && rd.atual) || (done ? 'senior' : null),
-      etapas, chamados, creditos: [], proximo, agora: '', relogio: 0 };
+      etapas, chamados, creditos: [], proximo, agora: '', relogio: 0, sintetico: true };
   }
 
   /** A caixa de tokens da disciplina (o saldo e "o maximo e N"), compartilhada pelo Meu trabalho e pela vitrine. */

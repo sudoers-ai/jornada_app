@@ -911,6 +911,9 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".trabalho.vitrine .caminho .no")).to_have_count(4)
     expect(pg.locator(".trabalho.vitrine .caminho .no.feito")).to_have_count(4)   # o Mestre: tudo concluido
     expect(pg.locator(".trabalho.vitrine .trilha-100-faixa")).to_contain_text("Trilha 100% concluída")
+    # revisao PR 48, item 2: a vitrine do site é sintética (sem data real): não inventa "concluída em DD/MM/AAAA"
+    expect(pg.locator(".trabalho.vitrine .trilha-100-faixa")).not_to_contain_text("concluída em")
+    expect(pg.locator(".trabalho.vitrine .trilha-100-faixa")).not_to_contain_text(re.compile(r"\d{2}/\d{2}/\d{4}"))
     expect(pg.locator(".trabalho.vitrine .secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".vazio-nivel")).to_have_text("3 chamados")
     expect(pg.locator(".trabalho.vitrine .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes
     expect(pg.locator(".trabalho.vitrine .codigo-caixa")).to_have_count(0)   # nem o campo de codigo nem a entrega
