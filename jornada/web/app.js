@@ -4123,28 +4123,31 @@
   // recente: para acrescentar um novo, basta uma linha. video: id do YouTube (botao Assistir); github:
   // repositorio em sudoers-ai (botao Ver no GitHub). A foto do comeco abre a pagina, sem ano.
   const FOTO_CRONOLOGIA = 'O começo de tudo. Um menino, um computador e a curiosidade de saber como ele funciona.';
-  // A linha do tempo da Jornada, no app e no site. Em vez de dezenas de marcos soltos, quatro capitulos, cada
-  // um com a sua lista de itens. Cada item traz uma lista de links [rotulo, endereco], mostrados lado a lado:
-  // o endereco pode ser um video/pagina externa (abre em outra aba) ou uma rota interna (comeca com #).
+  // A linha do tempo da Jornada, no app e no site, contada como uma jornada do herói: cinco capitulos, do mundo
+  // comum ao retorno com o elixir. Cada capitulo tem a sua lista de itens; cada item traz uma lista de links
+  // [rotulo, endereco], lado a lado: o endereco pode ser externo (abre noutra aba) ou interno (comeca com #).
+  // O capitulo com foto: true mostra a foto do comeco logo apos o seu cabecalho.
   const vid = (id) => 'https://www.youtube.com/watch?v=' + id;
   const CRONOLOGIA = [
-    { capitulo: 'Capítulo 1', titulo: 'A origem', periodo: 'anos 90 a 2015', itens: [
+    { capitulo: 'Capítulo 1', titulo: 'O mundo comum', periodo: 'anos 90 a 2010', foto: true, itens: [
       { data: '2010', titulo: 'O primeiro artigo', frase: 'O primeiro artigo sobre PostgreSQL sai na revista SQL Magazine, edição 66: técnicas de tuning para melhorar o desempenho do banco.', links: [['Ler o artigo', 'https://drive.google.com/file/d/0B8mb7AhIjT51YW1GMU91THZpb3c/preview']] },
+    ] },
+    { capitulo: 'Capítulo 2', titulo: 'O chamado', periodo: '2013 a 2015', itens: [
       { data: '2013–2015', titulo: 'A conversa vira aula', frase: 'Começa a conversa sobre dados em público. Em 2014, o primeiro vídeo, sobre replicação no PostgreSQL; em 2015, a palestra no FISL16.', links: [['O primeiro vídeo', vid('Vf8Lak0nZKo')], ['O FISL16', vid('-7AozbMamqI&t=2635s')]] },
       { data: '2015', titulo: 'Nasce a Sudoers', frase: 'Consultoria, mentoria e treinamentos em dados, com um jeito próprio de ensinar: a prática primeiro.', links: [['Assistir', vid('sTVH6keqFyQ')]] },
     ] },
-    { capitulo: 'Capítulo 2', titulo: 'No campo de batalha', periodo: '2016 a 2025', itens: [
+    { capitulo: 'Capítulo 3', titulo: 'As provações', periodo: '2016 a 2025', itens: [
       { data: '2016–2018', titulo: 'Dados de verdade, em muitos setores', frase: 'Governo e universidade, com PostgreSQL e PostGIS para uma cidade que começava a usar dados geográficos; depois alimentação, tecnologia, transporte por aplicativo e mídia.' },
       { data: '2021', titulo: 'O livro', frase: 'Sai Data Processing and Modeling with Hadoop, em inglês, que entra na lista dos melhores livros de Hadoop da BookAuthority.' },
       { data: '2021–2025', titulo: 'Agronegócio e finanças', frase: 'Uma base de dados confiável para a automação agrícola com IA. Depois, quatro anos no setor financeiro: engenheiro de dados, finalista do Prêmio Brasil Referência em Dados em 2023 e, por fim, 22 modelos de crédito migrados e implantados no Databricks.', links: [['O prêmio', vid('0_pCw54WT90&t=335s')], ['Os modelos de crédito', vid('RlaFzdT26eE')]] },
     ] },
-    { capitulo: 'Capítulo 3', titulo: 'O canal', periodo: '2019 a 2025', itens: [
+    { capitulo: 'Capítulo 4', titulo: 'O caminho de volta', periodo: '2019 a 2025', itens: [
       { data: 'Set 2019', titulo: 'Nasce o Talk Sudoers', frase: 'O primeiro vídeo do canal: "O dia a dia do engenheiro de dados".', links: [['Assistir', vid('_gsOhpSoBwQ')]] },
       { data: '2020', titulo: 'O ano das aulas', frase: 'O primeiro curso, Montando seu Data Lake, e depois SQL Básico, PostgreSQL Administração e Backup: mais de 60 aulas gratuitas. Em novembro começa a série Jornada Engenheiro de Dados.', links: [['O primeiro curso', vid('sk0euF0_c3E')], ['A Jornada', vid('AXk_OtuqO8E')]] },
       { data: '2022', titulo: 'A Jornada ganha nome', frase: 'Cursos completos de Data Lake e de Replicação no PostgreSQL, e o lançamento da Jornada Engenheiro de Dados.', links: [['O lançamento', vid('K60J-nMP028')]] },
       { data: '2024–2025', titulo: 'Do MLOps ao Mapa', frase: 'MLflow e Databricks no canal, as trilhas de Linux e Python, o Mapa da Engenharia de Dados e A Guerra dos Dados, a busca pelo novo Mestre dos Dados.', links: [['O Mapa', vid('5kRAXMmogT4')], ['A Guerra dos Dados', vid('jGAaCVwtJ60')]] },
     ] },
-    { capitulo: 'Capítulo 4', titulo: 'A Liga', periodo: '2026', itens: [
+    { capitulo: 'Capítulo 5', titulo: 'O retorno com o elixir', periodo: '2026', itens: [
       { data: 'Abr–Out 2026', titulo: 'Um repositório por disciplina', frase: 'Do liga_sudoers ao jornada_dados, e depois NoSQL, SQL, Modelagem, Database Engineer e System Design: cada disciplina roda na sua máquina, 100% em Docker.', links: [['Ver no GitHub', 'https://github.com/sudoers-ai']] },
       { data: 'Jun–Dez 2026', titulo: 'Mais de 200 aulas novas', frase: 'Do transacional ao big data, Ciência de Dados e Machine Learning, DBRE com PostgreSQL e NoSQL na Prática.', links: [['Do transacional ao big data', vid('ynrL9EMXX5A')], ['Ciência de Dados', vid('OXYIyYiO1Dw')], ['DBRE', vid('oD7z6PWY4Hg')], ['NoSQL', vid('t1CZ05n-Zn0')]] },
       { data: 'Jul 2026', titulo: 'A saga', frase: 'O Despertar do Bit e A História do Bit chegam ao YouTube: a história dos dados, da tábua de argila aos agentes.', links: [['Assistir', vid('VRCMEM_8PVQ')]] },
@@ -4153,7 +4156,7 @@
   ];
   const CRONOLOGIA_ITENS = CRONOLOGIA.reduce((n, c) => n + c.itens.length, 0);
 
-  /** A pagina Cronologia: a foto do comeco no topo, quatro capitulos com os seus itens numa so linha do tempo, e o fecho do Cogno. */
+  /** A pagina Cronologia: a jornada do herói em cinco capitulos (a foto do comeco entra no primeiro), numa so linha do tempo, e o fecho do Cogno como mentor. */
   function renderCronologia() {
     document.title = 'A Cronologia da Jornada · Jornada';
     $('j-lateral').hidden = true;
@@ -4162,7 +4165,8 @@
     renderComandos(null);
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'A Liga Sudoers · a linha do tempo'),
-      h('h1', null, 'A Cronologia da Jornada'));
+      h('h1', null, 'A Cronologia da Jornada'),
+      h('p', { class: 'crono-sub' }, 'Uma jornada do herói: do mundo comum ao retorno com o elixir.'));
     const foto = h('figure', { class: 'crono-foto' },
       h('img', { src: 'img/comeco.jpg', alt: FOTO_CRONOLOGIA, width: '900', height: '842' }),
       h('figcaption', null, h('span', { class: 'crono-foto-data' }, 'Anos 90'), FOTO_CRONOLOGIA));
@@ -4180,13 +4184,13 @@
       h('h2', { class: 'crono-cap-titulo' }, c.titulo),
       h('span', { class: 'crono-cap-periodo' }, c.periodo));
     const marcos = h('ol', { class: 'crono-marcos' },
-      CRONOLOGIA.map((c, i) => [capitulo(c, i), c.itens.map(item)]));
+      CRONOLOGIA.map((c, i) => [capitulo(c, i), c.foto ? h('li', { class: 'crono-foto-li' }, foto) : null, c.itens.map(item)]));
     const fecho = h('section', { class: 'crono-fecho' },
-      h('span', { class: 'crono-data' }, 'Agora'),
+      h('span', { class: 'crono-data' }, 'AGORA · O MENTOR DO PRÓXIMO HERÓI'),
       h('h2', { class: 'crono-fecho-titulo' }, 'O Cogno, o Oráculo da Liga'),
-      h('p', null, 'Tudo o que veio antes cabe num guia: uma inteligência artificial feita pela Sudoers em 2026, que atende no grupo da Liga, confere cada passo da sua jornada e, no fim, reconhece o novo Mestre dos Dados. A próxima etapa é sua.'),
+      h('p', null, 'Toda jornada do herói tem um mentor. Tudo o que veio antes cabe num guia: uma inteligência artificial feita pela Sudoers em 2026, que atende no grupo da Liga, confere cada passo da sua jornada e, no fim, reconhece o novo Mestre dos Dados. A próxima etapa é sua.'),
       h('a', { class: 'botao', href: '#/liga/oraculo', style: 'text-decoration:none' }, 'Conhecer o Oráculo ▶'));
-    const raiz = h('div', { class: 'trabalho cronologia', dataset: { marcos: String(CRONOLOGIA_ITENS), capitulos: String(CRONOLOGIA.length) } }, topo, foto, marcos, fecho, criador());
+    const raiz = h('div', { class: 'trabalho cronologia', dataset: { marcos: String(CRONOLOGIA_ITENS), capitulos: String(CRONOLOGIA.length) } }, topo, marcos, fecho, criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
