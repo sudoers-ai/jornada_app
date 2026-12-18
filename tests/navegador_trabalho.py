@@ -428,6 +428,16 @@ def main(fotos=None):
         expect(pg.locator(".item", has_text="Créditos da Liga").locator(".valor")).to_have_text("🪙 25")
         expect(pg.locator(".item", has_text="Liga de teste").locator(".valor")).to_have_text("🪙 116")
         foto(pg, "moedas-com-a-liga")
+        # a Cronologia da Jornada no app: a foto do comeco carrega e os marcos vem da lista
+        pg.goto(url.split("?")[0] + "#/cronologia")
+        expect(pg.locator(".cronologia h1")).to_have_text("A Cronologia da Jornada")
+        pg.wait_for_function("document.querySelector('.crono-foto img') && document.querySelector('.crono-foto img').naturalWidth > 0")
+        n_marcos = int(pg.locator(".cronologia").get_attribute("data-marcos"))
+        expect(pg.locator(".crono-marco")).to_have_count(n_marcos)
+        expect(pg.locator(".crono-marco").first.locator(".crono-titulo")).to_have_text("O primeiro artigo")
+        expect(pg.locator(".crono-marco").last.locator(".crono-titulo")).to_have_text("Entre na Liga pelo site")
+        expect(pg.locator(".crono-fecho a")).to_have_attribute("href", "#/liga/oraculo")
+        foto(pg, "cronologia")
         erros += site_aluno(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
@@ -567,6 +577,21 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".oraculo-fale dt").first).to_have_text("Entrar na Liga")
     pg.locator(".oraculo-fale .fale-cadastro a").click()
     expect(pg).to_have_url(re.compile("#/entrar$"))
+    # a Cronologia da Jornada no site: a foto carrega, os marcos vem da lista e os links levam a pagina
+    pg.evaluate("location.hash = '#/cronologia'")
+    expect(pg.locator(".cronologia h1")).to_have_text("A Cronologia da Jornada")
+    pg.wait_for_function("document.querySelector('.crono-foto img') && document.querySelector('.crono-foto img').naturalWidth > 0")
+    n_marcos = int(pg.locator(".cronologia").get_attribute("data-marcos"))
+    expect(pg.locator(".crono-marco")).to_have_count(n_marcos)
+    expect(pg.locator(".crono-marco").first.locator(".crono-titulo")).to_have_text("O primeiro artigo")
+    expect(pg.locator(".crono-marco").last.locator(".crono-titulo")).to_have_text("Entre na Liga pelo site")
+    expect(pg.locator(".crono-fecho a")).to_have_attribute("href", "#/liga/oraculo")
+    foto(pg, "site-cronologia")
+    # o link na pagina inicial do site e na sala A saga da Liga
+    pg.evaluate("location.hash = '#/'")
+    expect(pg.locator(".inicio-crono a")).to_have_attribute("href", "#/cronologia")
+    pg.evaluate("location.hash = '#/liga/saga'")
+    expect(pg.locator(".saga-crono a")).to_have_attribute("href", "#/cronologia")
     # nada foi para servidor nenhum: nenhuma requisicao levou o e-mail nem o nome
     proibidos = {f(x).lower() for x in (EMAIL, "Ana Souza", "bruno.lima@email.com", "Bruno Lima") for f in (str, quote, quote_plus)}
     vazou = [r for r in pedidos if any(x in r.lower() for x in proibidos)]

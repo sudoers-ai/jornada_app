@@ -117,6 +117,7 @@
     let resto = location.hash.replace(/^#\/?/, '');
     if (resto === 'evoluir') return { tela: 'evoluir' };
     if (resto === 'moedas') return { tela: 'moedas' };
+    if (resto === 'cronologia') return { tela: 'cronologia' };
     if (SITE && resto === 'entrar') return { tela: 'entrar' };   // o cadastro do aluno no site, com o certificado de aluno
     if (resto === 'liga' || resto.startsWith('liga/')) return { tela: 'liga', sala: resto.slice(5) };
     if (resto.startsWith('t/')) {
@@ -342,6 +343,7 @@
     if (jornadas.length) caixa.append(painelJornadas(jornadas));
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(chamadaEvoluir());
+    if (SITE) caixa.append(h('p', { class: 'inicio-crono' }, h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
       'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'), criador());
     $('j-principal').replaceChildren(caixa);
@@ -3858,7 +3860,9 @@
           h('ul', { class: 'liga-capitulos arquivos' }, SAGA.capitulos.map(([m, t, u]) => h('li', { 'data-missao': m }, fora(u, t)))))),
       canal('A História do Bit', 'a história do dado', 'Da tábua de argila à inteligência artificial, em capítulos no Medium. Os primeiros também viraram vídeo.',
         h('div', { class: 'liga-episodios tres' }, SAGA.historia.filter((c) => c[2]).map((ep) => episodio('A História do Bit', ep))),
-        h('ul', { class: 'liga-capitulos arquivos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t))))));
+        h('ul', { class: 'liga-capitulos arquivos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t))))),
+      h('p', { class: 'saga-crono' }, 'A trajetória completa, do primeiro computador ao app: ',
+        h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
   }
 
   function salaMissoes() {
@@ -4114,6 +4118,81 @@
     else if (rota.tela === 'disciplina' && !E.doc) navegar();     // estava na tela "instalar esta disciplina"
   }
 
+  // ------------------------------------------------------ cronologia da jornada
+  // A linha do tempo da Jornada, no app e no site. Os marcos ficam nesta lista, do mais antigo ao mais
+  // recente: para acrescentar um novo, basta uma linha. video: id do YouTube (botao Assistir); github:
+  // repositorio em sudoers-ai (botao Ver no GitHub). A foto do comeco abre a pagina, sem ano.
+  const FOTO_CRONOLOGIA = 'O começo de tudo. Um menino, um computador e a curiosidade de saber como ele funciona.';
+  const CRONOLOGIA = [
+    { data: '2010', titulo: 'O primeiro artigo', frase: 'O primeiro artigo sobre PostgreSQL sai na revista SQL Magazine, edição 66: técnicas de tuning para melhorar o desempenho do banco. A Jornada começa no papel.', artigo: 'https://drive.google.com/file/d/0B8mb7AhIjT51YW1GMU91THZpb3c/preview' },
+    { data: '2013', titulo: 'Começa a conversa sobre dados', frase: 'Começa a conversa sobre dados em público, com o PostgreSQL e o Linux na bagagem.' },
+    { data: 'Abr 2014', titulo: 'O primeiro vídeo', frase: 'Replicação no PostgreSQL com o Bucardo: o primeiro registro público de um tema que nunca mais saiu da Jornada.', video: 'Vf8Lak0nZKo' },
+    { data: 'Jul 2015', titulo: 'No palco do FISL16', frase: 'Uma palestra sobre replicação com RepManager mostra que banco de dados se aprende fazendo.', video: '-7AozbMamqI&t=2635s' },
+    { data: '2016', titulo: 'Dados no governo e na universidade', frase: 'Aulas de PostgreSQL com PostGIS para uma cidade que começava a usar dados geográficos, e a ponte entre a pesquisa e o mercado numa universidade.' },
+    { data: '2017', titulo: 'Alimentação e tecnologia', frase: 'A base de dados de uma empresa de entrega de comida em plena escalada, e a consultoria para uma empresa de big data e IA.' },
+    { data: '2018', titulo: 'Transporte e mídia', frase: 'Dados em escala no transporte por aplicativo, e a virada da medição de audiência para o tempo real.' },
+    { data: 'Set 2019', titulo: 'Nasce o Talk Sudoers', frase: 'O primeiro vídeo do canal: "O dia a dia do engenheiro de dados".', video: '_gsOhpSoBwQ' },
+    { data: 'Fev 2020', titulo: 'O primeiro curso do canal', frase: '"Montando seu Data Lake": a ideia que, anos depois, viraria o jornada_dados.', video: 'sk0euF0_c3E' },
+    { data: 'Jul–Out 2020', titulo: 'O ano das aulas', frase: 'SQL Básico, PostgreSQL Administração e Backup/Restore: mais de 60 aulas gratuitas em poucos meses.', video: 'pUsRwZIRjPk' },
+    { data: 'Nov 2020', titulo: 'Começa a Jornada Engenheiro de Dados', frase: 'A série que deu nome a tudo o que veio depois, da história dos dados aos bits e bytes.', video: 'AXk_OtuqO8E' },
+    { data: '2021', titulo: 'Agronegócio', frase: 'Uma base de dados confiável para a automação agrícola com inteligência artificial.' },
+    { data: '2021', titulo: 'O livro', frase: 'Sai Data Processing and Modeling with Hadoop, em inglês, que entra na lista dos melhores livros de Hadoop da BookAuthority.' },
+    { data: '2021', titulo: 'Finanças', frase: 'Começam quatro anos no setor financeiro, primeiro como engenheiro de dados.', video: '3pznlvdPDis' },
+    { data: 'Mar–Abr 2022', titulo: 'Data Lake e Replicação', frase: 'Dois cursos completos: 21 aulas de Data Lake e 22 de Replicação no PostgreSQL.', video: 'UhSOvKt2BrA' },
+    { data: 'Ago 2022', titulo: 'Lançamento da Jornada Engenheiro de Dados', frase: 'A Jornada ganha nome, forma e caminho.', video: 'K60J-nMP028' },
+    { data: 'Mar 2023', titulo: 'Finalista do Prêmio Brasil Referência em Dados', frase: 'O trabalho de engenharia de dados no setor financeiro chega à final do prêmio, com a palestra sobre Data Warehouse 2.0.', video: '0_pCw54WT90&t=335s' },
+    { data: '2023–2025', titulo: 'Modelos de crédito em produção', frase: 'Dois anos como engenheiro de machine learning: 22 modelos de crédito migrados e implantados no Databricks.', video: 'RlaFzdT26eE' },
+    { data: 'Mar 2024', titulo: 'Chega o MLOps', frase: 'MLflow e Databricks entram no canal: dado bom é dado que vira modelo em produção.', video: 'RlaFzdT26eE' },
+    { data: 'Jul 2024', titulo: 'Linux e Python para dados', frase: 'As trilhas de base que todo aluno da Liga atravessa.', video: 'r6GgKKp7pfs' },
+    { data: 'Jan 2025', titulo: 'O Mapa da Engenharia de Dados', frase: 'Um roadmap e dez aulas de Data Modeling, do transacional ao dashboard.', video: '5kRAXMmogT4' },
+    { data: 'Abr 2025', titulo: 'A Guerra dos Dados começou', frase: 'Episódio 00: a busca pelo novo Mestre dos Dados.', video: 'jGAaCVwtJ60' },
+    { data: 'Ago 2025', titulo: 'A História do Bit', frase: 'No Medium, a saga dos dados, da tábua de argila ao SQL, começa a ser contada capítulo a capítulo.' },
+    { data: 'Abr 2026', titulo: 'O primeiro repositório da Liga', frase: 'liga_sudoers: transacional e dimensional, para você rodar na sua máquina.', github: 'liga_sudoers' },
+    { data: 'Mai 2026', titulo: 'O jornada_dados', frase: 'O data lake completo, 100% em Docker, vira o coração da Jornada.', github: 'jornada_dados' },
+    { data: 'Jun–Jul 2026', titulo: 'Do transacional ao big data', frase: 'Mais de 40 aulas, do Git ao Data Mesh, passando por Delta, dbt e Airflow.', video: 'ynrL9EMXX5A' },
+    { data: 'Jul 2026', titulo: 'O Despertar do Bit', frase: 'A saga chega ao YouTube, com O Despertar do Bit e A História do Bit.', video: 'VRCMEM_8PVQ' },
+    { data: 'Set–Out 2026', titulo: 'A Liga se espalha', frase: 'NoSQL, SQL, Modelagem para engenharia e para ciência de dados, Database Engineer e System Design: cada disciplina ganha o seu repositório.', github: 'jornada_dados_nosql' },
+    { data: 'Nov–Dez 2026', titulo: 'Ciência de Dados e ML', frase: 'Mais de 50 aulas de Data Science, Estatística e Machine Learning em uma semana.', video: 'OXYIyYiO1Dw' },
+    { data: '01/12/2026', titulo: 'O app da Jornada', frase: 'A Jornada ganha casa própria: um app para seguir a trilha, chamado a chamado.', github: 'jornada_app' },
+    { data: 'Dez 2026', titulo: 'MLOps e DBRE', frase: 'O repositório de MLOps e as 65 aulas de DBRE com PostgreSQL.', video: 'oD7z6PWY4Hg' },
+    { data: '16/12/2026', titulo: 'O site da Jornada e o Oráculo', frase: 'A Jornada abre para qualquer navegador, e a sala do Oráculo apresenta o Cogno, que atende no grupo da Liga. Chegam também as primeiras portas de entrada: Primeiros Passos, SQL do zero e Python do zero.', video: 'mdytptSKyII' },
+    { data: '17/12/2026', titulo: 'NoSQL na Prática e a Guerra dos Dados no Talk Sudoers', frase: '38 aulas de NoSQL, e o Episódio 00 volta para o canal da Liga.', video: 't1CZ05n-Zn0' },
+    { data: '17/12/2026', titulo: 'Entre na Liga pelo site', frase: 'O cadastro gera o seu certificado de aluno, e o Cogno abre a sua jornada.' },
+  ];
+
+  /** A pagina Cronologia: a foto do comeco no topo e os marcos da lista, do mais antigo ao mais recente. */
+  function renderCronologia() {
+    document.title = 'A Cronologia da Jornada · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'A Cronologia da Jornada'));
+    E.doc = null;
+    renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers · a linha do tempo'),
+      h('h1', null, 'A Cronologia da Jornada'));
+    const foto = h('figure', { class: 'crono-foto' },
+      h('img', { src: 'img/comeco.jpg', alt: FOTO_CRONOLOGIA, width: '900', height: '842' }),
+      h('figcaption', null, h('span', { class: 'crono-foto-data' }, 'Anos 90'), FOTO_CRONOLOGIA));
+    const link = (m) => m.video ? fora('https://www.youtube.com/watch?v=' + m.video, '▶ Assistir')
+      : m.artigo ? fora(m.artigo, 'Ler o artigo')
+      : m.github ? fora('https://github.com/sudoers-ai/' + m.github, 'Ver no GitHub') : null;
+    const marcos = h('ol', { class: 'crono-marcos' }, CRONOLOGIA.map((m) => h('li', { class: 'crono-marco' },
+      h('span', { class: 'crono-data' }, m.data),
+      h('div', { class: 'crono-corpo' },
+        h('b', { class: 'crono-titulo' }, m.titulo),
+        h('p', null, m.frase),
+        link(m)))));
+    const fecho = h('section', { class: 'crono-fecho' },
+      h('span', { class: 'crono-data' }, 'Agora'),
+      h('h2', { class: 'crono-fecho-titulo' }, 'O Cogno, o Oráculo da Liga'),
+      h('p', null, 'Tudo o que veio antes cabe num guia: uma inteligência artificial feita pela Sudoers em 2026, que atende no grupo da Liga, confere cada passo da sua jornada e, no fim, reconhece o novo Mestre dos Dados. A próxima etapa é sua.'),
+      h('a', { class: 'botao', href: '#/liga/oraculo', style: 'text-decoration:none' }, 'Conhecer o Oráculo ▶'));
+    const raiz = h('div', { class: 'trabalho cronologia', dataset: { marcos: String(CRONOLOGIA.length) } }, topo, foto, marcos, fecho, criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+  }
+
   function navegar() {
     if (!E.inicio) return;
     const antes = E.rota;
@@ -4132,6 +4211,7 @@
     else if (E.rota.tela === 'evoluir') renderEvoluir();
     else if (E.rota.tela === 'liga') renderLiga();
     else if (E.rota.tela === 'entrar') renderEntrar();
+    else if (E.rota.tela === 'cronologia') renderCronologia();
     else renderDisciplina(E.rota);
     atualizarBancada();
   }
