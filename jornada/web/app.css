@@ -1498,6 +1498,9 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
 .cenarios-corpo { margin-top: 10px; }
 .cenarios-corpo .secao-trabalho, .mapa-vitrine .secao-trabalho { margin: 0 0 14px; }
 .cenarios-carregando { color: var(--tinta-2); font-size: 13px; padding: 6px 2px; }
+/* dentro do cartão a coluna é estreita: o valor e os botões descem para baixo do título, como no celular */
+.cenarios-corpo .item { grid-template-columns: 30px 1fr; }
+.cenarios-corpo .item .valor, .cenarios-corpo .item .acoes-item { grid-column: 2; justify-content: flex-start; text-align: left; }
 .proximo.vitrine { background: var(--papel-2); }
 .secao-trabalho.vitrine > header .prazo { margin-left: auto; }
 /* o obstaculo: a vitrine ja aberta */
