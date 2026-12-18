@@ -606,6 +606,13 @@ def main(fotos=None):
         expect(vit.locator(".acoes-item")).to_have_count(0)   # modo vitrine: sem botao de acao em cada chamado
         expect(pg.locator("a.mapa-botao")).to_have_attribute("href", "#/d/jornada_dados_modelagem")
         foto(pg, "mapa-curso-pc")
+        # revisao PR 48, item 4: no obstáculo de um curso INSTALADO o painel real chega depois, com o máximo SEM as
+        # perguntas do Cogno (1.680). A caixa da vitrine mostra sempre o teto do catálogo (d.tokens = 1.805), não cai.
+        pg.goto(url.split("?")[0] + "#/mapa/liga_teste")
+        vit_lt = pg.locator(".mapa-vitrine")
+        expect(vit_lt.locator(".titulo-item", has_text="Quantos clientes compraram 3 vezes")).to_be_visible()   # o painel real chegou
+        expect(vit_lt.locator(".tokens-max")).to_contain_text("o máximo é 1.805")
+        expect(vit_lt.locator(".tokens-max")).not_to_contain_text("1.680")
         # um gratuito do capítulo 0 também abre a página do obstáculo (nome oficial, descrição e o mesmo cartão)
         pg.goto(url.split("?")[0] + "#/mapa/jornada_sql_do_zero")
         expect(pg.locator(".mapa-curso h1")).to_have_text("SQL do zero")

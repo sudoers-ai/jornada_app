@@ -2734,7 +2734,9 @@
       h('strong', null, moeda(p.saldo)),
       p.a_confirmar ? (vitrine ? h('span', { class: C.falta }, '+ ', moeda(p.a_confirmar), ' a confirmar')
         : h('a', { class: C.falta, href: rotaTrabalho(d.id, 'entregar'), title: 'Entregue a chave ao Cogno para confirmar' }, '+ ', moeda(p.a_confirmar), ' a confirmar · como confirmar?')) : null,
-      h('span', { class: C.max }, 'o máximo é ' + fmt(p.maximo)));
+      // na vitrine o teto é sempre a fórmula do catálogo (d.tokens), como a etiquetaTokens: o p.maximo do painel
+      // real deixa de fora as perguntas do Cogno e faria o número cair quando o painel chega
+      h('span', { class: C.max }, 'o máximo é ' + fmt(vitrine && d.tokens ? d.tokens : p.maximo)));
     return { box, texto: aj.texto };
   }
 
