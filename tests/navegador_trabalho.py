@@ -262,6 +262,9 @@ def main(fotos=None):
         expect(pg.locator(".como-confirmar")).to_have_count(0)
         expect(pg.locator(".saldo strong")).to_have_text("🪙 116")
         expect(pg.locator(".saldo-falta")).to_have_count(0)
+        # revisao PR 48, item 6: o Meu trabalho real mostra o MESMO teto do cartão (🪙 116 de 1.805) e do obstáculo
+        # (regra B: painel/resumo incluem as perguntas do Cogno). Antes aqui dava 1.680, e o cartão 1.805.
+        expect(pg.locator(".saldo-max")).to_contain_text("o máximo é 1.805")
         foto(pg, "meu-trabalho-com-creditos")
         pg.goto(url.split("?")[0] + "#/moedas")
         expect(pg.locator(".saldo strong")).to_have_text("🪙 131")  # 116 da disciplina e 15 da Liga
