@@ -91,12 +91,12 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   (Iniciante, Júnior, Pleno, Sênior) e traz o prazo;
 * **Conferir** roda `make conferir e=N` e registra a etapa certa, com a data;
 * os **chamados** (`c=j1` a `c=s3`) têm relógio, 3 dicas (a 1ª grátis) e valem
-  🪙 moedas da Liga, que não são dinheiro e não mudam a nota;
+  🪙 tokens de conhecimento da Liga, que não são dinheiro e não mudam a nota;
 * o que o aluno resolve aparece como **a confirmar**;
 * **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
   que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp,
   onde ele também pega os códigos de abertura. O Cogno confere a chave;
-* o **crédito** (`CREDITO-…`) que o Cogno devolve confirma as moedas do nível;
+* o **crédito** (`CREDITO-…`) que o Cogno devolve confirma os tokens de conhecimento do nível;
   perguntas certas no chat rendem créditos extras, que somam;
 * o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da
   Liga, fora das disciplinas: cola-se no campo Código do Cogno de qualquer disciplina ou na sala
@@ -122,7 +122,7 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito;
 * o **Pergaminho Sagrado**, na sala A lenda da página da Liga, tem 4 fragmentos. Cada um se revela numa
   missão da Liga, quando o Cogno manda o `BRASAO-…` do fragmento. Os fragmentos não são insígnias e não
-  valem moedas;
+  valem tokens de conhecimento;
 * a trilha inteira certa e confirmada pelo Cogno vira um **certificado** de conclusão, na
   sala Certificados da página da Liga, com o código de herói do aluno e um **token único**
   (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.

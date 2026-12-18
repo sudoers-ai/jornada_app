@@ -37,7 +37,6 @@ IMAGEM = re.compile(r"\.(png|jpe?g|gif|svg|webp)$", re.I)
 TEXTO = re.compile(r"(\.(py|sql|sh|ya?ml|toml|dbml|txt)|(^|/)(Makefile|Dockerfile))$", re.I)
 # o que vai para a pagina do cadastro: sem o e-mail
 PUBLICO = ("nome", "brasao", "desde")
-PESOS = {"iniciante": 5, "junior": 3, "pleno": 1, "senior": 1}
 # com --mestre, o site sai de um arquivo so com o que ja e publico; o cadastro da conta e este, de mentira
 FICTICIO = "vitrine@jornada.invalid"
 
@@ -76,19 +75,55 @@ def _arquivos(raiz: Path) -> List[str]:
     return sorted(p.relative_to(raiz).as_posix() for p in raiz.rglob("*") if p.is_file() and ".git" not in p.relative_to(raiz).parts)
 
 
+# Os cursos "em breve" do Mapa (jornada/web/mapa_em_breve.json): o Mestre conta cada um como concluido,
+# para o total ficar sempre no maximo. O valor sai da mesma tabela do trabalho.py de um curso completo:
+# as etapas do iniciante, tres chamados por nivel de carreira e uma pergunta do Cogno por nivel. Quando o
+# id entra no catalogo (vira disciplina de verdade), o catalogo passa a valer e o cartao nao conta mais.
+CHAMADOS_POR_NIVEL = 3
+
+
+def _valor_curso_em_breve(etapas: int) -> int:
+    iniciante = etapas * trabalho.valor_item("iniciante")
+    chamados = CHAMADOS_POR_NIVEL * sum(trabalho.valor_item(n) for n in trabalho.NIVEIS[1:])
+    perguntas = trabalho.PERGUNTAS_POR_NIVEL * sum(trabalho.PADRAO[n]["pergunta"] for n in trabalho.NIVEIS)
+    return iniciante + chamados + perguntas
+
+
+def _em_breve_mestre(ids_catalogo: set) -> List[Dict[str, Any]]:
+    try:
+        dados = json.loads((caminhos.WEB / "mapa_em_breve.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    cartoes = dados.get("cartoes") if isinstance(dados, dict) else dados
+    fora = []
+    for c in cartoes or []:
+        if c.get("id") in ids_catalogo or not c.get("etapas"):
+            continue
+        fora.append({"id": c["id"], "titulo": c.get("titulo"), "nome": c.get("nome"),
+                     "etapas": c["etapas"], "valor": _valor_curso_em_breve(c["etapas"])})
+    return fora
+
+
 def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
     """O resumo no nivel maximo: os niveis fechados, todas as insignias e as missoes cumpridas.
     Os certificados ficam so os de verdade: um token CERT- e uma prova que o Cogno confere."""
     r = dict(r, aluno=publico, a_confirmar=0, nivel_brasao=3, resiliencia=max(r.get("resiliencia") or 0, 120))
     for i in r["disciplinas"]:
-        i["saldo"], i["a_confirmar"] = i["maximo"], 0
-        resto = i["maximo"]
-        for k, n in enumerate(i["niveis"]):
+        i["a_confirmar"] = 0
+        for n in i["niveis"]:
             n.update(estado="feito", feitos=n["total"], a_confirmar=0)
-            n["moedas"] = resto if k == len(i["niveis"]) - 1 else round(i["maximo"] * PESOS.get(n["nivel"], 1) / 10)
-            resto -= n["moedas"]
+            # o maximo do nivel pela tabela do trabalho.py: cada item no prazo e sem dica, mais as
+            # perguntas do Cogno somadas no teto (PERGUNTAS_POR_NIVEL, meia hora cada), no nivel certo
+            n["moedas"] = (n["total"] * trabalho.valor_item(n["nivel"])
+                           + trabalho.PERGUNTAS_POR_NIVEL * trabalho.PADRAO[n["nivel"]]["pergunta"])
+        # o Mestre fica sempre no maximo: o saldo e o maximo saem da conta acima, nunca do mestre.json,
+        # entao uma disciplina ou uma pergunta nova no catalogo ja entra no total sem ninguem editar nada
+        i["saldo"] = i["maximo"] = sum(n["moedas"] for n in i["niveis"])
     r["liga"] = {"saldo": 0, "creditos": []}  # os creditos da Liga do cadastro (valores e datas) nao vao para o site
     r["total"] = sum(i["saldo"] for i in r["disciplinas"])
+    # o Mestre conta tambem os cursos "em breve" do Mapa como concluidos (so o site; o aluno comum nao ganha nada)
+    r["em_breve_mestre"] = _em_breve_mestre({i["id"] for i in r["disciplinas"]})
+    r["total"] += sum(b["valor"] for b in r["em_breve_mestre"])
     ids = {i["id"] for i in r["insignias"]}
     for i in r["insignias"]:
         i["ganhou"] = True

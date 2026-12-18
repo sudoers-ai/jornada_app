@@ -31,6 +31,7 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   ("a confirmar"), o Cogno recalcula a partir da chave e devolve um crédito (`CREDITO-…`) com o total
   confirmado do nível. Para o trabalho vale o maior total colado; pergunta e extra somam. O limite de 3
   extras por nível fica no Cogno. O crédito da Liga (disciplina 0) soma no saldo total, em nenhuma disciplina; o nível dele é ignorado e só a classe extra vale.
+* **No texto para o aluno, «moedas» chama-se «tokens de conhecimento»** (ou «tokens», em espaço apertado): o rótulo e o ícone ficam numa constante só no `app.js` (`TOKENS`, `TOKENS_CURTO`, `TOKEN_ICONE` — hoje 🪙). Os nomes internos não mudam: campo `moedas`, função `trabalho.moedas()`, classe `moedas`, os códigos `CREDITO-` e a rota `#/moedas` (que `#/tokens` também abre). O guia `#/como` explica de onde vêm e para onde vão em «A economia do conhecimento» (ainda *em implantação*).
 * **Os formatos são contrato com o Cogno:** o código de abertura (`OS-…`; e-mail 0 = código da turma),
   o crédito (`CREDITO-…`; a disciplina 0, `LIGA_ID`, é reservada para o crédito de uma tarefa da Liga: o nível é ignorado e só a classe extra vale), a chave de entrega (`LIGA2-…`, curta, só letras e números, com o código de
   herói, o progresso e o brasão), o código de herói (`LIGA-…`; nas redes, `#LIGA…` sem o traço), o token do certificado
@@ -81,7 +82,7 @@ navegador e o Cogno precisam bater:
 | `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
 | `jornada/site.py` | o site da Jornada: a vitrine estática, só de leitura, para a internet (ver abaixo) |
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
-| `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, e `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) |
+| `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) e `mapa_em_breve.json` (os cartões «em breve» do Mapa) |
 | `catalogo.json` | as disciplinas (cada uma com um campo `jornada` opcional, a vitrine do Mapa da Jornada), as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
 | `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
 | `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
@@ -144,11 +145,16 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 
 ## O Mapa da Jornada e "Como a Jornada funciona"
 
-- **`#/mapa`** é o Mapa da Jornada: uma vitrine sem nomes técnicos que mostra os cursos com trilha como obstáculos de uma jornada do
+- A **tela inicial** (`#/`) tem duas visões da jornada, com um seletor no topo da lista de cursos (`painelVisoes`): o **Mapa da Jornada**
+  (capítulos recolhíveis, cada um mostra o número, o nome e quantos cursos estão no ar e em breve; abre e fecha no clique) e **A Jornada por
+  perfis** (as trilhas: Fundamentos e as de carreira, `painelJornadas`). A escolha fica no `localStorage` (`memoria`, chave `home_visao`);
+  quem chega pela primeira vez vê o Mapa. Os capítulos vêm de `mapaMarcos({recolhivel})`, que o `#/mapa` reaproveita aberto.
+
+**`#/mapa`** é o Mapa da Jornada (a mesma visão, com todos os capítulos abertos, para os links dos READMEs): uma vitrine sem nomes técnicos que mostra os cursos com trilha como obstáculos de uma jornada do
   herói, nos mesmos capítulos da Cronologia (Módulo 1 = «O chamado»; 2 e 3 = «As provações»; 4 = «O caminho de volta»; projeto final =
   «O retorno com o elixir»). Cada curso vira um cartão a partir do campo `jornada` da disciplina no `catalogo.json`
   (`{nome, obstaculo, promessa, aprende[], problemas[]}`); só o nome oficial aparece em letra menor. Abrir um cartão (`#/mapa/<id>`) mostra
-  as duas listas de negócio e um botão para o passo a passo técnico (`#/d/<id>`). Um capítulo sem curso pronto mostra «provações a caminho».
+  as duas listas de negócio e um botão para o passo a passo técnico (`#/d/<id>`). Um capítulo sem curso pronto mostra «provações a caminho». As disciplinas da Fase 3, ainda sem repositório, entram como cartões «em breve» (nome de jornada, frase do obstáculo, nome oficial em letra menor e o selo «em breve», sem link), lidos de **`jornada/web/mapa_em_breve.json`** — um arquivo à parte, **nunca** o `catalogo.json` (de que o Cogno depende). Cada cartão tem `{id, titulo, modulo, nome, obstaculo}`; o `modulo` segue a convenção dos capítulos (5 = projeto final). Quando o mesmo id entra em `disciplinas`, o cartão «em breve» some sozinho (o id no catálogo vence).
   Os textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
 - **`#/como`** é "Como a Jornada funciona": nota, títulos e certificados, moedas e insígnias, e os grupos, na voz da Liga e sem nomes
   técnicos. A página monta a partir de `jornada/web/como_funciona.md` com um leitor mínimo de Markdown (`##`/`###`, parágrafos, listas

@@ -1,6 +1,6 @@
 # Como a Jornada funciona
 
-A Jornada é a sua missão na Liga Sudoers. Em poucas palavras, aqui está como o seu esforço vira nota, título, moedas e insígnias, e como você entra nos grupos.
+A Jornada é a sua missão na Liga Sudoers. Em poucas palavras, aqui está como o seu esforço vira nota, título, tokens de conhecimento e insígnias, e como você entra nos grupos.
 
 ## Como o seu trabalho vira nota
 
@@ -19,7 +19,7 @@ O atraso só tira nota do trabalho, item por item, comparando o dia em que você
 
 Fazer tarde sempre vale mais que não fazer: você nunca perde mais que a metade de um item pelo atraso.
 
-As etapas marcadas como «extra» são opcionais e não contam para a nota. As moedas da Liga são à parte, e não mudam a sua nota.
+As etapas marcadas como «extra» são opcionais e não contam para a nota. Os tokens de conhecimento são à parte, e não mudam a sua nota.
 
 Se você faz a Jornada por uma turma parceira, como um curso ou um MBA, é ela quem diz quanto disso entra na sua nota de lá.
 
@@ -35,11 +35,11 @@ Quem entra sem padrinho fica como Recruta, no grupo de entrada.
 
 O título é da Liga e não muda a sua nota. A nota é só do seu trabalho.
 
-## As moedas e as insígnias
+## Os tokens de conhecimento e as insígnias
 
-As moedas da Liga são o jogo, e não são nota. Você ganha moedas em cada etapa e em cada chamado que resolve. Depois do prazo, elas valem menos: 75% até 7 dias e 50% depois disso. Quanto antes você resolve, mais vale.
+Os tokens de conhecimento não são dinheiro: medem o conhecimento que você construiu. São o jogo, e não são nota. Você ganha tokens em cada etapa e em cada chamado que resolve. Depois do prazo, eles valem menos: 75% até 7 dias e 50% depois disso. Quanto antes você resolve, mais vale.
 
-Em cada chamado, a 1ª dica é grátis. A 2ª e a 3ª custam moedas daquele chamado, e o app sempre mostra o preço antes de você abrir.
+Em cada chamado, a 1ª dica é grátis. A 2ª e a 3ª custam tokens daquele chamado, e o app sempre mostra o preço antes de você abrir.
 
 As insígnias ficam na sua carteira de Guardião, em grupos:
 
@@ -82,6 +82,54 @@ Siga a Liga, comente com o seu código de herói e mande o link ao Cogno. Ele co
 
 - **Mestre dos Dados** (raríssima): o título mais alto da Liga, com as insígnias dos oito mandamentos do Guardião confirmadas pelo Cogno.
 - **Segredo** (raríssima): o primeiro mandamento do Guardião. O segredo continua guardado: cada Guardião o descobre por si próprio.
+
+## A economia do conhecimento
+
+**Em implantação:** começa quando o Cogno anunciar no grupo.
+
+Aqui está como os seus tokens de conhecimento são contados, em frases simples, para você saber de onde eles vêm e para onde vão.
+
+### De onde nascem os tokens
+
+Os tokens só nascem de trabalho conferido pelo Cogno. Cada etapa do passo a passo vale 20. Cada chamado vale 40 no Júnior, 140 no Pleno e 360 no Sênior. Depois do prazo, cada um vale menos: 75% até 7 dias e 50% depois disso.
+
+Cada pergunta do Cogno que você acerta vale 10, 20, 35 ou 60, conforme o nível; na segunda tentativa, metade. É uma pergunta por nível, só para os 10 primeiros de cada liberação e dentro do prazo.
+
+Um curso completo rende de 1.720 a 1.860 tokens de trabalho, e até 125 de perguntas.
+
+### As jornadas
+
+A primeira jornada é grátis. As outras custam 60% dos tokens de trabalho do curso, arredondado para baixo: um curso de 1.720 custa 1.032. Os tokens que você paga voltam para o Mestre, o autor dos cursos.
+
+### O padrinho
+
+O seu padrinho empresta 1.000 tokens do saldo que ele conquistou, e você devolve 1.200. Enquanto você deve, 70% de cada crédito seu vai para ele, e 30% fica com você. O prazo é de 60 dias.
+
+No vencimento, o seu saldo paga o que faltar; o que o saldo não cobrir fica como dívida com o padrinho, sem juros novos. Enquanto você deve, não compra jornada nova, não pega outro empréstimo, não sobe de título e não tira o certificado da Liga. Para voltar, você retoma a jornada, e tudo o que ganhar vai primeiro ao padrinho, até quitar.
+
+### Virar padrinho
+
+Quem já quitou, já é Herói e tem 1.000 tokens livres pode apadrinhar. Quantos afilhados você sustenta é o seu saldo livre dividido por 1.000.
+
+### Os limites
+
+Você pode pagar a um colega indicado pelo Cogno para ele te **ajudar**, nunca para fazer a entrega por você. Tokens de conhecimento não são dinheiro, não viram dinheiro e não mudam a sua nota nem o seu título.
+
+### Um exemplo: a Ana
+
+A Ana faz um curso de 1.720 tokens de trabalho, com o padrinho. Some você e confira cada número:
+
+| Momento | Ganhou | Vai ao padrinho | Fica com ela | Saldo | Ainda deve |
+| --- | --- | --- | --- | --- | --- |
+| Entrada | — | — | — | 1.000 | 1.200 |
+| Passo a passo + pergunta | 110 | 77 | 33 | 1.033 | 1.123 |
+| 3 Júnior + pergunta | 140 | 98 | 42 | 1.075 | 1.025 |
+| 3 Pleno + pergunta | 455 | 319 | 136 | 1.211 | 706 |
+| 3 Sênior + pergunta | 1.140 | 706 | 434 | 1.645 | 0 |
+
+No fim, a Ana quitou e ficou com 1.645 tokens. A próxima jornada custa 1.032 (60% de 1.720, arredondado para baixo); depois de pagá-la, sobram 613. O padrinho recebeu os 1.200 de volta.
+
+Quem parou antes do Sênior: antes do vencimento, devia 706; no vencimento, o saldo de 1.211 paga os 706 e ela fica com 505, sem dívida, mas sem dinheiro para a próxima jornada (1.032). Quem tem saldo menor que a dívida — por exemplo, não fez nada e ainda gastou 300 em dicas — fica com 700 de saldo e deve 1.200: no vencimento, o saldo de 700 paga 700, e os 500 que faltam viram dívida com o padrinho, sem juros.
 
 ## Os grupos
 

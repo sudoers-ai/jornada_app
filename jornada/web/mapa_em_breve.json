@@ -1,0 +1,199 @@
+{
+  "versao": 1,
+  "nota": "Cartoes 'em breve' do Mapa da Jornada: disciplinas sem repositorio ainda. So nome de jornada, frase do obstaculo e nome oficial; 'etapas' e quantas etapas contam (para o total do Mestre no site, calculado pelo site.py). 'modulo' segue a convencao do mapa (0 = O mundo comum, os gratuitos; 1 = O chamado; 2 e 3 = As provacoes; 4 = O caminho de volta; 5 = projeto final). 'gratuito': true leva o selo gratuito no capitulo 0. Quando a disciplina entra no catalogo (mesmo id em disciplinas), o cartao some sozinho e o catalogo passa a valer. Nao e lista de avaliacao e nao entra no catalogo.json.",
+  "cartoes": [
+    {
+      "id": "jornada_dados_governanca",
+      "titulo": "Governança, catálogo, contratos e qualidade de dados",
+      "modulo": 1,
+      "nome": "O dado que ninguém assume",
+      "obstaculo": "Dois relatórios mostram números diferentes, e ninguém sabe quem responde por eles.",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_cloud",
+      "titulo": "Fundamentos de cloud e decisões de arquitetura",
+      "modulo": 1,
+      "nome": "O servidor da sala ao lado",
+      "obstaculo": "A Liga vai desligar o servidor da sala, e ninguém sabe o que levar para fora nem quanto vai custar.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_fundamentos",
+      "titulo": "Fundamentos de Data Science para analytics e IA",
+      "modulo": 1,
+      "nome": "A IA que a diretoria pediu",
+      "obstaculo": "A diretoria pede 'uma IA para vender mais', mas ninguém sabe qual pergunta dá para responder.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_escala",
+      "titulo": "Analytics avançado em escala",
+      "modulo": 1,
+      "nome": "A análise que travou o computador",
+      "obstaculo": "Seis meses de dados travam o computador do analista a cada abertura.",
+      "etapas": 4
+    },
+    {
+      "id": "jornada_dados_ds_cloud",
+      "titulo": "Cloud para Data Science e IA",
+      "modulo": 1,
+      "nome": "A máquina que ficou ligada o fim de semana",
+      "obstaculo": "O ambiente de análise fica ligado sem ninguém usar, e a conta chega.",
+      "etapas": 5
+    },
+    {
+      "id": "jornada_dados_ds_estatistica",
+      "titulo": "Estatística aplicada e pensamento experimental",
+      "modulo": 1,
+      "nome": "A vitória que pode ser sorte",
+      "obstaculo": "O botão novo parece ter aumentado as vendas, mas foi mérito dele ou foi acaso?",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_ds_eda",
+      "titulo": "Análise exploratória e enquadramento do problema",
+      "modulo": 1,
+      "nome": "A causa que cada um inventa",
+      "obstaculo": "As devoluções subiram, e cada diretor tem a sua explicação; os dados ainda não deram a deles.",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_python",
+      "titulo": "Python para pipelines confiáveis",
+      "modulo": 2,
+      "nome": "O carregamento que recomeça do zero",
+      "obstaculo": "Quando a carga dos pedidos falha no meio, a saída de sempre é apagar tudo e recomeçar.",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_spark",
+      "titulo": "Processamento distribuído com Spark",
+      "modulo": 2,
+      "nome": "O trabalho que não cabe na máquina",
+      "obstaculo": "A checagem de fraude da madrugada cresceu tanto que não cabe mais na memória de uma máquina só.",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_lakehouse",
+      "titulo": "Lakehouse, warehouses e plataformas modernas",
+      "modulo": 2,
+      "nome": "As duas cargas que se atropelam",
+      "obstaculo": "Duas cargas rodam ao mesmo tempo, e o relatório lê metade de cada uma.",
+      "etapas": 10
+    },
+    {
+      "id": "jornada_dados_ingestao",
+      "titulo": "Web crawling e ingestão de dados",
+      "modulo": 2,
+      "nome": "O robô que derrubou o parceiro",
+      "obstaculo": "O primeiro robô de coleta de preços derrubou o site de um parceiro.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_plataformas",
+      "titulo": "Plataformas de dados integradas e pipelines com IA",
+      "modulo": 2,
+      "nome": "A semana de espera por uma tabela",
+      "obstaculo": "O cientista espera uma semana por uma tabela porque ninguém sabe o que cada coluna quer dizer.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_python",
+      "titulo": "Python para Data Science e análise reproduzível",
+      "modulo": 2,
+      "nome": "O relatório que não dá para refazer",
+      "obstaculo": "O relatório de julho não pode ser refeito: só funcionava na ordem que o autor lembrava.",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_ds_deep_learning",
+      "titulo": "Deep learning e analytics multimodal",
+      "modulo": 2,
+      "nome": "As fotos e os recados que ninguém lê",
+      "obstaculo": "Chegam fotos de produtos devolvidos e milhares de comentários, e ninguém dá conta de ler tudo.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_series_temporais",
+      "titulo": "ML avançado e séries temporais",
+      "modulo": 2,
+      "nome": "O caminhão que sai meio vazio",
+      "obstaculo": "Na segunda o caminhão sai meio vazio e na sexta falta caminhão; quanto a Liga vai transportar semana que vem?",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_microsservicos",
+      "titulo": "Microsserviços e integração por API e eventos",
+      "modulo": 3,
+      "nome": "Quando o pagamento cai, tudo para",
+      "obstaculo": "O pedido passa por estoque, pagamento e entrega em fila; o pagamento cai, e ninguém mais compra.",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_streaming",
+      "titulo": "Engenharia de dados em tempo real",
+      "modulo": 3,
+      "nome": "A fraude descoberta tarde demais",
+      "obstaculo": "A fraude só aparece no dia seguinte, e a diretoria quer o alerta em segundos.",
+      "etapas": 8
+    },
+    {
+      "id": "jornada_dados_dataops",
+      "titulo": "DataOps, CI/CD, orquestração e confiabilidade",
+      "modulo": 3,
+      "nome": "A carga que falhou calada",
+      "obstaculo": "São 8h, e ninguém sabe se a carga falhou, atrasou ou nem começou.",
+      "etapas": 9
+    },
+    {
+      "id": "jornada_dados_ds_ia_analytics",
+      "titulo": "IA generativa para analytics e decisão",
+      "modulo": 3,
+      "nome": "A resposta bonita e errada",
+      "obstaculo": "A diretora pergunta em português, e a IA responde com um número bonito — e errado.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_rag",
+      "titulo": "Engenharia de dados para RAG e IA",
+      "modulo": 4,
+      "nome": "O assistente que não acha a resposta",
+      "obstaculo": "O assistente não encontra a política que está escrita nos documentos.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_storytelling",
+      "titulo": "Data storytelling e analytics executivo",
+      "modulo": 4,
+      "nome": "A análise certa que não convenceu",
+      "obstaculo": "A análise estava certa, mas a reunião durou dez minutos e a diretoria decidiu o contrário.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_capstone",
+      "titulo": "Capstone: a plataforma de dados para IA",
+      "modulo": 5,
+      "nome": "A plataforma que junta tudo",
+      "obstaculo": "A Liga pede a plataforma de dados que vai alimentar todos os produtos de IA, de ponta a ponta.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_dados_ds_capstone",
+      "titulo": "Capstone: um produto de decisão com IA",
+      "modulo": 5,
+      "nome": "A decisão que você vai defender",
+      "obstaculo": "Escolher uma decisão real da Liga e entregar a recomendação, com o impacto esperado.",
+      "etapas": 6
+    },
+    {
+      "id": "jornada_linux_do_zero",
+      "titulo": "Linux do zero",
+      "modulo": 0,
+      "etapas": 5,
+      "gratuito": true,
+      "nome": "O terminal que ninguém quer abrir",
+      "obstaculo": "O arquivo da carga chega todo dia num servidor Linux, e ninguém da equipe sabe entrar lá para ver o que deu errado."
+    }
+  ]
+}

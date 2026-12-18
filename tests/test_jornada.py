@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from jornada import caminhos, disciplinas, noar, servidor
+from jornada import caminhos, disciplinas, noar, servidor, trabalho
 
 MAKEFILE = """\
 .PHONY: subir limpar
@@ -55,6 +55,56 @@ class Base(unittest.TestCase):
 class Conteudo(Base):
     def test_catalogo_valido(self):
         self.assertTrue(disciplinas.carregar_catalogo()["disciplinas"])
+
+    def test_mapa_em_breve(self):
+        # os cartoes "em breve" do Mapa vivem num arquivo a parte, nunca no catalogo.json (de que o Cogno depende)
+        cat = disciplinas.carregar_catalogo()
+        self.assertNotIn("mapa_em_breve", cat)
+        dados = json.loads((caminhos.WEB / "mapa_em_breve.json").read_text(encoding="utf-8"))
+        cartoes = dados["cartoes"]
+        self.assertEqual(len(cartoes), 24)
+        ids = [c["id"] for c in cartoes]
+        self.assertEqual(len(set(ids)), 24)
+        # nome de jornada, frase do obstaculo, nome oficial e as etapas (para o total do Mestre); nada de planejamento privado
+        for c in cartoes:
+            self.assertLessEqual({"id", "titulo", "modulo", "nome", "obstaculo", "etapas"}, set(c))
+            self.assertLessEqual(set(c), {"id", "titulo", "modulo", "nome", "obstaculo", "etapas", "gratuito"})
+            self.assertIn(c["modulo"], (0, 1, 2, 3, 4, 5))
+            self.assertTrue(c["nome"] and c["obstaculo"] and c["titulo"])
+            self.assertIsInstance(c["etapas"], int)
+            self.assertGreater(c["etapas"], 0)
+        # os nomes de jornada nao repetem nem sao os 6 que ja existem
+        existentes = {d["jornada"]["nome"].lower() for d in cat["disciplinas"] if d.get("jornada")}
+        nomes = [c["nome"].lower() for c in cartoes]
+        self.assertEqual(len(set(nomes)), 24)
+        self.assertFalse(existentes & set(nomes))
+        # os dois projetos finais fecham o ultimo capitulo (modulo 5, "O retorno com o elixir")
+        self.assertEqual(sum(1 for c in cartoes if c["modulo"] == 5), 2)
+        # o Linux do zero: capitulo 0 (os gratuitos de Fundamentos), em breve, 5 etapas
+        linux = next(c for c in cartoes if c["id"] == "jornada_linux_do_zero")
+        self.assertEqual((linux["modulo"], linux["etapas"], linux.get("gratuito")), (0, 5, True))
+        # nenhum id ja tem cartao de verdade no catalogo (o mesmo id no catalogo venceria)
+        com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
+        self.assertFalse(com_jornada & set(ids))
+
+    def test_modelagem_ds_em_data_scientist(self):
+        cat = disciplinas.carregar_catalogo()
+        trilhas = {t["id"]: t["disciplinas"] for t in cat["trilhas"]}
+        # modelagem_ds serve a quem analisa e a quem modela: Data Analyst, Analytics Engineer e Data Scientist
+        for tid in ("data_analyst", "analytics_engineer", "data_scientist"):
+            self.assertIn("jornada_dados_modelagem_ds", trilhas[tid])
+        # na Data Scientist, logo depois de ds_eda (a ordem nao muda a insignia; e so a leitura do aluno)
+        ds = trilhas["data_scientist"]
+        self.assertEqual(ds.index("jornada_dados_modelagem_ds"), ds.index("jornada_dados_ds_eda") + 1)
+
+    def test_insignia_de_trilha_independe_da_ordem(self):
+        # trabalho.insignias confere a trilha com all(d in concluidas): a ordem da lista nao importa
+        ids = ["jornada_dados_ds_fundamentos", "jornada_dados_modelagem_ds", "jornada_dados_ml"]
+        concl = set(ids)
+        a = trabalho.insignias([], [], None, {"data_scientist": ids}, concl)
+        b = trabalho.insignias([], [], None, {"data_scientist": list(reversed(ids))}, concl)
+        self.assertEqual(a, b)
+        self.assertTrue(any(i["id"] == "data_scientist" and i["ganhou"] for i in a))
 
     def test_integracao_aponta_para_disciplina_do_catalogo(self):
         cat = disciplinas.carregar_catalogo()
