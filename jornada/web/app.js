@@ -4125,7 +4125,7 @@
   const FOTO_CRONOLOGIA = 'O começo de tudo. Um menino, um computador e a curiosidade de saber como ele funciona.';
   const CRONOLOGIA = [
     { data: '2010', titulo: 'O primeiro artigo', frase: 'O primeiro artigo sobre PostgreSQL sai na revista SQL Magazine, edição 66: técnicas de tuning para melhorar o desempenho do banco. A Jornada começa no papel.', artigo: 'https://drive.google.com/file/d/0B8mb7AhIjT51YW1GMU91THZpb3c/preview' },
-    { data: '2013', titulo: 'Começa a conversa sobre dados', frase: 'O nosso Mestre começa a falar de dados em público, com o PostgreSQL e o Linux na bagagem.' },
+    { data: '2013', titulo: 'Começa a conversa sobre dados', frase: 'Começa a conversa sobre dados em público, com o PostgreSQL e o Linux na bagagem.' },
     { data: 'Abr 2014', titulo: 'O primeiro vídeo', frase: 'Replicação no PostgreSQL com o Bucardo: o primeiro registro público de um tema que nunca mais saiu da Jornada.', video: 'Vf8Lak0nZKo' },
     { data: 'Jul 2015', titulo: 'No palco do FISL16', frase: 'Uma palestra sobre replicação com RepManager mostra que banco de dados se aprende fazendo.', video: '-7AozbMamqI&t=2635s' },
     { data: '2016', titulo: 'Dados no governo e na universidade', frase: 'Aulas de PostgreSQL com PostGIS para uma cidade que começava a usar dados geográficos, e a ponte entre a pesquisa e o mercado numa universidade.' },
