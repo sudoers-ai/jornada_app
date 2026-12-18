@@ -351,9 +351,9 @@ def main(fotos=None):
         pg.get_by_role("tab", name=re.compile("Machine Learning")).click()
         expect(pg.locator("#jornada-machine_learning h2")).to_have_text("Jornada Machine Learning")
         expect(pg.locator("#jornada-machine_learning .jornada-badge")).to_contain_text("Badge Machine Learning")
-        dl = pg.locator("#jornada-machine_learning .cartao", has_text="Deep learning")
-        expect(dl.locator(".cogno-travado")).to_contain_text("Liberado com o código do Cogno")   # trancado pelo Cogno, sem botão de instalar
-        expect(dl.get_by_role("button", name="Instalar")).to_have_count(0)
+        dl = pg.locator("#jornada-machine_learning .cartao:not(.em-breve)", has_text="Deep learning")
+        expect(dl).to_be_visible()                                 # liberado como os 15: cartão normal, não "em breve"
+        expect(dl.get_by_role("button", name="Instalar")).to_have_count(1)   # instalável
         foto(pg, "jornadas")
         pg.get_by_role("tab", name=re.compile("DBRE")).click()
         expect(pg.locator("#jornada-dbre .cartao")).to_have_count(5)
@@ -714,19 +714,17 @@ def main(fotos=None):
         etq_over = pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")
         expect(etq_over).to_contain_text("🪙 1.916")
         expect(etq_over).not_to_contain_text(" de ")
-        # os 23 cursos da Fase 3 ficam trancados no app do aluno: cadeado, texto do Cogno e sem botão de instalar
+        # os 23 cursos da Fase 3 são instaláveis como os 15 de hoje: cartão normal, com botão Instalar, sem trava
         pg.goto(url.split("?")[0] + "#/")
         pg.locator(".painel-aluno").wait_for()
         pg.get_by_role("button", name="A Jornada por perfis").click()
         pg.get_by_role("tab", name=re.compile("Data Engineer")).click()
         gov = pg.locator("#jornada-data_engineer .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_governanca$")))
-        expect(gov.locator(".cogno-travado")).to_contain_text("Liberado com o código do Cogno")
-        expect(gov.get_by_role("button", name="Instalar")).to_have_count(0)
-        foto(pg, "app-cadeado-cogno")
-        # a página da disciplina também mostra o cadeado, sem botão de instalar
+        expect(gov.get_by_role("button", name="Instalar")).to_have_count(1)
+        foto(pg, "app-curso-liberado")
+        # a página da disciplina também oferece instalar, como os demais cursos
         pg.goto(url.split("?")[0] + "#/d/jornada_dados_governanca")
-        expect(pg.locator(".cogno-travado-nota")).to_contain_text("Liberado com o código do Cogno")
-        expect(pg.get_by_role("button", name="Instalar esta disciplina")).to_have_count(0)
+        expect(pg.get_by_role("button", name="Instalar esta disciplina")).to_have_count(1)
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)

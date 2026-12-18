@@ -1113,8 +1113,6 @@ a.ev-ir.externo::after { content: ' ↗'; color: var(--tinta-3); }
 .cartao.em-breve:hover { opacity: .92; box-shadow: none; border-color: var(--linha); }
 .etiqueta.sigla { color: var(--destaque); border-color: #26603f; }
 .etiqueta.em-breve-selo { color: var(--tinta-2); }
-.etiqueta.cogno-travado { color: var(--tinta-2); border-style: dashed; }
-.cogno-travado-nota { color: var(--tinta-2); }
 
 /* as insignias em sub-grupos: uma aba por grupo, com quantas ja foram ganhas */
 .insignias-abas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

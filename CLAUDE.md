@@ -324,10 +324,7 @@ O `cenarios/README.md` de cada um explica o contrato em detalhe.
 }
 ```
 
-`"repo": null` mostra "Em breve". Um campo `"liberacao": "cogno"` libera o curso **no site** (cartão, trilha e roteiro como os de hoje, o
-Mestre o conta no total), mas **no app do aluno** ele fica trancado: cadeado e o texto «Liberado com o código do Cogno», sem botão de instalar
-(até o Cogno passar a emitir esse código). É um campo só, lido por `travadoCogno(d)` no `app.js` (nunca lógica espalhada); fora do modo SITE e
-sem estar instalado, não há como instalar. Uma etapa pode ter `insignia` (o id de uma das `INSIGNIAS`): a insígnia
+`"repo": null` mostra "Em breve". Uma etapa pode ter `insignia` (o id de uma das `INSIGNIAS`): a insígnia
 acende quando a etapa é conferida. É assim que a etapa 1 de Primeiros passos, instalar a Jornada na própria
 máquina com os próprios comandos, dá a Base própria.
 

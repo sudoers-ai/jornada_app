@@ -88,11 +88,10 @@ class Conteudo(Base):
 
     def test_perfis_ampliados_preservam_insignia(self):
         # Data Scientist com todas as 15 DS, Governança no Data Engineer, jornada_dados no Analytics Engineer.
-        # Os 23 da Fase 3 estao no catalogo, mas trancados pelo Cogno (liberacao="cogno"): o aluno ainda nao
-        # pode instalar nem concluir, entao cada perfil tem curso que so o Mestre fecha e a insígnia é só do
-        # Mestre; somar disciplinas não derruba insígnia de ninguém (regra do Linux).
+        # Os 23 da Fase 3 foram liberados no catalogo como os 15 de hoje: toda disciplina de cada perfil existe
+        # de verdade, entao o Mestre (que conclui tudo) ganha a insígnia e o aluno pode fechar o perfil pelo Cogno;
+        # somar disciplinas não derruba insígnia de ninguém (regra do Linux: ninguém tinha a insígnia ainda).
         cat = disciplinas.carregar_catalogo()
-        travadas = {d["id"] for d in cat["disciplinas"] if d.get("liberacao") == "cogno"}
         trilhas = {t["id"]: t for t in cat["trilhas"]}
         todas = {d["id"] for d in cat["disciplinas"]} | {e["id"] for e in cat.get("em_breve", [])}
         jornadas = {t["insignia"]: t["disciplinas"] for t in cat["trilhas"] if t.get("insignia")}
@@ -104,8 +103,7 @@ class Conteudo(Base):
         for pid, novos in esperado.items():
             ids = trilhas[pid]["disciplinas"]
             self.assertLessEqual(novos, set(ids), pid)              # a ampliação entrou
-            self.assertTrue(any(i in travadas for i in ids), pid)  # ainda tem curso trancado pelo Cogno: insígnia só do Mestre
-            self.assertTrue(all(x in todas for x in jornadas[pid]), pid)  # o Mestre continua ganhando a insígnia
+            self.assertTrue(all(x in todas for x in jornadas[pid]), pid)  # toda disciplina do perfil existe no catálogo
         self.assertEqual(len(trilhas["data_scientist"]["disciplinas"]), 15)
 
     def test_linux_em_breve_nao_tira_insignia_de_fundamentos(self):

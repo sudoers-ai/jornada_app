@@ -740,11 +740,6 @@
     return h('span', { class: 'etiqueta tokens', title: 'Tokens de conhecimento deste curso' }, txt);
   }
 
-  // Uma disciplina liberada pelo Cogno: já existe (o Mestre a concluiu, e no site aparece inteira), mas no
-  // app do aluno fica trancada com cadeado até ele pegar o código do Cogno. Sem SITE e sem estar instalada,
-  // não tem botão de instalar; o Cogno ainda vai passar a emitir esse código.
-  function travadoCogno(d) { return !SITE && d.liberacao === 'cogno' && !d.instalada; }
-
   function cartao(d, opts) {
     const p = progresso(d.id);
     const livre = E.ambiente && E.ambiente.memoria_livre_gb;
@@ -776,8 +771,6 @@
         vistos ? ' · ' + vistos + (vistos === 1 ? ' vídeo visto' : ' vídeos vistos') : '');
       pe = [h('a', { class: 'botao', href: rotaDoc(d.id, p.ultima || '') , style: 'text-decoration:none' }, p.ultima ? 'Continuar' : 'Abrir'),
         ehAluno() && comEntrega(d) ? h('a', { class: 'botao-2', href: rotaTrabalho(d.id), style: 'text-decoration:none' }, 'Meu trabalho') : null];
-    } else if (travadoCogno(d)) {
-      pe = h('span', { class: 'etiqueta cogno-travado' }, '🔒 Liberado com o código do Cogno');
     } else if (d.disponivel) {
       pe = h('button', { class: 'botao-2', type: 'button', onclick: (ev) => instalar(d, ev.currentTarget) }, 'Instalar');
     } else {
@@ -945,7 +938,6 @@
 
   async function instalar(d, botao) {
     if (SITE) { recado(SO_OLHAR); return; }
-    if (travadoCogno(d)) { recado('Esta disciplina é liberada com o código do Cogno.', true); return; }
     if (botao) { botao.disabled = true; botao.textContent = 'Baixando…'; }
     try {
       await abrirSessao({ tipo: 'instalar', disciplina: d.id });
@@ -969,9 +961,7 @@
       migalhas(d, '');
       principal.replaceChildren(h('div', { class: 'roteiro' }, h('div', { class: 'md' },
         h('h1', null, d.titulo), h('p', null, d.resumo),
-        travadoCogno(d)
-          ? h('p', { class: 'cogno-travado-nota' }, '🔒 Liberado com o código do Cogno. O Cogno vai passar a emitir esse código.')
-          : d.disponivel
+        d.disponivel
           ? h('p', null, h('button', { class: 'botao', type: 'button', onclick: (ev) => instalar(d, ev.currentTarget) }, 'Instalar esta disciplina'))
           : h('p', null, 'Esta disciplina ainda não está disponível.'))));
       renderComandos(null);
