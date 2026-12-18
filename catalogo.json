@@ -189,7 +189,6 @@
         {"nome": "terminal", "descricao": "entra no seu Linux (um bash em /trabalho; saia com exit)", "comando": "docker exec -it -w /trabalho linux_do_zero bash"}
       ],
       "jornada": {
-        "nome": "A noite em que a carga travou",
         "promessa": "Você vai se virar no terminal do Linux como quem trabalha com dados se vira: achar o arquivo certo, limpar um CSV, ler o log, descobrir o processo preso e deixar a carga rodando sozinha de madrugada.",
         "aprende": [
           "Navegar e mexer em arquivos no terminal (ls, cd, mkdir, cp, mv, cat)",

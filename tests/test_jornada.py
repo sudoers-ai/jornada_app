@@ -74,7 +74,7 @@ class Conteudo(Base):
             self.assertIsInstance(c["etapas"], int)
             self.assertGreater(c["etapas"], 0)
         # os nomes de jornada nao repetem nem sao os 6 que ja existem
-        existentes = {d["jornada"]["nome"].lower() for d in cat["disciplinas"] if d.get("jornada")}
+        existentes = {d["jornada"]["nome"].lower() for d in cat["disciplinas"] if (d.get("jornada") or {}).get("nome")}
         nomes = [c["nome"].lower() for c in cartoes]
         self.assertEqual(len(set(nomes)), 23)
         self.assertFalse(existentes & set(nomes))

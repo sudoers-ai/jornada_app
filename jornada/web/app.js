@@ -4839,7 +4839,7 @@
   function renderMapaCurso(d) {
     if (!d) { location.hash = '#/mapa'; return; }
     const j = d.jornada || null;
-    const titulo = j ? j.nome : d.titulo;
+    const titulo = (j && j.nome) || d.titulo;
     document.title = titulo + ' · O Mapa da Jornada';
     $('j-lateral').hidden = true;
     $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'),
@@ -4849,7 +4849,7 @@
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi mapa-curso-topo' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'Um obstáculo da jornada'),
       h('h1', null, titulo),
-      h('p', { class: 'crono-sub' }, j ? j.obstaculo : d.resumo),
+      h('p', { class: 'crono-sub' }, (j && j.obstaculo) || d.resumo),
       h('span', { class: 'mapa-cartao-oficial' }, d.titulo));
     const lista = (titulo, itens, cls) => h('section', { class: 'mapa-lista ' + cls },
       h('h2', null, titulo),
