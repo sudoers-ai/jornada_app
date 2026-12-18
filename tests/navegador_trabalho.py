@@ -30,6 +30,14 @@ import cogno_teste  # noqa: E402
 import disciplina_teste  # noqa: E402
 
 EMAIL = "ana.souza@email.com"
+SHORT = {"id": "CurtoEtapa02", "titulo": "Por que a primeira consulta devolve tudo?", "curto": True}
+APOIO = {"id": "CurtoJoin001", "titulo": "Por que o JOIN duplica linhas?", "curto": True}
+ARTIGO = {"id": "0123456789ab", "titulo": "Chaves e junções, sem mistério", "url": "https://medium.com/@alguem/chaves-0123456789ab"}
+VIDEOS = {"versao": 1, "ramo": "teste", "canal": "@Canal", "cursos": {
+    "liga_teste": {"etapas": {"2": {"videos": [SHORT, {"id": "LongoEtapa02", "titulo": "Aula longa que não aparece", "curto": False}]}},
+                   "chamados": {"j1": {"videos": [APOIO], "artigos": [ARTIGO]}}},
+    "jornada_dados_modelagem": {"chamados": {"j1": {"videos": [APOIO]}}},
+    "jornada_dados_ingestao": {"chamados": {"j1": {"videos": [APOIO], "artigos": [ARTIGO]}}}}}
 
 
 def main(fotos=None):
@@ -39,6 +47,9 @@ def main(fotos=None):
     from jornada import caminhos, servidor
     os.environ["JORNADA_CATALOGO"] = str(disciplina_teste.catalogo(caminhos.CATALOGO, tmp / "catalogo.json"))
     raiz = disciplina_teste.criar(tmp / "casa")
+    # os videos do roteiro e a dica de apoio: um videos.json inventado (os titulos fingem vir do catalogo do canal)
+    os.environ["JORNADA_VIDEOS"] = str(tmp / "videos.json")
+    (tmp / "videos.json").write_text(json.dumps(VIDEOS, ensure_ascii=False), encoding="utf-8")
     srv = servidor.criar(0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/?t=%s" % (srv.server_address[1], srv.token)
@@ -54,6 +65,26 @@ def main(fotos=None):
         if pasta:
             pg.screenshot(path=str(pasta / ("%02d-%s.png" % (n[0], nome))), full_page=full)
         print("ok ", nome)
+
+    def recorte(pg, sel, nome, celular=False):
+        """A foto so do pedaco da tela (o do app rola por dentro); celular=True estreita a janela para 390 de largura."""
+        aberta = False
+        if celular:
+            pg.set_viewport_size({"width": 390, "height": 844})
+            aberta = pg.locator("#j-alternar-bancada").get_attribute("aria-pressed") == "true"
+            if aberta:
+                pg.locator("#j-alternar-bancada").click()   # no celular a bancada cobre a tela: fecha so para a foto
+        pg.evaluate("document.getElementById('j-recados').replaceChildren()")   # sem os avisos por cima da foto
+        pg.wait_for_timeout(300)
+        n[0] += 1
+        if pasta:
+            pg.locator(sel).first.screenshot(path=str(pasta / ("%02d-%s.png" % (n[0], nome))))
+        print("ok ", nome)
+        if celular:
+            pg.set_viewport_size({"width": 1440, "height": 900})
+            if aberta:
+                pg.locator("#j-alternar-bancada").click()
+            pg.wait_for_timeout(200)
 
     def criar(rel):
         (raiz / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -214,6 +245,20 @@ def main(fotos=None):
         foto(pg, "chamado-novo")
         pg.get_by_role("button", name="Abrir o chamado ▶").click()
         expect(pg.locator(".etiqueta-estado")).to_have_text("relógio andando")
+        # a Dica de apoio (gratis): o short e o artigo do chamado, ao lado das 3 dicas de codigo; nao e dica vista
+        pg.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(content_type="text/html", body="<p>video de mentira</p>"))
+        apoio = pg.locator(".dica-apoio")
+        expect(apoio.locator("h3")).to_have_text("💡 Dica de apoio (grátis)")
+        expect(apoio).to_contain_text("Esta dica é grátis: o material explica o conceito por trás do chamado, não a resposta.")
+        expect(apoio).to_contain_text("Por que o JOIN duplica linhas?")
+        expect(apoio.locator(".artigo-apoio a")).to_have_attribute("href", ARTIGO["url"])
+        expect(apoio.locator("iframe")).to_have_count(0)   # o YouTube so carrega quando o aluno clica
+        expect(pg.locator(".dica-vista")).to_have_count(0)
+        recorte(pg, ".paineis-chamado", "chamado-dica-de-apoio")
+        recorte(pg, ".paineis-chamado", "chamado-dica-de-apoio-celular", celular=True)
+        apoio.locator(".video-cartao-abrir").click()
+        expect(apoio.locator("iframe")).to_have_attribute("src", re.compile(r"^https://www\.youtube-nocookie\.com/embed/CurtoJoin001\?"))
+        expect(pg.locator(".precos")).to_contain_text("1ª grátis")   # a lista de precos das dicas de codigo nao muda
         pg.get_by_role("button", name="Pedir a dica 1").click()
         expect(pg.locator(".dica-vista")).to_contain_text("arquivo inteiro")
         pg.get_by_role("button", name="Pedir a dica 2").click()
@@ -221,6 +266,8 @@ def main(fotos=None):
         foto(pg, "dica-paga")
         pg.get_by_role("button", name="Mostrar a dica").click()
         expect(pg.locator(".dica-vista").nth(1)).to_contain_text("uniq -d")
+        expect(pg.locator(".dica-vista")).to_have_count(2)   # a dica de apoio nao entrou na conta
+        expect(pg.locator(".dica-apoio")).to_be_visible()
         pg.locator(".acoes-chamado .botao").click()
         expect(pg.locator(".resultado.erro")).to_contain_text("solucao/j1")
         foto(pg, "chamado-aberto")
@@ -338,6 +385,23 @@ def main(fotos=None):
         pg.get_by_role("button", name="Marcar esta página como concluída").click()
         expect(pg).to_have_url(re.compile(re.escape("/trilha/1/README.md") + "$"))
         expect(titulo).to_contain_text("Etapa 1")
+        # o short da etapa (videos.json), logo abaixo do titulo; so o short aparece, nao a aula longa; sem short, sem bloco
+        pg.goto(doc + "trilha/2/README.md")
+        expect(titulo).to_contain_text("Etapa 2")
+        etapa = pg.locator(".videos-etapa")
+        expect(etapa.locator(".videos-etapa-titulo")).to_have_text("🎬 Short desta etapa")
+        expect(etapa).to_contain_text("Por que a primeira consulta devolve tudo?")
+        expect(etapa).not_to_contain_text("Aula longa")
+        expect(pg.locator(".md > :nth-child(2)")).to_have_class(re.compile("videos-etapa"))   # logo depois do h1
+        expect(etapa.locator("iframe")).to_have_count(0)
+        recorte(pg, ".roteiro .md", "roteiro-short-da-etapa")
+        recorte(pg, ".roteiro .md", "roteiro-short-da-etapa-celular", celular=True)
+        etapa.locator(".video-cartao-abrir").click()
+        expect(etapa.locator("iframe")).to_have_attribute("src", re.compile(r"^https://www\.youtube-nocookie\.com/embed/CurtoEtapa02\?"))
+        expect(pg.locator("#j-video")).to_be_hidden()   # nao abre a bancada: o video toca ali mesmo
+        pg.goto(doc + "trilha/1/README.md")
+        expect(titulo).to_contain_text("Etapa 1")
+        expect(pg.locator(".videos-etapa")).to_have_count(0)
         pg.goto(doc + "trilha/3/README.md")
         expect(titulo).to_contain_text("Etapa 3")
         expect(pg.locator(".roteiro-trilha")).to_have_count(0)   # a trilha so vem no inicio do roteiro, nao nas paginas internas
@@ -355,7 +419,7 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         pg.wait_for_timeout(600)
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("131")
-        expect(pg.locator(".linha-brasao")).to_contain_text("1 de 25 insígnias")
+        expect(pg.locator(".linha-brasao")).to_contain_text("1 de 26 insígnias")
         expect(pg.locator("#j-brasao")).to_have_attribute("href", "#/liga")
         # a identidade logo no inicio: o brasao leva o numero do Guardiao (o codigo de heroi sem o LIGA-)
         numero = cogno_teste.codigo_heroi(EMAIL)[len("LIGA-"):]
@@ -445,6 +509,16 @@ def main(fotos=None):
         pg.get_by_role("tab", name=re.compile("Jornadas")).click()
         expect(pg.locator("#insignias-jornadas")).to_contain_text("Data Engineer")
         expect(pg.locator("#insignias-resiliencia")).to_contain_text("Disciplina dominada")
+        # a Bilingue (provisoria): so a insignia, sem tokens; a tarefa e ler um artigo em ingles e conversar com o Cogno, em ingles
+        pg.locator("#aba-insignias-missoes").click()
+        pg.locator(".insignia-botao", has_text="Bilíngue").click()
+        expect(pg.locator(".dialogo-insignia h2")).to_have_text("🇬🇧 Bilíngue")
+        expect(pg.locator(".dialogo-insignia")).to_contain_text("Leu um artigo em inglês e conversou sobre ele com o Cogno, em inglês. Só a insígnia: ela não rende tokens de conhecimento.")
+        expect(pg.locator(".dialogo-insignia")).to_contain_text("converse sobre o artigo, em inglês")
+        foto(pg, "insignia-bilingue")
+        pg.get_by_role("button", name="Fechar", exact=True).click()
+        recorte(pg, "#insignias-missoes", "brasao-bilingue")
+        recorte(pg, "#insignias-missoes", "brasao-bilingue-celular", celular=True)
         pg.get_by_role("tab", name=re.compile("Redes")).click()
         # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
         pg.locator(".insignia-botao", has_text="YouTube").click()
@@ -662,6 +736,9 @@ def main(fotos=None):
         expect(vit.locator(".secao-trabalho")).to_have_count(4)   # Passo a passo + Junior, Pleno e Senior
         expect(vit.locator(".secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".itens .item")).to_have_count(3)
         expect(vit.locator(".secao-trabalho", has=pg.locator("h2", has_text="Sênior")).locator(".itens .item")).to_have_count(3)
+        # a dica de apoio como vitrine: so o chamado j1 tem short no videos.json de teste
+        expect(vit.locator(".dica-apoio-vitrine:visible")).to_have_count(1)
+        expect(vit.locator(".dica-apoio-vitrine:visible summary")).to_have_text("💡 Dica de apoio (grátis)")
         expect(vit.locator(".titulo-item", has_text="mostra mais de três vezes o que o financeiro fechou")).to_have_count(1)
         expect(vit.locator(".acoes-item")).to_have_count(0)   # modo vitrine: sem botao de acao em cada chamado
         expect(pg.locator("a.mapa-botao")).to_have_attribute("href", "#/d/jornada_dados_modelagem")
@@ -1022,6 +1099,20 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
     assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "o Meu trabalho no site estoura a largura do celular"
     foto(pg, "site-meu-trabalho")
+    # a dica de apoio como vitrine: o chamado j1 do curso com titulos de negocio mostra o short e o artigo, grátis
+    pg.evaluate("location.hash = '#/t/jornada_dados_ingestao'")
+    dica = pg.locator(".trabalho.vitrine .dica-apoio-vitrine:visible")
+    expect(dica).to_have_count(1)
+    dica.locator("summary").click()
+    expect(dica).to_contain_text("Grátis: explica o conceito por trás do chamado, não a resposta.")
+    expect(dica).to_contain_text("Por que o JOIN duplica linhas?")
+    expect(dica).to_contain_text("Chaves e junções, sem mistério")
+    assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a dica de apoio estoura a largura do celular"
+    dica.scroll_into_view_if_needed()
+    foto(pg, "site-dica-de-apoio")
+    # a Bilingue na lista de insignias do site (todas ganhas no nivel do Mestre)
+    pg.evaluate("location.hash = '#/liga'")
+    expect(pg.locator(".insignias li.ganhou", has_text="Bilíngue")).to_have_count(1)
     # a trilha no topo do roteiro (#/d/liga_teste/) no site: as mesmas pecas da vitrine, tudo concluido, fechado por padrao
     pg.evaluate("location.hash = '#/d/liga_teste/'")
     expect(pg.locator(".roteiro .md h1")).to_be_visible()
@@ -1040,6 +1131,16 @@ def site_aluno(nav, foto, tmp):
     pg.evaluate("location.hash = '#/d/liga_teste/trilha/1/README.md'")
     expect(pg.locator(".roteiro .md h1")).to_be_visible()
     expect(pg.locator(".roteiro-trilha")).to_have_count(0)
+    # o short da etapa tambem no site (o mesmo videos.json, em dados/videos.json): toca ali mesmo
+    pg.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(content_type="text/html", body="<p>video de mentira</p>"))
+    pg.evaluate("location.hash = '#/d/liga_teste/trilha/2/README.md'")
+    expect(pg.locator(".roteiro .md h1")).to_contain_text("Etapa 2")
+    expect(pg.locator(".videos-etapa")).to_contain_text("Por que a primeira consulta devolve tudo?")
+    pg.locator(".videos-etapa .video-cartao-abrir").click()
+    expect(pg.locator(".videos-etapa iframe")).to_have_attribute("src", re.compile(r"^https://www\.youtube-nocookie\.com/embed/CurtoEtapa02\?"))
+    assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "o short da etapa estoura a largura do celular"
+    pg.wait_for_timeout(300)
+    foto(pg, "site-roteiro-short-da-etapa", full=True)
     pg.evaluate("location.hash = '#/t/liga_teste'")
     # revisao PR 48, item 3: um curso com etapas extra (Modelagem DS: 9 etapas, 3 extra) conta no Iniciante só as
     # 6 que valem token, como o trabalho.py — não 9. O nó Iniciante da trilha mostra "6 de 6", nunca "9 de 9".

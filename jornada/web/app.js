@@ -1008,8 +1008,13 @@
         h('p', null, 'Este arquivo não abre aqui. ', h('a', { href: arquivoBruto, download: '' }, 'Baixar o arquivo')));
     }
 
-    E.doc = { id: d.id, caminho: ctx.caminho, raiz: r.raiz, videos: r.videos, sumario: r.sumario, tipo: doc.tipo };
     const ehRoteiro = doc.tipo === 'markdown' || doc.tipo === 'notebook';
+    // o short da etapa (videos.json), logo abaixo do titulo do roteiro dela; sem o arquivo, a pagina abre igual
+    const apoio = ehRoteiro ? blocoVideosEtapa(await carregarVideos(), d.id, ctx.caminho) : null;
+    const depois = lerRota();
+    if (depois.id !== rota.id || (depois.caminho || inicioDe(d)) !== caminho) return;   // o aluno saiu enquanto os videos chegavam
+    if (apoio) { const t1 = r.raiz.querySelector('h1'); if (t1) t1.after(apoio); else r.raiz.prepend(apoio); }
+    E.doc = { id: d.id, caminho: ctx.caminho, raiz: r.raiz, videos: r.videos, sumario: r.sumario, tipo: doc.tipo };
     const pe = ehRoteiro ? h('div', { class: 'roteiro-pe', id: 'j-pe' }) : null;
     // no inicio do roteiro, a trilha da disciplina vem antes do README (a mesma do cartao/obstaculo)
     const trilha = ehRoteiro && ctx.caminho === d.inicio ? trilhaDoRoteiro(d) : null;
@@ -1193,6 +1198,99 @@
       } }, feita ? 'Desmarcar' : 'Marcar esta página como concluída'),
       feita ? 'Página concluída. Ela aparece com ✓ nos roteiros que apontam para cá.'
         : proximaPagina() ? 'Ao marcar, você segue para a próxima página do roteiro.' : 'Ao marcar, você volta para a tela anterior.');
+  }
+
+  // ----------------------------------------------------- videos e artigos do catalogo (videos.json)
+  // O videos.json (gerado por `python3 -m jornada.videos`) diz que short e que artigo vai em cada etapa e em cada
+  // chamado. Os titulos vem do catalogo do canal e do Medium, nunca daqui. No app a leitura e /api/videos; no site,
+  // dados/videos.json. Nada aqui custa tokens nem conta como dica vista ou como video visto.
+  let videosPromessa = null;
+  function carregarVideos() {
+    if (!videosPromessa) videosPromessa = api('GET', 'videos').then((v) => (v && v.cursos) || {}).catch(() => { videosPromessa = null; return {}; });
+    return videosPromessa;
+  }
+
+  const idVideoValido = (id) => /^[\w-]{6,20}$/.test(String(id || ''));
+  const urlArtigoValida = (u) => /^https:\/\/([\w-]+\.)*medium\.com\//.test(String(u || ''));
+
+  /** O que um grupo (uma etapa ou um chamado) mostra: so os shorts do canal e os artigos do Medium. */
+  function apoioDoGrupo(g) {
+    return { curtos: ((g && g.videos) || []).filter((v) => v.curto && idVideoValido(v.id)),
+      artigos: ((g && g.artigos) || []).filter((a) => urlArtigoValida(a.url)) };
+  }
+
+  /** O short na tela: um cartao com o titulo do catalogo; so ao clicar o YouTube (youtube-nocookie) carrega ali mesmo. */
+  function cartaoVideo(v) {
+    const url = 'https://www.youtube.com/shorts/' + v.id;
+    const caixa = h('div', { class: 'video-cartao' });
+    const abrir = () => {
+      caixa.classList.add('tocando');
+      caixa.replaceChildren(
+        h('div', { class: 'video-cartao-quadro' }, h('iframe', {
+          src: urlDoPlayer({ id: v.id, lista: '' }), title: v.titulo, loading: 'lazy',
+          allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
+          referrerpolicy: 'strict-origin-when-cross-origin',
+        })),
+        h('div', { class: 'video-cartao-pe' }, h('span', { class: 'titulo' }, v.titulo),
+          h('a', { class: 'botao-leve', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'YouTube ↗')));
+    };
+    caixa.append(h('button', { class: 'video-cartao-abrir', type: 'button', onclick: abrir, title: 'Assistir aqui' },
+      h('span', { class: 'video-cartao-play', 'aria-hidden': 'true' }, '▶'),
+      h('span', { class: 'video-cartao-texto' }, h('b', null, v.titulo), h('small', null, 'Short do canal · toque para assistir aqui'))));
+    return caixa;
+  }
+
+  function linkArtigo(a) {
+    return h('p', { class: 'artigo-apoio' }, '📰 Artigo no Medium: ', h('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer' }, a.titulo + ' ↗'));
+  }
+
+  /** O short da etapa, no alto do roteiro dela (a pasta da etapa e a chave do videos.json). Sem short, sem bloco. */
+  function blocoVideosEtapa(cursos, id, caminho) {
+    const etapas = ((cursos[id] || {}).etapas) || {};
+    const partes = String(caminho || '').split('/');
+    const chave = Object.keys(etapas).find((k) => partes.includes(k) || (/^\d+$/.test(k) && partes.some((p) => p.startsWith(k.padStart(2, '0') + '_'))));
+    if (!chave) return null;
+    const { curtos, artigos } = apoioDoGrupo(etapas[chave]);
+    if (!curtos.length && !artigos.length) return null;
+    return h('section', { class: 'videos-etapa' },
+      curtos.length ? h('p', { class: 'videos-etapa-titulo' }, curtos.length > 1 ? '🎬 Shorts desta etapa' : '🎬 Short desta etapa') : null,
+      curtos.map(cartaoVideo), artigos.map(linkArtigo));
+  }
+
+  /** A «Dica de apoio (grátis)» de um chamado: o short e o artigo que explicam o conceito, nunca a resposta. */
+  function conteudoDicaApoio(g) {
+    const { curtos, artigos } = apoioDoGrupo(g);
+    if (!curtos.length && !artigos.length) return null;
+    return h('div', { class: 'dica-apoio-corpo' }, curtos.map(cartaoVideo), artigos.map(linkArtigo));
+  }
+
+  /** O quadro ao lado das 3 dicas de codigo. Nao e dica: nao custa tokens e nao conta como dica vista.
+   *  Nasce escondido e aparece quando o videos.json chega, se o chamado tiver short ou artigo. */
+  function caixaDicaApoio(d, c) {
+    const caixa = h('div', { class: 'caixa dica-apoio', hidden: true, dataset: { chamado: c.id } });
+    carregarVideos().then((cursos) => {
+      const corpo = conteudoDicaApoio((((cursos[d.id] || {}).chamados) || {})[c.id]);
+      if (!corpo) return;
+      caixa.append(h('h3', null, '💡 Dica de apoio (grátis)'),
+        h('p', { class: 'noar-nota' }, 'Esta dica é grátis: o material explica o conceito por trás do chamado, não a resposta. Ela não conta como dica vista e não tira ' + TOKENS + '.'),
+        corpo);
+      caixa.hidden = false;
+    });
+    return caixa;
+  }
+
+  /** O mesmo conteudo na vitrine (site e obstaculo): um «💡 Dica de apoio (grátis)» que abre dentro do chamado. */
+  function dicaApoioVitrine(d, c) {
+    const det = h('details', { class: 'dica-apoio-vitrine', hidden: true, dataset: { chamado: c.id } });
+    carregarVideos().then((cursos) => {
+      const corpo = conteudoDicaApoio((((cursos[d.id] || {}).chamados) || {})[c.id]);
+      if (!corpo) return;
+      det.append(h('summary', null, '💡 Dica de apoio (grátis)'),
+        h('p', { class: 'noar-nota' }, 'Grátis: explica o conceito por trás do chamado, não a resposta. Não conta como dica vista e não tira ' + TOKENS + '.'),
+        corpo);
+      det.hidden = false;
+    });
+    return det;
   }
 
   // ----------------------------------------------------------------- video
@@ -2957,7 +3055,7 @@
       class: 'item' + (c.estado === 'resolvido' ? ' feito' : c.estado === 'aberto' || c.estado === 'pausado' ? ' andando' : c.estado === 'trancado' ? ' trancado' : ''),
     },
       h('span', { class: 'estado-icone', 'aria-hidden': 'true' }, icone[c.estado]),
-      h('span', { class: 'titulo-item' }, h('code', null, c.id), c.titulo, vitrine ? null : h('span', { class: 'sub-item' }, '📨 ' + (c.de || 'a Liga'),
+      h('span', { class: 'titulo-item' }, h('code', null, c.id), c.titulo, vitrine ? dicaApoioVitrine(d, c) : null, vitrine ? null : h('span', { class: 'sub-item' }, '📨 ' + (c.de || 'a Liga'),
         c.estado === 'aberto' ? ' · relógio andando' : c.estado === 'pausado' ? ' · pausado em ' + duracao(c.segundos) : '')),
       h('span', { class: 'valor' }, c.estado === 'resolvido' ? ['rendeu ', moeda(c.moedas)] : ['vale ', moeda(c.vale)]),
       vitrine ? null : h('span', { class: 'acoes-item' }, c.estado === 'trancado' ? null
@@ -3057,6 +3155,7 @@
           : h('a', { class: 'botao', href: rotaTrabalho(d.id), style: 'text-decoration:none' }, 'Voltar ao Meu trabalho'),
         c.dicas < c.dicas_existem ? h('button', { class: 'botao-2', type: 'button', onclick: () => pedirDica(d, c) }, 'Ver a dica ' + (c.dicas + 1) + ' (grátis agora)') : null));
       if (c.dicas_vistas.length) raiz.append(caixaDicas(d, c, true));
+      raiz.append(caixaDicaApoio(d, c));
       return raiz;
     }
 
@@ -3071,7 +3170,7 @@
       h('div', { class: 'faixas' }, faixas),
       h('button', { class: 'botao-2', type: 'button', onclick: () => mexerNoRelogio(d, c, c.rodando ? 'pausar' : 'continuar') }, c.rodando ? '❚❚ Pausar' : '▶ Continuar'));
     const conferindo = W.rodando.has('c:' + c.id);
-    raiz.append(h('div', { class: 'paineis-chamado' }, relogio, caixaDicas(d, c, false)),
+    raiz.append(h('div', { class: 'paineis-chamado' }, relogio, h('div', { class: 'coluna-dicas' }, caixaDicas(d, c, false), caixaDicaApoio(d, c))),
       h('div', { class: 'acoes-chamado' },
         h('button', { class: 'botao', type: 'button', disabled: conferindo || !ambienteNoAr(d.id), 'data-precisa-ambiente': d.id, onclick: () => rodarNoTrabalho(d, 'c:' + c.id, 'conferir', { c: c.id }) },
           conferindo ? 'Conferindo…' : 'Conferir'),
@@ -3391,6 +3490,8 @@
   const ICONE_INSIGNIA = {
     recruta: '<path d="M5 11l7-5 7 5"/><path d="M5 17l7-5 7 5"/>',
     base_propria: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 14l2 2-2 2M13 18h3"/>',
+    // PROVISORIA (ver BILINGUE no trabalho.py): dois baloes de conversa
+    bilingue: '<path d="M3 4h11a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 14 12H8l-3.5 3v-3H3a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 3 4z"/><path d="M9 15.5v1A1.5 1.5 0 0 0 10.5 18H16l3.5 3v-3H21a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 21 12.5h-2.5"/>',
     treino: '<path d="M4 12.5l5 5L20 6.5"/>',
     humildade: '<path d="M12 21v-9"/><path d="M12 12C12 8 9.5 6 5 6c0 4 2.5 6 7 6z"/><path d="M12 14.5c0-3.6 2.4-5.5 6.5-5.5 0 3.6-2.4 5.5-6.5 5.5z"/><path d="M7 21h10"/>',
     sozinho: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/><path d="M4 4l16 16"/>',
@@ -3497,6 +3598,12 @@
         h('li', null, 'Leia os 4 capítulos de O Despertar do Bit, aqui na página da Liga.'),
         h('li', null, 'No chat, peça ao Cogno a pergunta sobre a saga.'),
         h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
+      caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.id === 'bilingue') {
+      passos.push(h('ol', { class: 'insignia-passos' },
+        h('li', null, 'Leia um artigo em inglês.'),
+        h('li', null, comChat('No chat do Cogno, converse sobre o artigo, em inglês.')),
+        h('li', null, 'Se o Cogno achar que você leu e entendeu, ele responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'segredo') {
       passos.push(h('p', { class: 'noar-nota' }, 'Não há tarefa escrita: cada Guardião precisa descobrir este mandamento por si próprio. Quem o cumpre recebe a insígnia do Cogno.'));

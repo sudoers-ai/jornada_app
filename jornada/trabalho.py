@@ -1191,6 +1191,13 @@ def ler_chave(texto: str) -> Dict[str, Any]:
 # nada acende antes de o Cogno confirmar o nivel (o credito de trabalho colado cobre o que foi feito).
 # As das redes so o Cogno entrega: o aluno comenta com o seu # de heroi e o Cogno confere.
 # (id no app, nome, como ganhar, grupo, numero no BRASAO-). Os numeros sao contrato com o Cogno.
+# A insignia Bilingue: ler um artigo em ingles e conversar sobre ele com o Cogno, em ingles. So a insignia, sem tokens
+# (como toda insignia de regra: o Cogno entrega um BRASAO- com este numero). PROVISORIA: o Cogno ainda vai fechar o numero
+# e o nome. Para trocar, mude aqui (id, nome, numero) e a arte em ICONE_INSIGNIA.bilingue, no app.js; no site ela nasce
+# sozinha desta linha. (id, nome, como, grupo, numero)
+BILINGUE = ("bilingue", "🇬🇧 Bilíngue",
+            "Leu um artigo em inglês e conversou sobre ele com o Cogno, em inglês. Só a insígnia: ela não rende tokens de conhecimento.",
+            "missoes", 33)
 INSIGNIAS = (
     ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
     ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
@@ -1198,6 +1205,7 @@ INSIGNIAS = (
     # a etapa do catalogo com "insignia": em Primeiros passos, instalar a Jornada com os proprios comandos
     ("base_propria", "Base própria", "Instalou a Jornada na própria máquina, com os próprios comandos: a etapa 1 de Primeiros passos, conferida.",
      "missoes", 27),
+    BILINGUE,
     ("treino", "Treino completo", "Fez o passo a passo inteiro de uma disciplina, confirmado pelo Cogno.", "resiliencia", 1),
     ("humildade", "Humildade", "Começou do zero: fez o passo a passo inteiro de SQL do zero e de Python do zero, confirmado pelo Cogno.",
      "resiliencia", 19),

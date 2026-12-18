@@ -708,6 +708,25 @@ class Caminho(Ambiente):
         base = [i for i in r["insignias"] if i["grupo"] not in ("professor", "jornadas") and i["id"] not in ("recrutador", "segredo", "nova")]
         self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
 
+    def test_insignia_bilingue(self):
+        """A Bilingue (provisoria, trabalho.BILINGUE): o Cogno entrega com o numero dela; so a insignia, sem tokens."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        antes = trabalho.resumo(self.cat, pasta, DIA)
+        i0 = next(i for i in antes["insignias"] if i["id"] == "bilingue")
+        self.assertEqual((i0["nome"], i0["grupo"], i0["ganhou"]), ("🇬🇧 Bilíngue", "missoes", False))
+        self.assertIn("artigo em inglês", i0["como"])
+        self.assertIn("conversou sobre ele com o Cogno, em inglês", i0["como"])
+        self.assertEqual(trabalho.BILINGUE[4], 33)
+        self.assertEqual(len({i[4] for i in trabalho.INSIGNIAS}), len(trabalho.INSIGNIAS))   # numero repetido trocaria duas insignias
+        r = trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", trabalho.BILINGUE[4], frase="Well read!"), DIA)
+        self.assertEqual((r["brasao"], r["mensagem"]), ("regra", "Insígnia 🇬🇧 Bilíngue! O Cogno confirmou."))
+        depois = trabalho.resumo(self.cat, pasta, DIA)
+        i1 = next(i for i in depois["insignias"] if i["id"] == "bilingue")
+        self.assertEqual((i1["ganhou"], i1["frase"]), (True, "Well read!"))
+        self.assertEqual([d["saldo"] for d in depois["disciplinas"]], [d["saldo"] for d in antes["disciplinas"]])   # sem tokens
+        self.assertEqual(depois["resiliencia"], antes["resiliencia"])
+
     def test_brasao_heroi(self):
         """O código de Herói é um BRASAO- decisão com o valor reservado: vira a mensagem de Herói e NÃO conta
         como insígnia de professor (nem para «Honra e dignidade», borda ou título)."""
