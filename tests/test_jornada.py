@@ -61,28 +61,11 @@ class Conteudo(Base):
         cat = disciplinas.carregar_catalogo()
         self.assertNotIn("mapa_em_breve", cat)
         dados = json.loads((caminhos.WEB / "mapa_em_breve.json").read_text(encoding="utf-8"))
-        cartoes = dados["cartoes"]
-        self.assertEqual(len(cartoes), 23)
-        ids = [c["id"] for c in cartoes]
-        self.assertEqual(len(set(ids)), 23)
-        # nome de jornada, frase do obstaculo, nome oficial e as etapas (para o total do Mestre); nada de planejamento privado
-        for c in cartoes:
-            self.assertLessEqual({"id", "titulo", "modulo", "nome", "obstaculo", "etapas"}, set(c))
-            self.assertLessEqual(set(c), {"id", "titulo", "modulo", "nome", "obstaculo", "etapas", "gratuito"})
-            self.assertIn(c["modulo"], (0, 1, 2, 3, 4, 5))
-            self.assertTrue(c["nome"] and c["obstaculo"] and c["titulo"])
-            self.assertIsInstance(c["etapas"], int)
-            self.assertGreater(c["etapas"], 0)
-        # os nomes de jornada nao repetem nem sao os 6 que ja existem
-        existentes = {d["jornada"]["nome"].lower() for d in cat["disciplinas"] if (d.get("jornada") or {}).get("nome")}
-        nomes = [c["nome"].lower() for c in cartoes]
-        self.assertEqual(len(set(nomes)), 23)
-        self.assertFalse(existentes & set(nomes))
-        # os dois projetos finais fecham o ultimo capitulo (modulo 5, "O retorno com o elixir")
-        self.assertEqual(sum(1 for c in cartoes if c["modulo"] == 5), 2)
-        # nenhum id ja tem cartao de verdade no catalogo (o mesmo id no catalogo venceria)
-        com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
-        self.assertFalse(com_jornada & set(ids))
+        # os 23 cursos da Fase 3 foram liberados no catalogo: nao sobrou nenhum "em breve" no Mapa
+        self.assertEqual(dados["cartoes"], [])
+        # os nomes de jornada do catalogo nao se repetem
+        nomes = [d["jornada"]["nome"].lower() for d in cat["disciplinas"] if (d.get("jornada") or {}).get("nome")]
+        self.assertEqual(len(set(nomes)), len(nomes))
 
     def test_nomes_de_jornada_do_capitulo_0(self):
         # o capitulo 0 do Mapa (os gratuitos, a trilha Fundamentos) mostra um nome de jornada em cada cartao
@@ -105,12 +88,13 @@ class Conteudo(Base):
 
     def test_perfis_ampliados_preservam_insignia(self):
         # Data Scientist com todas as 15 DS, Governança no Data Engineer, jornada_dados no Analytics Engineer.
-        # Como esses perfis ainda têm curso "em breve", a insígnia é só do Mestre (que conclui tudo): nenhum
-        # aluno da Liga podia tê-la, então somar disciplinas não derruba insígnia de ninguém (regra do Linux).
+        # Os 23 da Fase 3 estao no catalogo, mas trancados pelo Cogno (liberacao="cogno"): o aluno ainda nao
+        # pode instalar nem concluir, entao cada perfil tem curso que so o Mestre fecha e a insígnia é só do
+        # Mestre; somar disciplinas não derruba insígnia de ninguém (regra do Linux).
         cat = disciplinas.carregar_catalogo()
-        em_breve = {e["id"] for e in cat.get("em_breve", [])}
+        travadas = {d["id"] for d in cat["disciplinas"] if d.get("liberacao") == "cogno"}
         trilhas = {t["id"]: t for t in cat["trilhas"]}
-        todas = {d["id"] for d in cat["disciplinas"]} | em_breve
+        todas = {d["id"] for d in cat["disciplinas"]} | {e["id"] for e in cat.get("em_breve", [])}
         jornadas = {t["insignia"]: t["disciplinas"] for t in cat["trilhas"] if t.get("insignia")}
         esperado = {
             "data_scientist": {"jornada_dados_ds_deep_learning", "jornada_dados_ds_series_temporais", "jornada_dados_ds_ia_analytics", "jornada_dados_mlops", "jornada_dados_ds_storytelling"},
@@ -120,7 +104,7 @@ class Conteudo(Base):
         for pid, novos in esperado.items():
             ids = trilhas[pid]["disciplinas"]
             self.assertLessEqual(novos, set(ids), pid)              # a ampliação entrou
-            self.assertTrue(any(i in em_breve for i in ids), pid)  # ainda tem "em breve": insígnia só do Mestre
+            self.assertTrue(any(i in travadas for i in ids), pid)  # ainda tem curso trancado pelo Cogno: insígnia só do Mestre
             self.assertTrue(all(x in todas for x in jornadas[pid]), pid)  # o Mestre continua ganhando a insígnia
         self.assertEqual(len(trilhas["data_scientist"]["disciplinas"]), 15)
 

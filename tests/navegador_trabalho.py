@@ -324,8 +324,9 @@ def main(fotos=None):
         expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
         pg.locator(".home-visoes .mapa-aba", has_text="O chamado").click()
         cap1 = pg.locator(".home-visoes .mapa-painel:visible")
-        expect(cap1.locator(".jornada-numeros")).to_contain_text("3 no ar")
-        expect(cap1.locator(".jornada-numeros")).to_contain_text("7 em breve")
+        # os 23 cursos da Fase 3 foram liberados: o capitulo "O chamado" agora tem 10 cursos no ar (nenhum em breve)
+        expect(cap1.locator(".jornada-numeros")).to_contain_text("10 no ar")
+        expect(cap1.locator(".jornada-numeros")).not_to_contain_text("em breve")
         foto(pg, "home-mapa-recolhido")
         # os cartões do capítulo são os mesmos da trilha, com a linha "ver o obstáculo" e a numeração
         expect(cap1.locator(".mapa-cartao-env")).to_have_count(10)
@@ -350,8 +351,9 @@ def main(fotos=None):
         pg.get_by_role("tab", name=re.compile("Machine Learning")).click()
         expect(pg.locator("#jornada-machine_learning h2")).to_have_text("Jornada Machine Learning")
         expect(pg.locator("#jornada-machine_learning .jornada-badge")).to_contain_text("Badge Machine Learning")
-        expect(pg.locator("#jornada-machine_learning .cartao.em-breve", has_text="Deep learning")).to_be_visible()
-        expect(pg.locator("#jornada-machine_learning .cartao.em-breve button")).to_have_count(0)
+        dl = pg.locator("#jornada-machine_learning .cartao", has_text="Deep learning")
+        expect(dl.locator(".cogno-travado")).to_contain_text("Liberado com o código do Cogno")   # trancado pelo Cogno, sem botão de instalar
+        expect(dl.get_by_role("button", name="Instalar")).to_have_count(0)
         foto(pg, "jornadas")
         pg.get_by_role("tab", name=re.compile("DBRE")).click()
         expect(pg.locator("#jornada-dbre .cartao")).to_have_count(5)
@@ -529,8 +531,8 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/mapa")
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
         expect(pg.locator(".mapa-ordem")).to_contain_text("A ordem é uma sugestão")
-        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 11   # 10 de antes + o Linux do zero (agora no ar)
-        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 23    # os 23 cursos de carreira ainda em breve
+        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 34   # 11 + os 23 cursos da Fase 3 liberados no catalogo
+        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 0     # nenhum curso em breve: os 23 foram liberados
         expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
         # o capítulo 0 "O mundo comum": os gratuitos, o Linux do zero (no ar) e cada cartão com "ver o obstáculo"
         pg.locator(".mapa-aba", has_text="O mundo comum").click()
@@ -544,14 +546,13 @@ def main(fotos=None):
         expect(cap.locator(".mapa-cartao-env")).to_have_count(10)
         expect(cap.locator(".mapa-cartao-jornada", has_text="O faturamento que não bate")).to_have_count(1)
         foto(pg, "mapa-pc")
-        # fix 3: os cursos "em breve" (do catalogo.em_breve, sem jornada) ganham o nome de jornada e o
-        # obstáculo de mapa_em_breve.json, juntados pelo id, como os cursos do catálogo
-        gov = cap.locator(".mapa-cartao-env.em-breve", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_governanca$")))
+        # os cursos da Fase 3 foram liberados no catalogo: cartao de verdade, com o nome de jornada e o obstaculo
+        gov = cap.locator(".mapa-cartao-env", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_governanca$")))
         expect(gov.locator(".mapa-cartao-jornada")).to_have_text("O dado que ninguém assume")
         gov.locator(".mapa-cartao-obst").click()
         expect(pg.locator(".mapa-curso h1")).to_have_text("O dado que ninguém assume")
         expect(pg.locator(".mapa-curso .crono-sub")).to_contain_text("Dois relatórios mostram números diferentes")
-        expect(pg.locator(".mapa-curso-chamada .cartao.em-breve")).to_have_count(1)
+        expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         pg.goto(url.split("?")[0] + "#/mapa")
         pg.locator(".mapa-aba", has_text="O chamado").click()
         cap = pg.locator(".mapa-painel:visible")
@@ -713,6 +714,19 @@ def main(fotos=None):
         etq_over = pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")
         expect(etq_over).to_contain_text("🪙 1.916")
         expect(etq_over).not_to_contain_text(" de ")
+        # os 23 cursos da Fase 3 ficam trancados no app do aluno: cadeado, texto do Cogno e sem botão de instalar
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.get_by_role("tab", name=re.compile("Data Engineer")).click()
+        gov = pg.locator("#jornada-data_engineer .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_governanca$")))
+        expect(gov.locator(".cogno-travado")).to_contain_text("Liberado com o código do Cogno")
+        expect(gov.get_by_role("button", name="Instalar")).to_have_count(0)
+        foto(pg, "app-cadeado-cogno")
+        # a página da disciplina também mostra o cadeado, sem botão de instalar
+        pg.goto(url.split("?")[0] + "#/d/jornada_dados_governanca")
+        expect(pg.locator(".cogno-travado-nota")).to_contain_text("Liberado com o código do Cogno")
+        expect(pg.get_by_role("button", name="Instalar esta disciplina")).to_have_count(0)
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)

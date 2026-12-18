@@ -170,8 +170,10 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   encolhe: por curso da lista, o site usa o maior número de etapas entre a lista e o catálogo (ou o em breve) de agora, pela mesma
   `trabalho.maximo_por_etapas` (`site._total_mestre`). Some um curso do catálogo ou mude as etapas e o total não cai; um curso novo só
   soma quando entra na lista — **quem acrescenta um curso atualiza `mestre_cursos.json` no mesmo commit** (um teste cobra isso). O total
-  de hoje são 62.105. O grupo «em construção» da vitrine continua vindo de **`jornada/web/mapa_em_breve.json`**, um arquivo à parte,
-  **nunca** o `catalogo.json` (de que o Cogno depende). Os textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
+  de hoje são 62.145 (os 23 cursos da Fase 3 entraram no catálogo; o total nunca encolhe). O grupo «em construção» da vitrine vem de
+  **`jornada/web/mapa_em_breve.json`**, um arquivo à parte, **nunca** o `catalogo.json` (de que o Cogno depende); hoje ele está **vazio**
+  (`cartoes: []`), porque todos os cursos da Fase 3 já foram liberados — o arquivo e o mecanismo ficam para a próxima disciplina em breve. Os
+  textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
 - **`#/como`** é "Como a Jornada funciona": nota, títulos e certificados, moedas e insígnias, e os grupos, na voz da Liga e sem nomes
   técnicos. A página monta a partir de `jornada/web/como_funciona.md` com um leitor mínimo de Markdown (`##`/`###`, parágrafos, listas
   `- ` e `**negrito**`, em nós do DOM, sem biblioteca nem `innerHTML`). O mesmo `.md` é publicado na raiz do site (o gerador copia
@@ -322,7 +324,10 @@ O `cenarios/README.md` de cada um explica o contrato em detalhe.
 }
 ```
 
-`"repo": null` mostra "Em breve". Uma etapa pode ter `insignia` (o id de uma das `INSIGNIAS`): a insígnia
+`"repo": null` mostra "Em breve". Um campo `"liberacao": "cogno"` libera o curso **no site** (cartão, trilha e roteiro como os de hoje, o
+Mestre o conta no total), mas **no app do aluno** ele fica trancado: cadeado e o texto «Liberado com o código do Cogno», sem botão de instalar
+(até o Cogno passar a emitir esse código). É um campo só, lido por `travadoCogno(d)` no `app.js` (nunca lógica espalhada); fora do modo SITE e
+sem estar instalado, não há como instalar. Uma etapa pode ter `insignia` (o id de uma das `INSIGNIAS`): a insígnia
 acende quando a etapa é conferida. É assim que a etapa 1 de Primeiros passos, instalar a Jornada na própria
 máquina com os próprios comandos, dá a Base própria.
 
