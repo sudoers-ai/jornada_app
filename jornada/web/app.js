@@ -360,7 +360,7 @@
       SITE && !HEROI ? destaquePrimeirosPassos() : null, painelAluno(), SITE ? null : h('div', { id: 'j-maquina' }));
     // as jornadas, em abas proprias: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
     // Uma disciplina pode estar em mais de uma; a que ainda nao tem repositorio aparece em breve.
-    const breve = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
+    const breve = (E.inicio.em_breve || []).map(itemEmBreve);
     const achar = (id) => disciplinas.find((d) => d.id === id) || breve.find((e) => e.id === id);
     const jornadas = trilhas.map((t) => ({ t, itens: (t.disciplinas || []).map(achar).filter(Boolean) })).filter((j) => j.itens.length);
     if (jornadas.length) caixa.append(painelVisoes(jornadas));
@@ -823,7 +823,7 @@
   // jornada (quando houver) e o link "ver o obstáculo", e o "Comece aqui" no Primeiros Passos.
   function envolverMapa(d, n) {
     const card = d.emBreve ? cartaoEmBreve(d) : cartao(d);
-    const nome = !d.emBreve && d.jornada && d.jornada.nome;
+    const nome = d.jornada && d.jornada.nome;
     const comece = d.id === PRIMEIROS_PASSOS;
     const linha = h('div', { class: 'mapa-cartao-linha' },
       h('span', { class: 'mapa-cartao-num', 'aria-hidden': 'true' }, String(n)),
@@ -4783,6 +4783,32 @@
   // depende). Cada cartão traz só o nome de jornada, a frase do obstáculo e o nome oficial (letra
   // menor), com o selo "em breve" e sem link. O campo "modulo" segue a mesma convenção dos capítulos
   // (5 = projeto final). Carregado uma vez; se o id entrar no catálogo, o cartão "em breve" some.
+  let _emBreveJornada = null;
+  // mapa_em_breve.json tem a vitrine (nome de jornada, obstáculo) dos cursos "em breve", à parte do catalogo.json;
+  // carregamos uma vez e juntamos ao item "em breve" pelo id, para o Mapa e a página do obstáculo mostrarem o mesmo
+  // que os cursos do catálogo. Sem o arquivo, os cartões em breve ficam só com o que veio do catálogo.
+  async function carregarEmBreveJornada() {
+    if (_emBreveJornada) return _emBreveJornada;
+    _emBreveJornada = {};
+    try {
+      const resp = await fetch(new URL('mapa_em_breve.json', location.href));
+      if (!resp.ok) return _emBreveJornada;
+      const dados = await resp.json();
+      for (const c of (dados && dados.cartoes) || []) {
+        if (!c || !c.id) continue;
+        const j = {};
+        for (const k of ['nome', 'obstaculo', 'promessa', 'aprende', 'problemas']) if (c[k]) j[k] = c[k];
+        _emBreveJornada[c.id] = j;
+      }
+    } catch (e) { /* sem o arquivo, segue só com o catálogo */ }
+    return _emBreveJornada;
+  }
+  /** Um item "em breve" (de E.inicio.em_breve) com a vitrine do mapa_em_breve.json juntada pelo id. */
+  function itemEmBreve(e) {
+    const j = _emBreveJornada && _emBreveJornada[e.id];
+    return Object.assign({ emBreve: true }, e, j ? { jornada: j } : {});
+  }
+
   const FRASE_ORDEM = 'A ordem é uma sugestão: você pode abrir qualquer curso. Só o Primeiros Passos vem antes de todos, porque é ele que instala a Jornada.';
 
   // Os capítulos do Mapa (a jornada do herói). O conteúdo é a mesma trilha da visão por perfis, só agrupada
@@ -4799,7 +4825,7 @@
    *  por capítulo. O capítulo 0 segue a ordem da trilha Fundamentos; os demais, a ordem do programa (DE, DS). */
   function mapaCapitulos() {
     const todas = E.inicio.disciplinas || [];
-    const breves = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
+    const breves = (E.inicio.em_breve || []).map(itemEmBreve);
     const achar = (id) => todas.find((d) => d.id === id) || breves.find((e) => e.id === id);
     const fund = (E.inicio.trilhas || []).find((t) => t.id === 'fundamentos');
     const ordem = (x) => { const m = (x.sigla || '').match(/^(D[ES])\s*(\d+)/); return m ? (m[1] === 'DE' ? 0 : 1) * 1000 + Number(m[2]) : 9999; };
@@ -4814,7 +4840,7 @@
   /** Acha um curso do Mapa pelo id, no ar ou em breve (para a página do obstáculo). */
   function acharCurso(id) {
     return (E.inicio.disciplinas || []).find((d) => d.id === id)
-      || (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e)).find((e) => e.id === id)
+      || (E.inicio.em_breve || []).map(itemEmBreve).find((e) => e.id === id)
       || null;
   }
 
@@ -4865,6 +4891,7 @@
     const NIVEIS_PROB = [['Júnior', 'junior'], ['Pleno', 'pleno'], ['Sênior', 'senior']];
     const pr = (j && j.problemas) || {};
     const temProblemas = NIVEIS_PROB.some(([, k]) => (pr[k] || []).length);
+    const temAprende = !!(j && Array.isArray(j.aprende) && j.aprende.length);
     const problemas = () => h('section', { class: 'mapa-lista mapa-problemas' },
       h('h2', null, 'Os problemas que você resolve'),
       NIVEIS_PROB.map(([rot, k]) => (pr[k] || []).length ? h('div', { class: 'mapa-nivel' },
@@ -4873,10 +4900,10 @@
     // a chamada do topo é o MESMO cartão da trilha (perfis): instalar, abrir, o passo a passo e o estado
     const chamada = h('div', { class: 'mapa-curso-chamada' }, d.emBreve ? cartaoEmBreve(d) : cartao(d));
     const corpo = h('div', { class: 'mapa-curso-corpo' },
-      j ? h('p', { class: 'mapa-promessa' }, j.promessa) : null,
+      j && j.promessa ? h('p', { class: 'mapa-promessa' }, j.promessa) : null,
       chamada,
-      j ? h('div', { class: 'mapa-duas-listas' },
-        lista('O que você aprende', j.aprende, 'mapa-aprende'),
+      (temAprende || temProblemas) ? h('div', { class: 'mapa-duas-listas' },
+        temAprende ? lista('O que você aprende', j.aprende, 'mapa-aprende') : null,
         temProblemas ? problemas() : null) : null,
       d.emBreve ? null : h('a', { class: 'botao-2 mapa-botao', href: '#/d/' + encodeURIComponent(d.id), style: 'text-decoration:none' }, 'Ver o passo a passo ▶'));
     const raiz = h('div', { class: 'trabalho cronologia mapa mapa-curso' }, topo, corpo, criador());
@@ -5052,6 +5079,7 @@
       $('j-principal').replaceChildren(h('div', { class: 'inicio' }, h('p', { class: 'vazio' }, e.message)));
       return;
     }
+    await carregarEmBreveJornada();
     navegar();
     ligarEventos();
     ligarNoAr();

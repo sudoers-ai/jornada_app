@@ -533,6 +533,17 @@ def main(fotos=None):
         expect(cap.locator(".mapa-cartao-env")).to_have_count(10)
         expect(cap.locator(".mapa-cartao-jornada", has_text="O faturamento que não bate")).to_have_count(1)
         foto(pg, "mapa-pc")
+        # fix 3: os cursos "em breve" (do catalogo.em_breve, sem jornada) ganham o nome de jornada e o
+        # obstáculo de mapa_em_breve.json, juntados pelo id, como os cursos do catálogo
+        gov = cap.locator(".mapa-cartao-env.em-breve", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_governanca$")))
+        expect(gov.locator(".mapa-cartao-jornada")).to_have_text("O dado que ninguém assume")
+        gov.locator(".mapa-cartao-obst").click()
+        expect(pg.locator(".mapa-curso h1")).to_have_text("O dado que ninguém assume")
+        expect(pg.locator(".mapa-curso .crono-sub")).to_contain_text("Dois relatórios mostram números diferentes")
+        expect(pg.locator(".mapa-curso-chamada .cartao.em-breve")).to_have_count(1)
+        pg.goto(url.split("?")[0] + "#/mapa")
+        pg.locator(".mapa-aba", has_text="O chamado").click()
+        cap = pg.locator(".mapa-painel:visible")
         # a página do obstáculo: a promessa, o cartão da trilha (os mesmos botões), as duas listas e o passo a passo
         cap.locator(".mapa-cartao-env", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).locator(".mapa-cartao-obst").click()
         expect(pg.locator(".mapa-curso h1")).to_have_text("O faturamento que não bate")
