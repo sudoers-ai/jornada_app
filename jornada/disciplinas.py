@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import caminhos, noar
+from . import caminhos, noar, trabalho
 
 ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 TAMANHO_MAX_TEXTO = 3 * 1024 * 1024
@@ -163,6 +163,8 @@ def situacao(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
         item["instalada"] = pasta.is_dir()
         item["disponivel"] = bool(d.get("repo"))
         item["caminho"] = str(pasta)
+        if d.get("avaliacao"):
+            item["tokens"] = trabalho.maximo_por_etapas(trabalho.etapas_que_contam(d["avaliacao"]))
         if item["instalada"]:
             item["commit"] = _git(pasta, "log", "-1", "--format=%h %cs")
             item["containers"] = no_ar.get(d["id"], 0)

@@ -249,6 +249,24 @@ def valor_item(nivel: str) -> int:
     return moedas(r["hora"], r["minutos"], r["dica"], 0, 0, 0)
 
 
+CHAMADOS_POR_NIVEL = 3
+
+
+def maximo_por_etapas(etapas: int) -> int:
+    """O teto de um curso, em tokens, pela mesma tabela do painel: cada etapa que conta no prazo e sem
+    dica, os chamados de carreira (3 por nivel, de Junior a Senior) e 1 pergunta do Cogno por nivel.
+    Sem numero solto: Modelagem (5 etapas) = 1.845, Machine Learning (11) = 1.965."""
+    iniciante = etapas * valor_item("iniciante")
+    chamados = CHAMADOS_POR_NIVEL * sum(valor_item(n) for n in NIVEIS[1:])
+    perguntas = PERGUNTAS_POR_NIVEL * sum(PADRAO[n]["pergunta"] for n in NIVEIS)
+    return iniciante + chamados + perguntas
+
+
+def etapas_que_contam(avaliacao: Dict[str, Any]) -> int:
+    """Quantas etapas da entrega contam no teto (as marcadas com "extra" nao contam)."""
+    return sum(1 for e in (avaliacao or {}).get("etapas", []) if not e.get("extra"))
+
+
 # ------------------------------------------------------------------- estado
 def _arquivo() -> Path:
     return caminhos.config() / "trabalho.json"

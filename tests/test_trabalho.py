@@ -1054,10 +1054,11 @@ class Site(Ambiente):
         self.assertIn("mestre_dados", {i["id"] for i in r["insignias"]})
         self.assertEqual(r["nivel_brasao"], 3)
         self.assertTrue(all(n["estado"] == "feito" for i in r["disciplinas"] for n in i["niveis"]))
-        # o total soma as disciplinas com entrega e os cursos "em breve" do Mapa, contados como concluidos pelo Mestre
+        # o total do Mestre vem da lista fixa (mestre_cursos.json) e nunca encolhe: continua 62.105,
+        # mesmo com só uma disciplina instalada; os "em breve" do Mapa entram no grupo de construção
         em_breve = sum(b["valor"] for b in r["em_breve_mestre"])
         self.assertEqual(em_breve, 45200)
-        self.assertEqual(r["total"], sum(i["maximo"] for i in r["disciplinas"]) + em_breve)
+        self.assertEqual(r["total"], 62105)
         self.assertEqual(r["liga"], {"saldo": 0, "creditos": []})
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))
         self.assertEqual([f["revelado"] for f in r["pergaminho"]], [False] * 4)   # o Pergaminho e o do Mestre, nada forcado

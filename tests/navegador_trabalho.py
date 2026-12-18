@@ -116,31 +116,38 @@ def main(fotos=None):
         pg.locator(".painel-aluno").wait_for()
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("15")
         expect(pg.locator(".caminho-moedas li", has_text="Etapas")).not_to_have_class(re.compile(r"\bfeito\b"))
-        # a home abre no Mapa da Jornada (a visao de quem chega pela primeira vez): os 4 capitulos recolhidos
+        # a home abre no Mapa da Jornada: os capítulos viram abas (como os perfis) e mostram os mesmos cartões da trilha
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(5)
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 9
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 24
-        expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
-        # o capítulo 0: os gratuitos de Fundamentos (3 no ar) e o Linux do zero (em breve), cada um com o selo gratuito
-        cap0 = pg.locator(".home-visoes .mapa-capitulo", has_text="O mundo comum")
-        expect(cap0.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
-        expect(cap0.locator(".mapa-capitulo-conta")).to_contain_text("1 em breve")
-        cap0.locator(".mapa-capitulo-cabeca").click()
-        expect(cap0.locator(".mapa-cartao-breve")).to_have_count(4)
-        expect(cap0.locator(".mapa-cartao-selo.gratuito")).to_have_count(4)
-        cap0.locator(".mapa-capitulo-cabeca").click()
-        capm = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
-        expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
-        expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("7 em breve")
-        capm.locator(".mapa-capitulo-cabeca").click()
-        expect(capm.locator(".mapa-cartao")).to_have_count(3)
-        expect(capm.locator(".mapa-cartao-breve")).to_have_count(7)
-        capm.locator(".mapa-capitulo-cabeca").click()
-        expect(capm.locator(".mapa-capitulo-corpo")).to_be_hidden()
-        # trocar para a visao por perfis e entrar no Meu trabalho pelo cartao do curso
+        expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        expect(pg.locator(".home-visoes .mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        # o capítulo 0 "O mundo comum": os gratuitos de Fundamentos, numerados, o Linux do zero em breve e "ver o obstáculo"
+        pg.locator(".home-visoes .mapa-aba", has_text="O mundo comum").click()
+        cap0 = pg.locator(".home-visoes .mapa-painel:visible")
+        expect(cap0.locator(".jornada-texto h2")).to_have_text("O mundo comum")
+        expect(cap0.locator(".mapa-cartao-env")).to_have_count(5)   # primeiros, sql, python, liga_teste (no ar) e o linux (em breve)
+        expect(cap0.locator(".mapa-cartao-num").first).to_have_text("1")
+        expect(cap0.locator(".mapa-cartao-env.em-breve .cartao.em-breve", has_text="Linux do zero")).to_have_count(1)
+        expect(cap0.locator(".mapa-cartao-obst").first).to_have_attribute("href", "#/mapa/jornada_primeiros_passos")
+        expect(cap0.locator(".mapa-cartao-comece")).to_have_text("▶ Comece aqui")
+        # o capítulo 1 "O chamado": os cursos no ar ganham a linha com o nome de jornada
+        pg.locator(".home-visoes .mapa-aba", has_text="O chamado").click()
+        painel1 = pg.locator(".home-visoes .mapa-painel:visible")
+        expect(painel1.locator(".mapa-cartao-jornada", has_text="O faturamento que não bate")).to_have_count(1)
+        # a chamada do curso é a MESMA no Mapa e nos perfis: mesmos botões e etiquetas (fora a linha do nome de jornada)
+        mcard = painel1.locator(".mapa-cartao-env", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).locator(".cartao")
+        mapa_btns = mcard.locator(".pe a, .pe button").all_inner_texts()
+        mapa_etqs = mcard.locator(".etiquetas .etiqueta").all_inner_texts()
+        # um curso ainda não instalado mostra "até N tokens"
+        expect(mcard.locator(".etiqueta.tokens")).to_contain_text("até")
+        # trocar para a visao por perfis e conferir que o cartão do mesmo curso é idêntico
         pg.get_by_role("button", name="A Jornada por perfis").click()
         expect(pg.locator(".jornadas-aba")).to_have_count(8)
+        pg.locator(".jornadas-aba", has_text="Data Engineer").click()
+        pcard = pg.locator(".jornada-painel:visible .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).first
+        assert pcard.locator(".pe a, .pe button").all_inner_texts() == mapa_btns, "botões diferentes entre Mapa e perfis"
+        assert pcard.locator(".etiquetas .etiqueta").all_inner_texts() == mapa_etqs, "etiquetas diferentes entre Mapa e perfis"
+        # entrar no Meu trabalho pelo cartao do curso
+        pg.locator(".jornadas-aba", has_text="Fundamentos").click()
         pg.locator("#jornada-fundamentos .cartao .botao-2", has_text="Meu trabalho").first.click()
         # entrar numa disciplina pela tela inicial: a chuva de codigo, o nome dela se decifrando e o mergulho
         expect(pg.locator(".entrada-matrix")).to_be_attached()
@@ -300,31 +307,28 @@ def main(fotos=None):
         expect(pg.locator(".home-visoes")).to_be_visible()
         expect(pg.get_by_role("button", name="A Jornada por perfis")).to_have_attribute("aria-pressed", "true")
         expect(pg.locator(".jornadas-aba")).to_have_count(8)
-        # o seletor volta ao Mapa: os 4 capitulos recolhidos, so o cabecalho com as contagens, nenhum cartao ainda
+        # o seletor volta ao Mapa: os capítulos em abas, os mesmos cartões da trilha
         pg.get_by_role("button", name="Mapa da Jornada").click()
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(5)
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 9
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 24
-        expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
-        expect(pg.locator(".home-visoes .mapa-cartao-breve")).to_have_count(0)
-        cap1 = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
-        expect(cap1.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
-        expect(cap1.locator(".mapa-capitulo-conta")).to_contain_text("7 em breve")
+        expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        pg.locator(".home-visoes .mapa-aba", has_text="O chamado").click()
+        cap1 = pg.locator(".home-visoes .mapa-painel:visible")
+        expect(cap1.locator(".jornada-numeros")).to_contain_text("3 no ar")
+        expect(cap1.locator(".jornada-numeros")).to_contain_text("7 em breve")
         foto(pg, "home-mapa-recolhido")
-        # clicar expande os cartoes do capitulo; clicar de novo recolhe
-        cap1.locator(".mapa-capitulo-cabeca").click()
-        expect(cap1.locator(".mapa-cartao")).to_have_count(3)
-        expect(cap1.locator(".mapa-cartao-breve")).to_have_count(7)
-        expect(cap1.locator(".mapa-capitulo-cabeca")).to_have_attribute("aria-expanded", "true")
+        # os cartões do capítulo são os mesmos da trilha, com a linha "ver o obstáculo" e a numeração
+        expect(cap1.locator(".mapa-cartao-env")).to_have_count(10)
+        expect(cap1.locator(".mapa-cartao-obst").first).to_be_visible()
         foto(pg, "home-mapa-aberto")
-        cap1.locator(".mapa-capitulo-cabeca").click()
-        expect(cap1.locator(".mapa-capitulo-corpo")).to_be_hidden()
-        expect(cap1.locator(".mapa-capitulo-cabeca")).to_have_attribute("aria-expanded", "false")
+        # o liga_teste (trilha cheia) mostra os tokens já confirmados: "X de N"
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.locator(".jornadas-aba", has_text="Fundamentos").click()
+        expect(pg.locator("#jornada-fundamentos .cartao", has=pg.locator(".id", has_text="liga_teste")).locator(".etiqueta.tokens")).to_contain_text(" de ")
+        pg.get_by_role("button", name="Mapa da Jornada").click()
         # voltar para a visao por perfis: as jornadas em abas proprias (Fundamentos, as 6 de carreira e os laboratorios)
         pg.get_by_role("button", name="A Jornada por perfis").click()
         expect(pg.get_by_role("button", name="A Jornada por perfis")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(0)
+        expect(pg.locator(".home-visoes .mapa-jornadas")).to_have_count(0)
         expect(pg.locator(".jornadas-aba")).to_have_count(8)
         expect(pg.locator("#jornada-fundamentos .cartao .trilha-cheia")).to_have_text("🏁 trilha 100%")
         expect(pg.get_by_role("tab", name=re.compile("Fundamentos"))).to_have_attribute("aria-selected", "true")
@@ -508,52 +512,39 @@ def main(fotos=None):
         expect(pg.locator(".crono-marco").last.locator(".crono-titulo")).to_have_text("A Jornada ganha casa")
         expect(pg.locator(".crono-fecho a")).to_have_attribute("href", "#/liga/oraculo")
         foto(pg, "cronologia")
-        # O Mapa da Jornada: os 6 cursos com trilha viram obstaculos, agrupados nos capitulos da jornada do heroi
+        # O Mapa da Jornada: os capítulos em abas, com os mesmos cartões da trilha (nunca o visual antigo de obstáculo)
         pg.goto(url.split("?")[0] + "#/mapa")
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
-        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 9
-        expect(pg.locator(".mapa-capitulo")).to_have_count(5)
-        expect(pg.locator(".mapa-cartao")).to_have_count(6)
-        expect(pg.locator(".mapa-capitulo", has_text="O chamado").locator(".mapa-cartao")).to_have_count(3)
-        # o capitulo 0 "O mundo comum": os 3 gratuitos de Fundamentos (no ar) e o Linux do zero (em breve), todos com o selo gratuito
-        mundo = pg.locator(".mapa-capitulo", has_text="O mundo comum")
-        expect(mundo.locator(".mapa-cartao-breve")).to_have_count(4)
-        expect(mundo.locator(".mapa-cartao-selo.gratuito")).to_have_count(4)
-        expect(mundo.locator(".mapa-cartao")).to_have_count(0)
-        # os 24 cartoes "em breve" (23 da Fase 3 mais o Linux) preenchem os capitulos; nenhum capitulo fica "a caminho"
-        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 24
-        expect(pg.locator(".mapa-cartao-breve")).to_have_count(27)
-        expect(pg.locator(".mapa-acaminho")).to_have_count(0)
-        # o cartao "em breve" tem nome de jornada, frase, nome oficial e o selo, e nao e um link
-        breve = pg.locator(".mapa-cartao-breve", has_text="O caminhão que sai meio vazio")
-        expect(breve.locator(".mapa-cartao-selo")).to_have_text("em breve")
-        expect(breve.locator(".mapa-cartao-oficial")).to_have_text("ML avançado e séries temporais")
-        assert breve.evaluate("el => el.tagName.toLowerCase()") == "div"
-        expect(breve.locator("a")).to_have_count(0)
-        # o chamado (cap. 1), as provacoes (2 e 3) e os dois projetos finais (o retorno com o elixir)
-        expect(pg.locator(".mapa-capitulo", has_text="O chamado").locator(".mapa-cartao-breve")).to_have_count(7)
-        expect(pg.locator(".mapa-capitulo", has_text="As provações").locator(".mapa-cartao-breve")).to_have_count(12)
-        expect(pg.locator(".mapa-capitulo", has_text="O caminho de volta").locator(".mapa-cartao-breve")).to_have_count(2)
-        expect(pg.locator(".mapa-capitulo", has_text="O retorno com o elixir").locator(".mapa-cartao-breve")).to_have_count(2)
-        # os cartões do MBA (capítulos 1 a 4) não têm jargão técnico; o capítulo 0 (gratuitos) mostra o nome oficial do curso
-        vitrine = ""
-        for nome in ["O chamado", "As provações", "O caminho de volta", "O retorno com o elixir"]:
-            cap = pg.locator(".mapa-capitulo", has_text=nome)
-            vitrine += " " + " ".join(cap.locator(".mapa-cartao-nome, .mapa-cartao-obst, .mapa-cartao-promessa").all_inner_texts()).lower()
-        for termo in ["spark", "kafka", "redis", "mongo", "cassandra", "airflow", "docker", " sql", "postgres", "notebook", "python"]:
-            assert termo not in vitrine, "termo tecnico na vitrine: " + termo
-        # o capítulo 0 (gratuitos) mostra o nome oficial do curso no lugar do nome de jornada
-        mundo = pg.locator(".mapa-capitulo", has_text="O mundo comum")
-        expect(mundo.locator(".mapa-cartao-nome", has_text="SQL do zero")).to_have_count(1)
+        expect(pg.locator(".mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 10   # 6 com jornada + 4 gratuitos (3 Fundamentos + liga_teste)
+        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 24    # 23 de carreira + o Linux
+        expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        # o capítulo 0 "O mundo comum": os gratuitos, o Linux em breve e cada cartão com "ver o obstáculo"
+        pg.locator(".mapa-aba", has_text="O mundo comum").click()
+        mundo = pg.locator(".mapa-painel:visible")
+        expect(mundo.locator(".mapa-cartao-env")).to_have_count(5)
+        expect(mundo.locator(".mapa-cartao-env.em-breve .cartao.em-breve", has_text="Linux do zero")).to_have_count(1)
+        expect(mundo.locator(".cartao h3", has_text="SQL do zero")).to_have_count(1)
+        # o capítulo 1 "O chamado": os cursos no ar com a linha do nome de jornada
+        pg.locator(".mapa-aba", has_text="O chamado").click()
+        cap = pg.locator(".mapa-painel:visible")
+        expect(cap.locator(".mapa-cartao-env")).to_have_count(10)
+        expect(cap.locator(".mapa-cartao-jornada", has_text="O faturamento que não bate")).to_have_count(1)
         foto(pg, "mapa-pc")
-        # um obstaculo aberto: as duas listas de negocio e o botao para o passo a passo (tecnico)
-        pg.locator(".mapa-cartao", has_text="O faturamento que não bate").click()
+        # a página do obstáculo: a promessa, o cartão da trilha (os mesmos botões), as duas listas e o passo a passo
+        cap.locator(".mapa-cartao-env", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).locator(".mapa-cartao-obst").click()
         expect(pg.locator(".mapa-curso h1")).to_have_text("O faturamento que não bate")
+        expect(pg.locator(".mapa-curso .mapa-promessa")).to_be_visible()
+        expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         expect(pg.locator(".mapa-aprende li").first).to_be_visible()
         expect(pg.locator(".mapa-problemas .mapa-nivel")).to_have_count(3)
         expect(pg.locator(".mapa-problemas li")).to_have_count(9)
-        expect(pg.locator(".mapa-botao")).to_have_attribute("href", "#/d/jornada_dados_modelagem")
+        expect(pg.locator("a.mapa-botao")).to_have_attribute("href", "#/d/jornada_dados_modelagem")
         foto(pg, "mapa-curso-pc")
+        # um gratuito do capítulo 0 também abre a página do obstáculo (nome oficial, descrição e o mesmo cartão)
+        pg.goto(url.split("?")[0] + "#/mapa/jornada_sql_do_zero")
+        expect(pg.locator(".mapa-curso h1")).to_have_text("SQL do zero")
+        expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         # a pagina Como a Jornada funciona monta a partir do markdown publicado
         pg.goto(url.split("?")[0] + "#/como")
         expect(pg.locator(".como-pagina h1")).to_have_text("Como a Jornada funciona")
@@ -564,10 +555,12 @@ def main(fotos=None):
         # as mesmas telas no celular
         pg.set_viewport_size({"width": 390, "height": 844})
         pg.goto(url.split("?")[0] + "#/mapa")
-        expect(pg.locator(".mapa-cartao")).to_have_count(6)
+        expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
+        pg.locator(".mapa-aba", has_text="O chamado").click()
         foto(pg, "mapa-celular", full=True)
-        pg.locator(".mapa-cartao", has_text="O faturamento que não bate").click()
+        pg.goto(url.split("?")[0] + "#/mapa/jornada_dados_modelagem")
         expect(pg.locator(".mapa-curso h1")).to_have_text("O faturamento que não bate")
+        expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         foto(pg, "mapa-curso-celular", full=True)
         pg.goto(url.split("?")[0] + "#/como")
         pg.wait_for_selector(".como-corpo h2")
@@ -609,7 +602,10 @@ def site_aluno(nav, foto, tmp):
     # o herois.json que o Cogno publica: aqui, um registro falso (dois Heróis, um com o padrinho do outro)
     registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
         {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Guardião Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "status": "heroi", "desde": "2026-12-16"},
-        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"}]}
+        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"},
+        {"codigo": "LIGA-CCCCCC", "nome": "Caio", "status": "saiu", "estado": "aposentado"},
+        {"codigo": "LIGA-DDDDDD", "nome": "Dara", "status": "saiu", "estado": "desaparecido"},
+        {"codigo": "LIGA-EEEEEE", "nome": "Elis", "status": "saiu", "estado": "memoria"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
     ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
     ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
@@ -750,10 +746,17 @@ def site_aluno(nav, foto, tmp):
     pg.evaluate("location.hash = '#/herois'")
     expect(pg.locator(".galeria-fundadores .heroi-card")).to_have_count(5)
     expect(pg.locator(".heroi-card.origem")).to_contain_text("Herói de origem")
-    expect(pg.locator(".heroi-card.estado-desaparecido")).to_contain_text("Desaparecido · paradeiro desconhecido")
-    expect(pg.locator(".heroi-card.estado-memoria")).to_contain_text("Em memória")
-    expect(pg.locator(".galeria-herois .heroi-card")).to_have_count(2)
+    expect(pg.locator(".galeria-fundadores .heroi-card.estado-desaparecido")).to_contain_text("Desaparecido · paradeiro desconhecido")
+    expect(pg.locator(".galeria-fundadores .heroi-card.estado-memoria")).to_contain_text("Em memória")
+    expect(pg.locator(".galeria-herois .heroi-card")).to_have_count(5)   # 2 Heróis ativos e 3 registros reduzidos de quem saiu
     expect(pg.locator(".galeria-herois .heroi-linhagem").last).to_contain_text("Sudoers › Aurora › Breno")
+    # os registros reduzidos de quem saiu mostram o estado como os fundadores; "em memória" não leva a página
+    expect(pg.locator(".galeria-herois .heroi-card.estado-aposentado")).to_contain_text("Aposentado")
+    expect(pg.locator(".galeria-herois .heroi-card.estado-desaparecido")).to_contain_text("Desaparecido · paradeiro desconhecido")
+    expect(pg.locator(".galeria-herois .heroi-card.estado-memoria")).to_contain_text("Em memória")
+    expect(pg.locator(".galeria-herois .heroi-card.estado-memoria a")).to_have_count(0)
+    # os registros completos (sem a chave "estado") ficam como hoje: com a linhagem
+    expect(pg.locator(".galeria-herois .heroi-card.heroi-liga:not([class*=estado-])")).to_have_count(2)
     foto(pg, "site-galeria")
     # as 5 páginas dos fundadores (modo Herói), com a classe e o papel na lenda no lugar do progresso.
     # fotos no celular (este contexto) e no computador (um contexto novo), para o dono conferir antes de publicar.

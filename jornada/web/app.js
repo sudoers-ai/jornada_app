@@ -723,12 +723,25 @@
     return !!(n && n.total && n.feitos >= n.total);
   }
 
+  // a etiqueta de tokens do curso: o teto N (d.tokens, calculado pelo servidor com a tabela do trabalho.py) e,
+  // para quem já tem crédito confirmado, o X da tela "Seus tokens" (o saldo da disciplina no resumo).
+  function etiquetaTokens(d) {
+    const rd = W.resumo && (W.resumo.disciplinas || []).find((i) => i.id === d.id);
+    // instalado: o teto real do curso (a mesma conta da tela "Seus tokens"); novo: a estimativa do catálogo
+    const N = rd ? rd.maximo : d.tokens;
+    if (!N) return null;
+    const txt = rd && rd.saldo > 0 ? TOKEN_ICONE + ' ' + fmt(rd.saldo) + ' de ' + fmt(N)
+      : TOKEN_ICONE + ' até ' + fmt(N) + ' ' + TOKENS_CURTO;
+    return h('span', { class: 'etiqueta tokens', title: 'Tokens de conhecimento deste curso' }, txt);
+  }
+
   function cartao(d) {
     const p = progresso(d.id);
     const livre = E.ambiente && E.ambiente.memoria_livre_gb;
     const apertado = d.ram_gb && livre != null && livre < d.ram_gb;
     const etiquetas = [
       d.sigla && h('span', { class: 'etiqueta sigla', title: 'Disciplina do MBA' }, d.sigla + (d.modulo ? ' · Módulo ' + d.modulo : '')),
+      etiquetaTokens(d),
       d.tempo && h('span', { class: 'etiqueta' }, d.tempo),
       d.ram_gb && h('span', { class: 'etiqueta' + (apertado ? ' alerta' : ''), title: apertado ? 'Sua máquina tem ' + livre + ' GB livres agora' : null }, '~' + d.ram_gb + ' GB de RAM'),
       d.disco_gb && h('span', { class: 'etiqueta' }, '~' + d.disco_gb + ' GB de disco'),
@@ -783,12 +796,11 @@
       if (visao === 'mapa') {
         const topo = h('div', { class: 'visao-mapa-topo' },
           h('h2', null, 'O Mapa da Jornada'),
-          h('p', null, 'Cada curso é um obstáculo a vencer, do mundo comum ao retorno com o elixir. Abra um capítulo para ver os cursos.'));
-        conteudo.replaceChildren(topo, mapaMarcos({ recolhivel: true }));
-        // os cartões "em breve" ainda não chegaram: redesenho a visão quando chegarem
-        if (MAPA_EM_BREVE === null) lerMapaEmBreve().then(() => { if (E.rota.tela === 'inicio' && visao === 'mapa') montar(); });
+          h('p', null, 'Cada curso é um obstáculo a vencer, do mundo comum ao retorno com o elixir.'),
+          h('p', { class: 'mapa-ordem' }, FRASE_ORDEM));
+        conteudo.replaceChildren(topo, painelGrupos(mapaCapitulos(), { mapa: true }));
       } else {
-        conteudo.replaceChildren(painelJornadas(jornadas));
+        conteudo.replaceChildren(painelGrupos(jornadas, {}));
       }
     };
     const abas = h('div', { class: 'visao-abas', role: 'group', 'aria-label': 'Como enxergar a jornada' });
@@ -802,13 +814,31 @@
       conteudo);
   }
 
-  function painelJornadas(jornadas) {
-    const guardada = memoria.ler('jornada_aberta', null);
-    let aberta = jornadas.some((j) => j.t.id === guardada) ? guardada : jornadas[0].t.id;
-    const abas = h('div', { class: 'jornadas-abas', role: 'tablist', 'aria-label': 'As jornadas' });
-    const paineis = jornadas.map(({ t, itens }) => {
+  // O cartão no Mapa é o MESMO da visão por perfis; só ganha no alto uma linha com o número, o nome de
+  // jornada (quando houver) e o link "ver o obstáculo", e o "Comece aqui" no Primeiros Passos.
+  function envolverMapa(d, n) {
+    const card = d.emBreve ? cartaoEmBreve(d) : cartao(d);
+    const nome = !d.emBreve && d.jornada && d.jornada.nome;
+    const comece = d.id === PRIMEIROS_PASSOS;
+    const linha = h('div', { class: 'mapa-cartao-linha' },
+      h('span', { class: 'mapa-cartao-num', 'aria-hidden': 'true' }, String(n)),
+      comece && !SITE ? h('span', { class: 'mapa-cartao-comece' }, '▶ Comece aqui') : null,
+      nome ? h('span', { class: 'mapa-cartao-jornada' }, nome) : null,
+      h('a', { class: 'mapa-cartao-obst', href: '#/mapa/' + encodeURIComponent(d.id) }, 'ver o obstáculo'));
+    return h('div', { class: 'mapa-cartao-env' + (d.emBreve ? ' em-breve' : '') + (comece ? ' comece' : '') }, linha, card);
+  }
+
+  /** As duas visões da inicial são a MESMA trilha (os mesmos cartões e o mesmo cabeçalho); só o agrupamento
+   *  muda: por perfil (perfis) ou por capítulo (Mapa). opts.mapa liga os acréscimos do Mapa. */
+  function painelGrupos(grupos, opts) {
+    const mapa = !!(opts && opts.mapa);
+    const chave = mapa ? 'mapa_aberto' : 'jornada_aberta';
+    const guardada = memoria.ler(chave, null);
+    let aberta = grupos.some((j) => j.t.id === guardada) ? guardada : grupos[0].t.id;
+    const abas = h('div', { class: 'jornadas-abas', role: 'tablist', 'aria-label': mapa ? 'Os capítulos' : 'As jornadas' });
+    const paineis = grupos.map(({ t, itens }) => {
       const noAr = itens.filter((d) => !d.emBreve).length;
-      // só as disciplinas COM ENTREGA contam como concluídas: as "em breve" e os laboratórios (sem entrega) ficam de fora
+      // só as disciplinas COM ENTREGA contam como concluídas: as "em breve" e os laboratórios ficam de fora
       const comItens = itens.filter((d) => !d.emBreve && comEntrega(d));
       const feitas = comItens.filter((d) => trilhaCheia(d.id)).length;
       const aluno = ehAluno() && W.resumo;
@@ -818,33 +848,33 @@
         noAr < itens.length ? (itens.length - noAr) + ' em breve' : null,
         aluno && comItens.length ? 'você concluiu ' + feitas + ' de ' + comItens.length : null,
       ].filter(Boolean);
-      return h('section', { class: 'trilha jornada-painel', id: 'jornada-' + t.id, role: 'tabpanel', 'aria-labelledby': 'aba-jornada-' + t.id,
-        style: '--cor:' + (COR_JORNADA[t.id] || 'var(--destaque)') },
+      return h('section', { class: 'trilha jornada-painel' + (mapa ? ' mapa-painel' : ''), id: 'jornada-' + t.id, role: 'tabpanel', 'aria-labelledby': 'aba-jornada-' + t.id,
+        style: '--cor:' + (mapa ? 'var(--destaque)' : (COR_JORNADA[t.id] || 'var(--destaque)')) },
         h('div', { class: 'jornada-destaque' },
-          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, ICONE_JORNADA[t.id] || '◆'),
+          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, mapa ? String(t.cap) : (ICONE_JORNADA[t.id] || '◆')),
           h('div', { class: 'jornada-texto' },
-            h('small', { class: 'jornada-rotulo' }, t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
+            h('small', { class: 'jornada-rotulo' }, mapa ? 'Capítulo ' + t.cap + ' do Mapa' : t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
             h('h2', null, t.titulo),
             h('p', null, t.descricao),
             h('div', { class: 'jornada-numeros' }, numeros.map((n) => h('span', null, n))),
             t.insignia && aluno ? h('span', { class: 'jornada-barra', style: '--p:' + Math.round(100 * feitas / (comItens.length || 1)) + '%', 'aria-hidden': 'true' }) : null)),
-        h('div', { class: 'cartoes' }, itens.map((d) => (d.emBreve ? cartaoEmBreve(d) : cartao(d)))));
+        h('div', { class: 'cartoes' }, itens.map((d, i) => (mapa ? envolverMapa(d, i + 1) : (d.emBreve ? cartaoEmBreve(d) : cartao(d))))));
     });
     const pintar = () => {
       for (const b of abas.children) { const sim = b.dataset.jornada === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
       for (const p of paineis) p.hidden = p.id !== 'jornada-' + aberta;
     };
-    for (const { t, itens } of jornadas) {
+    for (const { t, itens } of grupos) {
       const ins = t.insignia && W.resumo && (W.resumo.insignias || []).find((i) => i.id === t.insignia);
-      abas.append(h('button', { type: 'button', role: 'tab', class: 'jornadas-aba', id: 'aba-jornada-' + t.id, 'data-jornada': t.id, 'aria-controls': 'jornada-' + t.id,
-        style: '--cor:' + (COR_JORNADA[t.id] || 'var(--destaque)'),
-        onclick: () => { aberta = t.id; memoria.gravar('jornada_aberta', t.id); pintar(); } },
-        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone', 'aria-hidden': 'true' }, ICONE_JORNADA[t.id] || '◆'),
-        h('span', null, h('b', null, t.titulo.replace(/^Jornada /, '')), h('small', null, itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas')))));
+      abas.append(h('button', { type: 'button', role: 'tab', class: 'jornadas-aba' + (mapa ? ' mapa-aba' : ''), id: 'aba-jornada-' + t.id, 'data-jornada': t.id, 'aria-controls': 'jornada-' + t.id,
+        style: '--cor:' + (mapa ? 'var(--destaque)' : (COR_JORNADA[t.id] || 'var(--destaque)')),
+        onclick: () => { aberta = t.id; memoria.gravar(chave, t.id); pintar(); } },
+        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone' + (mapa ? ' mapa-aba-num' : ''), 'aria-hidden': 'true' }, mapa ? String(t.cap) : (ICONE_JORNADA[t.id] || '◆')),
+        h('span', null, h('b', null, mapa ? t.titulo : t.titulo.replace(/^Jornada /, '')), h('small', null, itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas')))));
     }
     pintar();
-    return h('div', { class: 'jornadas' },
-      h('div', { class: 'jornadas-topo' }, h('h2', null, 'Escolha a sua jornada'),
+    return h('div', { class: 'jornadas' + (mapa ? ' mapa-jornadas' : '') },
+      mapa ? null : h('div', { class: 'jornadas-topo' }, h('h2', null, 'Escolha a sua jornada'),
         h('p', null, 'Comece pelos Fundamentos. Cada jornada de carreira termina num badge, que acende quando o passo a passo de todas as disciplinas dela está confirmado pelo Cogno.')),
       abas, ...paineis);
   }
@@ -4200,7 +4230,7 @@
     return nomes;
   }
 
-  const ROTULO_ESTADO = { desaparecido: 'Desaparecido · paradeiro desconhecido', memoria: 'Em memória' };
+  const ROTULO_ESTADO = { aposentado: 'Aposentado', desaparecido: 'Desaparecido · paradeiro desconhecido', memoria: 'Em memória' };
   const classeBrasaoEstado = (estado) => (estado === 'desaparecido' ? ' silhueta' : estado === 'memoria' ? ' memoria' : '');
 
   /** A faixa de identidade do Herói: brasão, título, nome, frase e a linhagem com Sudoers no topo.
@@ -4352,15 +4382,18 @@
       link ? h('a', { class: 'heroi-card-link', href: link }, ...corpo) : h('div', { class: 'heroi-card-link' }, ...corpo));
   }
 
-  function cartaoHeroi(x, lista) {
-    const link = x.github ? 'https://' + encodeURIComponent(x.github) + '.github.io/' : null;
-    return h('li', { class: 'heroi-card heroi-liga' },
+    function cartaoHeroi(x, lista) {
+    // registro reduzido de quem saiu ({codigo, nome, status, estado}): mostra o estado como os fundadores;
+    // "memoria" não leva a nenhuma página. Sem a chave "estado", o cartão fica como sempre.
+    const rotulo = ROTULO_ESTADO[x.estado] || null;
+    const link = x.estado === 'memoria' ? null : (x.github ? 'https://' + encodeURIComponent(x.github) + '.github.io/' : null);
+    return h('li', { class: 'heroi-card heroi-liga' + (x.estado ? ' estado-' + x.estado : '') },
       h('div', { class: 'heroi-card-link' },
-        h('span', { class: 'heroi-card-brasao' }, brasao({ nome: x.nome, brasao: x.brasao, codigo: x.codigo }, 3, 46)),
+        h('span', { class: 'heroi-card-brasao' + classeBrasaoEstado(x.estado) }, brasao({ nome: x.nome, brasao: x.brasao, codigo: x.codigo }, x.estado === 'memoria' ? 0 : 3, 46)),
         h('div', { class: 'cresce' },
-          x.titulo ? h('small', null, x.titulo) : null,
+          x.titulo ? h('small', null, x.titulo) : (x.status ? h('small', null, x.status) : null),
           h('b', null, x.nome),
-          h('p', { class: 'heroi-linhagem' }, linhagemDe(x, lista).join(' › ')),
+          rotulo ? h('span', { class: 'heroi-estado-rotulo' }, rotulo) : h('p', { class: 'heroi-linhagem' }, linhagemDe(x, lista).join(' › ')),
           link ? h('a', { class: 'botao-2', href: link, target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:none' }, 'A página dele ▶') : null)));
   }
 
@@ -4392,7 +4425,7 @@
       if (!liga.isConnected) return;
       if (lista === null) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Não foi possível carregar os Heróis agora. Veja os fundadores acima e tente de novo mais tarde.'));
       else {
-        const herois = lista.filter((x) => x.status === 'heroi');   // a Galeria mostra só os Heróis
+        const herois = lista.filter((x) => x.status === 'heroi' || x.estado);   // os Heróis e os registros reduzidos de quem saiu (têm "estado")
         if (!herois.length) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Ainda não há outros Heróis cadastrados. O próximo pode ser você.'));
         else liga.replaceChildren(...herois.map((x) => cartaoHeroi(x, lista)));
       }
@@ -4743,128 +4776,60 @@
   // depende). Cada cartão traz só o nome de jornada, a frase do obstáculo e o nome oficial (letra
   // menor), com o selo "em breve" e sem link. O campo "modulo" segue a mesma convenção dos capítulos
   // (5 = projeto final). Carregado uma vez; se o id entrar no catálogo, o cartão "em breve" some.
-  let MAPA_EM_BREVE = null;
-  async function lerMapaEmBreve() {
-    if (MAPA_EM_BREVE) return MAPA_EM_BREVE;
-    try {
-      const r = await fetch(new URL('mapa_em_breve.json', location.href), { cache: 'no-store' });
-      const j = r.ok ? await r.json() : null;
-      MAPA_EM_BREVE = (j && (Array.isArray(j) ? j : j.cartoes)) || [];
-    } catch { MAPA_EM_BREVE = []; }
-    return MAPA_EM_BREVE;
-  }
+  const FRASE_ORDEM = 'A ordem é uma sugestão: você pode abrir qualquer curso. Só o Primeiros Passos vem antes de todos, porque é ele que instala a Jornada.';
 
+  // Os capítulos do Mapa (a jornada do herói). O conteúdo é a mesma trilha da visão por perfis, só agrupada
+  // por capítulo: o 0 são os gratuitos (a trilha Fundamentos); de 1 a 4, os cursos pelo módulo do programa.
   const MAPA_CAPITULOS = [
-    { titulo: 'O mundo comum', sub: 'Capítulo 0 · Gratuitos', modulos: [0], gratuito: true },
-    { titulo: 'O chamado', sub: 'Módulo 1', modulos: [1] },
-    { titulo: 'As provações', sub: 'Módulos 2 e 3', modulos: [2, 3] },
-    { titulo: 'O caminho de volta', sub: 'Módulo 4', modulos: [4] },
-    { titulo: 'O retorno com o elixir', sub: 'Projeto final', modulos: [5] },
+    { titulo: 'O mundo comum', descricao: 'Os cursos gratuitos, por onde todo mundo começa — antes do chamado.', gratuito: true },
+    { titulo: 'O chamado', descricao: 'Módulo 1: os primeiros passos de cada carreira, do dado ao primeiro resultado.', modulos: [1] },
+    { titulo: 'As provações', descricao: 'Módulo 2: processar, escalar e tirar valor dos dados.', modulos: [2] },
+    { titulo: 'O caminho de volta', descricao: 'Módulo 3: tempo real, integração, confiabilidade e IA em produção.', modulos: [3] },
+    { titulo: 'O retorno com o elixir', descricao: 'Módulo 4: IA aplicada, o storytelling e os projetos finais.', modulos: [4] },
   ];
 
-  // Os cursos gratuitos do perfil Fundamentos: o capítulo 0 do Mapa. Ainda sem nome de jornada aprovado,
-  // por isso o cartão mostra o nome oficial e uma frase curta da descrição; quando o nome entrar no campo
-  // "jornada" do catálogo, o cartão vira o normal, sem mudar este código.
-  const FUNDAMENTOS_GRATUITOS = ['jornada_primeiros_passos', 'jornada_sql_do_zero', 'jornada_python_do_zero'];
+  /** Os capítulos do Mapa como grupos {t, itens} para o painelGrupos: os mesmos cursos da trilha, agrupados
+   *  por capítulo. O capítulo 0 segue a ordem da trilha Fundamentos; os demais, a ordem do programa (DE, DS). */
+  function mapaCapitulos() {
+    const todas = E.inicio.disciplinas || [];
+    const breves = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
+    const achar = (id) => todas.find((d) => d.id === id) || breves.find((e) => e.id === id);
+    const fund = (E.inicio.trilhas || []).find((t) => t.id === 'fundamentos');
+    const ordem = (x) => { const m = (x.sigla || '').match(/^(D[ES])\s*(\d+)/); return m ? (m[1] === 'DE' ? 0 : 1) * 1000 + Number(m[2]) : 9999; };
+    const porModulo = (mods) => [...todas.filter((d) => d.modulo && mods.includes(d.modulo)),
+      ...breves.filter((e) => e.modulo && mods.includes(e.modulo))].sort((a, b) => ordem(a) - ordem(b));
+    return MAPA_CAPITULOS.map((c, i) => ({
+      t: { id: 'cap' + i, cap: i, titulo: c.titulo, descricao: c.descricao },
+      itens: c.gratuito ? (fund ? fund.disciplinas.map(achar).filter(Boolean) : []) : porModulo(c.modulos),
+    }));
+  }
 
-  /** Os capítulos do Mapa, com os cartões por capítulo. Com { recolhivel }, cada capítulo começa fechado
-   *  (só o número, o nome e quantos cursos estão no ar e em breve) e abre/fecha no clique, montando os
-   *  cartões só na primeira vez. O <ol> leva data-cursos e data-breve. */
-  function mapaMarcos(opts) {
-    const recolhivel = !!(opts && opts.recolhivel);
-    const cursos = (E.inicio.disciplinas || []).filter((d) => d.jornada);
-    const idsCatalogo = new Set((E.inicio.disciplinas || []).map((d) => d.id));
-    const gratuitos = FUNDAMENTOS_GRATUITOS.map((id) => (E.inicio.disciplinas || []).find((d) => d.id === id)).filter(Boolean);
-    // o mesmo id no catálogo vence: quando a disciplina entra em disciplinas, o cartão "em breve" some
-    const breves = (MAPA_EM_BREVE || []).filter((e) => !idsCatalogo.has(e.id));
-    const fraseCurta = (t) => {
-      t = (t || '').trim();
-      const p = t.split('. ')[0] || t;
-      return p.length > 120 ? p.slice(0, 117).trim() + '…' : (p.endsWith('.') || !p ? p : p + '.');
-    };
-    const selo = (txt, cls) => h('span', { class: 'mapa-cartao-selo' + (cls ? ' ' + cls : '') }, txt);
-    const cartao = (d) => h('a', { class: 'mapa-cartao', href: '#/mapa/' + encodeURIComponent(d.id) },
-      h('b', { class: 'mapa-cartao-nome' }, d.jornada.nome),
-      h('p', { class: 'mapa-cartao-obst' }, d.jornada.obstaculo),
-      h('span', { class: 'mapa-cartao-oficial' }, d.titulo),
-      h('p', { class: 'mapa-cartao-promessa' }, d.jornada.promessa),
-      h('span', { class: 'mapa-cartao-ir' }, 'Abrir o obstáculo ▶'));
-    // o cartão "em breve" não abre página de curso: é uma vitrine do que vem (só nome, frase e nome oficial)
-    const cartaoBreve = (e) => h('div', { class: 'mapa-cartao-breve' + (e.gratuito ? ' mapa-cartao-gratuito' : '') },
-      h('b', { class: 'mapa-cartao-nome' }, e.nome),
-      h('p', { class: 'mapa-cartao-obst' }, e.obstaculo),
-      h('span', { class: 'mapa-cartao-oficial' }, e.titulo),
-      e.gratuito ? selo('gratuito', 'gratuito') : null,
-      selo('em breve'));
-    // o curso gratuito no ar: com nome de jornada aprovado vira o cartão normal (só ganha o selo gratuito);
-    // sem ele, mostra o nome oficial e uma frase curta da descrição, sem link
-    const cartaoGratuito = (d) => {
-      if (d.jornada) { const c = cartao(d); c.append(selo('gratuito', 'gratuito')); return c; }
-      return h('div', { class: 'mapa-cartao-breve mapa-cartao-gratuito mapa-cartao-noar' },
-        h('b', { class: 'mapa-cartao-nome' }, d.titulo),
-        h('p', { class: 'mapa-cartao-obst' }, fraseCurta(d.resumo || d.descricao)),
-        h('span', { class: 'mapa-cartao-oficial' }, d.titulo),
-        selo('gratuito', 'gratuito'));
-    };
-    const corpoDe = (seus, seusBreves, construtor) => {
-      const cartoes = [...seus.map(construtor || cartao), ...seusBreves.map(cartaoBreve)];
-      return cartoes.length ? h('div', { class: 'mapa-cartoes' }, cartoes)
-        : h('p', { class: 'mapa-acaminho' }, 'provações a caminho');
-    };
-    const capitulo = (c, i) => {
-      const seus = c.gratuito ? gratuitos : cursos.filter((d) => c.modulos.includes(d.modulo));
-      const seusBreves = breves.filter((e) => c.modulos.includes(e.modulo));
-      const construtor = c.gratuito ? cartaoGratuito : cartao;
-      if (!recolhivel) {
-        return h('li', { class: 'mapa-capitulo' },
-          h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + i),
-          h('h2', { class: 'crono-cap-titulo' }, c.titulo),
-          h('span', { class: 'crono-cap-periodo' }, c.sub),
-          corpoDe(seus, seusBreves, construtor));
-      }
-      // recolhido: só o cabeçalho com as contagens; os cartões entram na primeira vez que abre
-      const conta = [seus.length + (seus.length === 1 ? ' curso no ar' : ' cursos no ar'),
-        seusBreves.length ? seusBreves.length + ' em breve' : null].filter(Boolean).join(' · ');
-      const li = h('li', { class: 'mapa-capitulo mapa-capitulo-recolhivel' });
-      const corpoEnv = h('div', { class: 'mapa-capitulo-corpo', hidden: true });
-      let montado = false;
-      const cabeca = h('button', { type: 'button', class: 'mapa-capitulo-cabeca', 'aria-expanded': 'false',
-        onclick: () => {
-          if (!montado) { corpoEnv.append(corpoDe(seus, seusBreves, construtor)); montado = true; }
-          const abrir = corpoEnv.hidden;
-          corpoEnv.hidden = !abrir;
-          cabeca.setAttribute('aria-expanded', String(abrir));
-          li.classList.toggle('aberto', abrir);
-        } },
-        h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + i),
-        h('h2', { class: 'crono-cap-titulo' }, c.titulo),
-        h('span', { class: 'mapa-capitulo-conta' }, conta),
-        h('span', { class: 'mapa-capitulo-seta', 'aria-hidden': 'true' }, '▸'));
-      li.append(cabeca, corpoEnv);
-      return li;
-    };
-    return h('ol', { class: 'crono-marcos mapa-capitulos', dataset: { cursos: String(cursos.length + gratuitos.length), breve: String(breves.length) } },
-      MAPA_CAPITULOS.map(capitulo));
+  /** Acha um curso do Mapa pelo id, no ar ou em breve (para a página do obstáculo). */
+  function acharCurso(id) {
+    return (E.inicio.disciplinas || []).find((d) => d.id === id)
+      || (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e)).find((e) => e.id === id)
+      || null;
   }
 
   /** A página #/mapa: o Mapa inteiro, com todos os capítulos abertos (os links dos READMEs levam aqui). */
   function renderMapa(rota) {
-    const cursos = (E.inicio.disciplinas || []).filter((d) => d.jornada);
-    if (rota.curso) { renderMapaCurso(cursos.find((d) => d.id === rota.curso)); return; }
+    if (rota.curso) { renderMapaCurso(acharCurso(rota.curso)); return; }
     document.title = 'O Mapa da Jornada · Jornada';
     $('j-lateral').hidden = true;
     $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'O Mapa da Jornada'));
     E.doc = null;
     renderComandos(null);
-    // ainda não carreguei os cartões "em breve": carrego e redesenho o mapa quando chegarem
-    if (MAPA_EM_BREVE === null) lerMapaEmBreve().then(() => { if (E.rota.tela === 'mapa' && !E.rota.curso) renderMapa(E.rota); });
+    const capitulos = mapaCapitulos();
+    const noAr = capitulos.reduce((s, c) => s + c.itens.filter((d) => !d.emBreve).length, 0);
+    const breve = capitulos.reduce((s, c) => s + c.itens.filter((d) => d.emBreve).length, 0);
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'A Liga Sudoers · a jornada de obstáculos'),
       h('h1', null, 'O Mapa da Jornada'),
       h('p', { class: 'crono-sub' }, 'Cada curso é um obstáculo a vencer, do mundo comum ao retorno com o elixir.'),
+      h('p', { class: 'mapa-ordem' }, FRASE_ORDEM),
       h('p', { class: 'mapa-como' }, h('a', { href: '#/como' }, 'Como a Jornada funciona ▶')));
-    const marcos = mapaMarcos({ recolhivel: false });
-    const raiz = h('div', { class: 'trabalho cronologia mapa', dataset: { cursos: marcos.dataset.cursos, breve: marcos.dataset.breve } }, topo, marcos, criador());
+    const raiz = h('div', { class: 'trabalho cronologia mapa', dataset: { cursos: String(noAr), breve: String(breve) } },
+      topo, painelGrupos(capitulos, { mapa: true }), criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
@@ -4873,36 +4838,40 @@
   /** Um obstáculo aberto: o que o aluno aprende, os problemas que resolve e o botão para o passo a passo (técnico). */
   function renderMapaCurso(d) {
     if (!d) { location.hash = '#/mapa'; return; }
-    const j = d.jornada;
-    document.title = j.nome + ' · O Mapa da Jornada';
+    const j = d.jornada || null;
+    const titulo = j ? j.nome : d.titulo;
+    document.title = titulo + ' · O Mapa da Jornada';
     $('j-lateral').hidden = true;
     $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'),
-      h('a', { href: '#/mapa' }, 'O Mapa da Jornada'), h('span', { class: 'sep' }, '/'), h('span', null, j.nome));
+      h('a', { href: '#/mapa' }, 'O Mapa da Jornada'), h('span', { class: 'sep' }, '/'), h('span', null, titulo));
     E.doc = null;
     renderComandos(null);
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi mapa-curso-topo' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'Um obstáculo da jornada'),
-      h('h1', null, j.nome),
-      h('p', { class: 'crono-sub' }, j.obstaculo),
+      h('h1', null, titulo),
+      h('p', { class: 'crono-sub' }, j ? j.obstaculo : d.resumo),
       h('span', { class: 'mapa-cartao-oficial' }, d.titulo));
     const lista = (titulo, itens, cls) => h('section', { class: 'mapa-lista ' + cls },
       h('h2', null, titulo),
       h('ul', null, itens.map((t) => h('li', null, t))));
     // os problemas vem agrupados por nivel (os 9 chamados do curso), em linguagem de negocio
     const NIVEIS_PROB = [['Júnior', 'junior'], ['Pleno', 'pleno'], ['Sênior', 'senior']];
-    const pr = j.problemas || {};
+    const pr = (j && j.problemas) || {};
     const temProblemas = NIVEIS_PROB.some(([, k]) => (pr[k] || []).length);
     const problemas = () => h('section', { class: 'mapa-lista mapa-problemas' },
       h('h2', null, 'Os problemas que você resolve'),
       NIVEIS_PROB.map(([rot, k]) => (pr[k] || []).length ? h('div', { class: 'mapa-nivel' },
         h('h3', null, rot),
         h('ul', null, pr[k].map((t) => h('li', null, t)))) : null));
+    // a chamada do topo é o MESMO cartão da trilha (perfis): instalar, abrir, o passo a passo e o estado
+    const chamada = h('div', { class: 'mapa-curso-chamada' }, d.emBreve ? cartaoEmBreve(d) : cartao(d));
     const corpo = h('div', { class: 'mapa-curso-corpo' },
-      h('p', { class: 'mapa-promessa' }, j.promessa),
-      h('div', { class: 'mapa-duas-listas' },
+      j ? h('p', { class: 'mapa-promessa' }, j.promessa) : null,
+      chamada,
+      j ? h('div', { class: 'mapa-duas-listas' },
         lista('O que você aprende', j.aprende, 'mapa-aprende'),
-        temProblemas ? problemas() : null),
-      h('a', { class: 'botao mapa-botao', href: '#/d/' + encodeURIComponent(d.id), style: 'text-decoration:none' }, 'Ver o passo a passo ▶'));
+        temProblemas ? problemas() : null) : null,
+      d.emBreve ? null : h('a', { class: 'botao-2 mapa-botao', href: '#/d/' + encodeURIComponent(d.id), style: 'text-decoration:none' }, 'Ver o passo a passo ▶'));
     const raiz = h('div', { class: 'trabalho cronologia mapa mapa-curso' }, topo, corpo, criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
@@ -5072,8 +5041,7 @@
     ligarDivisor();
     try {
       E.inicio = await api('GET', 'inicio');
-      await lerMapaEmBreve();
-    } catch (e) {
+      } catch (e) {
       $('j-principal').replaceChildren(h('div', { class: 'inicio' }, h('p', { class: 'vazio' }, e.message)));
       return;
     }

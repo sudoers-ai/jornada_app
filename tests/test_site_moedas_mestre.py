@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jornada import site, trabalho
+from jornada import disciplinas, site, trabalho
 
 NIVEIS = (("iniciante", "Iniciante"), ("junior", "Júnior"), ("pleno", "Pleno"), ("senior", "Sênior"))
 
@@ -109,6 +109,27 @@ class MestreSempreNoMaximo(unittest.TestCase):
         self.assertIn("data_engineer", ids)
         self.assertIn("mestre_dados", ids)  # o titulo mais alto (Mestre dos Dados)
         self.assertEqual(out["nivel_brasao"], 3)
+
+
+class ListaDoMestreNaoEncolhe(unittest.TestCase):
+    def test_lista_cobre_catalogo_e_em_breve(self):
+        # toda disciplina com entrega e todo curso em breve do Mapa precisam estar na lista, com etapas >= as atuais
+        pin = site._mestre_cursos()
+        cat = disciplinas.carregar_catalogo()
+        ids_cat = {d["id"] for d in cat["disciplinas"]}
+        for d in cat["disciplinas"]:
+            if d.get("avaliacao"):
+                self.assertIn(d["id"], pin, "disciplina com entrega fora da lista do Mestre: " + d["id"])
+                self.assertGreaterEqual(pin[d["id"]], trabalho.etapas_que_contam(d["avaliacao"]), d["id"])
+        for c in site._cartoes_em_breve():
+            if c["id"] not in ids_cat:
+                self.assertIn(c["id"], pin, "curso em breve fora da lista do Mestre: " + c["id"])
+                self.assertGreaterEqual(pin[c["id"]], c["etapas"], c["id"])
+
+    def test_total_fixo_62105(self):
+        total = sum(trabalho.maximo_por_etapas(e) for e in site._mestre_cursos().values())
+        self.assertEqual(total, 62105)
+        self.assertEqual(len(site._mestre_cursos()), 33)
 
 
 if __name__ == "__main__":
