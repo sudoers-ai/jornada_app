@@ -81,7 +81,7 @@ navegador e o Cogno precisam bater:
 | `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
 | `jornada/site.py` | o site da Jornada: a vitrine estática, só de leitura, para a internet (ver abaixo) |
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
-| `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, e `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) |
+| `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) e `mapa_em_breve.json` (os cartões «em breve» do Mapa) |
 | `catalogo.json` | as disciplinas (cada uma com um campo `jornada` opcional, a vitrine do Mapa da Jornada), as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
 | `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
 | `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
@@ -148,7 +148,7 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   herói, nos mesmos capítulos da Cronologia (Módulo 1 = «O chamado»; 2 e 3 = «As provações»; 4 = «O caminho de volta»; projeto final =
   «O retorno com o elixir»). Cada curso vira um cartão a partir do campo `jornada` da disciplina no `catalogo.json`
   (`{nome, obstaculo, promessa, aprende[], problemas[]}`); só o nome oficial aparece em letra menor. Abrir um cartão (`#/mapa/<id>`) mostra
-  as duas listas de negócio e um botão para o passo a passo técnico (`#/d/<id>`). Um capítulo sem curso pronto mostra «provações a caminho».
+  as duas listas de negócio e um botão para o passo a passo técnico (`#/d/<id>`). Um capítulo sem curso pronto mostra «provações a caminho». As disciplinas da Fase 3, ainda sem repositório, entram como cartões «em breve» (nome de jornada, frase do obstáculo, nome oficial em letra menor e o selo «em breve», sem link), lidos de **`jornada/web/mapa_em_breve.json`** — um arquivo à parte, **nunca** o `catalogo.json` (de que o Cogno depende). Cada cartão tem `{id, titulo, modulo, nome, obstaculo}`; o `modulo` segue a convenção dos capítulos (5 = projeto final). Quando o mesmo id entra em `disciplinas`, o cartão «em breve» some sozinho (o id no catálogo vence).
   Os textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
 - **`#/como`** é "Como a Jornada funciona": nota, títulos e certificados, moedas e insígnias, e os grupos, na voz da Liga e sem nomes
   técnicos. A página monta a partir de `jornada/web/como_funciona.md` com um leitor mínimo de Markdown (`##`/`###`, parágrafos, listas

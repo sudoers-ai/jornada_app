@@ -446,8 +446,21 @@ def main(fotos=None):
         expect(pg.locator(".mapa-capitulo")).to_have_count(4)
         expect(pg.locator(".mapa-cartao")).to_have_count(6)
         expect(pg.locator(".mapa-capitulo", has_text="O chamado").locator(".mapa-cartao")).to_have_count(3)
-        expect(pg.locator(".mapa-acaminho")).to_have_count(2)
-        expect(pg.locator(".mapa-acaminho").first).to_have_text("provações a caminho")
+        # os 23 cartoes "em breve" da Fase 3 preenchem os capitulos; nenhum capitulo fica "a caminho"
+        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 23
+        expect(pg.locator(".mapa-cartao-breve")).to_have_count(23)
+        expect(pg.locator(".mapa-acaminho")).to_have_count(0)
+        # o cartao "em breve" tem nome de jornada, frase, nome oficial e o selo, e nao e um link
+        breve = pg.locator(".mapa-cartao-breve", has_text="O caminhão que sai meio vazio")
+        expect(breve.locator(".mapa-cartao-selo")).to_have_text("em breve")
+        expect(breve.locator(".mapa-cartao-oficial")).to_have_text("ML avançado e séries temporais")
+        assert breve.evaluate("el => el.tagName.toLowerCase()") == "div"
+        expect(breve.locator("a")).to_have_count(0)
+        # o chamado (cap. 1), as provacoes (2 e 3) e os dois projetos finais (o retorno com o elixir)
+        expect(pg.locator(".mapa-capitulo", has_text="O chamado").locator(".mapa-cartao-breve")).to_have_count(7)
+        expect(pg.locator(".mapa-capitulo", has_text="As provações").locator(".mapa-cartao-breve")).to_have_count(12)
+        expect(pg.locator(".mapa-capitulo", has_text="O caminho de volta").locator(".mapa-cartao-breve")).to_have_count(2)
+        expect(pg.locator(".mapa-capitulo", has_text="O retorno com o elixir").locator(".mapa-cartao-breve")).to_have_count(2)
         vitrine = " ".join(pg.locator(".mapa-cartao-nome, .mapa-cartao-obst, .mapa-cartao-promessa").all_inner_texts()).lower()
         for termo in ["spark", "kafka", "redis", "mongo", "cassandra", "airflow", "docker", " sql", "postgres", "notebook", "python"]:
             assert termo not in vitrine, "termo tecnico na vitrine: " + termo

@@ -4687,6 +4687,22 @@
   // cursos de um módulo (1 = O chamado; 2 e 3 = As provações; 4 = O caminho de volta; o projeto final = O retorno
   // com o elixir). Os textos de vitrine vêm do campo "jornada" de cada disciplina no catalogo.json; capítulo sem
   // curso pronto mostra uma linha discreta. Nada de nome técnico aqui, só o nome oficial em letra menor.
+  // Os cartões "em breve" do Mapa: as disciplinas da Fase 3 ainda sem repositório, lidas de
+  // jornada/web/mapa_em_breve.json — um arquivo à parte, nunca o catalogo.json (de que o Cogno
+  // depende). Cada cartão traz só o nome de jornada, a frase do obstáculo e o nome oficial (letra
+  // menor), com o selo "em breve" e sem link. O campo "modulo" segue a mesma convenção dos capítulos
+  // (5 = projeto final). Carregado uma vez; se o id entrar no catálogo, o cartão "em breve" some.
+  let MAPA_EM_BREVE = null;
+  async function lerMapaEmBreve() {
+    if (MAPA_EM_BREVE) return MAPA_EM_BREVE;
+    try {
+      const r = await fetch(new URL('mapa_em_breve.json', location.href), { cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      MAPA_EM_BREVE = (j && (Array.isArray(j) ? j : j.cartoes)) || [];
+    } catch { MAPA_EM_BREVE = []; }
+    return MAPA_EM_BREVE;
+  }
+
   const MAPA_CAPITULOS = [
     { titulo: 'O chamado', sub: 'Módulo 1', modulos: [1] },
     { titulo: 'As provações', sub: 'Módulos 2 e 3', modulos: [2, 3] },
@@ -4703,6 +4719,8 @@
     $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'O Mapa da Jornada'));
     E.doc = null;
     renderComandos(null);
+    // ainda não carreguei os cartões "em breve": carrego e redesenho o mapa quando chegarem
+    if (MAPA_EM_BREVE === null) lerMapaEmBreve().then(() => { if (E.rota.tela === 'mapa' && !E.rota.curso) renderMapa(E.rota); });
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'A Liga Sudoers · a jornada de obstáculos'),
       h('h1', null, 'O Mapa da Jornada'),
@@ -4714,17 +4732,28 @@
       h('span', { class: 'mapa-cartao-oficial' }, d.titulo),
       h('p', { class: 'mapa-cartao-promessa' }, d.jornada.promessa),
       h('span', { class: 'mapa-cartao-ir' }, 'Abrir o obstáculo ▶'));
+    // o cartão "em breve" não abre página de curso: é uma vitrine do que vem (só nome, frase e nome oficial)
+    const cartaoBreve = (e) => h('div', { class: 'mapa-cartao-breve' },
+      h('b', { class: 'mapa-cartao-nome' }, e.nome),
+      h('p', { class: 'mapa-cartao-obst' }, e.obstaculo),
+      h('span', { class: 'mapa-cartao-oficial' }, e.titulo),
+      h('span', { class: 'mapa-cartao-selo' }, 'em breve'));
+    // o mesmo id no catálogo vence: quando a disciplina entra em disciplinas, o cartão "em breve" some
+    const idsCatalogo = new Set((E.inicio.disciplinas || []).map((d) => d.id));
+    const breves = (MAPA_EM_BREVE || []).filter((e) => !idsCatalogo.has(e.id));
     const capitulo = (c, i) => {
       const seus = cursos.filter((d) => c.modulos.includes(d.modulo));
+      const seusBreves = breves.filter((e) => c.modulos.includes(e.modulo));
+      const cartoes = [...seus.map(cartao), ...seusBreves.map(cartaoBreve)];
       return h('li', { class: 'mapa-capitulo' },
         h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + (i + 1)),
         h('h2', { class: 'crono-cap-titulo' }, c.titulo),
         h('span', { class: 'crono-cap-periodo' }, c.sub),
-        seus.length ? h('div', { class: 'mapa-cartoes' }, seus.map(cartao))
+        cartoes.length ? h('div', { class: 'mapa-cartoes' }, cartoes)
           : h('p', { class: 'mapa-acaminho' }, 'provações a caminho'));
     };
     const marcos = h('ol', { class: 'crono-marcos mapa-capitulos' }, MAPA_CAPITULOS.map(capitulo));
-    const raiz = h('div', { class: 'trabalho cronologia mapa', dataset: { cursos: String(cursos.length) } }, topo, marcos, criador());
+    const raiz = h('div', { class: 'trabalho cronologia mapa', dataset: { cursos: String(cursos.length), breve: String(breves.length) } }, topo, marcos, criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
@@ -4918,6 +4947,7 @@
     ligarDivisor();
     try {
       E.inicio = await api('GET', 'inicio');
+      await lerMapaEmBreve();
     } catch (e) {
       $('j-principal').replaceChildren(h('div', { class: 'inicio' }, h('p', { class: 'vazio' }, e.message)));
       return;

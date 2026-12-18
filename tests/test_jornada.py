@@ -56,6 +56,31 @@ class Conteudo(Base):
     def test_catalogo_valido(self):
         self.assertTrue(disciplinas.carregar_catalogo()["disciplinas"])
 
+    def test_mapa_em_breve(self):
+        # os cartoes "em breve" do Mapa vivem num arquivo a parte, nunca no catalogo.json (de que o Cogno depende)
+        cat = disciplinas.carregar_catalogo()
+        self.assertNotIn("mapa_em_breve", cat)
+        dados = json.loads((caminhos.WEB / "mapa_em_breve.json").read_text(encoding="utf-8"))
+        cartoes = dados["cartoes"]
+        self.assertEqual(len(cartoes), 23)
+        ids = [c["id"] for c in cartoes]
+        self.assertEqual(len(set(ids)), 23)
+        # so nome de jornada, frase do obstaculo e nome oficial vao para o app: nada de planejamento privado
+        for c in cartoes:
+            self.assertEqual(set(c), {"id", "titulo", "modulo", "nome", "obstaculo"})
+            self.assertIn(c["modulo"], (1, 2, 3, 4, 5))
+            self.assertTrue(c["nome"] and c["obstaculo"] and c["titulo"])
+        # os nomes de jornada nao repetem nem sao os 6 que ja existem
+        existentes = {d["jornada"]["nome"].lower() for d in cat["disciplinas"] if d.get("jornada")}
+        nomes = [c["nome"].lower() for c in cartoes]
+        self.assertEqual(len(set(nomes)), 23)
+        self.assertFalse(existentes & set(nomes))
+        # os dois projetos finais fecham o ultimo capitulo (modulo 5, "O retorno com o elixir")
+        self.assertEqual(sum(1 for c in cartoes if c["modulo"] == 5), 2)
+        # nenhum id ja tem cartao de verdade no catalogo (o mesmo id no catalogo venceria)
+        com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
+        self.assertFalse(com_jornada & set(ids))
+
     def test_integracao_aponta_para_disciplina_do_catalogo(self):
         cat = disciplinas.carregar_catalogo()
         ids = {d["id"] for d in cat["disciplinas"]}
