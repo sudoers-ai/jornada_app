@@ -1390,6 +1390,16 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
 .mapa-cartao-breve .mapa-cartao-nome { color: var(--tinta-2); text-shadow: none; }
 .mapa-cartao-selo { margin-top: auto; padding-top: 6px; font: 600 12px var(--mono); letter-spacing: .06em;
   text-transform: uppercase; color: var(--tinta-3); }
+/* capítulo 0: os cursos gratuitos de Fundamentos. O "no ar" é um cartão firme (sem o ar de "em breve"); o selo gratuito é verde */
+.mapa-cartao-gratuito { opacity: 1; border-style: solid; border-color: var(--linha); }
+.mapa-cartao-gratuito.mapa-cartao-noar .mapa-cartao-nome { color: var(--tinta); }
+.mapa-cartao-selo.gratuito { color: var(--destaque); }
+.mapa-cartao-breve .mapa-cartao-selo.gratuito { margin-top: auto; }
+.mapa-cartao-breve .mapa-cartao-selo.gratuito + .mapa-cartao-selo { margin-top: 2px; padding-top: 0; }
+/* a tela de tokens do Mestre: os cursos em construção, contados como concluídos */
+.em-breve-mestre { margin-top: 28px; border-top: 1px solid var(--linha); padding-top: 16px; }
+.em-breve-mestre h2 { font-size: 18px; margin: 0 0 2px; }
+.em-breve-mestre-nota { color: var(--tinta-2); font-size: 13px; margin: 0 0 12px; }
 /* a home com duas visões (o Mapa e a Jornada por perfis) e o seletor no topo da lista de cursos */
 .home-visoes { margin-top: 30px; }
 .visao-seletor { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 6px; }

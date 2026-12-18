@@ -85,7 +85,7 @@ Siga a Liga, comente com o seu código de herói e mande o link ao Cogno. Ele co
 
 ## A economia do conhecimento
 
-*Em implantação: começa quando o Cogno anunciar no grupo.*
+**Em implantação:** começa quando o Cogno anunciar no grupo.
 
 Aqui está como os seus tokens de conhecimento são contados, em frases simples, para você saber de onde eles vêm e para onde vão.
 
@@ -129,7 +129,7 @@ A Ana faz um curso de 1.720 tokens de trabalho, com o padrinho. Some você e con
 
 No fim, a Ana quitou e ficou com 1.645 tokens. A próxima jornada custa 1.032 (60% de 1.720, arredondado para baixo); depois de pagá-la, sobram 613. O padrinho recebeu os 1.200 de volta.
 
-Quem parou antes do Sênior ficou com 1.211 de saldo e ainda devia 706 ao padrinho, sem juros, e não compra jornada nova até quitar. Quem não fez nada tem 1.000 de saldo e deve 1.200: no vencimento, o saldo paga 1.000 e sobram 200 de dívida com o padrinho, sem juros.
+Quem parou antes do Sênior: antes do vencimento, devia 706; no vencimento, o saldo de 1.211 paga os 706 e ela fica com 505, sem dívida, mas sem dinheiro para a próxima jornada (1.032). Quem tem saldo menor que a dívida — por exemplo, não fez nada e ainda gastou 300 em dicas — fica com 700 de saldo e deve 1.200: no vencimento, o saldo de 700 paga 700, e os 500 que faltam viram dívida com o padrinho, sem juros.
 
 ## Os grupos
 

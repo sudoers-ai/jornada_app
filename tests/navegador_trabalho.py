@@ -118,10 +118,18 @@ def main(fotos=None):
         expect(pg.locator(".caminho-moedas li", has_text="Etapas")).not_to_have_class(re.compile(r"\bfeito\b"))
         # a home abre no Mapa da Jornada (a visao de quem chega pela primeira vez): os 4 capitulos recolhidos
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(4)
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 6
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 23
+        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(5)
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 9
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 24
         expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
+        # o capítulo 0: os gratuitos de Fundamentos (3 no ar) e o Linux do zero (em breve), cada um com o selo gratuito
+        cap0 = pg.locator(".home-visoes .mapa-capitulo", has_text="O mundo comum")
+        expect(cap0.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
+        expect(cap0.locator(".mapa-capitulo-conta")).to_contain_text("1 em breve")
+        cap0.locator(".mapa-capitulo-cabeca").click()
+        expect(cap0.locator(".mapa-cartao-breve")).to_have_count(4)
+        expect(cap0.locator(".mapa-cartao-selo.gratuito")).to_have_count(4)
+        cap0.locator(".mapa-capitulo-cabeca").click()
         capm = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
         expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("3 cursos no ar")
         expect(capm.locator(".mapa-capitulo-conta")).to_contain_text("7 em breve")
@@ -295,9 +303,9 @@ def main(fotos=None):
         # o seletor volta ao Mapa: os 4 capitulos recolhidos, so o cabecalho com as contagens, nenhum cartao ainda
         pg.get_by_role("button", name="Mapa da Jornada").click()
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
-        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(4)
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 6
-        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 23
+        expect(pg.locator(".home-visoes .mapa-capitulo")).to_have_count(5)
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-cursos")) == 9
+        assert int(pg.locator(".home-visoes .mapa-capitulos").get_attribute("data-breve")) == 24
         expect(pg.locator(".home-visoes .mapa-cartao")).to_have_count(0)
         expect(pg.locator(".home-visoes .mapa-cartao-breve")).to_have_count(0)
         cap1 = pg.locator(".home-visoes .mapa-capitulo", has_text="O chamado")
@@ -503,13 +511,18 @@ def main(fotos=None):
         # O Mapa da Jornada: os 6 cursos com trilha viram obstaculos, agrupados nos capitulos da jornada do heroi
         pg.goto(url.split("?")[0] + "#/mapa")
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
-        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 6
-        expect(pg.locator(".mapa-capitulo")).to_have_count(4)
+        assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 9
+        expect(pg.locator(".mapa-capitulo")).to_have_count(5)
         expect(pg.locator(".mapa-cartao")).to_have_count(6)
         expect(pg.locator(".mapa-capitulo", has_text="O chamado").locator(".mapa-cartao")).to_have_count(3)
-        # os 23 cartoes "em breve" da Fase 3 preenchem os capitulos; nenhum capitulo fica "a caminho"
-        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 23
-        expect(pg.locator(".mapa-cartao-breve")).to_have_count(23)
+        # o capitulo 0 "O mundo comum": os 3 gratuitos de Fundamentos (no ar) e o Linux do zero (em breve), todos com o selo gratuito
+        mundo = pg.locator(".mapa-capitulo", has_text="O mundo comum")
+        expect(mundo.locator(".mapa-cartao-breve")).to_have_count(4)
+        expect(mundo.locator(".mapa-cartao-selo.gratuito")).to_have_count(4)
+        expect(mundo.locator(".mapa-cartao")).to_have_count(0)
+        # os 24 cartoes "em breve" (23 da Fase 3 mais o Linux) preenchem os capitulos; nenhum capitulo fica "a caminho"
+        assert int(pg.locator(".mapa").get_attribute("data-breve")) == 24
+        expect(pg.locator(".mapa-cartao-breve")).to_have_count(27)
         expect(pg.locator(".mapa-acaminho")).to_have_count(0)
         # o cartao "em breve" tem nome de jornada, frase, nome oficial e o selo, e nao e um link
         breve = pg.locator(".mapa-cartao-breve", has_text="O caminhão que sai meio vazio")
@@ -522,9 +535,16 @@ def main(fotos=None):
         expect(pg.locator(".mapa-capitulo", has_text="As provações").locator(".mapa-cartao-breve")).to_have_count(12)
         expect(pg.locator(".mapa-capitulo", has_text="O caminho de volta").locator(".mapa-cartao-breve")).to_have_count(2)
         expect(pg.locator(".mapa-capitulo", has_text="O retorno com o elixir").locator(".mapa-cartao-breve")).to_have_count(2)
-        vitrine = " ".join(pg.locator(".mapa-cartao-nome, .mapa-cartao-obst, .mapa-cartao-promessa").all_inner_texts()).lower()
+        # os cartões do MBA (capítulos 1 a 4) não têm jargão técnico; o capítulo 0 (gratuitos) mostra o nome oficial do curso
+        vitrine = ""
+        for nome in ["O chamado", "As provações", "O caminho de volta", "O retorno com o elixir"]:
+            cap = pg.locator(".mapa-capitulo", has_text=nome)
+            vitrine += " " + " ".join(cap.locator(".mapa-cartao-nome, .mapa-cartao-obst, .mapa-cartao-promessa").all_inner_texts()).lower()
         for termo in ["spark", "kafka", "redis", "mongo", "cassandra", "airflow", "docker", " sql", "postgres", "notebook", "python"]:
             assert termo not in vitrine, "termo tecnico na vitrine: " + termo
+        # o capítulo 0 (gratuitos) mostra o nome oficial do curso no lugar do nome de jornada
+        mundo = pg.locator(".mapa-capitulo", has_text="O mundo comum")
+        expect(mundo.locator(".mapa-cartao-nome", has_text="SQL do zero")).to_have_count(1)
         foto(pg, "mapa-pc")
         # um obstaculo aberto: as duas listas de negocio e o botao para o passo a passo (tecnico)
         pg.locator(".mapa-cartao", has_text="O faturamento que não bate").click()

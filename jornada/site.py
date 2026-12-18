@@ -75,6 +75,35 @@ def _arquivos(raiz: Path) -> List[str]:
     return sorted(p.relative_to(raiz).as_posix() for p in raiz.rglob("*") if p.is_file() and ".git" not in p.relative_to(raiz).parts)
 
 
+# Os cursos "em breve" do Mapa (jornada/web/mapa_em_breve.json): o Mestre conta cada um como concluido,
+# para o total ficar sempre no maximo. O valor sai da mesma tabela do trabalho.py de um curso completo:
+# as etapas do iniciante, tres chamados por nivel de carreira e uma pergunta do Cogno por nivel. Quando o
+# id entra no catalogo (vira disciplina de verdade), o catalogo passa a valer e o cartao nao conta mais.
+CHAMADOS_POR_NIVEL = 3
+
+
+def _valor_curso_em_breve(etapas: int) -> int:
+    iniciante = etapas * trabalho.valor_item("iniciante")
+    chamados = CHAMADOS_POR_NIVEL * sum(trabalho.valor_item(n) for n in trabalho.NIVEIS[1:])
+    perguntas = trabalho.PERGUNTAS_POR_NIVEL * sum(trabalho.PADRAO[n]["pergunta"] for n in trabalho.NIVEIS)
+    return iniciante + chamados + perguntas
+
+
+def _em_breve_mestre(ids_catalogo: set) -> List[Dict[str, Any]]:
+    try:
+        dados = json.loads((caminhos.WEB / "mapa_em_breve.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    cartoes = dados.get("cartoes") if isinstance(dados, dict) else dados
+    fora = []
+    for c in cartoes or []:
+        if c.get("id") in ids_catalogo or not c.get("etapas"):
+            continue
+        fora.append({"id": c["id"], "titulo": c.get("titulo"), "nome": c.get("nome"),
+                     "etapas": c["etapas"], "valor": _valor_curso_em_breve(c["etapas"])})
+    return fora
+
+
 def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
     """O resumo no nivel maximo: os niveis fechados, todas as insignias e as missoes cumpridas.
     Os certificados ficam so os de verdade: um token CERT- e uma prova que o Cogno confere."""
@@ -92,6 +121,9 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
         i["saldo"] = i["maximo"] = sum(n["moedas"] for n in i["niveis"])
     r["liga"] = {"saldo": 0, "creditos": []}  # os creditos da Liga do cadastro (valores e datas) nao vao para o site
     r["total"] = sum(i["saldo"] for i in r["disciplinas"])
+    # o Mestre conta tambem os cursos "em breve" do Mapa como concluidos (so o site; o aluno comum nao ganha nada)
+    r["em_breve_mestre"] = _em_breve_mestre({i["id"] for i in r["disciplinas"]})
+    r["total"] += sum(b["valor"] for b in r["em_breve_mestre"])
     ids = {i["id"] for i in r["insignias"]}
     for i in r["insignias"]:
         i["ganhou"] = True

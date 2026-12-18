@@ -4,7 +4,8 @@ trabalho.py (nao mais dos pesos da nota), e as perguntas do Cogno entram somadas
     python3 -m unittest tests.test_site_moedas_mestre
 
 Numeros do dono (perguntas a 1 por nivel hoje): Modelagem 110/140/455/1.140 = 1.845 e
-Machine Learning 230/140/455/1.140 = 1.965; o Mestre "com tudo" soma 16.905. O Mestre fica
+Machine Learning 230/140/455/1.140 = 1.965; a base das disciplinas com entrega soma 16.905 e os
+cursos "em breve" do Mapa, contados como concluidos, somam 45.200, para um total de 62.105. O Mestre fica
 sempre no maximo (todas as etapas que contam, os 9 chamados e a pergunta no teto) e com todas as
 insignias ganhas, mesmo as de trilha cuja jornada ainda tem disciplina sem passo a passo (Fase 3).
 """
@@ -68,7 +69,26 @@ class MoedasDoMestre(unittest.TestCase):
             self.assertEqual(i["maximo"], sum(n["moedas"] for n in i["niveis"]))
 
     def test_total_do_mestre(self):
-        self.assertEqual(self.out["total"], 16905)
+        # a base das disciplinas com entrega (16.905) mais os cursos "em breve" do Mapa contados como concluidos
+        em_breve = sum(b["valor"] for b in self.out["em_breve_mestre"])
+        self.assertEqual(self.out["total"] - em_breve, 16905)
+        self.assertEqual(em_breve, 45200)
+        self.assertEqual(self.out["total"], 62105)
+
+    def test_valor_de_um_curso_em_breve_sai_da_tabela(self):
+        # etapas x20 (iniciante) + 3 chamados de carreira (1.620) + 1 pergunta por nivel (125)
+        self.assertEqual(site._valor_curso_em_breve(0), 1745)
+        self.assertEqual(site._valor_curso_em_breve(5), 1845)   # Linux do zero
+        self.assertEqual(site._valor_curso_em_breve(6), 1865)   # os capstones
+        self.assertEqual(site._valor_curso_em_breve(8), 1905)
+
+    def test_em_breve_do_mestre_lido_do_mapa(self):
+        fora = site._em_breve_mestre(set())
+        self.assertEqual(len(fora), 24)                         # os 23 da Fase 3 mais o Linux do zero
+        self.assertEqual(sum(b["valor"] for b in fora), 45200)
+        # quando o id entra no catalogo, o cartao nao conta mais (o catalogo vale)
+        algum = fora[0]["id"]
+        self.assertFalse(any(b["id"] == algum for b in site._em_breve_mestre({algum})))
 
     def test_uma_pergunta_por_nivel_fica_numa_constante(self):
         self.assertEqual(trabalho.PERGUNTAS_POR_NIVEL, 1)

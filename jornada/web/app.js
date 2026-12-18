@@ -380,7 +380,6 @@
   /** Quem criou a Jornada. */
   function criador() {
     return h('p', { class: 'criador' }, 'Criado por ', h('a', { class: 'externo', href: 'https://www.viniciusvale.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Vinicius Vale'), ' · Sudoers AI · ',
-      h('a', { href: '#/mapa' }, 'O Mapa da Jornada'), ' · ',
       h('a', { href: '#/herois' }, 'A Galeria dos Heróis'), ' · ',
       h('a', { href: '#/evoluir' }, 'Ajude-nos a evoluir'));
   }
@@ -563,8 +562,20 @@
     const alvo = comCodigo || trabalho[0];
     const irPara = (texto, href) => h('a', { class: 'botao', href, style: 'text-decoration:none' }, texto);
     const verCartoes = () => {
-      const c = [...document.querySelectorAll('.cartao')].find((x) => [...x.querySelectorAll('.etiqueta')].some((e) => e.textContent === 'com entrega'));
-      if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('piscar'); setTimeout(() => c.classList.remove('piscar'), 1800); }
+      // o Mapa (visão padrão) não tem o botão de instalar: vá para a visão por perfis, abra a jornada do cartão e role até ele
+      if (memoria.ler('home_visao', 'mapa') !== 'perfis') { memoria.gravar('home_visao', 'perfis'); renderInicio(); }
+      const temEntrega = (x) => [...x.querySelectorAll('.etiqueta')].some((e) => e.textContent === 'com entrega');
+      requestAnimationFrame(() => {
+        let c = [...document.querySelectorAll('.jornada-painel .cartao')].find(temEntrega);
+        if (!c) return;
+        const painel = c.closest('.jornada-painel');
+        if (painel && painel.hidden) {
+          const aba = document.getElementById('aba-' + painel.id);
+          if (aba) { aba.click(); c = [...painel.querySelectorAll('.cartao')].find(temEntrega) || c; }
+        }
+        c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        c.classList.add('piscar'); setTimeout(() => c.classList.remove('piscar'), 1800);
+      });
     };
     const passos = [
       { t: 'Cadastro', s: 'nome e e-mail', ok: !!r },
@@ -773,7 +784,7 @@
       if (visao === 'mapa') {
         const topo = h('div', { class: 'visao-mapa-topo' },
           h('h2', null, 'O Mapa da Jornada'),
-          h('p', null, 'Cada curso é um obstáculo a vencer, do chamado ao retorno com o elixir. Abra um capítulo para ver os cursos.'));
+          h('p', null, 'Cada curso é um obstáculo a vencer, do mundo comum ao retorno com o elixir. Abra um capítulo para ver os cursos.'));
         conteudo.replaceChildren(topo, mapaMarcos({ recolhivel: true }));
         // os cartões "em breve" ainda não chegaram: redesenho a visão quando chegarem
         if (MAPA_EM_BREVE === null) lerMapaEmBreve().then(() => { if (E.rota.tela === 'inicio' && visao === 'mapa') montar(); });
@@ -798,13 +809,15 @@
     const abas = h('div', { class: 'jornadas-abas', role: 'tablist', 'aria-label': 'As jornadas' });
     const paineis = jornadas.map(({ t, itens }) => {
       const noAr = itens.filter((d) => !d.emBreve).length;
-      const feitas = itens.filter((d) => !d.emBreve && trilhaCheia(d.id)).length;
+      // só as disciplinas COM ENTREGA contam como concluídas: as "em breve" e os laboratórios (sem entrega) ficam de fora
+      const comItens = itens.filter((d) => !d.emBreve && comEntrega(d));
+      const feitas = comItens.filter((d) => trilhaCheia(d.id)).length;
       const aluno = ehAluno() && W.resumo;
       const numeros = [
         itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas'),
         noAr + ' no ar',
         noAr < itens.length ? (itens.length - noAr) + ' em breve' : null,
-        aluno ? 'você concluiu ' + feitas : null,
+        aluno && comItens.length ? 'você concluiu ' + feitas + ' de ' + comItens.length : null,
       ].filter(Boolean);
       return h('section', { class: 'trilha jornada-painel', id: 'jornada-' + t.id, role: 'tabpanel', 'aria-labelledby': 'aba-jornada-' + t.id,
         style: '--cor:' + (COR_JORNADA[t.id] || 'var(--destaque)') },
@@ -815,7 +828,7 @@
             h('h2', null, t.titulo),
             h('p', null, t.descricao),
             h('div', { class: 'jornada-numeros' }, numeros.map((n) => h('span', null, n))),
-            t.insignia && aluno ? h('span', { class: 'jornada-barra', style: '--p:' + Math.round(100 * feitas / itens.length) + '%', 'aria-hidden': 'true' }) : null)),
+            t.insignia && aluno ? h('span', { class: 'jornada-barra', style: '--p:' + Math.round(100 * feitas / (comItens.length || 1)) + '%', 'aria-hidden': 'true' }) : null)),
         h('div', { class: 'cartoes' }, itens.map((d) => (d.emBreve ? cartaoEmBreve(d) : cartao(d)))));
     });
     const pintar = () => {
@@ -842,10 +855,11 @@
     const ins = W.resumo && (W.resumo.insignias || []).find((i) => i.id === t.insignia);
     const ganhou = !!(ins && ins.ganhou);
     const nome = t.titulo.replace(/^Jornada /, '');
-    const feitas = itens.filter((d) => !d.emBreve && trilhaCheia(d.id)).length;
+    const comItens = itens.filter((d) => !d.emBreve && comEntrega(d));
+    const feitas = comItens.filter((d) => trilhaCheia(d.id)).length;
     const linha = ganhou ? 'Conquistado!'
-      : ehAluno() && W.resumo ? feitas + ' de ' + itens.length + ' disciplinas'
-      : 'Conclua as ' + itens.length + ' disciplinas';
+      : ehAluno() && W.resumo ? feitas + ' de ' + comItens.length + ' disciplinas'
+      : 'Conclua as ' + comItens.length + ' disciplinas';
     return h('div', { class: 'jornada-badge' + (ganhou ? ' ganhou' : ''), 'data-insignia': t.insignia },
       insignia({ id: t.insignia, ganhou }, 104),
       h('b', null, 'Badge ' + nome), h('small', null, linha));
@@ -2902,7 +2916,14 @@
         h('span', { class: 'titulo-item' }, x.titulo, h('span', { class: 'sub-item' }, x.niveis.filter((n) => n.moedas || n.a_confirmar).map((n) => n.nome + ' ' + fmt(n.moedas) + (n.a_confirmar ? ' (+' + fmt(n.a_confirmar) + ' a confirmar)' : '')).join(' · ') || 'nada ainda')),
         h('span', { class: 'valor' }, moeda(x.saldo)),
         h('span', { class: 'acoes-item' }, h('a', { class: 'botao-2', href: rotaTrabalho(x.id), style: 'text-decoration:none' }, 'Meu trabalho')))), liga)
-        : h('p', { class: 'vazio-nivel' }, 'Instale a disciplina do seu módulo para começar.')));
+        : h('p', { class: 'vazio-nivel' }, 'Instale a disciplina do seu módulo para começar.'),
+      (r.em_breve_mestre && r.em_breve_mestre.length) ? h('section', { class: 'em-breve-mestre' },
+        h('h2', null, 'Cursos em construção'),
+        h('p', { class: 'em-breve-mestre-nota' }, 'Contados como concluídos pelo Mestre. Ainda não estão no ar.'),
+        h('ul', { class: 'itens' }, r.em_breve_mestre.map((b) => h('li', { class: 'item' },
+          h('span', { class: 'estado-icone' }, '🔒'),
+          h('span', { class: 'titulo-item' }, b.nome || b.titulo, h('span', { class: 'sub-item' }, b.titulo)),
+          h('span', { class: 'valor' }, moeda(b.valor)))))) : null));
   }
 
   /** O resultado de um make conferir que a tela registrou. */
@@ -4735,11 +4756,17 @@
   }
 
   const MAPA_CAPITULOS = [
+    { titulo: 'O mundo comum', sub: 'Capítulo 0 · Gratuitos', modulos: [0], gratuito: true },
     { titulo: 'O chamado', sub: 'Módulo 1', modulos: [1] },
     { titulo: 'As provações', sub: 'Módulos 2 e 3', modulos: [2, 3] },
     { titulo: 'O caminho de volta', sub: 'Módulo 4', modulos: [4] },
     { titulo: 'O retorno com o elixir', sub: 'Projeto final', modulos: [5] },
   ];
+
+  // Os cursos gratuitos do perfil Fundamentos: o capítulo 0 do Mapa. Ainda sem nome de jornada aprovado,
+  // por isso o cartão mostra o nome oficial e uma frase curta da descrição; quando o nome entrar no campo
+  // "jornada" do catálogo, o cartão vira o normal, sem mudar este código.
+  const FUNDAMENTOS_GRATUITOS = ['jornada_primeiros_passos', 'jornada_sql_do_zero', 'jornada_python_do_zero'];
 
   /** Os capítulos do Mapa, com os cartões por capítulo. Com { recolhivel }, cada capítulo começa fechado
    *  (só o número, o nome e quantos cursos estão no ar e em breve) e abre/fecha no clique, montando os
@@ -4748,8 +4775,15 @@
     const recolhivel = !!(opts && opts.recolhivel);
     const cursos = (E.inicio.disciplinas || []).filter((d) => d.jornada);
     const idsCatalogo = new Set((E.inicio.disciplinas || []).map((d) => d.id));
+    const gratuitos = FUNDAMENTOS_GRATUITOS.map((id) => (E.inicio.disciplinas || []).find((d) => d.id === id)).filter(Boolean);
     // o mesmo id no catálogo vence: quando a disciplina entra em disciplinas, o cartão "em breve" some
     const breves = (MAPA_EM_BREVE || []).filter((e) => !idsCatalogo.has(e.id));
+    const fraseCurta = (t) => {
+      t = (t || '').trim();
+      const p = t.split('. ')[0] || t;
+      return p.length > 120 ? p.slice(0, 117).trim() + '…' : (p.endsWith('.') || !p ? p : p + '.');
+    };
+    const selo = (txt, cls) => h('span', { class: 'mapa-cartao-selo' + (cls ? ' ' + cls : '') }, txt);
     const cartao = (d) => h('a', { class: 'mapa-cartao', href: '#/mapa/' + encodeURIComponent(d.id) },
       h('b', { class: 'mapa-cartao-nome' }, d.jornada.nome),
       h('p', { class: 'mapa-cartao-obst' }, d.jornada.obstaculo),
@@ -4757,25 +4791,37 @@
       h('p', { class: 'mapa-cartao-promessa' }, d.jornada.promessa),
       h('span', { class: 'mapa-cartao-ir' }, 'Abrir o obstáculo ▶'));
     // o cartão "em breve" não abre página de curso: é uma vitrine do que vem (só nome, frase e nome oficial)
-    const cartaoBreve = (e) => h('div', { class: 'mapa-cartao-breve' },
+    const cartaoBreve = (e) => h('div', { class: 'mapa-cartao-breve' + (e.gratuito ? ' mapa-cartao-gratuito' : '') },
       h('b', { class: 'mapa-cartao-nome' }, e.nome),
       h('p', { class: 'mapa-cartao-obst' }, e.obstaculo),
       h('span', { class: 'mapa-cartao-oficial' }, e.titulo),
-      h('span', { class: 'mapa-cartao-selo' }, 'em breve'));
-    const corpoDe = (seus, seusBreves) => {
-      const cartoes = [...seus.map(cartao), ...seusBreves.map(cartaoBreve)];
+      e.gratuito ? selo('gratuito', 'gratuito') : null,
+      selo('em breve'));
+    // o curso gratuito no ar: com nome de jornada aprovado vira o cartão normal (só ganha o selo gratuito);
+    // sem ele, mostra o nome oficial e uma frase curta da descrição, sem link
+    const cartaoGratuito = (d) => {
+      if (d.jornada) { const c = cartao(d); c.append(selo('gratuito', 'gratuito')); return c; }
+      return h('div', { class: 'mapa-cartao-breve mapa-cartao-gratuito mapa-cartao-noar' },
+        h('b', { class: 'mapa-cartao-nome' }, d.titulo),
+        h('p', { class: 'mapa-cartao-obst' }, fraseCurta(d.resumo || d.descricao)),
+        h('span', { class: 'mapa-cartao-oficial' }, d.titulo),
+        selo('gratuito', 'gratuito'));
+    };
+    const corpoDe = (seus, seusBreves, construtor) => {
+      const cartoes = [...seus.map(construtor || cartao), ...seusBreves.map(cartaoBreve)];
       return cartoes.length ? h('div', { class: 'mapa-cartoes' }, cartoes)
         : h('p', { class: 'mapa-acaminho' }, 'provações a caminho');
     };
     const capitulo = (c, i) => {
-      const seus = cursos.filter((d) => c.modulos.includes(d.modulo));
+      const seus = c.gratuito ? gratuitos : cursos.filter((d) => c.modulos.includes(d.modulo));
       const seusBreves = breves.filter((e) => c.modulos.includes(e.modulo));
+      const construtor = c.gratuito ? cartaoGratuito : cartao;
       if (!recolhivel) {
         return h('li', { class: 'mapa-capitulo' },
-          h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + (i + 1)),
+          h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + i),
           h('h2', { class: 'crono-cap-titulo' }, c.titulo),
           h('span', { class: 'crono-cap-periodo' }, c.sub),
-          corpoDe(seus, seusBreves));
+          corpoDe(seus, seusBreves, construtor));
       }
       // recolhido: só o cabeçalho com as contagens; os cartões entram na primeira vez que abre
       const conta = [seus.length + (seus.length === 1 ? ' curso no ar' : ' cursos no ar'),
@@ -4785,20 +4831,20 @@
       let montado = false;
       const cabeca = h('button', { type: 'button', class: 'mapa-capitulo-cabeca', 'aria-expanded': 'false',
         onclick: () => {
-          if (!montado) { corpoEnv.append(corpoDe(seus, seusBreves)); montado = true; }
+          if (!montado) { corpoEnv.append(corpoDe(seus, seusBreves, construtor)); montado = true; }
           const abrir = corpoEnv.hidden;
           corpoEnv.hidden = !abrir;
           cabeca.setAttribute('aria-expanded', String(abrir));
           li.classList.toggle('aberto', abrir);
         } },
-        h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + (i + 1)),
+        h('span', { class: 'crono-cap-rotulo' }, 'CAPÍTULO ' + i),
         h('h2', { class: 'crono-cap-titulo' }, c.titulo),
         h('span', { class: 'mapa-capitulo-conta' }, conta),
         h('span', { class: 'mapa-capitulo-seta', 'aria-hidden': 'true' }, '▸'));
       li.append(cabeca, corpoEnv);
       return li;
     };
-    return h('ol', { class: 'crono-marcos mapa-capitulos', dataset: { cursos: String(cursos.length), breve: String(breves.length) } },
+    return h('ol', { class: 'crono-marcos mapa-capitulos', dataset: { cursos: String(cursos.length + gratuitos.length), breve: String(breves.length) } },
       MAPA_CAPITULOS.map(capitulo));
   }
 
@@ -4816,7 +4862,7 @@
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'A Liga Sudoers · a jornada de obstáculos'),
       h('h1', null, 'O Mapa da Jornada'),
-      h('p', { class: 'crono-sub' }, 'Cada curso é um obstáculo a vencer, do chamado ao retorno com o elixir.'),
+      h('p', { class: 'crono-sub' }, 'Cada curso é um obstáculo a vencer, do mundo comum ao retorno com o elixir.'),
       h('p', { class: 'mapa-como' }, h('a', { href: '#/como' }, 'Como a Jornada funciona ▶')));
     const marcos = mapaMarcos({ recolhivel: false });
     const raiz = h('div', { class: 'trabalho cronologia mapa', dataset: { cursos: marcos.dataset.cursos, breve: marcos.dataset.breve } }, topo, marcos, criador());
