@@ -473,8 +473,8 @@ def site_aluno(nav, foto, tmp):
     ctx = nav.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")  # um celular
     # o herois.json que o Cogno publica: aqui, um registro falso (dois Heróis, um com o padrinho do outro)
     registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
-        {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "SQL do zero", "github": "aurora", "padrinho": None, "selo": "SELO0001", "desde": "2026-12-16"},
-        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Machine Learning", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "desde": "2026-12-17"}]}
+        {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Guardião Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "desde": "2026-12-16"},
+        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "desde": "2026-12-17"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
     ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
     ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
@@ -661,7 +661,7 @@ def site_heroi(nav, foto, tmp):
     """O modo Herói: o site de um fork (heroi.json por cima do mestre.json). A página lê o herois.json central
     e mostra o selo validado só quando o código está lá E o github do registro é o dono do fork; senão, declarado."""
     from jornada import site
-    heroi = {"nome": "Capitão Manza", "titulo": "System Design — Banco Sudoers",
+    heroi = {"nome": "Capitão Manza", "titulo": "Guardião Sênior",
              "frase": "Prevê o bug antes de ele acontecer e já cria a contramedida.",
              "brasao": {"emblema": 5, "cor": 1}, "codigo": "LIGA-BBD501", "selo": "ABCD1234"}
     mestre = {"aluno": {"nome": "Capitão Manza", "brasao": {"emblema": 5, "cor": 1}, "desde": "2026-03-01T10:00:00",
@@ -681,14 +681,18 @@ def site_heroi(nav, foto, tmp):
     url = "http://127.0.0.1:%d/" % srv.server_address[1]
     registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
         {"codigo": "LIGA-SUDOER", "nome": "Sudoers", "github": "sudoers-ai", "padrinho": None, "selo": "SUDOERS1", "desde": "2026-12-16"},
-        {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "titulo": "System Design — Banco Sudoers",
+        {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "titulo": "Guardião Sênior",
          "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "selo": "ABCD1234", "desde": "2026-12-17"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
+    # um registro em que o Herói está, mas sem github: tem de dar "declarado", mesmo com o dono do fork certo
+    reg_sem_github = dict(registro, herois=[dict(registro["herois"][0]),
+                                            dict(registro["herois"][1], github=None)])
+    reg_url_sem_github = "data:application/json," + quote(json.dumps(reg_sem_github, ensure_ascii=False))
     erros = []
 
-    def abrir(dono, viewport):
+    def abrir(dono, viewport, reg=None):
         ctx = nav.new_context(viewport=viewport, reduced_motion="reduce")
-        ctx.add_init_script("window.JORNADA_HEROIS_URL = %s; window.JORNADA_HEROI_DONO = %s;" % (json.dumps(reg_url), json.dumps(dono)))
+        ctx.add_init_script("window.JORNADA_HEROIS_URL = %s; window.JORNADA_HEROI_DONO = %s;" % (json.dumps(reg or reg_url), json.dumps(dono)))
         pg = ctx.new_page()
         pg.set_default_timeout(20000)
         pg.on("pageerror", lambda e: erros.append(str(e)))
@@ -700,6 +704,7 @@ def site_heroi(nav, foto, tmp):
     ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900})
     expect(pg.locator(".heroi-faixa b").first).to_have_text("Capitão Manza")
     expect(pg.locator(".heroi-faixa .heroi-linhagem")).to_contain_text("Sudoers (Herói de origem) › Capitão Manza")
+    expect(pg.locator(".site-faixa")).to_contain_text("Você está vendo a Jornada de Capitão Manza, um Herói da Liga Sudoers")
     expect(pg.locator(".heroi-estado.validado")).to_contain_text("validado pelo Cogno")
     expect(pg.locator(".heroi-selo")).to_contain_text("ABCD1234")
     foto(pg, "heroi-fork-validado")
@@ -712,6 +717,10 @@ def site_heroi(nav, foto, tmp):
     ctx, pg = abrir("outrapessoa", {"width": 1440, "height": 900})
     expect(pg.locator(".heroi-estado.declarado")).to_contain_text("declarado")
     foto(pg, "heroi-fork-declarado")
+    ctx.close()
+    # código no registro, mas github null: declarado mesmo com o dono do fork certo
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, reg=reg_url_sem_github)
+    expect(pg.locator(".heroi-estado.declarado")).to_contain_text("declarado")
     ctx.close()
     srv.shutdown()
     print("ok  o site do fork mostrou o Herói validado e o declarado, pelo herois.json central")

@@ -4036,23 +4036,23 @@
   const HEROI = window.JORNADA_HEROI || null;          // o fork de um Herói: a sua identidade
   const HEROIS_URL = window.JORNADA_HEROIS_URL || (SITE && SITE.herois) || (HEROI && HEROI.herois) || (SITE_JORNADA + 'herois.json');
   const FUNDADORES = [
-    { slug: 'sudoers', nome: 'Sudoers', classe: 'Guardião Supremo', titulo: 'Mestre dos Dados',
+    { slug: 'sudoers', nome: 'Sudoers', classe: 'Guardião Supremo', titulo: 'Guardião Supremo',
       brasao: { emblema: 3, cor: 0 }, estado: 'ativo', origem: true,
       frase: 'Protege o acesso privilegiado e mantém o equilíbrio dos dados.',
       papel: 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.' },
-    { slug: 'capitao-manza', nome: 'Capitão Manza', classe: 'Estrategista de Dados', titulo: 'System Design — Banco Sudoers',
+    { slug: 'capitao-manza', nome: 'Capitão Manza', classe: 'Estrategista de Dados', titulo: 'Guardião Sênior',
       brasao: { emblema: 5, cor: 1 }, estado: 'ativo',
       frase: 'Prevê o bug antes de ele acontecer e já cria a contramedida.',
       papel: 'Prevê bugs antes que aconteçam e cria contramedidas.' },
-    { slug: 'a-fera', nome: 'A Fera', classe: 'Especialista em Dados', titulo: 'Do OLTP ao Delta Lake',
+    { slug: 'a-fera', nome: 'A Fera', classe: 'Especialista em Dados', titulo: 'Guardião Sênior',
       brasao: { emblema: 4, cor: 5 }, estado: 'desaparecido',
       frase: 'Força bruta contra invasores: rastreia ameaças em tempo real.',
       papel: 'Força bruta contra invasores: rastreia ameaças em tempo real.' },
-    { slug: 'thalyra', nome: 'Thalyra', classe: 'Guardiã', titulo: 'Modelagem de Dados',
+    { slug: 'thalyra', nome: 'Thalyra', classe: 'Guardiã', titulo: 'Guardião Sênior',
       brasao: { emblema: 7, cor: 3 }, estado: 'ativo',
       frase: 'Com Sudoers, recuperou o primeiro fragmento do Pergaminho.',
       papel: 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.' },
-    { slug: 'aelthar', nome: 'Aelthar', classe: 'O Estrategista da Lógica', titulo: 'Database Engineering',
+    { slug: 'aelthar', nome: 'Aelthar', classe: 'O Estrategista da Lógica', titulo: '',
       brasao: { emblema: 6, cor: 2 }, estado: 'memoria',
       frase: 'A primeira perda da Liga na Guerra dos Dados.',
       papel: 'A primeira perda da Liga na Guerra dos Dados.' },
@@ -4070,6 +4070,7 @@
     if (_herois !== undefined) return _herois;
     try {
       const r = await fetch(HEROIS_URL, { cache: 'no-store' });
+      if (r.status === 404) { _herois = []; return _herois; }   // ainda não publicado: só os fundadores, sem erro
       if (!r.ok) throw new Error('resposta ' + r.status);
       const j = await r.json();
       _herois = Array.isArray(j && j.herois) ? j.herois : [];
@@ -4464,7 +4465,9 @@
       // a faixa do site: o que e esta pagina e o caminho para fazer de verdade
       document.body.classList.add('site');
       document.querySelector('.topo').after(h('div', { class: 'site-faixa', role: 'note' },
-        h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
+        h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), HEROI
+          ? ' Você está vendo a Jornada de ' + HEROI.nome + ', um Herói da Liga Sudoers. Aqui nada roda.'
+          : ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
         h('a', { class: 'site-entrar', href: '#/entrar' }),
         h('a', { href: rotaEtapa1() }, 'Instale a Jornada na sua máquina ▶'),
         linkWhatsapp('whatsapp', '💬 Entre no grupo da Liga no WhatsApp')));

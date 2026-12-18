@@ -22,7 +22,7 @@ def _arquivo(dados):
 class HeroiTest(unittest.TestCase):
     def setUp(self):
         self.cat = disciplinas.carregar_catalogo()
-        self.titulo = self.cat["disciplinas"][0].get("titulo") or self.cat["disciplinas"][0]["id"]
+        self.disciplina_titulo = self.cat["disciplinas"][0].get("titulo") or self.cat["disciplinas"][0]["id"]
 
     def test_carrega_e_normaliza(self):
         h = site.carregar_heroi(_arquivo({
@@ -35,16 +35,17 @@ class HeroiTest(unittest.TestCase):
         self.assertEqual(h["selo"], "ABCD1234")
 
     def test_titulo_da_lista_fechada(self):
-        # um título de disciplina do catálogo também vale
-        h = site.carregar_heroi(_arquivo({"nome": "Thalyra", "titulo": self.titulo,
+        # os títulos da Liga valem (não os nomes de disciplina)
+        h = site.carregar_heroi(_arquivo({"nome": "Thalyra", "titulo": "Guardião Sênior",
                                            "brasao": {"emblema": 0, "cor": 0}}), self.cat)
-        self.assertEqual(h["titulo"], self.titulo)
+        self.assertEqual(h["titulo"], "Guardião Sênior")
         self.assertIsNone(h["codigo"])
         self.assertIsNone(h["selo"])
 
-    def test_titulo_fora_da_lista(self):
+    def test_nome_de_disciplina_nao_e_titulo(self):
+        # um nome de disciplina do catálogo NÃO é um título da Liga
         with self.assertRaises(SystemExit):
-            site.carregar_heroi(_arquivo({"nome": "X Y", "titulo": "Herói Supremo",
+            site.carregar_heroi(_arquivo({"nome": "X Y", "titulo": self.disciplina_titulo,
                                           "brasao": {"emblema": 0, "cor": 0}}), self.cat)
 
     def test_frase_longa(self):
@@ -73,6 +74,28 @@ class HeroiTest(unittest.TestCase):
         self.assertIn("window.JORNADA_HEROI", html)
         self.assertIn("window.JORNADA_SITE", html)
         self.assertIn("Capitão Manza", html)
+
+    def test_gerar_fork_nao_vaza_token_nem_nome(self):
+        # a página de um fork não publica o token CERT- dos certificados do Mestre nem o nome do cadastro
+        heroi = {"nome": "Capitão Manza", "titulo": "Guardião Sênior", "frase": "oi",
+                 "brasao": {"emblema": 5, "cor": 1}, "codigo": "LIGA-BBD501", "selo": "ABCD1234"}
+        mestre = {"aluno": {"nome": "Nome Do Cadastro", "brasao": {"emblema": 0, "cor": 0},
+                            "desde": "2026-02-01T10:00:00", "codigo": "LIGA-BBD501"},
+                  "certificados": [{"disciplina": "mestre_dos_dados", "titulo": "Mestre dos Dados", "etapas": 0,
+                                    "feitas": 0, "estado": "emitido", "dia": "2026-12-16", "mestre": True,
+                                    "token": "CERT-BBD501-7ZZZ-W2QB-26W"}],
+                  "resiliencia": 0}
+        with tempfile.TemporaryDirectory(prefix="fork-") as d:
+            saida = Path(d) / "site"
+            fontes = Path(d) / "fontes"
+            fontes.mkdir()
+            site.gerar(saida, fontes, mestre, heroi)
+            trab = (saida / "dados" / "trabalho.json").read_text(encoding="utf-8")
+            inicio = (saida / "dados" / "inicio.json").read_text(encoding="utf-8")
+        self.assertNotIn("CERT-", trab)              # o token do Mestre não vai para o fork
+        self.assertNotIn("Nome Do Cadastro", trab)   # nem o nome do cadastro
+        self.assertNotIn("Nome Do Cadastro", inicio)
+        self.assertIn("Capitão Manza", inicio)       # a página mostra o nome de herói
 
     def test_pagina_sem_heroi(self):
         with tempfile.TemporaryDirectory(prefix="site-mestre-") as d:

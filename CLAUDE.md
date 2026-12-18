@@ -151,7 +151,8 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   caracteres que só o Cogno reconhece. **A leitura fica num lugar só**, a `lerHerois()` do `app.js` (URL em `HEROIS_URL`,
   trocável por `window.JORNADA_HEROIS_URL` nos testes). Sem o arquivo, a galeria mostra só os fundadores.
 - **O modo Herói** (um fork do site) liga com `window.JORNADA_HEROI`, que o gerador põe a partir de um `heroi.json`
-  (nome, `titulo` da lista fechada dos certificados, `brasao`, `frase` até 80, `codigo` e `selo`); ver
+  (nome, `titulo` da lista fechada dos títulos da Liga — `site.TITULOS_LIGA`, não os nomes de disciplina —,
+  `brasao`, `frase` até 80, `codigo` e `selo`); ver
   `site.carregar_heroi` e o `--heroi`. A página inicial fica igual à do Mestre (o progresso vem do mesmo
   `mestre.json`), com a identidade do Herói e a faixa de linhagem (Sudoers no topo). No navegador, a página lê o
   `herois.json` central: o selo «Herói validado pelo Cogno» só aparece quando o código está lá **e** o `github` do
