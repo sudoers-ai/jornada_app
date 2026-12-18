@@ -58,6 +58,14 @@ def main(fotos=None):
         (raiz / rel).parent.mkdir(parents=True, exist_ok=True)
         (raiz / rel).write_text("ok")
 
+    import shutil
+
+    def instalar_vazio(cid):   # instala um curso do catalogo so com a pasta (sem cenarios): niveis de carreira com 0 chamados
+        (raiz.parent / cid).mkdir(parents=True, exist_ok=True)
+
+    def remover_curso(cid):
+        shutil.rmtree(raiz.parent / cid, ignore_errors=True)
+
     with sync_playwright() as p:
         nav = p.chromium.launch(channel="chrome", headless=True)
         pg = nav.new_page(viewport={"width": 1440, "height": 900})
@@ -628,6 +636,37 @@ def main(fotos=None):
         pg.wait_for_selector(".como-corpo h2")
         foto(pg, "como-funciona-celular", full=True)
         pg.set_viewport_size({"width": 1440, "height": 900})
+        # revisao PR 48, item 1: o mesmo curso aparece em varios paineis (Modelagem em DE, AE e DBRE). Abrir
+        # "Ver os cenarios" num painel abre em TODOS, e os paineis compartilham um unico GET trabalho/<id> (cache).
+        instalar_vazio("jornada_dados_modelagem")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(700)
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.get_by_role("tab", name=re.compile("Data Engineer")).click()
+        mod = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$")))
+        expect(mod).to_have_count(3)   # as 3 jornadas de carreira com Modelagem, todas montadas
+        pg.locator("#jornada-data_engineer .cartao", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).get_by_role("button", name=re.compile("cenários")).click()
+        pg.wait_for_timeout(500)
+        # abriu nas 3 instancias (mesmo nas abas escondidas), nao so na clicada
+        expect(mod.locator(".cenarios-corpo:not([hidden])")).to_have_count(3)
+        # um so pedido por curso: redesenhar o inicio reabre as 3 instancias sem repetir o GET
+        reqs = []
+        pg.on("request", lambda r: reqs.append(r.url))
+        pg.evaluate("location.hash = '#/liga'")
+        pg.wait_for_timeout(200)
+        pg.evaluate("location.hash = '#/'")
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(900)
+        n_get = len([u for u in reqs if "/api/trabalho/jornada_dados_modelagem" in u])
+        assert n_get <= 1, "o inicio pediu trabalho/<id> %d vezes (um por painel; deveria ser 1, em cache)" % n_get
+        foto(pg, "cenarios-multipainel")
+        remover_curso("jornada_dados_modelagem")
+        pg.goto(url.split("?")[0] + "#/")
+        pg.reload()
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(400)
         # fix 1: um extra leva o saldo da disciplina além do teto (1.805). Como o teto é a fórmula, e não o
         # máximo do painel (1.680), o cartão mostra só o X, sem o "de N" (nunca "X de N" com X maior que N).
         pg.goto(url.split("?")[0] + "#/t/" + disciplina_teste.ID)

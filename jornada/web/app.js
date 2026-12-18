@@ -2661,7 +2661,9 @@
   // modo vitrine: sem botoes de acao. Os valores sao a tabela aprovada do trabalho.py (contrato); quando a
   // Jornada esta instalada, o estado real vem do painel (so carregado ao abrir "Ver os 9 cenarios").
   const MAPA_BREVE = {};   // id -> {etapas, nome, obstaculo, titulo} do jornada/web/mapa_em_breve.json, carregado uma vez
-  const cenariosAbertos = new Set();   // ids com "Ver os 9 cenarios" aberto: sobrevive a um redesenho da home
+  const cenariosAbertos = new Set();   // ids com "Ver os cenarios" aberto: sobrevive a um redesenho da home
+  const cenariosInstancias = new Map();   // id -> Set de {corpo, seta, btn, d}: o mesmo curso aparece em varios paineis (Modelagem em DE, AE, DBRE)
+  const cenariosPromessa = new Map();   // id -> Promise<painel>: um pedido por curso, compartilhado por todas as instancias (sem 3 GET)
   const NIVEIS_V = ['iniciante', 'junior', 'pleno', 'senior'];
   const NOME_V = { iniciante: 'Iniciante', junior: 'Júnior', pleno: 'Pleno', senior: 'Sênior' };
   const VALOR_ITEM = { iniciante: 20, junior: 40, pleno: 140, senior: 360 };   // por etapa/chamado (trabalho.valor_item)
@@ -2750,13 +2752,17 @@
       alvo ? h('a', { class: 'botao-2', href: rotaTrabalho(d.id), style: 'text-decoration:none' }, 'Abrir o Meu trabalho ▶') : null);
   }
 
-  /** Abre "Ver os 9 cenarios": o painel real do aluno instalado (um pedido so, aqui), ou o sintetico. */
+  /** Abre "Ver os cenarios": o painel real do aluno instalado (um pedido so por curso, em cache), ou o sintetico. */
   async function carregarCenarios(d, corpo) {
     let p;
     if (!SITE && !d.emBreve && ehAluno() && d.instalada && comEntrega(d)) {
       corpo.replaceChildren(h('p', { class: 'cenarios-carregando' }, 'Carregando…'));
-      try { p = await api('GET', 'trabalho/' + encodeURIComponent(d.id)); }
-      catch (e) { corpo.dataset.pronto = ''; corpo.replaceChildren(h('p', { class: 'vazio-nivel' }, e.message)); return; }
+      try {
+        // o mesmo curso em varios paineis (DE, AE, DBRE) compartilha um unico GET: a promessa fica em cache
+        let pedido = cenariosPromessa.get(d.id);
+        if (!pedido) { pedido = api('GET', 'trabalho/' + encodeURIComponent(d.id)); cenariosPromessa.set(d.id, pedido); }
+        p = await pedido;
+      } catch (e) { cenariosPromessa.delete(d.id); corpo.dataset.pronto = ''; corpo.replaceChildren(h('p', { class: 'vazio-nivel' }, e.message)); return; }
     } else {
       p = painelSintetico(d);
     }
@@ -2766,6 +2772,28 @@
     for (const n of ['junior', 'pleno', 'senior']) nos.push(secaoNivel(d, p, n, { vitrine: true }));
     nos.push(proximoVitrine(d, p));
     corpo.replaceChildren(...nos);
+  }
+
+  /** Guarda cada instancia do bloco de cenarios de um curso (um por painel), para abri-las/fecha-las juntas. */
+  function registrarCenarios(d, inst) {
+    let set = cenariosInstancias.get(d.id);
+    if (!set) { set = new Set(); cenariosInstancias.set(d.id, set); }
+    set.add(inst);
+  }
+
+  /** Abre ou fecha TODAS as instancias do curso de uma vez (o mesmo cartao aparece em varios paineis). */
+  function alternarCenarios(id) {
+    const aberto = !cenariosAbertos.has(id);
+    if (aberto) cenariosAbertos.add(id); else cenariosAbertos.delete(id);
+    const set = cenariosInstancias.get(id);
+    if (!set) return;
+    for (const inst of set) {
+      if (!inst.corpo.isConnected) { set.delete(inst); continue; }   // instancias de um redesenho anterior
+      inst.corpo.hidden = !aberto;
+      inst.btn.setAttribute('aria-expanded', String(aberto));
+      inst.seta.textContent = aberto ? '▴' : '▾';
+      if (aberto) carregarCenarios(inst.d, inst.corpo);
+    }
   }
 
   /** O bloco da vitrine no cartao: a caixa de tokens e a trilha sempre visiveis; "Ver os 9 cenarios" abre a lista. */
@@ -2783,16 +2811,10 @@
     const corpo = h('div', { class: 'cenarios-corpo', hidden: !aberto0 });
     const seta = h('span', { class: 'seta', 'aria-hidden': 'true' }, aberto0 ? '▴' : '▾');
     const btn = h('button', { class: 'cenarios-ver botao-leve', type: 'button', 'aria-expanded': String(aberto0) }, 'Ver os 9 cenários ', seta);
+    registrarCenarios(d, { corpo, seta, btn, d });
     if (aberto0) carregarCenarios(d, corpo);   // um redesenho da home (o resumo que chega) recria o cartao: reabre e recarrega
-    btn.addEventListener('click', () => {
-      const aberto = !cenariosAbertos.has(d.id);
-      if (aberto) cenariosAbertos.add(d.id); else cenariosAbertos.delete(d.id);
-      corpo.hidden = !aberto;
-      btn.setAttribute('aria-expanded', String(aberto));
-      seta.textContent = aberto ? '▴' : '▾';
-      if (aberto) carregarCenarios(d, corpo);
-    });
-    return h('div', { class: 'vitrine-bloco' + (d.emBreve ? ' apagada' : '') },
+    btn.addEventListener('click', () => alternarCenarios(d.id));   // abre/fecha todas as instancias deste curso juntas
+    return h('div', { class: 'vitrine-bloco' },
       h('div', { class: 'vitrine-tokens' }, box.box, box.texto),
       h('div', { class: 'vitrine-trilha' }, caminhoNiveis(p)),
       btn, corpo);
