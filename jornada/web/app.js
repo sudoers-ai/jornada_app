@@ -329,11 +329,20 @@
     E.doc = null;
     const { trilhas, disciplinas, pasta } = E.inicio;
     const instaladas = disciplinas.filter((d) => d.instalada).length;
+    // no fork, a abertura começa só com o nome; o estado conferido no herois.json decide o resto
+    const forkAbre = HEROI ? h('span', { class: 'fork-abre' }, 'Esta é a página de ' + HEROI.nome + '. ') : null;
+    if (HEROI) comEstadoFork((e) => {
+      const q = textosFork(e).qual;
+      forkAbre.textContent = e.chave === 'validado'
+        ? 'Esta é a página de um Herói da Liga Sudoers, a sua Jornada no nível máximo. '
+        : q ? 'Esta é a página de ' + q + '. '
+        : 'Esta é a página de ' + HEROI.nome + '. ';
+    });
     const heroi = h('div', { class: 'heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       chamadaLiga(),
       h('h1', null, 'Escolha por onde começar'),
       SITE ? h('p', { class: 'abre' }, HEROI
-        ? ['Esta é a página de um Herói da Liga Sudoers, a sua Jornada no nível máximo. ', h('a', { href: rotaEtapa1() }, 'Para fazer a sua, instale a Jornada na sua máquina ▶')]
+        ? [forkAbre, h('a', { href: rotaEtapa1() }, 'Para fazer a sua, instale a Jornada na sua máquina ▶')]
         : ['Esta é a Jornada de um Mestre dos Dados, com tudo concluído: as jornadas, os roteiros, a Liga e as insígnias. Aqui você só olha. ',
           h('a', { href: rotaEtapa1() }, 'Para fazer, instale a Jornada na sua máquina ▶')])
       : h('p', { class: 'abre' }, instaladas
@@ -3493,11 +3502,14 @@
     const nivel = r ? r.nivel_brasao : 0;
     const num = numeroBrasao(al);
     const ganhas = r ? r.insignias.filter((i) => i.ganhou).length : null;
+    // no fork, o posto vem do registro: só o Herói validado e o aluno com título mostram um; senão, só o nome
+    const postoEl = HEROI ? h('span', { class: 'carteira-posto', hidden: true }, '') : h('span', null, 'Guardião · ' + BRASAO.niveis[nivel]);
+    if (HEROI) comEstadoFork((e) => { const t = textosFork(e).titulo; postoEl.textContent = t; postoEl.hidden = !t; });
     return h('a', { class: 'carteira', href: '#/liga', title: 'Seu brasão e suas insígnias, na página da Liga' },
       h('div', { class: 'carteira-escudo' }, brasao(al, nivel, 86)),
       h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'),
         h('b', null, al.nome),
-        h('span', null, 'Guardião · ' + BRASAO.niveis[nivel]),
+        postoEl,
         h('span', { class: 'carteira-num' }, [num ? 'Nº ' + num : '', ganhas != null ? ganhas + ' de ' + r.insignias.length + ' insígnias' : ''].filter(Boolean).join(' · '))));
   }
 
@@ -3999,8 +4011,9 @@
     const corpo = base32(((n & ((1n << 37n) - 1n)) << 16n) | BigInt(crc32(bytes) & 0xFFFF), 53);
     return 'CERT-' + base32(heroi, 30) + '-' + corpo.slice(0, 4) + '-' + corpo.slice(4, 8) + '-' + corpo.slice(8);
   }
-  // O codigo de Heroi que o Cogno entrega e um BRASAO- do tipo 4 (Heroi da Liga), valor 0, sem dado pessoal: so o
-  // codigo de heroi do campo email prova de quem e. Mesmo contrato do trabalho.py (_BRASAO), lido aqui no navegador.
+  // O codigo de Heroi que o Cogno entrega e um BRASAO- do tipo decisao (2), sem disciplina, com o valor reservado
+  // 16383, sem dado pessoal: so o codigo de heroi do campo email prova de quem e. Mesmo contrato do trabalho.py
+  // (_BRASAO), lido aqui no navegador.
   const MSG_CORTADO = 'O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui.';
   const BRASAO_CAMPOS = [['versao', 4], ['email', 30], ['disciplina', 20], ['nivel', 2], ['tipo', 2], ['valor', 14], ['numero', 24], ['frase', 16]];
   const ehCodigoHeroi = (v) => v && v.tipo === TIPO_DECISAO && v.valor === VALOR_HEROI && v.disciplina === 0;
@@ -4140,9 +4153,34 @@
    *  'aluno'/'aluno-sem' (afilhado, com ou sem padrinho) ou 'nao' (fora do registro ou github diferente). */
   function estadoDoFork(reg, dono) {
     if (!reg) return 'nao';
-    if (reg.status === 'heroi') return (reg.github && dono && String(reg.github).toLowerCase() === dono) ? 'validado' : 'nao';
+    // todo estado exige que o github do registro seja o dono do fork; sem isso, não reconhecida
+    if (!(reg.github && dono && String(reg.github).toLowerCase() === dono)) return 'nao';
+    if (reg.status === 'heroi') return 'validado';
     if (reg.status === 'aluno') return reg.padrinho ? 'aluno' : 'aluno-sem';
     return 'nao';
+  }
+
+  // O estado do próprio fork (HEROI), conferido uma vez com o herois.json; os textos da página (faixa, abertura e
+  // carteira) e o banner se ajustam a ele. 'validado' diz «Herói» e mostra título; os de aluno dizem «aluno da Liga»
+  // e mostram o título só se o registro trouxer; 'nao' mostra só o nome.
+  let _estadoFork;
+  function estadoFork() {
+    if (_estadoFork) return _estadoFork;
+    _estadoFork = (async () => {
+      if (!HEROI || !HEROI.codigo) return { chave: HEROI ? 'nao' : null, reg: null };
+      const lista = await lerHerois();
+      if (!Array.isArray(lista)) return { chave: 'conferindo', reg: null };
+      const reg = lista.find((x) => x.codigo === HEROI.codigo);
+      return { chave: estadoDoFork(reg, donoDoFork()), reg };
+    })();
+    return _estadoFork;
+  }
+  function comEstadoFork(fn) { if (HEROI) estadoFork().then(fn).catch(() => { /* fica no texto inicial */ }); }
+  /** Os pedaços de texto da página do fork, pelo estado: o qualificador da faixa, o «nível máximo» e o título. */
+  function textosFork(e) {
+    if (e.chave === 'validado') return { qual: 'um Herói da Liga Sudoers', nivelMax: true, titulo: (e.reg && e.reg.titulo) || '' };
+    if (e.chave === 'aluno' || e.chave === 'aluno-sem') return { qual: 'um aluno da Liga Sudoers', nivelMax: false, titulo: (e.reg && e.reg.titulo) || '' };
+    return { qual: '', nivelMax: false, titulo: '' };
   }
 
   function bannerHeroi(d, opts) {
@@ -4294,7 +4332,7 @@
       if (!liga.isConnected) return;
       if (lista === null) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Não foi possível carregar os Heróis agora. Veja os fundadores acima e tente de novo mais tarde.'));
       else {
-        const herois = lista.filter((x) => (x.status || 'heroi') === 'heroi');   // a Galeria mostra só os Heróis
+        const herois = lista.filter((x) => x.status === 'heroi');   // a Galeria mostra só os Heróis
         if (!herois.length) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Ainda não há outros Heróis cadastrados. O próximo pode ser você.'));
         else liga.replaceChildren(...herois.map((x) => cartaoHeroi(x, lista)));
       }
@@ -4407,7 +4445,7 @@
   }
 
   // ------------------------------------------------------ Certificado de Herói no site
-  // Quem virou Herói (o padrinho confirmou no Cogno) recebe do Cogno um código de Herói: um BRASAO- do tipo 4.
+  // Quem virou Herói (o padrinho confirmou no Cogno) recebe do Cogno um código de Herói: um BRASAO- do tipo decisão (2), valor 16383.
   // O site lê o código, confere o CRC e que o código de herói dentro dele é o mesmo do cadastro guardado neste
   // navegador, e então mostra o Certificado de Herói, para baixar como imagem. Nada é enviado; o e-mail, quando
   // pedido, fica só neste navegador.
@@ -4697,9 +4735,12 @@
     if (SITE) {
       // a faixa do site: o que e esta pagina e o caminho para fazer de verdade
       document.body.classList.add('site');
+      // no fork, o qualificador («um Herói…» ou «um aluno…») vem do estado conferido no herois.json; começa vazio
+      const faixaQual = HEROI ? h('span', { class: 'faixa-qualificador' }, '') : null;
+      if (HEROI) comEstadoFork((e) => { const q = textosFork(e).qual; faixaQual.textContent = q ? ', ' + q : ''; });
       document.querySelector('.topo').after(h('div', { class: 'site-faixa', role: 'note' },
         h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), HEROI
-          ? ' Você está vendo a Jornada de ' + HEROI.nome + ', um Herói da Liga Sudoers. Aqui nada roda.'
+          ? [' Você está vendo a Jornada de ' + HEROI.nome, faixaQual, '. Aqui nada roda.']
           : ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
         h('a', { class: 'site-entrar', href: '#/entrar' }),
         h('a', { href: rotaEtapa1() }, 'Instale a Jornada na sua máquina ▶'),

@@ -160,11 +160,13 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `mestre.json`), com a identidade do Herói e a faixa de linhagem (Sudoers no topo). No navegador, a página lê o
   `herois.json` central (que ganhou o campo `status`: `heroi` ou `aluno`) e, pelo dono do fork (o `<usuario>` de
   `<usuario>.github.io`, sem diferenciar maiúsculas), mostra um de quatro estados (ver `estadoDoFork` e `bannerHeroi`):
-  **✓ Herói validado pelo Cogno** (status heroi e o `github` do registro é o dono — mostra o título do registro e a
-  linhagem); **Aluno da Liga · afilhado de <padrinho>** (status aluno com padrinho — linhagem até Sudoers); **Aluno da
-  Liga · sem padrinho** (status aluno sem padrinho); **Página não reconhecida pela Liga** (código fora do registro ou
-  `github` de outra pessoa). Só o Cogno sobe o título: na página validada o título é o do registro, nunca o do
-  `heroi.json`. A Galeria mostra só `status: "heroi"`. Os fundadores **não** vão no `herois.json` (gerado pelo Cogno,
+**✓ Herói validado pelo Cogno** (status heroi), **Aluno da Liga · afilhado de <padrinho>**, **Aluno da Liga · sem
+  padrinho** (status aluno) e **Página não reconhecida pela Liga**. Em **todos** os estados o `github` do registro
+  precisa ser o dono do fork; sem isso é não reconhecida. Só o estado de Herói diz «Herói» e mostra título — a faixa
+  do topo, a abertura («Esta é a página…»/«nível máximo») e a carteira se ajustam ao estado (ver `estadoFork`,
+  `textosFork`, `comEstadoFork`); nos de aluno, o texto é «um aluno da Liga Sudoers» e o título vem do registro, se
+  houver; em não reconhecida, só o nome. Só o Cogno sobe o título (na página validada o título é o do registro, nunca
+  o do `heroi.json`). A linha do padrinho mostra o nome e o título dele. A Galeria mostra só `status: "heroi"`. Os fundadores **não** vão no `herois.json` (gerado pelo Cogno,
   entra por PR que o dono aprova).
 - **O Certificado de Herói** (rota `#/heroi`, só no site): quem o padrinho confirmou recebe do Cogno um **código de
   Herói**, que é um `BRASAO-` do tipo decisão (2), sem disciplina, com o valor reservado `trabalho.VALOR_HEROI` (16383).
