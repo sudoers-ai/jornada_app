@@ -42,7 +42,10 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
 * **A lista de etapas do `catalogo.json` só cresce no fim** enquanto houver turma: a chave confere as
   etapas pela ordem (`conferencia` de 8 bits sobre os ids). Mudar a ordem ou tirar uma etapa invalida
-  as chaves já entregues.
+  as chaves já entregues. Para tirar uma etapa da nota **sem** quebrar as chaves, marque-a com
+  `"extra": true` no lugar dela (não some, não reordena): ela continua na chave e na `conferencia`, mas
+  fica fora da nota, das moedas, da trilha completa e do certificado, e o placar a mostra como «extra,
+  opcional». O Cogno também precisa **pular as etapas `extra`** ao refazer as moedas do Iniciante.
 
 ### O `CERT-` versão 2: o certificado de aluno e os títulos
 
@@ -218,7 +221,9 @@ especial: ela lê o que o repositório já tem. Mas, para funcionar bem, ele pre
 ### Avaliação (Meu trabalho)
 
 No `catalogo.json`, `avaliacao.etapas` lista as etapas que contam, cada uma com `e`, `titulo` e
-`roteiro`. A conta das moedas é do app, a partir do código de abertura; o repositório não sabe de moedas.
+`roteiro` (e, opcional, `extra: true` para uma etapa que o aluno pode fazer mas **não conta** para a
+nota, as moedas, a trilha completa nem o certificado). A conta das moedas é do app, a partir do código de
+abertura; o repositório não sabe de moedas.
 
 Os **chamados do dia a dia** são 9 por disciplina: 🟢 `j1` a `j3`, 🟡 `p1` a `p3` e 🔴 `s1` a `s3`.
 Alguém da empresa pede algo, e o problema aparece no ambiente do aluno.

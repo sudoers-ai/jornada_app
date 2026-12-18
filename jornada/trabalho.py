@@ -769,6 +769,7 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
         r = regras["iniciante"]
         etapas.append({
             "id": e, "titulo": item.get("titulo") or "Etapa " + e, "roteiro": item.get("roteiro"), "insignia": item.get("insignia"),
+            "extra": bool(item.get("extra")),
             "certo_em": et.get("certo_em"), "tentativas": et.get("tentativas", 0), "mensagem": et.get("mensagem"),
             "moedas": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], et["certo_em"])) if r and et.get("certo_em") else None,
             "vale": moedas(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], iso)) if r else PADRAO["iniciante"]["hora"],
@@ -811,7 +812,7 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
     niveis = []
     for n in NIVEIS:
         r = regras[n]
-        itens = etapas if n == "iniciante" else [c for c in chamados if c["nivel"] == n]
+        itens = [e for e in etapas if not e["extra"]] if n == "iniciante" else [c for c in chamados if c["nivel"] == n]
         feitos = sum(1 for i in itens if (i.get("certo_em") if n == "iniciante" else i.get("resolvido_em")))
         calculado = sum(i["moedas"] or 0 for i in itens)
         conf = _confirmado(x, n)
@@ -825,7 +826,7 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
             "regra": {k: (r or PADRAO[n])[k] for k in ("hora", "minutos", "dica")},
         })
     saldo = sum(nv["moedas"] for nv in niveis)
-    maximo = len(etapas) * (regras["iniciante"] or PADRAO["iniciante"])["hora"] + sum(
+    maximo = len([e for e in etapas if not e["extra"]]) * (regras["iniciante"] or PADRAO["iniciante"])["hora"] + sum(
         _valor(dict(regras[c["nivel"]] or PADRAO[c["nivel"]], prazo=hoje.isoformat()), 0, 0, iso) for c in chamados)
     atual = next((nv for nv in reversed(niveis) if nv["estado"] != "sem_codigo"), None)
     return {
@@ -843,7 +844,7 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
     if nv["iniciante"]["estado"] == "sem_codigo":
         return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
                 "texto": "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-." % d.get("titulo", d["id"])}
-    pendente = next((e for e in etapas if not e["certo_em"]), None)
+    pendente = next((e for e in etapas if not e["extra"] and not e["certo_em"]), None)
     if pendente:
         return {"acao": "etapa", "id": pendente["id"], "rotulo": "Conferir a etapa %s" % pendente["id"],
                 "roteiro": pendente.get("roteiro"),
@@ -983,7 +984,7 @@ def certificados(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Op
         if not ini["feitos"]:
             continue
         completa = ini["feitos"] >= ini["total"]
-        dia = max(e["certo_em"] for e in p["etapas"] if e["certo_em"])[:10] if completa else None
+        dia = max(e["certo_em"] for e in p["etapas"] if e["certo_em"] and not e["extra"])[:10] if completa else None
         estado = "emitido" if completa and _nivel_confirmado(ini) else "a_confirmar" if completa else "andamento"
         saida.append({"disciplina": d["id"], "titulo": d.get("titulo", d["id"]), "etapas": ini["total"],
                       "feitas": ini["feitos"], "estado": estado, "dia": dia,

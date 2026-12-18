@@ -371,6 +371,40 @@ class Caminho(Ambiente):
         e1 = self.painel()["etapas"][0]
         self.assertEqual((e1["tentativas"], e1["moedas"]), (3, 20))
 
+    def test_etapas_extra_nao_contam_para_a_trilha(self):
+        """Uma etapa com extra: true e opcional: fica fora da trilha completa, da nota e das moedas; a chave nao muda."""
+        self.d["avaliacao"]["etapas"] = [
+            {"e": "3", "titulo": "A", "roteiro": "t/3"}, {"e": "4", "titulo": "B", "roteiro": "t/4"},
+            {"e": "5", "titulo": "C", "roteiro": "t/5", "extra": True}, {"e": "6", "titulo": "D", "roteiro": "t/6", "extra": True},
+            {"e": "7", "titulo": "E", "roteiro": "t/7", "extra": True},
+            {"e": "8", "titulo": "F", "roteiro": "t/8"}, {"e": "9", "titulo": "G", "roteiro": "t/9"},
+            {"e": "10", "titulo": "H", "roteiro": "t/10"}, {"e": "11", "titulo": "I", "roteiro": "t/11"},
+        ]
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        ids = [str(e["e"]) for e in self.d["avaliacao"]["etapas"]]
+        extras = [e["e"] for e in self.d["avaliacao"]["etapas"] if e.get("extra")]
+        cert = lambda: next(x for x in trabalho.certificados(self.cat, lambda i: self.raiz, DIA) if x["disciplina"] == disciplina_teste.ID)  # noqa: E731
+        # faz 3, 4, 8, 9, 10 (que contam, menos a 11) e as tres extra 5, 6, 7
+        for e in ("3", "4", "5", "6", "7", "8", "9", "10"):
+            self.conferir(DIA, e=e)
+        nv = self.painel()["niveis"][0]
+        self.assertEqual((nv["feitos"], nv["total"], nv["estado"]), (5, 6, "aberto"))  # 6 contam; 11 falta
+        self.assertEqual((cert()["estado"], cert()["etapas"], cert()["feitas"]), ("andamento", 6, 5))
+        # fecha a 11: a trilha fica completa, mesmo com as extra no meio (so 5, 6, 7 feitas nao fechariam)
+        self.conferir(DIA, e="11")
+        nv = self.painel()["niveis"][0]
+        self.assertEqual((nv["feitos"], nv["total"], nv["estado"]), (6, 6, "feito"))
+        self.assertEqual(cert()["estado"], "a_confirmar")
+        pe = {e["id"]: e for e in self.painel()["etapas"]}
+        self.assertEqual((pe["5"]["extra"], pe["3"]["extra"]), (True, False))  # a marca vai para o placar
+        # a chave encode todas as 9 etapas (a codificacao nao muda); com o campo extras, app e Cogno batem
+        p = self.painel()
+        r = trabalho.chave(self.d, self.raiz, DIA)
+        self.assertEqual(len(trabalho.ler_chave(r["chave"])["etapas"]), 9)
+        calc = p["niveis"][0]["calculado"]
+        self.assertEqual(self.cogno.creditar(r["chave"], EMAIL, ids, extras)["por_nivel"]["iniciante"], calc)
+        self.assertGreater(self.cogno.avaliar(r["chave"], EMAIL, ids)["por_nivel"]["iniciante"], calc)  # sem extras, somaria as opcionais
+
     def test_chamado_trancado_sem_codigo(self):
         self.assertIn("trancado", trabalho.pode_abrir(self.d, self.raiz, "j1"))
         self.assertIsNone(trabalho.abrir_chamado(self.d, self.raiz, "j1", DIA))
@@ -789,8 +823,16 @@ class Repositorio(Ambiente):
         os.environ.pop("JORNADA_CATALOGO")
         cat = disciplinas.carregar_catalogo()
         com = {d["id"]: [e["e"] for e in d["avaliacao"]["etapas"]] for d in cat["disciplinas"] if d.get("avaliacao")}
-        self.assertEqual(com["jornada_dados_modelagem_ds"], ["3", "4", "5", "6", "7"])
+        self.assertEqual(com["jornada_dados"], ["1", "2", "3", "4", "5", "6"])
+        self.assertEqual(com["jornada_dados_modelagem"], ["3", "4", "6", "7", "9"])
+        self.assertEqual(com["jornada_dados_modelagem_ds"], ["3", "4", "5", "6", "7", "8", "9", "10", "11"])
+        self.assertEqual(com["jornada_dados_ml"], ["1", "2", "3", "4", "5", "6", "7", "8", "12", "13", "14"])
+        self.assertEqual(com["jornada_dados_mlops"], ["1", "2", "3", "4", "5", "6", "7", "8", "9", "11", "12", "13"])
+        self.assertEqual(com["jornada_dados_nosql"], ["2", "3", "4", "5", "9"])
         self.assertNotIn("jornada_dados_sql", com)
+        # na Modelagem DS, 5, 6 e 7 ficam como extra (opcionais): a lista so cresceu no fim
+        mds = disciplinas.buscar(cat, "jornada_dados_modelagem_ds")["avaliacao"]["etapas"]
+        self.assertEqual([e["e"] for e in mds if e.get("extra")], ["5", "6", "7"])
 
 
 class Http(Ambiente):

@@ -470,6 +470,8 @@ details[open] > .comandos-titulo::before { content: "▾"; }
 .item .estado-icone { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #24563a; font: 700 12px var(--mono); color: var(--tinta-3); }
 .item.feito .estado-icone { background: var(--destaque); border-color: var(--destaque); color: var(--sobre-destaque); }
 .item.andando .estado-icone { border-color: var(--destaque); color: var(--destaque); }
+.item.extra .estado-icone { border-style: dashed; }
+.item.extra .valor { color: var(--tinta-3); font-style: italic; }
 .item.trancado { background: transparent; }
 .item.trancado .titulo-item, .item.trancado .valor { color: var(--tinta-3); }
 .titulo-item { font-weight: 600; }

@@ -231,7 +231,7 @@ class Cogno:
                                  (NIVEIS.index(nivel), 2), (TIPOS_BRASAO.index(tipo), 2), (valor, 14), (numero, 24), (conf, 16)])
         return cod + (" «%s»" % f if f else "")
 
-    def avaliar(self, chave, email, etapas=None):
+    def avaliar(self, chave, email, etapas=None, extras=()):
         """Confere o dono e refaz as moedas só com os códigos que ESTE Cogno emitiu."""
         c = ler_chave(chave)
         email = email.strip().lower()
@@ -246,9 +246,10 @@ class Cogno:
                     and disciplina_id(e["disciplina"]) == c["disciplina"]:
                 regras[nivel], disciplina = e, e["disciplina"]
         por_nivel, extrato = {n: 0 for n in NIVEIS}, []
+        extra = set(extras or ())  # as etapas marcadas extra: true no catalogo nao somam moedas
         r = regras.get("iniciante")
         for i, dia in enumerate(c["etapas"]):
-            if dia and r:
+            if dia and r and not (etapas and i < len(etapas) and etapas[i] in extra):
                 v = conta(r["hora"], 0, 0, 0, 0, atraso(r["prazo"], dia))
                 por_nivel["iniciante"] += v
                 extrato.append(("etapa", i + 1, v))
@@ -262,9 +263,9 @@ class Cogno:
         return {"ok": True, "disciplina": disciplina, "por_nivel": por_nivel, "total": sum(por_nivel.values()),
                 "extrato": extrato, "indicado": c["indicado"], "brasao": c["brasao"]}
 
-    def creditar(self, chave, email, etapas=None):
+    def creditar(self, chave, email, etapas=None, extras=()):
         """Os CREDITO- de trabalho que o Cogno devolve: um por nivel que cresceu, com o total acumulado."""
-        a = self.avaliar(chave, email, etapas)
+        a = self.avaliar(chave, email, etapas, extras)
         if not a["ok"]:
             return a
         email = email.strip().lower()

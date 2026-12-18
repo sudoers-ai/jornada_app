@@ -2431,8 +2431,9 @@
 
   // ------------------------------------------------------- trilha concluida
   /** O passo a passo inteiro certo: a trilha da disciplina esta 100% concluida. */
-  const trilhaCompleta = (p) => p.etapas.length > 0 && p.etapas.every((e) => e.certo_em);
-  const fimDaTrilha = (p) => p.etapas.map((e) => e.certo_em).sort().pop() || '';
+  const contamNota = (p) => p.etapas.filter((e) => !e.extra);  // as etapas extra sao opcionais: fora da trilha completa, da nota e das moedas a fazer
+  const trilhaCompleta = (p) => contamNota(p).length > 0 && contamNota(p).every((e) => e.certo_em);
+  const fimDaTrilha = (p) => contamNota(p).map((e) => e.certo_em).sort().pop() || '';
 
   /** Quebra o texto em ate max linhas que cabem na largura; a ultima ganha reticencias se sobrar. */
   function linhasQueCabem(g, texto, largura, max) {
@@ -2492,7 +2493,7 @@
     titulo.forEach((l, i) => g.fillText(l, x0, 214 + i * 58));
     let y = 214 + titulo.length * 58 + 6;
     g.fillStyle = '#9cc7ad'; g.font = '24px ' + sans;
-    const n = p.etapas.length;
+    const n = contamNota(p).length;
     g.fillText((n === 1 ? 'A etapa' : 'As ' + n + ' etapas') + ' do passo a passo, conferidas', x0, y);
     const fim = fimDaTrilha(p);
     if (fim) g.fillText('concluída em ' + fim.slice(8, 10) + '/' + fim.slice(5, 7) + '/' + fim.slice(0, 4), x0, y + 34);
@@ -2519,7 +2520,7 @@
     let url = null;
     try { url = (await imagemTrilha(d, p)).toDataURL('image/png'); } catch { /* o navegador nao gerou: fica so o texto */ }
     if (dlg.open) return false;
-    const n = p.etapas.length;
+    const n = contamNota(p).length;
     dlg.classList.add('largo');
     dlg.addEventListener('close', () => dlg.classList.remove('largo'), { once: true });
     dlg.replaceChildren(h('div', { class: 'trilha-100' },
@@ -2547,7 +2548,7 @@
     return h('div', { class: 'trilha-100-faixa' },
       h('span', { class: 'trilha-100-selo', 'aria-hidden': 'true' }, '100%'),
       h('div', { class: 'cresce' }, h('b', null, 'Trilha 100% concluída'),
-        h('small', null, (p.etapas.length === 1 ? 'a etapa' : 'as ' + p.etapas.length + ' etapas') + ' do passo a passo · concluída em ' + dataBR(fimDaTrilha(p)))),
+        h('small', null, (contamNota(p).length === 1 ? 'a etapa' : 'as ' + contamNota(p).length + ' etapas') + ' do passo a passo · concluída em ' + dataBR(fimDaTrilha(p)))),
       h('button', { class: 'botao-2', type: 'button', onclick: () => celebrarTrilha(d, p) }, 'Ver a imagem'),
       W.resumo && (W.resumo.certificados || []).some((c) => c.disciplina === d.id && c.estado === 'emitido')
         ? h('a', { class: 'botao-2', href: '#/liga/certificados', style: 'text-decoration:none' }, '📜 Ver o certificado') : null);
@@ -2591,10 +2592,10 @@
         const feito = !!e.certo_em;
         const sub = feito ? 'certa em ' + quandoBR(e.certo_em)
           : e.tentativas ? (e.mensagem || 'Ainda não passou.') + ' · ' + e.tentativas + (e.tentativas === 1 ? ' tentativa' : ' tentativas') : 'ainda não conferida';
-        return h('li', { class: 'item' + (feito ? ' feito' : '') },
+        return h('li', { class: 'item' + (feito ? ' feito' : '') + (e.extra ? ' extra' : '') },
           h('span', { class: 'estado-icone', 'aria-hidden': 'true' }, feito ? '✓' : e.id),
           h('span', { class: 'titulo-item' }, h('code', null, 'e=' + e.id), e.titulo, h('span', { class: 'sub-item' + (!feito && e.tentativas ? ' ruim' : '') }, sub)),
-          h('span', { class: 'valor' }, feito && e.moedas != null ? ['rendeu ', moeda(e.moedas)] : nv.estado === 'sem_codigo' ? '' : ['vale ', moeda(e.vale)]),
+          h('span', { class: 'valor' }, e.extra ? 'extra, opcional' : feito && e.moedas != null ? ['rendeu ', moeda(e.moedas)] : nv.estado === 'sem_codigo' ? '' : ['vale ', moeda(e.vale)]),
           h('span', { class: 'acoes-item' },
             e.roteiro ? h('a', { class: 'botao-leve', href: rotaDoc(d.id, e.roteiro) }, 'Roteiro') : null,
             botaoConferirEtapa(d, e.id, feito ? 'botao-leve' : 'botao-2', feito ? 'Conferir de novo' : 'Conferir')));
