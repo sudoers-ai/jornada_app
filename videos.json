@@ -1,0 +1,3683 @@
+{
+ "versao": 1,
+ "ramo": "unif/2027.1",
+ "canal": "@TalkSudoers",
+ "cursos": {
+  "jornada_primeiros_passos": {
+   "etapas": {
+    "02_a_jornada": {
+     "videos": [
+      {
+       "id": "LZ24qnjmzFE",
+       "titulo": "Linux (2.11) - Mostrando comandos básicos",
+       "curto": false
+      }
+     ]
+    },
+    "03_git": {
+     "videos": [
+      {
+       "id": "FGNX5V7Ug-8",
+       "titulo": "Aula 02 -  Git New Game",
+       "curto": false
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_modelagem": {
+   "etapas": {
+    "01_legado": {
+     "videos": [
+      {
+       "id": "2jGeOC6k08I",
+       "titulo": "A evolução dos dados  da operação à informação e a era do Big Data",
+       "curto": true
+      },
+      {
+       "id": "5o1Dxz91rKY",
+       "titulo": "Data Modeling 03 - Entendendo o transacional e suas limitações na modelagem analítica",
+       "curto": false
+      },
+      {
+       "id": "_fgJFmmQVaU",
+       "titulo": "Data Modeling 02 - DER e ambiente transacional",
+       "curto": false
+      },
+      {
+       "id": "0jdFniqu-pE",
+       "titulo": "Aula 04 -  Limitação Transacional",
+       "curto": false
+      },
+      {
+       "id": "ZLtfLNKB3l4",
+       "titulo": "Data Modeling 04 - Dashboards Operacionais",
+       "curto": false
+      }
+     ]
+    },
+    "02_demandas": {
+     "videos": [
+      {
+       "id": "Ps6pYTzwkXc",
+       "titulo": "Relatórios ou Dashboards  A Verdade Sobre Dados!",
+       "curto": true
+      },
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ]
+    },
+    "03_evolucao_oltp": {
+     "videos": [
+      {
+       "id": "fdaLBW1Mcv8",
+       "titulo": "Revolucionando o mundo dos bancos de dados A evolução do modelo relacional",
+       "curto": true
+      },
+      {
+       "id": "_fgJFmmQVaU",
+       "titulo": "Data Modeling 02 - DER e ambiente transacional",
+       "curto": false
+      },
+      {
+       "id": "e5jm15ui1T0",
+       "titulo": "Aula 02 - Transacional",
+       "curto": false
+      },
+      {
+       "id": "BRz-hU7FLr0",
+       "titulo": "Curso de SQL Básico 15 - Fazendo DDL's",
+       "curto": false
+      }
+     ]
+    },
+    "04_dw_legado": {
+     "videos": [
+      {
+       "id": "mx1U1QcI9pk",
+       "titulo": "ETL ou ELT? A escolha certa faz diferença!",
+       "curto": true
+      },
+      {
+       "id": "gELwHl7hJEM",
+       "titulo": "Aula 09 -  OLTP vs OLAP",
+       "curto": false
+      },
+      {
+       "id": "DHinno_tFmc",
+       "titulo": "Data Modeling 07 - O Poder do ETL e do SQL para manipular os dados.",
+       "curto": false
+      },
+      {
+       "id": "QoO1Q0JsrBs",
+       "titulo": "Data Modeling 08 - Movendo Dados com ETL",
+       "curto": false
+      }
+     ]
+    },
+    "05_evolucao_dw": {
+     "videos": [
+      {
+       "id": "Pa35qsl8qfw",
+       "titulo": "Modelagem Dimensional  Contexto e Evolução dos Dados",
+       "curto": true
+      },
+      {
+       "id": "DZi_7rLBguk",
+       "titulo": "Data Modeling 05 - Avançando para uma modelagem dimensional",
+       "curto": false
+      },
+      {
+       "id": "7iB8tvWbVpw",
+       "titulo": "Data Modeling 06 - Construindo meu Data Warehouse (DW)",
+       "curto": false
+      },
+      {
+       "id": "xNRn1fO6GHY",
+       "titulo": "Aula 05 -  Dimensional",
+       "curto": false
+      },
+      {
+       "id": "BRz-hU7FLr0",
+       "titulo": "Curso de SQL Básico 15 - Fazendo DDL's",
+       "curto": false
+      },
+      {
+       "id": "5Eu1-3-GqdM",
+       "titulo": "Curso de SQL Básico 17 - Usando SEQUENCES",
+       "curto": false
+      }
+     ]
+    },
+    "data_simulator": {
+     "videos": [
+      {
+       "id": "4Sd3pMO16Ak",
+       "titulo": "Streaming de Dados",
+       "curto": true
+      },
+      {
+       "id": "gnHJrsGMIQc",
+       "titulo": "Aula 13 - Streaming",
+       "curto": false
+      }
+     ]
+    },
+    "etl": {
+     "videos": [
+      {
+       "id": "mx1U1QcI9pk",
+       "titulo": "ETL ou ELT? A escolha certa faz diferença!",
+       "curto": true
+      },
+      {
+       "id": "DHinno_tFmc",
+       "titulo": "Data Modeling 07 - O Poder do ETL e do SQL para manipular os dados.",
+       "curto": false
+      },
+      {
+       "id": "QoO1Q0JsrBs",
+       "titulo": "Data Modeling 08 - Movendo Dados com ETL",
+       "curto": false
+      },
+      {
+       "id": "HuS5hTzjzTI",
+       "titulo": "Curso de SQL Básico 19 - Fazendo Join's",
+       "curto": false
+      },
+      {
+       "id": "OqJ2-qvVWQk",
+       "titulo": "Curso de SQL Básico 21 - Usando GROUP BY e HAVING",
+       "curto": false
+      }
+     ]
+    },
+    "dashboard": {
+     "videos": [
+      {
+       "id": "Ps6pYTzwkXc",
+       "titulo": "Relatórios ou Dashboards  A Verdade Sobre Dados!",
+       "curto": true
+      },
+      {
+       "id": "BgMohyMNDxo",
+       "titulo": "Data Modeling 09 - Brincando com as ferramentas de BI",
+       "curto": false
+      },
+      {
+       "id": "pW93kToeiUE",
+       "titulo": "Data Modeling 10 - Fazendo Dashboards Analíticos",
+       "curto": false
+      },
+      {
+       "id": "abdkaZMI46U",
+       "titulo": "Aula 10-  Dashboard",
+       "curto": false
+      },
+      {
+       "id": "HuS5hTzjzTI",
+       "titulo": "Curso de SQL Básico 19 - Fazendo Join's",
+       "curto": false
+      },
+      {
+       "id": "OqJ2-qvVWQk",
+       "titulo": "Curso de SQL Básico 21 - Usando GROUP BY e HAVING",
+       "curto": false
+      }
+     ]
+    },
+    "validacao": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      },
+      {
+       "id": "FdxxQfWHMeQ",
+       "titulo": "Aula 01 - Qualidade em Dados",
+       "curto": false
+      },
+      {
+       "id": "fPJu9pHw4P8",
+       "titulo": "Texto para SQL usando Inteligência Artificial (LLM)",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Pa35qsl8qfw",
+       "titulo": "Modelagem Dimensional  Contexto e Evolução dos Dados",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados": {
+   "etapas": {
+    ".": {
+     "videos": [
+      {
+       "id": "JjW6LEd0ExM",
+       "titulo": "Aula 03 -  Rodando Docker",
+       "curto": false
+      },
+      {
+       "id": "3qxYuwKE2FQ",
+       "titulo": "Aula 03 -  Iniciando New game",
+       "curto": false
+      },
+      {
+       "id": "FGNX5V7Ug-8",
+       "titulo": "Aula 02 -  Git New Game",
+       "curto": false
+      },
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ]
+    },
+    "quickstart": {
+     "videos": [
+      {
+       "id": "Mih933R15Qc",
+       "titulo": "Engenharia de Dados  Domine o Armazenamento Distribuído!",
+       "curto": true
+      },
+      {
+       "id": "vztJ0ni4oY8",
+       "titulo": "Aula 06 -  Zona Raw",
+       "curto": false
+      },
+      {
+       "id": "Zf_tqpZoC0w",
+       "titulo": "Aula 05 - Ingestão Processamento",
+       "curto": false
+      },
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "5111ea82dfce",
+       "titulo": "Um pouco sobre processamento massivo paralelo",
+       "url": "https://medium.com/@aquino.vale/um-pouco-sobre-processamento-massivo-paralelo-5111ea82dfce"
+      }
+     ]
+    },
+    "delta_lake": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      },
+      {
+       "id": "BQwbPlHTvFk",
+       "titulo": "Aula 10 - DeltaLake",
+       "curto": false
+      },
+      {
+       "id": "oZlhQDpP2o0",
+       "titulo": "Aula 11 - Delta parquet",
+       "curto": false
+      },
+      {
+       "id": "ErSE1YH3oOk",
+       "titulo": "Aula 09 -  Simulando Delta",
+       "curto": false
+      },
+      {
+       "id": "U2IR65IFoRo",
+       "titulo": "Aula 08 -  Zonas  e Camada Medalhão",
+       "curto": false
+      },
+      {
+       "id": "MPjxIrXJB6E",
+       "titulo": "Aula 07 -  Zonas",
+       "curto": false
+      },
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "bd043bff50b0",
+       "titulo": "Dados e o momento atual",
+       "url": "https://medium.com/@aquino.vale/dados-e-o-momento-atual-bd043bff50b0"
+      }
+     ]
+    },
+    "debezium": {
+     "videos": [
+      {
+       "id": "4Sd3pMO16Ak",
+       "titulo": "Streaming de Dados",
+       "curto": true
+      },
+      {
+       "id": "gnHJrsGMIQc",
+       "titulo": "Aula 13 - Streaming",
+       "curto": false
+      },
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ]
+    },
+    "kafka": {
+     "videos": [
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ]
+    },
+    "dbt_project": {
+     "videos": [
+      {
+       "id": "mx1U1QcI9pk",
+       "titulo": "ETL ou ELT? A escolha certa faz diferença!",
+       "curto": true
+      },
+      {
+       "id": "EOar4HHU7wM",
+       "titulo": "Aula 14 - DBT",
+       "curto": false
+      },
+      {
+       "id": "8FlTcSvS_gU",
+       "titulo": "Aula 19 - Entendendo DBT",
+       "curto": false
+      },
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "393c8cb8298d",
+       "titulo": "Transformando dados em informação",
+       "url": "https://medium.com/@aquino.vale/transformando-dados-em-informa%C3%A7%C3%A3o-393c8cb8298d"
+      }
+     ]
+    },
+    "airflow_dags": {
+     "videos": [
+      {
+       "id": "teOaGidr4a8",
+       "titulo": "Aula 20 - Introdução ao Airflow",
+       "curto": false
+      },
+      {
+       "id": "PjfHY-EWuZs",
+       "titulo": "Aula 16 - Airflow",
+       "curto": false
+      },
+      {
+       "id": "Kc-mmy8eMcA",
+       "titulo": "Data Modeling 01 - Introdução ao ambiente",
+       "curto": false
+      }
+     ]
+    },
+    "formatos": {
+     "videos": [
+      {
+       "id": "xqwtyWzLCPk",
+       "titulo": "Dado não estruturado também tem valor",
+       "curto": true
+      },
+      {
+       "id": "uqm6x2mjJuA",
+       "titulo": "Aula 12 - Formatos de Arquivos (Hudi, Delta, Iceberg)",
+       "curto": false
+      },
+      {
+       "id": "oZlhQDpP2o0",
+       "titulo": "Aula 11 - Delta parquet",
+       "curto": false
+      }
+     ]
+    },
+    "plataforma": {
+     "videos": [
+      {
+       "id": "NBCD5AgqPBs",
+       "titulo": "Data Mesh não é só uma moda",
+       "curto": true
+      },
+      {
+       "id": "fypYvwFgwNQ",
+       "titulo": "Aula 17 -  Data Lake vs  DW vs Lake House",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "4Sd3pMO16Ak",
+       "titulo": "Streaming de Dados",
+       "curto": true
+      }
+     ]
+    },
+    "j2": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "Pa35qsl8qfw",
+       "titulo": "Modelagem Dimensional  Contexto e Evolução dos Dados",
+       "curto": true
+      }
+     ]
+    },
+    "s3": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_modelagem_ds": {
+   "etapas": {
+    "01_conhecer_o_dw": {
+     "videos": [
+      {
+       "id": "Pa35qsl8qfw",
+       "titulo": "Modelagem Dimensional  Contexto e Evolução dos Dados",
+       "curto": true
+      },
+      {
+       "id": "DZi_7rLBguk",
+       "titulo": "Data Modeling 05 - Avançando para uma modelagem dimensional",
+       "curto": false
+      },
+      {
+       "id": "7iB8tvWbVpw",
+       "titulo": "Data Modeling 06 - Construindo meu Data Warehouse (DW)",
+       "curto": false
+      },
+      {
+       "id": "hjhMhx9cqEM",
+       "titulo": "Aula 03 - Diferenças entre BI e Data Science",
+       "curto": false
+      },
+      {
+       "id": "lYmb30gK3DU",
+       "titulo": "Aula 07 - Metodologia CRISP-DM",
+       "curto": false
+      },
+      {
+       "id": "5o1Dxz91rKY",
+       "titulo": "Data Modeling 03 - Entendendo o transacional e suas limitações na modelagem analítica",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "359a7df80d80",
+       "titulo": "A importância da modelagem",
+       "url": "https://medium.com/@aquino.vale/a-import%C3%A2ncia-da-modelagem-359a7df80d80"
+      }
+     ]
+    },
+    "02_notebook_herdado": {
+     "videos": [
+      {
+       "id": "BJUpDDMw948",
+       "titulo": "Matriz de Confusão: o que a Precisão e o Recall NÃO te contam",
+       "curto": true
+      },
+      {
+       "id": "IXY5UTl9W5s",
+       "titulo": "Python (1.09) - IDE Jupyter",
+       "curto": false
+      },
+      {
+       "id": "DMOymoucCLc",
+       "titulo": "Python (1.26) - Introdução, manipulação e visualização de dados no Pandas",
+       "curto": false
+      },
+      {
+       "id": "nLCIvI3KPtw",
+       "titulo": "Aula 04 - Avaliação de Modelos",
+       "curto": false
+      },
+      {
+       "id": "3Ssae0I67YA",
+       "titulo": "Aula 03 - Matrix de Confusão para Classificaçãoconfusao",
+       "curto": false
+      },
+      {
+       "id": "Td-1KXaLD88",
+       "titulo": "Aula 05 - Curva ROC",
+       "curto": false
+      },
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      }
+     ]
+    },
+    "03_feature_table": {
+     "videos": [
+      {
+       "id": "jC7NVm31doc",
+       "titulo": "Feature Store está mudando o jogo no Machine Learning",
+       "curto": true
+      },
+      {
+       "id": "vG9AvjKCO5w",
+       "titulo": "Aula 13 - Feature Engineering",
+       "curto": false
+      }
+     ]
+    },
+    "04_tabela_de_treino": {
+     "videos": [
+      {
+       "id": "5gNOQGZpNLY",
+       "titulo": "O que é Modelagem Supervisionada?",
+       "curto": true
+      },
+      {
+       "id": "iOxAR-nNzsw",
+       "titulo": "Aula 02 - Modelagem Supervisionada - Classificação",
+       "curto": false
+      },
+      {
+       "id": "_0CxkzVyFBM",
+       "titulo": "Aula 13 - Validação Cruzada",
+       "curto": false
+      }
+     ]
+    },
+    "05_painel": {
+     "videos": [
+      {
+       "id": "Ps6pYTzwkXc",
+       "titulo": "Relatórios ou Dashboards  A Verdade Sobre Dados!",
+       "curto": true
+      },
+      {
+       "id": "pW93kToeiUE",
+       "titulo": "Data Modeling 10 - Fazendo Dashboards Analíticos",
+       "curto": false
+      }
+     ]
+    },
+    "06_serie_temporal": {
+     "videos": [
+      {
+       "id": "eKaOJot51bM",
+       "titulo": "Aula 01 - Modelagem Supervisionada - Regressão",
+       "curto": false
+      }
+     ]
+    },
+    "07_rotulo_por_regra": {
+     "videos": [
+      {
+       "id": "_OwnSEzR_6M",
+       "titulo": "Aula 05 - Modelos baseados em regras",
+       "curto": false
+      }
+     ]
+    },
+    "08_json_e_arrays": {
+     "videos": [
+      {
+       "id": "xqwtyWzLCPk",
+       "titulo": "Dado não estruturado também tem valor",
+       "curto": true
+      },
+      {
+       "id": "39YQ-Wkyuo4",
+       "titulo": "NoSQL na Prática | Aula 14 – MongoDB x JSON em banco relacional e casos de uso",
+       "curto": false
+      },
+      {
+       "id": "0W9cr8ClNmU",
+       "titulo": "NoSQL na Prática | Aula 15 – MongoDB: JSON, BSON e tipos de dados em bancos de documentos",
+       "curto": false
+      }
+     ]
+    },
+    "11_conferencia_ia": {
+     "videos": [
+      {
+       "id": "fPJu9pHw4P8",
+       "titulo": "Texto para SQL usando Inteligência Artificial (LLM)",
+       "curto": false
+      },
+      {
+       "id": "FdxxQfWHMeQ",
+       "titulo": "Aula 01 - Qualidade em Dados",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Pa35qsl8qfw",
+       "titulo": "Modelagem Dimensional  Contexto e Evolução dos Dados",
+       "curto": true
+      }
+     ]
+    },
+    "j2": {
+     "videos": [
+      {
+       "id": "OqJ2-qvVWQk",
+       "titulo": "Curso de SQL Básico 21 - Usando GROUP BY e HAVING",
+       "curto": false
+      }
+     ]
+    },
+    "p1": {
+     "videos": [
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      },
+      {
+       "id": "5AKkCUHwn64",
+       "titulo": "Aula 16 - Validação Cruzada",
+       "curto": false
+      }
+     ]
+    },
+    "p2": {
+     "videos": [
+      {
+       "id": "vG9AvjKCO5w",
+       "titulo": "Aula 13 - Feature Engineering",
+       "curto": false
+      },
+      {
+       "id": "_OwnSEzR_6M",
+       "titulo": "Aula 05 - Modelos baseados em regras",
+       "curto": false
+      }
+     ]
+    },
+    "s3": {
+     "videos": [
+      {
+       "id": "FdxxQfWHMeQ",
+       "titulo": "Aula 01 - Qualidade em Dados",
+       "curto": false
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ml": {
+   "etapas": {
+    "01_o_problema_e_a_regua": {
+     "videos": [
+      {
+       "id": "R64VmSkL-jg",
+       "titulo": "Falso Positivo x Falso Negativo: entenda a diferença",
+       "curto": true
+      },
+      {
+       "id": "h1tiPPxNIj4",
+       "titulo": "Aula 11 - Introdução ao pipeline de Machine Learning",
+       "curto": false
+      },
+      {
+       "id": "5AKkCUHwn64",
+       "titulo": "Aula 16 - Validação Cruzada",
+       "curto": false
+      },
+      {
+       "id": "lYmb30gK3DU",
+       "titulo": "Aula 07 - Metodologia CRISP-DM",
+       "curto": false
+      },
+      {
+       "id": "blE14BGlMhk",
+       "titulo": "Aula 08 - Ciclo de Vida do Data Science",
+       "curto": false
+      },
+      {
+       "id": "iOxAR-nNzsw",
+       "titulo": "Aula 02 - Modelagem Supervisionada - Classificação",
+       "curto": false
+      },
+      {
+       "id": "3Ssae0I67YA",
+       "titulo": "Aula 03 - Matrix de Confusão para Classificaçãoconfusao",
+       "curto": false
+      },
+      {
+       "id": "nLCIvI3KPtw",
+       "titulo": "Aula 04 - Avaliação de Modelos",
+       "curto": false
+      },
+      {
+       "id": "Td-1KXaLD88",
+       "titulo": "Aula 05 - Curva ROC",
+       "curto": false
+      },
+      {
+       "id": "_0CxkzVyFBM",
+       "titulo": "Aula 13 - Validação Cruzada",
+       "curto": false
+      },
+      {
+       "id": "60SCiVw-p8s",
+       "titulo": "Aula 10 - Um exemplo de como usar  Machine Learning",
+       "curto": false
+      }
+     ]
+    },
+    "02_imputacao": {
+     "videos": [
+      {
+       "id": "xj4fYhWtxAk",
+       "titulo": "Aula 12 - Imputação",
+       "curto": false
+      },
+      {
+       "id": "vr0Ku2Bzgqg",
+       "titulo": "Aula 02 - Tipos de Dados",
+       "curto": false
+      },
+      {
+       "id": "TOvULYGOGes",
+       "titulo": "Aula 03 - A importância de saber usar os tipos de dados",
+       "curto": false
+      },
+      {
+       "id": "FJBTYt93YR4",
+       "titulo": "Aula 07 - O que são Outliers?",
+       "curto": false
+      }
+     ]
+    },
+    "03_feature_engineering": {
+     "videos": [
+      {
+       "id": "jC7NVm31doc",
+       "titulo": "Feature Store está mudando o jogo no Machine Learning",
+       "curto": true
+      },
+      {
+       "id": "vG9AvjKCO5w",
+       "titulo": "Aula 13 - Feature Engineering",
+       "curto": false
+      },
+      {
+       "id": "xxafVAQxHro",
+       "titulo": "Aula 06 - Analise de Dados",
+       "curto": false
+      },
+      {
+       "id": "gAdAnDHBcaA",
+       "titulo": "Aula 06 - Correlação: Relação entre variáveis",
+       "curto": false
+      },
+      {
+       "id": "YSgRP76UBq8",
+       "titulo": "Aula 09 - Fazendo EDA no Tintanic (Classificação)",
+       "curto": false
+      },
+      {
+       "id": "gNVmpx-tSvg",
+       "titulo": "Aula 14 - Fazendo EDA Avançado no Tintanic (Classificação)",
+       "curto": false
+      }
+     ]
+    },
+    "04_codificacao": {
+     "videos": [
+      {
+       "id": "HVCHbuFFGH8",
+       "titulo": "Aula 15 - Codificação",
+       "curto": false
+      },
+      {
+       "id": "Wc5XE9vNK2o",
+       "titulo": "Aula 07 - Viês e Variância",
+       "curto": false
+      },
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      }
+     ]
+    },
+    "05_escala": {
+     "videos": [
+      {
+       "id": "pQHh4jxFTbs",
+       "titulo": "Aula 14 - Escalonamento e Normalização",
+       "curto": false
+      },
+      {
+       "id": "OQwU-hSo3kw",
+       "titulo": "Aula 05 - Medidas de dispersão",
+       "curto": false
+      },
+      {
+       "id": "RhfRHeSh-7Q",
+       "titulo": "Aula 01 - Por que Estatística é essencial na Ciência de Dados",
+       "curto": false
+      }
+     ]
+    },
+    "06_regularizacao": {
+     "videos": [
+      {
+       "id": "xO8PKn6Qidk",
+       "titulo": "Aula 10 - Regularização (L1/L2)",
+       "curto": false
+      },
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      },
+      {
+       "id": "phKYA4R_j88",
+       "titulo": "Aula 09 - O que é Undefitting?",
+       "curto": false
+      },
+      {
+       "id": "Wc5XE9vNK2o",
+       "titulo": "Aula 07 - Viês e Variância",
+       "curto": false
+      }
+     ]
+    },
+    "07_modelos": {
+     "videos": [
+      {
+       "id": "SzYp7v8MonU",
+       "titulo": "A Importância do Contexto nos Negócios e Modelos Simples",
+       "curto": true
+      },
+      {
+       "id": "yz82wIKvYn4",
+       "titulo": "Aula 17 - Modelos para Classificação",
+       "curto": false
+      },
+      {
+       "id": "jPF8I0gDteY",
+       "titulo": "Aula 04 - O que são modelos ensemble?",
+       "curto": false
+      },
+      {
+       "id": "iOxAR-nNzsw",
+       "titulo": "Aula 02 - Modelagem Supervisionada - Classificação",
+       "curto": false
+      },
+      {
+       "id": "lQ6IwXyVeA4",
+       "titulo": "Aula 11 - Interpretabilidade",
+       "curto": false
+      },
+      {
+       "id": "P6CL2bVlg98",
+       "titulo": "Aula 12 - Interpretabilidade Hands-on",
+       "curto": false
+      },
+      {
+       "id": "_OwnSEzR_6M",
+       "titulo": "Aula 05 - Modelos baseados em regras",
+       "curto": false
+      }
+     ]
+    },
+    "08_threshold": {
+     "videos": [
+      {
+       "id": "VbYEnyKhR5g",
+       "titulo": "Recall: a métrica que não deixa caso escapar",
+       "curto": true
+      },
+      {
+       "id": "wfpKvMMDjvQ",
+       "titulo": "Aula 18 - Threshold",
+       "curto": false
+      },
+      {
+       "id": "3Ssae0I67YA",
+       "titulo": "Aula 03 - Matrix de Confusão para Classificaçãoconfusao",
+       "curto": false
+      },
+      {
+       "id": "Td-1KXaLD88",
+       "titulo": "Aula 05 - Curva ROC",
+       "curto": false
+      }
+     ]
+    },
+    "09_registro": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      },
+      {
+       "id": "UDI1iL6KMgQ",
+       "titulo": "Aula 19 - Pipeline de Machine Learning para Classificação (Titanic)",
+       "curto": false
+      },
+      {
+       "id": "nLCIvI3KPtw",
+       "titulo": "Aula 04 - Avaliação de Modelos",
+       "curto": false
+      },
+      {
+       "id": "8L0hqH0yGOw",
+       "titulo": "Aula 15 - Conclusão do módulo",
+       "curto": false
+      },
+      {
+       "id": "5AKkCUHwn64",
+       "titulo": "Aula 16 - Validação Cruzada",
+       "curto": false
+      }
+     ]
+    },
+    "10_api": {
+     "videos": [
+      {
+       "id": "TaaVzt0zuqM",
+       "titulo": "Aula 10 - Fluxo de Trabalho do Data Science",
+       "curto": false
+      },
+      {
+       "id": "WaRAl1ix00U",
+       "titulo": "Aula 09 - Papel da Equipe de Dados",
+       "curto": false
+      }
+     ]
+    },
+    "11_monitoramento": {
+     "videos": [
+      {
+       "id": "tRqdzuiGugA",
+       "titulo": "Governança de Machine Learning importa!",
+       "curto": true
+      },
+      {
+       "id": "kmfpmDpcOuY",
+       "titulo": "Aula 12 - Viés e Responsabilidade do Data Science",
+       "curto": false
+      },
+      {
+       "id": "V9pl4i03O5w",
+       "titulo": "Aula 11 - Ética de um Data Science",
+       "curto": false
+      }
+     ]
+    },
+    "12_regressao": {
+     "videos": [
+      {
+       "id": "Xr8maR6dN74",
+       "titulo": "Regressão Linear: o modelo mais simples de todos",
+       "curto": true
+      },
+      {
+       "id": "eKaOJot51bM",
+       "titulo": "Aula 01 - Modelagem Supervisionada - Regressão",
+       "curto": false
+      }
+     ]
+    },
+    "13_agrupamento": {
+     "videos": [
+      {
+       "id": "kQ7GWtphJyY",
+       "titulo": "Aula 06 - Modelagem não supervisionada",
+       "curto": false
+      }
+     ]
+    },
+    "14_erro_por_grupo": {
+     "videos": [
+      {
+       "id": "KQkx6nQ5IAk",
+       "titulo": "Como os Vieses Afetam Modelos Previsivos",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j2": {
+     "videos": [
+      {
+       "id": "BJUpDDMw948",
+       "titulo": "Matriz de Confusão: o que a Precisão e o Recall NÃO te contam",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      }
+     ]
+    },
+    "p3": {
+     "videos": [
+      {
+       "id": "KQkx6nQ5IAk",
+       "titulo": "Como os Vieses Afetam Modelos Previsivos",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_mlops": {
+   "etapas": {
+    "01_do_registry_a_imagem": {
+     "videos": [
+      {
+       "id": "JjW6LEd0ExM",
+       "titulo": "Aula 03 -  Rodando Docker",
+       "curto": false
+      },
+      {
+       "id": "FGNX5V7Ug-8",
+       "titulo": "Aula 02 -  Git New Game",
+       "curto": false
+      }
+     ]
+    },
+    "02_testes_e_ci": {
+     "videos": [
+      {
+       "id": "FGNX5V7Ug-8",
+       "titulo": "Aula 02 -  Git New Game",
+       "curto": false
+      }
+     ]
+    },
+    "03_pipeline_reprodutivel": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      },
+      {
+       "id": "7H4eg46n2qo",
+       "titulo": "Aula 09 - O que é um pipeline de Machine Learning",
+       "curto": false
+      },
+      {
+       "id": "UDI1iL6KMgQ",
+       "titulo": "Aula 19 - Pipeline de Machine Learning para Classificação (Titanic)",
+       "curto": false
+      },
+      {
+       "id": "RlaFzdT26eE",
+       "titulo": "Import e Export - MLFlow",
+       "curto": false
+      },
+      {
+       "id": "h1tiPPxNIj4",
+       "titulo": "Aula 11 - Introdução ao pipeline de Machine Learning",
+       "curto": false
+      }
+     ]
+    },
+    "09_governanca": {
+     "videos": [
+      {
+       "id": "tRqdzuiGugA",
+       "titulo": "Governança de Machine Learning importa!",
+       "curto": true
+      },
+      {
+       "id": "SaSXiymcBUE",
+       "titulo": "Aula 02 - Governança de Dados",
+       "curto": false
+      }
+     ]
+    },
+    "11_valor_para_o_negocio": {
+     "videos": [
+      {
+       "id": "SzYp7v8MonU",
+       "titulo": "A Importância do Contexto nos Negócios e Modelos Simples",
+       "curto": true
+      }
+     ]
+    },
+    "12_erro_por_grupo": {
+     "videos": [
+      {
+       "id": "KQkx6nQ5IAk",
+       "titulo": "Como os Vieses Afetam Modelos Previsivos",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_governanca": {
+   "etapas": {
+    "01_inventario": {
+     "videos": [
+      {
+       "id": "NBCD5AgqPBs",
+       "titulo": "Data Mesh não é só uma moda",
+       "curto": true
+      },
+      {
+       "id": "N4nfVag-UWY",
+       "titulo": "Capítulo 04 — A Forma do Conhecimento: Da Tábua de Argila ao Data Vault",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "7ab29ea18c50",
+       "titulo": "Capítulo 4 — A Forma do Conhecimento: Da Tábua de Argila ao Data Vault",
+       "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-4-a-forma-do-conhecimento-da-t%C3%A1bua-de-argila-ao-data-vault-7ab29ea18c50"
+      }
+     ]
+    },
+    "03_catalogo": {
+     "videos": [
+      {
+       "id": "7iB8tvWbVpw",
+       "titulo": "Data Modeling 06 - Construindo meu Data Warehouse (DW)",
+       "curto": false
+      },
+      {
+       "id": "DHinno_tFmc",
+       "titulo": "Data Modeling 07 - O Poder do ETL e do SQL para manipular os dados.",
+       "curto": false
+      }
+     ]
+    },
+    "04_contrato": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      },
+      {
+       "id": "_fgJFmmQVaU",
+       "titulo": "Data Modeling 02 - DER e ambiente transacional",
+       "curto": false
+      },
+      {
+       "id": "5o1Dxz91rKY",
+       "titulo": "Data Modeling 03 - Entendendo o transacional e suas limitações na modelagem analítica",
+       "curto": false
+      }
+     ]
+    },
+    "06_qualidade": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "08_ia": {
+     "videos": [
+      {
+       "id": "tRqdzuiGugA",
+       "titulo": "Governança de Machine Learning importa!",
+       "curto": true
+      },
+      {
+       "id": "ocJKaszdTgA",
+       "titulo": "Capítulo 08 — A Era da Inteligência: Quando os Sistemas Começaram a Decidir",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "2d597759678c",
+       "titulo": "Capítulo 08 — A Era da Inteligência: Quando os Sistemas Começaram a Decidir",
+       "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-08-a-era-da-intelig%C3%AAncia-quando-os-sistemas-come%C3%A7aram-a-decidir-2d597759678c"
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "NBCD5AgqPBs",
+       "titulo": "Data Mesh não é só uma moda",
+       "curto": true
+      }
+     ],
+     "artigos": [
+      {
+       "id": "dcceb5b874f2",
+       "titulo": "Um pouco de governança",
+       "url": "https://medium.com/@aquino.vale/um-pouco-de-governan%C3%A7a-dcceb5b874f2"
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_cloud": {
+   "etapas": {
+    "01_storage-compute": {
+     "videos": [
+      {
+       "id": "Mih933R15Qc",
+       "titulo": "Engenharia de Dados  Domine o Armazenamento Distribuído!",
+       "curto": true
+      },
+      {
+       "id": "QnKoXtrKfgs",
+       "titulo": "02 - DataLake - Sudoers",
+       "curto": false
+      },
+      {
+       "id": "LepiBOeFaIk",
+       "titulo": "Zonas Data Lake",
+       "curto": false
+      },
+      {
+       "id": "fypYvwFgwNQ",
+       "titulo": "Aula 17 -  Data Lake vs  DW vs Lake House",
+       "curto": false
+      },
+      {
+       "id": "uqm6x2mjJuA",
+       "titulo": "Aula 12 - Formatos de Arquivos (Hudi, Delta, Iceberg)",
+       "curto": false
+      }
+     ]
+    },
+    "02_formas-execucao": {
+     "videos": [
+      {
+       "id": "4_xWeCiYYB0",
+       "titulo": "Cloud Computing  A Revolução da Infraestrutura como Serviço",
+       "curto": true
+      }
+     ]
+    },
+    "03_provedores": {
+     "videos": [
+      {
+       "id": "wAEfPiUsmBk",
+       "titulo": "Cloud-Hybrid é o novo normal",
+       "curto": true
+      },
+      {
+       "id": "KUecjxoa4AQ",
+       "titulo": "04 - Falando sobre Cloud - Sudoers",
+       "curto": false
+      },
+      {
+       "id": "jYb3bO_-6sA",
+       "titulo": "Aula 10 - Uso da Cloud",
+       "curto": false
+      }
+     ]
+    },
+    "04_a-conta": {
+     "videos": [
+      {
+       "id": "Cda9bu9hlSM",
+       "titulo": "DBRE com PostgreSQL | Aula 63 – Banco na nuvem e FinOps: latência e custo",
+       "curto": false
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_python": {
+   "etapas": {
+    "01_ler_o_script_herdado": {
+     "videos": [
+      {
+       "id": "fLYaOSMTjXg",
+       "titulo": "Python  Programar Virou Quase uma Conversa",
+       "curto": true
+      },
+      {
+       "id": "AXJEvDkK6EY",
+       "titulo": "Python (1.12) - Tipos de dados",
+       "curto": false
+      },
+      {
+       "id": "LVdG3_aZvIk",
+       "titulo": "Python (1.13) - Operadores",
+       "curto": false
+      },
+      {
+       "id": "1tKtRBDBU04",
+       "titulo": "Python (1.21) - Instruções e condicionais",
+       "curto": false
+      },
+      {
+       "id": "ef5vDFjsFkI",
+       "titulo": "Python (1.22) - Laços e repetições",
+       "curto": false
+      },
+      {
+       "id": "n_qDriajd1M",
+       "titulo": "Python (1.15) - Funções",
+       "curto": false
+      }
+     ]
+    },
+    "02_modulos_e_projeto": {
+     "videos": [
+      {
+       "id": "rmK3gbu-ymk",
+       "titulo": "Paradigmas de Programação  Imperativo, OO e Funcional",
+       "curto": true
+      },
+      {
+       "id": "o_pZgKb33O4",
+       "titulo": "Python (1.16) - Funções parte 2",
+       "curto": false
+      },
+      {
+       "id": "ep43Y_KtHiY",
+       "titulo": "Python (1.17) Funções - parte 3",
+       "curto": false
+      },
+      {
+       "id": "dd0xaaw7bW0",
+       "titulo": "Python (1.25) - Módulos e Pacotes",
+       "curto": false
+      },
+      {
+       "id": "xvpxZWWON4w",
+       "titulo": "Python (1.20) - Classes e Objetos",
+       "curto": false
+      }
+     ]
+    },
+    "03_csv_json_parquet": {
+     "videos": [
+      {
+       "id": "xqwtyWzLCPk",
+       "titulo": "Dado não estruturado também tem valor",
+       "curto": true
+      },
+      {
+       "id": "gC1aINXOHoo",
+       "titulo": "Python (1.23) - Manipulação de Arquivos",
+       "curto": false
+      },
+      {
+       "id": "DMOymoucCLc",
+       "titulo": "Python (1.26) - Introdução, manipulação e visualização de dados no Pandas",
+       "curto": false
+      },
+      {
+       "id": "K6NO40vcl_k",
+       "titulo": "Python (1.27) - Introdução, manipulação e visualização de Dados no Pandas - Parte 2",
+       "curto": false
+      },
+      {
+       "id": "uqm6x2mjJuA",
+       "titulo": "Aula 12 - Formatos de Arquivos (Hudi, Delta, Iceberg)",
+       "curto": false
+      }
+     ]
+    },
+    "05_excecoes_e_configuracao": {
+     "videos": [
+      {
+       "id": "oDRxmSYw0Zo",
+       "titulo": "Python (1.24) - Exceções",
+       "curto": false
+      }
+     ]
+    },
+    "06_validacao": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      },
+      {
+       "id": "O2inXBvcvrQ",
+       "titulo": "Python (1,14) - Listas, tuplas, sets e dicionários",
+       "curto": false
+      },
+      {
+       "id": "FdxxQfWHMeQ",
+       "titulo": "Aula 01 - Qualidade em Dados",
+       "curto": false
+      }
+     ]
+    },
+    "09_o_pipeline_entregue": {
+     "videos": [
+      {
+       "id": "mx1U1QcI9pk",
+       "titulo": "ETL ou ELT? A escolha certa faz diferença!",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "pyyE-6BX-rw",
+       "titulo": "Engenheiro de Dados  Tudo sobre Tipagem de Dados",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "s3": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_spark": {
+   "etapas": {
+    "01_o_job_que_nao_cabe": {
+     "videos": [
+      {
+       "id": "fvLcETEyRyE",
+       "titulo": "Grandes Dados  O Gargalo da Sua Máquina Explicado",
+       "curto": true
+      },
+      {
+       "id": "_gsOhpSoBwQ",
+       "titulo": "01 - O dia a dia do engenheiro de dados",
+       "curto": false
+      },
+      {
+       "id": "POWd8nSVXt0",
+       "titulo": "03 - Ecossistema Hadoop - Sudoers",
+       "curto": false
+      },
+      {
+       "id": "QnKoXtrKfgs",
+       "titulo": "02 - DataLake - Sudoers",
+       "curto": false
+      }
+     ]
+    },
+    "02_jobs_stages_tasks": {
+     "videos": [
+      {
+       "id": "0MiaV2wY-gg",
+       "titulo": "Como Spark Processa Dados  Particionamento é Essencial!",
+       "curto": true
+      }
+     ]
+    },
+    "03_ler_e_escrever": {
+     "videos": [
+      {
+       "id": "Mih933R15Qc",
+       "titulo": "Engenharia de Dados  Domine o Armazenamento Distribuído!",
+       "curto": true
+      },
+      {
+       "id": "Zf_tqpZoC0w",
+       "titulo": "Aula 05 - Ingestão Processamento",
+       "curto": false
+      },
+      {
+       "id": "vztJ0ni4oY8",
+       "titulo": "Aula 06 -  Zona Raw",
+       "curto": false
+      },
+      {
+       "id": "oZlhQDpP2o0",
+       "titulo": "Aula 11 - Delta parquet",
+       "curto": false
+      },
+      {
+       "id": "uqm6x2mjJuA",
+       "titulo": "Aula 12 - Formatos de Arquivos (Hudi, Delta, Iceberg)",
+       "curto": false
+      }
+     ]
+    },
+    "04_transformacoes_e_janelas": {
+     "videos": [
+      {
+       "id": "Crspo97jZno",
+       "titulo": "Curso de SQL Básico 22 - Window Function",
+       "curto": false
+      },
+      {
+       "id": "OqJ2-qvVWQk",
+       "titulo": "Curso de SQL Básico 21 - Usando GROUP BY e HAVING",
+       "curto": false
+      }
+     ]
+    },
+    "05_juncoes": {
+     "videos": [
+      {
+       "id": "HuS5hTzjzTI",
+       "titulo": "Curso de SQL Básico 19 - Fazendo Join's",
+       "curto": false
+      }
+     ]
+    },
+    "06_particoes_cache_aqe": {
+     "videos": [
+      {
+       "id": "0MiaV2wY-gg",
+       "titulo": "Como Spark Processa Dados  Particionamento é Essencial!",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Mih933R15Qc",
+       "titulo": "Engenharia de Dados  Domine o Armazenamento Distribuído!",
+       "curto": true
+      }
+     ]
+    },
+    "s2": {
+     "videos": [
+      {
+       "id": "0MiaV2wY-gg",
+       "titulo": "Como Spark Processa Dados  Particionamento é Essencial!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_lakehouse": {
+   "etapas": {
+    "01_o_pantano": {
+     "videos": [
+      {
+       "id": "3GlHqI0LP9w",
+       "titulo": "Jornada Engenheiro de Dados 05 - A importância da ACID",
+       "curto": false
+      },
+      {
+       "id": "ErSE1YH3oOk",
+       "titulo": "Aula 09 -  Simulando Delta",
+       "curto": false
+      }
+     ]
+    },
+    "02_a_tabela_com_acid": {
+     "videos": [
+      {
+       "id": "BQwbPlHTvFk",
+       "titulo": "Aula 10 - DeltaLake",
+       "curto": false
+      },
+      {
+       "id": "oZlhQDpP2o0",
+       "titulo": "Aula 11 - Delta parquet",
+       "curto": false
+      }
+     ]
+    },
+    "03_bronze_e_silver": {
+     "videos": [
+      {
+       "id": "mx1U1QcI9pk",
+       "titulo": "ETL ou ELT? A escolha certa faz diferença!",
+       "curto": true
+      },
+      {
+       "id": "vztJ0ni4oY8",
+       "titulo": "Aula 06 -  Zona Raw",
+       "curto": false
+      },
+      {
+       "id": "MPjxIrXJB6E",
+       "titulo": "Aula 07 -  Zonas",
+       "curto": false
+      },
+      {
+       "id": "U2IR65IFoRo",
+       "titulo": "Aula 08 -  Zonas  e Camada Medalhão",
+       "curto": false
+      }
+     ]
+    },
+    "04_esquema_que_muda": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      },
+      {
+       "id": "uqm6x2mjJuA",
+       "titulo": "Aula 12 - Formatos de Arquivos (Hudi, Delta, Iceberg)",
+       "curto": false
+      }
+     ]
+    },
+    "05_gold": {
+     "videos": [
+      {
+       "id": "Pa35qsl8qfw",
+       "titulo": "Modelagem Dimensional  Contexto e Evolução dos Dados",
+       "curto": true
+      },
+      {
+       "id": "U2IR65IFoRo",
+       "titulo": "Aula 08 -  Zonas  e Camada Medalhão",
+       "curto": false
+      },
+      {
+       "id": "EOar4HHU7wM",
+       "titulo": "Aula 14 - DBT",
+       "curto": false
+      }
+     ]
+    },
+    "07_voltar_no_tempo": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      }
+     ]
+    },
+    "08_custo_e_desempenho": {
+     "videos": [
+      {
+       "id": "0MiaV2wY-gg",
+       "titulo": "Como Spark Processa Dados  Particionamento é Essencial!",
+       "curto": true
+      }
+     ]
+    },
+    "09_catalogo_e_documentos": {
+     "videos": [
+      {
+       "id": "xqwtyWzLCPk",
+       "titulo": "Dado não estruturado também tem valor",
+       "curto": true
+      },
+      {
+       "id": "SaSXiymcBUE",
+       "titulo": "Aula 02 - Governança de Dados",
+       "curto": false
+      },
+      {
+       "id": "p-1COTAHoS4",
+       "titulo": "Aula 03 - Ferramentas e metodologia para governança",
+       "curto": false
+      }
+     ]
+    },
+    "10_o_desenho": {
+     "videos": [
+      {
+       "id": "NBCD5AgqPBs",
+       "titulo": "Data Mesh não é só uma moda",
+       "curto": true
+      },
+      {
+       "id": "fypYvwFgwNQ",
+       "titulo": "Aula 17 -  Data Lake vs  DW vs Lake House",
+       "curto": false
+      },
+      {
+       "id": "NbyxUyfEU-w",
+       "titulo": "Aula 04 - Data Mesh",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j2": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "0MiaV2wY-gg",
+       "titulo": "Como Spark Processa Dados  Particionamento é Essencial!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ingestao": {
+   "etapas": {
+    "05_proveniencia": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      }
+     ]
+    },
+    "06_incremental": {
+     "videos": [
+      {
+       "id": "mx1U1QcI9pk",
+       "titulo": "ETL ou ELT? A escolha certa faz diferença!",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "j2": {
+     "videos": [
+      {
+       "id": "pyyE-6BX-rw",
+       "titulo": "Engenheiro de Dados  Tudo sobre Tipagem de Dados",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "xqwtyWzLCPk",
+       "titulo": "Dado não estruturado também tem valor",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_microsservicos": {
+   "etapas": {
+    "01_os_limites": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ]
+    },
+    "03_assincrono": {
+     "videos": [
+      {
+       "id": "4Sd3pMO16Ak",
+       "titulo": "Streaming de Dados",
+       "curto": true
+      },
+      {
+       "id": "gnHJrsGMIQc",
+       "titulo": "Aula 13 - Streaming",
+       "curto": false
+      }
+     ]
+    },
+    "05_idempotencia": {
+     "videos": [
+      {
+       "id": "3GlHqI0LP9w",
+       "titulo": "Jornada Engenheiro de Dados 05 - A importância da ACID",
+       "curto": false
+      }
+     ]
+    },
+    "06_versao_de_esquema": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ]
+    },
+    "08_do_servico_ao_dado": {
+     "videos": [
+      {
+       "id": "3GlHqI0LP9w",
+       "titulo": "Jornada Engenheiro de Dados 05 - A importância da ACID",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j2": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ]
+    },
+    "s3": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_streaming": {
+   "etapas": {
+    "01_fila_e_log": {
+     "videos": [
+      {
+       "id": "4Sd3pMO16Ak",
+       "titulo": "Streaming de Dados",
+       "curto": true
+      },
+      {
+       "id": "gnHJrsGMIQc",
+       "titulo": "Aula 13 - Streaming",
+       "curto": false
+      }
+     ]
+    },
+    "03_cdc": {
+     "videos": [
+      {
+       "id": "lddXcbE1zPs",
+       "titulo": "DBRE com PostgreSQL | Aula 23 – Durabilidade, WAL e streaming: ler o log para fazer CDC",
+       "curto": false
+      }
+     ]
+    },
+    "08_alerta_de_fraude": {
+     "videos": [
+      {
+       "id": "vgyOYsLIjG0",
+       "titulo": "Tesla, Web II O  Transformando Informação em Tempo Real!",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "4Sd3pMO16Ak",
+       "titulo": "Streaming de Dados",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_dataops": {
+   "etapas": {
+    "01_git_e_revisao": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      },
+      {
+       "id": "FGNX5V7Ug-8",
+       "titulo": "Aula 02 -  Git New Game",
+       "curto": false
+      },
+      {
+       "id": "wpVAiUiqTFQ",
+       "titulo": "Aula 02  - Usando o repositório Git",
+       "curto": false
+      }
+     ]
+    },
+    "02_testes_de_dados": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      },
+      {
+       "id": "FdxxQfWHMeQ",
+       "titulo": "Aula 01 - Qualidade em Dados",
+       "curto": false
+      },
+      {
+       "id": "8FlTcSvS_gU",
+       "titulo": "Aula 19 - Entendendo DBT",
+       "curto": false
+      },
+      {
+       "id": "EOar4HHU7wM",
+       "titulo": "Aula 14 - DBT",
+       "curto": false
+      }
+     ]
+    },
+    "03_ci_cd": {
+     "videos": [
+      {
+       "id": "yTZyATYkNj8",
+       "titulo": "Aula 21 - DataOps",
+       "curto": false
+      },
+      {
+       "id": "BvWvrZrSaNQ",
+       "titulo": "DBRE com PostgreSQL | Aula 64 – Banco de dados e CI/CD: versionar a estrutura",
+       "curto": false
+      }
+     ]
+    },
+    "04_a_dag": {
+     "videos": [
+      {
+       "id": "teOaGidr4a8",
+       "titulo": "Aula 20 - Introdução ao Airflow",
+       "curto": false
+      },
+      {
+       "id": "PjfHY-EWuZs",
+       "titulo": "Aula 16 - Airflow",
+       "curto": false
+      },
+      {
+       "id": "qBBiMEYIW4k",
+       "titulo": "Ferramentas para Pipelines - Airflow, Nifi e Streamsets",
+       "curto": false
+      }
+     ]
+    },
+    "05_agendamento_e_retries": {
+     "videos": [
+      {
+       "id": "teOaGidr4a8",
+       "titulo": "Aula 20 - Introdução ao Airflow",
+       "curto": false
+      }
+     ]
+    },
+    "06_backfill": {
+     "videos": [
+      {
+       "id": "teOaGidr4a8",
+       "titulo": "Aula 20 - Introdução ao Airflow",
+       "curto": false
+      }
+     ]
+    },
+    "07_observabilidade": {
+     "videos": [
+      {
+       "id": "UJb3nFhQ34s",
+       "titulo": "DBRE com PostgreSQL | Aula 03 – Confiabilidade, monitoramento e observabilidade",
+       "curto": false
+      },
+      {
+       "id": "6j0YqUpngEA",
+       "titulo": "DBRE com PostgreSQL | Aula 36 – Arquitetura de observabilidade e 3 pilares: logs, métricas e traces",
+       "curto": false
+      },
+      {
+       "id": "lCC64iXoq74",
+       "titulo": "DBRE com PostgreSQL | Aula 38 – Zabbix x New Relic x Datadog x Prometheus: comparação e integração",
+       "curto": false
+      }
+     ]
+    },
+    "08_frescor_e_slo": {
+     "videos": [
+      {
+       "id": "tRf2_bHggu8",
+       "titulo": "DBRE com PostgreSQL | Aula 39 – Data Observability: métricas, linhagem e ferramentas",
+       "curto": false
+      }
+     ]
+    },
+    "09_o_incidente": {
+     "videos": [
+      {
+       "id": "dyolaeOgOP8",
+       "titulo": "DBRE com PostgreSQL | Aula 40 – Observabilidade na prática: acessos anormais de madrugada no JBoss",
+       "curto": false
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_rag": {
+   "etapas": {
+    "01_os_documentos": {
+     "videos": [
+      {
+       "id": "xqwtyWzLCPk",
+       "titulo": "Dado não estruturado também tem valor",
+       "curto": true
+      }
+     ]
+    },
+    "05_frescor": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "xqwtyWzLCPk",
+       "titulo": "Dado não estruturado também tem valor",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_capstone": {
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_fundamentos": {
+   "etapas": {
+    "01_do_pedido_a_pergunta": {
+     "videos": [
+      {
+       "id": "bCnhEoy9ZgM",
+       "titulo": "O que é Data Science, afinal?",
+       "curto": true
+      },
+      {
+       "id": "OXYIyYiO1Dw",
+       "titulo": "Aula 01 - O que é Data Science",
+       "curto": false
+      },
+      {
+       "id": "hjhMhx9cqEM",
+       "titulo": "Aula 03 - Diferenças entre BI e Data Science",
+       "curto": false
+      },
+      {
+       "id": "lYmb30gK3DU",
+       "titulo": "Aula 07 - Metodologia CRISP-DM",
+       "curto": false
+      }
+     ]
+    },
+    "02_dados_e_variaveis": {
+     "videos": [
+      {
+       "id": "fAVSGd-krfk",
+       "titulo": "Desvendando os Tipos de Dados  Guia Completo para Iniciantes",
+       "curto": true
+      },
+      {
+       "id": "vr0Ku2Bzgqg",
+       "titulo": "Aula 02 - Tipos de Dados",
+       "curto": false
+      },
+      {
+       "id": "TOvULYGOGes",
+       "titulo": "Aula 03 - A importância de saber usar os tipos de dados",
+       "curto": false
+      }
+     ]
+    },
+    "03_a_regua": {
+     "videos": [
+      {
+       "id": "BJUpDDMw948",
+       "titulo": "Matriz de Confusão: o que a Precisão e o Recall NÃO te contam",
+       "curto": true
+      },
+      {
+       "id": "nLCIvI3KPtw",
+       "titulo": "Aula 04 - Avaliação de Modelos",
+       "curto": false
+      },
+      {
+       "id": "3Ssae0I67YA",
+       "titulo": "Aula 03 - Matrix de Confusão para Classificaçãoconfusao",
+       "curto": false
+      },
+      {
+       "id": "Td-1KXaLD88",
+       "titulo": "Aula 05 - Curva ROC",
+       "curto": false
+      }
+     ]
+    },
+    "04_treino_validacao_teste": {
+     "videos": [
+      {
+       "id": "5gNOQGZpNLY",
+       "titulo": "O que é Modelagem Supervisionada?",
+       "curto": true
+      },
+      {
+       "id": "iOxAR-nNzsw",
+       "titulo": "Aula 02 - Modelagem Supervisionada - Classificação",
+       "curto": false
+      },
+      {
+       "id": "_0CxkzVyFBM",
+       "titulo": "Aula 13 - Validação Cruzada",
+       "curto": false
+      }
+     ]
+    },
+    "05_o_modelo_bom_demais": {
+     "videos": [
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      },
+      {
+       "id": "Wc5XE9vNK2o",
+       "titulo": "Aula 07 - Viês e Variância",
+       "curto": false
+      }
+     ]
+    },
+    "06_limites": {
+     "videos": [
+      {
+       "id": "iVVYSlzRfgQ",
+       "titulo": "Ética na IA: Um Desafio Necessário",
+       "curto": true
+      },
+      {
+       "id": "V9pl4i03O5w",
+       "titulo": "Aula 11 - Ética de um Data Science",
+       "curto": false
+      },
+      {
+       "id": "kmfpmDpcOuY",
+       "titulo": "Aula 12 - Viés e Responsabilidade do Data Science",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "BJUpDDMw948",
+       "titulo": "Matriz de Confusão: o que a Precisão e o Recall NÃO te contam",
+       "curto": true
+      }
+     ]
+    },
+    "p1": {
+     "videos": [
+      {
+       "id": "VbYEnyKhR5g",
+       "titulo": "Recall: a métrica que não deixa caso escapar",
+       "curto": true
+      }
+     ]
+    },
+    "p3": {
+     "videos": [
+      {
+       "id": "SzYp7v8MonU",
+       "titulo": "A Importância do Contexto nos Negócios e Modelos Simples",
+       "curto": true
+      }
+     ]
+    },
+    "s1": {
+     "videos": [
+      {
+       "id": "KQkx6nQ5IAk",
+       "titulo": "Como os Vieses Afetam Modelos Previsivos",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_escala": {
+   "etapas": {
+    "01_limite_da_maquina": {
+     "videos": [
+      {
+       "id": "fvLcETEyRyE",
+       "titulo": "Grandes Dados  O Gargalo da Sua Máquina Explicado",
+       "curto": true
+      },
+      {
+       "id": "hjhMhx9cqEM",
+       "titulo": "Aula 03 - Diferenças entre BI e Data Science",
+       "curto": false
+      },
+      {
+       "id": "TOvULYGOGes",
+       "titulo": "Aula 03 - A importância de saber usar os tipos de dados",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "8bac3aab6705",
+       "titulo": "Capítulo 3: O Grão, o Dado e a Máquina — A Nova Cadeia Produtiva Digital",
+       "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-3-o-gr%C3%A3o-o-dado-e-a-m%C3%A1quina-a-nova-cadeia-produtiva-digital-8bac3aab6705"
+      }
+     ]
+    },
+    "02_antes_de_distribuir": {
+     "videos": [
+      {
+       "id": "pyyE-6BX-rw",
+       "titulo": "Engenheiro de Dados  Tudo sobre Tipagem de Dados",
+       "curto": true
+      },
+      {
+       "id": "vr0Ku2Bzgqg",
+       "titulo": "Aula 02 - Tipos de Dados",
+       "curto": false
+      },
+      {
+       "id": "uqm6x2mjJuA",
+       "titulo": "Aula 12 - Formatos de Arquivos (Hudi, Delta, Iceberg)",
+       "curto": false
+      },
+      {
+       "id": "oZlhQDpP2o0",
+       "titulo": "Aula 11 - Delta parquet",
+       "curto": false
+      }
+     ]
+    },
+    "03_dado_que_viaja": {
+     "videos": [
+      {
+       "id": "Mih933R15Qc",
+       "titulo": "Engenharia de Dados  Domine o Armazenamento Distribuído!",
+       "curto": true
+      },
+      {
+       "id": "POWd8nSVXt0",
+       "titulo": "03 - Ecossistema Hadoop - Sudoers",
+       "curto": false
+      },
+      {
+       "id": "QnKoXtrKfgs",
+       "titulo": "02 - DataLake - Sudoers",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "5111ea82dfce",
+       "titulo": "Um pouco sobre processamento massivo paralelo",
+       "url": "https://medium.com/@aquino.vale/um-pouco-sobre-processamento-massivo-paralelo-5111ea82dfce"
+      }
+     ]
+    },
+    "04_matriz": {
+     "videos": [
+      {
+       "id": "o0Tqy5DgRT0",
+       "titulo": "Processamento Distribuído  A Nova Locomotiva da Humanidade",
+       "curto": true
+      },
+      {
+       "id": "fypYvwFgwNQ",
+       "titulo": "Aula 17 -  Data Lake vs  DW vs Lake House",
+       "curto": false
+      },
+      {
+       "id": "gnHJrsGMIQc",
+       "titulo": "Aula 13 - Streaming",
+       "curto": false
+      },
+      {
+       "id": "PHh2s2NsfoQ",
+       "titulo": "Aula 18 -  Ferramentas para Realtime",
+       "curto": false
+      },
+      {
+       "id": "z9XmbYXEZR8",
+       "titulo": "Mitos e verdades no mundo dos dados",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "fvLcETEyRyE",
+       "titulo": "Grandes Dados  O Gargalo da Sua Máquina Explicado",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "fvLcETEyRyE",
+       "titulo": "Grandes Dados  O Gargalo da Sua Máquina Explicado",
+       "curto": true
+      }
+     ]
+    },
+    "p2": {
+     "videos": [
+      {
+       "id": "0MiaV2wY-gg",
+       "titulo": "Como Spark Processa Dados  Particionamento é Essencial!",
+       "curto": true
+      }
+     ]
+    },
+    "s1": {
+     "videos": [
+      {
+       "id": "z9XmbYXEZR8",
+       "titulo": "Mitos e verdades no mundo dos dados",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "5111ea82dfce",
+       "titulo": "Um pouco sobre processamento massivo paralelo",
+       "url": "https://medium.com/@aquino.vale/um-pouco-sobre-processamento-massivo-paralelo-5111ea82dfce"
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_cloud": {
+   "etapas": {
+    "01_dados_no_storage": {
+     "videos": [
+      {
+       "id": "-9fWGyLAz_I",
+       "titulo": "Cloud  A Revolução Tecnológica para Negócios",
+       "curto": true
+      },
+      {
+       "id": "KUecjxoa4AQ",
+       "titulo": "04 - Falando sobre Cloud - Sudoers",
+       "curto": false
+      },
+      {
+       "id": "lYmb30gK3DU",
+       "titulo": "Aula 07 - Metodologia CRISP-DM",
+       "curto": false
+      },
+      {
+       "id": "QnKoXtrKfgs",
+       "titulo": "02 - DataLake - Sudoers",
+       "curto": false
+      },
+      {
+       "id": "LepiBOeFaIk",
+       "titulo": "Zonas Data Lake",
+       "curto": false
+      }
+     ]
+    },
+    "02_que_servico": {
+     "videos": [
+      {
+       "id": "4_xWeCiYYB0",
+       "titulo": "Cloud Computing  A Revolução da Infraestrutura como Serviço",
+       "curto": true
+      },
+      {
+       "id": "jYb3bO_-6sA",
+       "titulo": "Aula 10 - Uso da Cloud",
+       "curto": false
+      }
+     ]
+    },
+    "03_privacidade": {
+     "videos": [
+      {
+       "id": "SaSXiymcBUE",
+       "titulo": "Aula 02 - Governança de Dados",
+       "curto": false
+      }
+     ]
+    },
+    "04_implantacao": {
+     "videos": [
+      {
+       "id": "7H4eg46n2qo",
+       "titulo": "Aula 09 - O que é um pipeline de Machine Learning",
+       "curto": false
+      }
+     ]
+    },
+    "05_a_escolha": {
+     "videos": [
+      {
+       "id": "wAEfPiUsmBk",
+       "titulo": "Cloud-Hybrid é o novo normal",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "-9fWGyLAz_I",
+       "titulo": "Cloud  A Revolução Tecnológica para Negócios",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_estatistica": {
+   "etapas": {
+    "01_a_amostra": {
+     "videos": [
+      {
+       "id": "j1DBGjyPVZ4",
+       "titulo": "Aula 04 - Amostragem e população",
+       "curto": false
+      },
+      {
+       "id": "OQwU-hSo3kw",
+       "titulo": "Aula 05 - Medidas de dispersão",
+       "curto": false
+      }
+     ]
+    },
+    "02_amostra_enviesada": {
+     "videos": [
+      {
+       "id": "KQkx6nQ5IAk",
+       "titulo": "Como os Vieses Afetam Modelos Previsivos",
+       "curto": true
+      },
+      {
+       "id": "j1DBGjyPVZ4",
+       "titulo": "Aula 04 - Amostragem e população",
+       "curto": false
+      },
+      {
+       "id": "kmfpmDpcOuY",
+       "titulo": "Aula 12 - Viés e Responsabilidade do Data Science",
+       "curto": false
+      }
+     ]
+    },
+    "03_intervalo_de_confianca": {
+     "videos": [
+      {
+       "id": "HFWOvWpJG7I",
+       "titulo": "Análise Estatística  Reduzindo Ignorância, Revelando o Futuro",
+       "curto": true
+      },
+      {
+       "id": "OQwU-hSo3kw",
+       "titulo": "Aula 05 - Medidas de dispersão",
+       "curto": false
+      }
+     ]
+    },
+    "06_regressao": {
+     "videos": [
+      {
+       "id": "Xr8maR6dN74",
+       "titulo": "Regressão Linear: o modelo mais simples de todos",
+       "curto": true
+      },
+      {
+       "id": "eKaOJot51bM",
+       "titulo": "Aula 01 - Modelagem Supervisionada - Regressão",
+       "curto": false
+      },
+      {
+       "id": "gAdAnDHBcaA",
+       "titulo": "Aula 06 - Correlação: Relação entre variáveis",
+       "curto": false
+      }
+     ]
+    },
+    "09_correlacao_e_causa": {
+     "videos": [
+      {
+       "id": "--VqBkeOmCg",
+       "titulo": "Correlação: quanto mais próximo de 1, mais forte",
+       "curto": true
+      },
+      {
+       "id": "gAdAnDHBcaA",
+       "titulo": "Aula 06 - Correlação: Relação entre variáveis",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "rF3FS_5lBWg",
+       "titulo": "House Prices: entendendo a distribuição dos dados",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_eda": {
+   "etapas": {
+    "01_da_pergunta_ao_indicador": {
+     "videos": [
+      {
+       "id": "c2ND7kEgPBE",
+       "titulo": "Análise de Dados  Explorando o Território Estratégico",
+       "curto": true
+      },
+      {
+       "id": "lYmb30gK3DU",
+       "titulo": "Aula 07 - Metodologia CRISP-DM",
+       "curto": false
+      },
+      {
+       "id": "hjhMhx9cqEM",
+       "titulo": "Aula 03 - Diferenças entre BI e Data Science",
+       "curto": false
+      },
+      {
+       "id": "xxafVAQxHro",
+       "titulo": "Aula 06 - Analise de Dados",
+       "curto": false
+      }
+     ]
+    },
+    "02_perfil_e_ausentes": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      },
+      {
+       "id": "vr0Ku2Bzgqg",
+       "titulo": "Aula 02 - Tipos de Dados",
+       "curto": false
+      },
+      {
+       "id": "xj4fYhWtxAk",
+       "titulo": "Aula 12 - Imputação",
+       "curto": false
+      }
+     ]
+    },
+    "03_distribuicoes_e_extremos": {
+     "videos": [
+      {
+       "id": "rF3FS_5lBWg",
+       "titulo": "House Prices: entendendo a distribuição dos dados",
+       "curto": true
+      },
+      {
+       "id": "OQwU-hSo3kw",
+       "titulo": "Aula 05 - Medidas de dispersão",
+       "curto": false
+      },
+      {
+       "id": "FJBTYt93YR4",
+       "titulo": "Aula 07 - O que são Outliers?",
+       "curto": false
+      }
+     ]
+    },
+    "04_relacoes": {
+     "videos": [
+      {
+       "id": "--VqBkeOmCg",
+       "titulo": "Correlação: quanto mais próximo de 1, mais forte",
+       "curto": true
+      },
+      {
+       "id": "gAdAnDHBcaA",
+       "titulo": "Aula 06 - Correlação: Relação entre variáveis",
+       "curto": false
+      }
+     ]
+    },
+    "05_segmentos_e_cestas": {
+     "videos": [
+      {
+       "id": "kQ7GWtphJyY",
+       "titulo": "Aula 06 - Modelagem não supervisionada",
+       "curto": false
+      }
+     ]
+    },
+    "06_hipoteses": {
+     "videos": [
+      {
+       "id": "lvsWUj6fK7Y",
+       "titulo": "Como identificar padrões nos dados (com exemplo)",
+       "curto": true
+      },
+      {
+       "id": "vG9AvjKCO5w",
+       "titulo": "Aula 13 - Feature Engineering",
+       "curto": false
+      }
+     ]
+    },
+    "08_a_ia_sugeriu": {
+     "videos": [
+      {
+       "id": "KQkx6nQ5IAk",
+       "titulo": "Como os Vieses Afetam Modelos Previsivos",
+       "curto": true
+      },
+      {
+       "id": "kmfpmDpcOuY",
+       "titulo": "Aula 12 - Viés e Responsabilidade do Data Science",
+       "curto": false
+      }
+     ]
+    },
+    "09_notebook_reproduzivel": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_plataformas": {
+   "etapas": {
+    "01_as_camadas": {
+     "videos": [
+      {
+       "id": "bsXnOU8YJAs",
+       "titulo": "Dados  De Petróleo Bruto a Respostas Claras e Valiosas",
+       "curto": true
+      },
+      {
+       "id": "fypYvwFgwNQ",
+       "titulo": "Aula 17 -  Data Lake vs  DW vs Lake House",
+       "curto": false
+      },
+      {
+       "id": "U2IR65IFoRo",
+       "titulo": "Aula 08 -  Zonas  e Camada Medalhão",
+       "curto": false
+      },
+      {
+       "id": "uqm6x2mjJuA",
+       "titulo": "Aula 12 - Formatos de Arquivos (Hudi, Delta, Iceberg)",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "fce91374c7b0",
+       "titulo": "Capítulo 05 — A Indústria da Transformação: Do Petróleo ao SQL",
+       "url": "https://medium.com/@aquino.vale/cap%C3%ADtulo-05-a-ind%C3%BAstria-da-transforma%C3%A7%C3%A3o-do-petr%C3%B3leo-ao-sql-fce91374c7b0"
+      }
+     ]
+    },
+    "02_primeiro_job_spark": {
+     "videos": [
+      {
+       "id": "0MiaV2wY-gg",
+       "titulo": "Como Spark Processa Dados  Particionamento é Essencial!",
+       "curto": true
+      },
+      {
+       "id": "Zf_tqpZoC0w",
+       "titulo": "Aula 05 - Ingestão Processamento",
+       "curto": false
+      },
+      {
+       "id": "zKQw_96fhd8",
+       "titulo": "Aula 04 -  SQL",
+       "curto": false
+      }
+     ]
+    },
+    "03_preparar_em_escala": {
+     "videos": [
+      {
+       "id": "mx1U1QcI9pk",
+       "titulo": "ETL ou ELT? A escolha certa faz diferença!",
+       "curto": true
+      },
+      {
+       "id": "UhSOvKt2BrA",
+       "titulo": "Curso Montando Data Lake para Engenheiro de Dados (Big Data) - Aula 01",
+       "curto": false
+      }
+     ]
+    },
+    "04_regras_e_dicionario": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      },
+      {
+       "id": "FdxxQfWHMeQ",
+       "titulo": "Aula 01 - Qualidade em Dados",
+       "curto": false
+      },
+      {
+       "id": "SaSXiymcBUE",
+       "titulo": "Aula 02 - Governança de Dados",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "dcceb5b874f2",
+       "titulo": "Um pouco de governança",
+       "url": "https://medium.com/@aquino.vale/um-pouco-de-governan%C3%A7a-dcceb5b874f2"
+      }
+     ]
+    },
+    "05_ia_descreve_classifica": {
+     "videos": [
+      {
+       "id": "tRqdzuiGugA",
+       "titulo": "Governança de Machine Learning importa!",
+       "curto": true
+      },
+      {
+       "id": "SaSXiymcBUE",
+       "titulo": "Aula 02 - Governança de Dados",
+       "curto": false
+      },
+      {
+       "id": "p-1COTAHoS4",
+       "titulo": "Aula 03 - Ferramentas e metodologia para governança",
+       "curto": false
+      },
+      {
+       "id": "fPJu9pHw4P8",
+       "titulo": "Texto para SQL usando Inteligência Artificial (LLM)",
+       "curto": false
+      }
+     ]
+    },
+    "06_a_pessoa_revisa": {
+     "videos": [
+      {
+       "id": "iVVYSlzRfgQ",
+       "titulo": "Ética na IA: Um Desafio Necessário",
+       "curto": true
+      },
+      {
+       "id": "SaSXiymcBUE",
+       "titulo": "Aula 02 - Governança de Dados",
+       "curto": false
+      },
+      {
+       "id": "p-1COTAHoS4",
+       "titulo": "Aula 03 - Ferramentas e metodologia para governança",
+       "curto": false
+      },
+      {
+       "id": "fPJu9pHw4P8",
+       "titulo": "Texto para SQL usando Inteligência Artificial (LLM)",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ],
+     "artigos": [
+      {
+       "id": "dcceb5b874f2",
+       "titulo": "Um pouco de governança",
+       "url": "https://medium.com/@aquino.vale/um-pouco-de-governan%C3%A7a-dcceb5b874f2"
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "p3": {
+     "videos": [
+      {
+       "id": "34VocKcma38",
+       "titulo": "Contrato de Dados  Evite Problemas e Colabore Melhor",
+       "curto": true
+      }
+     ]
+    },
+    "s2": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_python": {
+   "etapas": {
+    "01_python_para_analisar": {
+     "videos": [
+      {
+       "id": "fLYaOSMTjXg",
+       "titulo": "Python  Programar Virou Quase uma Conversa",
+       "curto": true
+      },
+      {
+       "id": "AXJEvDkK6EY",
+       "titulo": "Python (1.12) - Tipos de dados",
+       "curto": false
+      },
+      {
+       "id": "O2inXBvcvrQ",
+       "titulo": "Python (1,14) - Listas, tuplas, sets e dicionários",
+       "curto": false
+      },
+      {
+       "id": "n_qDriajd1M",
+       "titulo": "Python (1.15) - Funções",
+       "curto": false
+      },
+      {
+       "id": "1tKtRBDBU04",
+       "titulo": "Python (1.21) - Instruções e condicionais",
+       "curto": false
+      },
+      {
+       "id": "ef5vDFjsFkI",
+       "titulo": "Python (1.22) - Laços e repetições",
+       "curto": false
+      },
+      {
+       "id": "LVdG3_aZvIk",
+       "titulo": "Python (1.13) - Operadores",
+       "curto": false
+      },
+      {
+       "id": "o_pZgKb33O4",
+       "titulo": "Python (1.16) - Funções parte 2",
+       "curto": false
+      },
+      {
+       "id": "ep43Y_KtHiY",
+       "titulo": "Python (1.17) Funções - parte 3",
+       "curto": false
+      }
+     ]
+    },
+    "03_pandas": {
+     "videos": [
+      {
+       "id": "DMOymoucCLc",
+       "titulo": "Python (1.26) - Introdução, manipulação e visualização de dados no Pandas",
+       "curto": false
+      },
+      {
+       "id": "K6NO40vcl_k",
+       "titulo": "Python (1.27) - Introdução, manipulação e visualização de Dados no Pandas - Parte 2",
+       "curto": false
+      },
+      {
+       "id": "2H38IZA3jd8",
+       "titulo": "Python (1.28) - Introdução, manipulação e visualização de Dados no Pandas - Parte 3",
+       "curto": false
+      },
+      {
+       "id": "9YFCfzlEEHc",
+       "titulo": "Python (1.29) - Introdução, manipulação e visualização de Dados no Pandas - Parte 4",
+       "curto": false
+      }
+     ]
+    },
+    "04_limpar_e_remodelar": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      },
+      {
+       "id": "mtrfnjeBCoU",
+       "titulo": "Python (1.18) - Manipulação de Strings",
+       "curto": false
+      },
+      {
+       "id": "aEy_AahvQD0",
+       "titulo": "Python (1.19) - Manipulação de Strings",
+       "curto": false
+      },
+      {
+       "id": "2H38IZA3jd8",
+       "titulo": "Python (1.28) - Introdução, manipulação e visualização de Dados no Pandas - Parte 3",
+       "curto": false
+      },
+      {
+       "id": "9YFCfzlEEHc",
+       "titulo": "Python (1.29) - Introdução, manipulação e visualização de Dados no Pandas - Parte 4",
+       "curto": false
+      }
+     ],
+     "artigos": [
+      {
+       "id": "70f8dc2975c6",
+       "titulo": "Similaridade entre String",
+       "url": "https://medium.com/@aquino.vale/similaridade-entre-string-70f8dc2975c6"
+      }
+     ]
+    },
+    "05_visualizar": {
+     "videos": [
+      {
+       "id": "ewjuzvpufPY",
+       "titulo": "A VERDADE sobre Visualizações e Modelos de Dados!",
+       "curto": true
+      },
+      {
+       "id": "DMOymoucCLc",
+       "titulo": "Python (1.26) - Introdução, manipulação e visualização de dados no Pandas",
+       "curto": false
+      },
+      {
+       "id": "YSgRP76UBq8",
+       "titulo": "Aula 09 - Fazendo EDA no Tintanic (Classificação)",
+       "curto": false
+      }
+     ]
+    },
+    "06_atributos": {
+     "videos": [
+      {
+       "id": "jC7NVm31doc",
+       "titulo": "Feature Store está mudando o jogo no Machine Learning",
+       "curto": true
+      },
+      {
+       "id": "vG9AvjKCO5w",
+       "titulo": "Aula 13 - Feature Engineering",
+       "curto": false
+      },
+      {
+       "id": "xj4fYhWtxAk",
+       "titulo": "Aula 12 - Imputação",
+       "curto": false
+      },
+      {
+       "id": "pQHh4jxFTbs",
+       "titulo": "Aula 14 - Escalonamento e Normalização",
+       "curto": false
+      },
+      {
+       "id": "HVCHbuFFGH8",
+       "titulo": "Aula 15 - Codificação",
+       "curto": false
+      },
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      }
+     ]
+    },
+    "07_reproduzir": {
+     "videos": [
+      {
+       "id": "kWVAAT_fgEs",
+       "titulo": "A importância do versionamento de dados",
+       "curto": true
+      },
+      {
+       "id": "lMcTlxLwEkA",
+       "titulo": "Aula 08 - Fluxo de Trabalho em Ciência de Dados",
+       "curto": false
+      },
+      {
+       "id": "lYmb30gK3DU",
+       "titulo": "Aula 07 - Metodologia CRISP-DM",
+       "curto": false
+      }
+     ]
+    },
+    "08_codigo_da_ia": {
+     "videos": [
+      {
+       "id": "fPJu9pHw4P8",
+       "titulo": "Texto para SQL usando Inteligência Artificial (LLM)",
+       "curto": false
+      },
+      {
+       "id": "xuJ1Izuq81Y",
+       "titulo": "O que dá pra fazer com OpenClaw no dia a dia? Um uso real",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "j2": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "s3": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_deep_learning": {
+   "etapas": {
+    "01_primeira_rede": {
+     "videos": [
+      {
+       "id": "5gNOQGZpNLY",
+       "titulo": "O que é Modelagem Supervisionada?",
+       "curto": true
+      },
+      {
+       "id": "iOxAR-nNzsw",
+       "titulo": "Aula 02 - Modelagem Supervisionada - Classificação",
+       "curto": false
+      },
+      {
+       "id": "UDI1iL6KMgQ",
+       "titulo": "Aula 19 - Pipeline de Machine Learning para Classificação (Titanic)",
+       "curto": false
+      },
+      {
+       "id": "nLCIvI3KPtw",
+       "titulo": "Aula 04 - Avaliação de Modelos",
+       "curto": false
+      }
+     ]
+    },
+    "02_sobreajuste": {
+     "videos": [
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      },
+      {
+       "id": "phKYA4R_j88",
+       "titulo": "Aula 09 - O que é Undefitting?",
+       "curto": false
+      },
+      {
+       "id": "Wc5XE9vNK2o",
+       "titulo": "Aula 07 - Viês e Variância",
+       "curto": false
+      },
+      {
+       "id": "xO8PKn6Qidk",
+       "titulo": "Aula 10 - Regularização (L1/L2)",
+       "curto": false
+      }
+     ]
+    },
+    "04_texto_embeddings": {
+     "videos": [
+      {
+       "id": "e98izH1LUXU",
+       "titulo": "IA  Ensinando Máquinas a Compreender Nossas Intenções",
+       "curto": true
+      }
+     ],
+     "artigos": [
+      {
+       "id": "267acc92c028",
+       "titulo": "RAG: A Revolução da Linguagem que Conecta LLMs ao Conhecimento do Mundo Real",
+       "url": "https://medium.com/@aquino.vale/rag-a-revolu%C3%A7%C3%A3o-da-linguagem-que-conecta-llms-ao-conhecimento-do-mundo-real-267acc92c028"
+      }
+     ]
+    },
+    "06_vale_o_custo": {
+     "videos": [
+      {
+       "id": "CPv_AbmDd5k",
+       "titulo": "Por que mais GPUs NÃO garantem melhores modelos",
+       "curto": true
+      },
+      {
+       "id": "nLCIvI3KPtw",
+       "titulo": "Aula 04 - Avaliação de Modelos",
+       "curto": false
+      },
+      {
+       "id": "3Ssae0I67YA",
+       "titulo": "Aula 03 - Matrix de Confusão para Classificaçãoconfusao",
+       "curto": false
+      },
+      {
+       "id": "Td-1KXaLD88",
+       "titulo": "Aula 05 - Curva ROC",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "p1": {
+     "videos": [
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      }
+     ]
+    },
+    "p3": {
+     "videos": [
+      {
+       "id": "VbYEnyKhR5g",
+       "titulo": "Recall: a métrica que não deixa caso escapar",
+       "curto": true
+      }
+     ]
+    },
+    "p2": {
+     "artigos": [
+      {
+       "id": "267acc92c028",
+       "titulo": "RAG: A Revolução da Linguagem que Conecta LLMs ao Conhecimento do Mundo Real",
+       "url": "https://medium.com/@aquino.vale/rag-a-revolu%C3%A7%C3%A3o-da-linguagem-que-conecta-llms-ao-conhecimento-do-mundo-real-267acc92c028"
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_series_temporais": {
+   "etapas": {
+    "01_serie_e_regua": {
+     "videos": [
+      {
+       "id": "iffnypx46Lo",
+       "titulo": "Ajuste do Modelo Linear: RMSE e R²",
+       "curto": true
+      },
+      {
+       "id": "eKaOJot51bM",
+       "titulo": "Aula 01 - Modelagem Supervisionada - Regressão",
+       "curto": false
+      },
+      {
+       "id": "nLCIvI3KPtw",
+       "titulo": "Aula 04 - Avaliação de Modelos",
+       "curto": false
+      }
+     ]
+    },
+    "02_validar_no_tempo": {
+     "videos": [
+      {
+       "id": "5AKkCUHwn64",
+       "titulo": "Aula 16 - Validação Cruzada",
+       "curto": false
+      },
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      }
+     ]
+    },
+    "04_boosting_lags": {
+     "videos": [
+      {
+       "id": "jPF8I0gDteY",
+       "titulo": "Aula 04 - O que são modelos ensemble?",
+       "curto": false
+      },
+      {
+       "id": "vG9AvjKCO5w",
+       "titulo": "Aula 13 - Feature Engineering",
+       "curto": false
+      }
+     ]
+    },
+    "06_previsao_em_uso": {
+     "videos": [
+      {
+       "id": "33Y10tyw05I",
+       "titulo": "A Era da Previsão  Como os Dados Moldam Nosso Futuro",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "p1": {
+     "videos": [
+      {
+       "id": "Pixx1TFsshg",
+       "titulo": "Aula 08 - O que é Overfitting?",
+       "curto": false
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_ia_analytics": {
+   "etapas": {
+    "01_perguntar": {
+     "videos": [
+      {
+       "id": "e98izH1LUXU",
+       "titulo": "IA  Ensinando Máquinas a Compreender Nossas Intenções",
+       "curto": true
+      },
+      {
+       "id": "fPJu9pHw4P8",
+       "titulo": "Texto para SQL usando Inteligência Artificial (LLM)",
+       "curto": false
+      }
+     ]
+    },
+    "02_conversa": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    },
+    "j2": {
+     "videos": [
+      {
+       "id": "Hg0D4-jEIWA",
+       "titulo": "Qualidade de Dados  Negócio Define, Você Executa!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  },
+  "jornada_dados_ds_storytelling": {
+   "etapas": {
+    "01_o_grafico_certo": {
+     "videos": [
+      {
+       "id": "ewjuzvpufPY",
+       "titulo": "A VERDADE sobre Visualizações e Modelos de Dados!",
+       "curto": true
+      },
+      {
+       "id": "pW93kToeiUE",
+       "titulo": "Data Modeling 10 - Fazendo Dashboards Analíticos",
+       "curto": false
+      },
+      {
+       "id": "abdkaZMI46U",
+       "titulo": "Aula 10-  Dashboard",
+       "curto": false
+      },
+      {
+       "id": "DMOymoucCLc",
+       "titulo": "Python (1.26) - Introdução, manipulação e visualização de dados no Pandas",
+       "curto": false
+      },
+      {
+       "id": "FJBTYt93YR4",
+       "titulo": "Aula 07 - O que são Outliers?",
+       "curto": false
+      }
+     ]
+    },
+    "02_a_mensagem": {
+     "videos": [
+      {
+       "id": "KFOzX4FDQ5M",
+       "titulo": "A Verdade sobre Ciência de Dados e Relatórios!",
+       "curto": true
+      },
+      {
+       "id": "hjhMhx9cqEM",
+       "titulo": "Aula 03 - Diferenças entre BI e Data Science",
+       "curto": false
+      },
+      {
+       "id": "xxafVAQxHro",
+       "titulo": "Aula 06 - Analise de Dados",
+       "curto": false
+      },
+      {
+       "id": "TaaVzt0zuqM",
+       "titulo": "Aula 10 - Fluxo de Trabalho do Data Science",
+       "curto": false
+      }
+     ]
+    },
+    "03_o_dashboard_que_decide": {
+     "videos": [
+      {
+       "id": "Ps6pYTzwkXc",
+       "titulo": "Relatórios ou Dashboards  A Verdade Sobre Dados!",
+       "curto": true
+      },
+      {
+       "id": "ZLtfLNKB3l4",
+       "titulo": "Data Modeling 04 - Dashboards Operacionais",
+       "curto": false
+      },
+      {
+       "id": "BgMohyMNDxo",
+       "titulo": "Data Modeling 09 - Brincando com as ferramentas de BI",
+       "curto": false
+      },
+      {
+       "id": "pW93kToeiUE",
+       "titulo": "Data Modeling 10 - Fazendo Dashboards Analíticos",
+       "curto": false
+      }
+     ]
+    },
+    "04_a_incerteza": {
+     "videos": [
+      {
+       "id": "HFWOvWpJG7I",
+       "titulo": "Análise Estatística  Reduzindo Ignorância, Revelando o Futuro",
+       "curto": true
+      },
+      {
+       "id": "OQwU-hSo3kw",
+       "titulo": "Aula 05 - Medidas de dispersão",
+       "curto": false
+      },
+      {
+       "id": "j1DBGjyPVZ4",
+       "titulo": "Aula 04 - Amostragem e população",
+       "curto": false
+      }
+     ]
+    },
+    "05_a_ia_escreveu": {
+     "videos": [
+      {
+       "id": "iVVYSlzRfgQ",
+       "titulo": "Ética na IA: Um Desafio Necessário",
+       "curto": true
+      },
+      {
+       "id": "fPJu9pHw4P8",
+       "titulo": "Texto para SQL usando Inteligência Artificial (LLM)",
+       "curto": false
+      },
+      {
+       "id": "kmfpmDpcOuY",
+       "titulo": "Aula 12 - Viés e Responsabilidade do Data Science",
+       "curto": false
+      },
+      {
+       "id": "V9pl4i03O5w",
+       "titulo": "Aula 11 - Ética de um Data Science",
+       "curto": false
+      }
+     ]
+    },
+    "06_a_apresentacao": {
+     "videos": [
+      {
+       "id": "BsXxfegCdBA",
+       "titulo": "Aula 13 - Estudo de Casos",
+       "curto": false
+      },
+      {
+       "id": "FThS6l5Q270",
+       "titulo": "Estudo de Caso e História de Projetos Reais",
+       "curto": false
+      },
+      {
+       "id": "lMcTlxLwEkA",
+       "titulo": "Aula 08 - Fluxo de Trabalho em Ciência de Dados",
+       "curto": false
+      }
+     ]
+    }
+   },
+   "chamados": {
+    "j1": {
+     "videos": [
+      {
+       "id": "ewjuzvpufPY",
+       "titulo": "A VERDADE sobre Visualizações e Modelos de Dados!",
+       "curto": true
+      }
+     ]
+    },
+    "j2": {
+     "videos": [
+      {
+       "id": "ewjuzvpufPY",
+       "titulo": "A VERDADE sobre Visualizações e Modelos de Dados!",
+       "curto": true
+      }
+     ]
+    },
+    "j3": {
+     "videos": [
+      {
+       "id": "ewjuzvpufPY",
+       "titulo": "A VERDADE sobre Visualizações e Modelos de Dados!",
+       "curto": true
+      }
+     ]
+    }
+   }
+  }
+ }
+}

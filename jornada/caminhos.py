@@ -23,6 +23,11 @@ def catalogo() -> Path:
     return Path(os.environ.get("JORNADA_CATALOGO") or CATALOGO)
 
 
+def videos() -> Path:
+    """O videos.json (videos e artigos por etapa e por chamado), gerado por `python3 -m jornada.videos`; JORNADA_VIDEOS troca por outro (testes)."""
+    return Path(os.environ.get("JORNADA_VIDEOS") or RAIZ_APP / "videos.json")
+
+
 def pasta() -> Path:
     return Path(os.environ.get("JORNADA_HOME") or Path.home() / "jornada").expanduser().resolve()
 
