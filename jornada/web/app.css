@@ -1516,3 +1516,11 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
   .vitrine-trilha .caminho { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
   .vitrine-trilha .caminho .no::after { display: none; }
 }
+
+/* O resumo do currículo (LinkedIn) na tela de certificados do site do Mestre. */
+.curriculo { margin-top: 20px; padding: 16px 18px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--papel-2); }
+.curriculo .cur-nota { margin: 2px 0 12px; color: var(--tinta-2); font-size: 13px; }
+.curriculo .cur-lista { margin: 0 0 8px; padding-left: 20px; }
+.curriculo .cur-lista li { margin: 4px 0; line-height: 1.45; }
+.curriculo .cur-alem { margin: 14px 0 4px; font: 700 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ouro); }
+.curriculo .cur-link { margin: 12px 0 0; }

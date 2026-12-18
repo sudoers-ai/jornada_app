@@ -3902,6 +3902,21 @@
       ...conteudoEvoluir());
   }
 
+  /** No site do Mestre, um resumo das habilidades lidas do currículo no LinkedIn (campo opcional
+   *  "curriculo" do mestre.json): leitura do currículo, não medição da Jornada. Sem o campo, nada aparece. */
+  function blocoCurriculo(cur) {
+    return h('section', { class: 'curriculo' },
+      h('h3', { class: 'ev-h3' }, 'Antes da Jornada: o que o currículo mostra'),
+      h('p', { class: 'cur-nota' }, 'Leitura do currículo no LinkedIn, não medição da Jornada.'),
+      (cur.jornadas && cur.jornadas.length) ? h('ul', { class: 'cur-lista' }, cur.jornadas.map((j) =>
+        h('li', null, h('b', null, j.perfil + ': ' + j.nivel + '.'), j.evidencias ? ' ' + j.evidencias : null))) : null,
+      (cur.alem && cur.alem.length) ? h('h4', { class: 'cur-alem' }, 'Além dos perfis') : null,
+      (cur.alem && cur.alem.length) ? h('ul', { class: 'cur-lista' }, cur.alem.map((a) =>
+        h('li', null, h('b', null, a.tema + ':'), ' ' + a.evidencias))) : null,
+      (cur.link && cur.link.indexOf('https://') === 0) ? h('p', { class: 'cur-link' }, h('a',
+        { class: 'externo', href: cur.link, target: '_blank', rel: 'noopener noreferrer' }, 'Ver o perfil no LinkedIn')) : null);
+  }
+
   /** A sala Certificados: cada trilha concluida e confirmada pelo Cogno, com o codigo do aluno e um token unico. */
   function salaCertificados() {
     const r = W.resumo;
@@ -3929,7 +3944,8 @@
           h('small', null, c.estado === 'a_confirmar' ? 'Trilha completa: entregue a chave ao Cogno para emitir o certificado.' : c.feitas + ' de ' + c.etapas + ' etapas da trilha'),
           h('span', { class: 'cert-barra', style: '--p:' + Math.round(100 * c.feitas / c.etapas) + '%' })),
         h('a', { class: 'botao-2', href: rotaTrabalho(c.disciplina, c.estado === 'a_confirmar' ? 'entregar' : ''), style: 'text-decoration:none' },
-          c.estado === 'a_confirmar' ? 'Entregar a chave' : 'Continuar')))) : null);
+          c.estado === 'a_confirmar' ? 'Entregar a chave' : 'Continuar')))) : null,
+      SITE && r.curriculo ? blocoCurriculo(r.curriculo) : null);
   }
 
   function cartaoCertificado(c) {

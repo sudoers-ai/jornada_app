@@ -616,9 +616,10 @@ def main(fotos=None):
         expect(vit_lt.locator(".titulo-item", has_text="Quantos clientes compraram 3 vezes")).to_be_visible()   # o painel real chegou
         expect(vit_lt.locator(".tokens-max")).to_contain_text("o máximo é 1.805")
         expect(vit_lt.locator(".tokens-max")).not_to_contain_text("1.680")
-        # um gratuito do capítulo 0 também abre a página do obstáculo (nome oficial, descrição e o mesmo cartão)
+        # um gratuito do capítulo 0 também abre a página do obstáculo (nome de jornada, nome oficial e o mesmo cartão)
         pg.goto(url.split("?")[0] + "#/mapa/jornada_sql_do_zero")
-        expect(pg.locator(".mapa-curso h1")).to_have_text("SQL do zero")
+        expect(pg.locator(".mapa-curso h1")).to_have_text("A contagem que levava a manhã inteira")
+        expect(pg.locator(".mapa-curso .mapa-cartao-oficial")).to_have_text("SQL do zero")
         expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         # a pagina Como a Jornada funciona monta a partir do markdown publicado
         pg.goto(url.split("?")[0] + "#/como")
