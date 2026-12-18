@@ -5,9 +5,10 @@ trabalho.py (nao mais dos pesos da nota), e as perguntas do Cogno entram somadas
 
 Numeros do dono (perguntas a 1 por nivel hoje): Modelagem 110/140/455/1.140 = 1.845 e
 Machine Learning 230/140/455/1.140 = 1.965; a base das disciplinas com entrega soma 16.905 e os
-cursos "em breve" do Mapa, contados como concluidos, somam 45.200, para um total de 62.105. O Mestre fica
-sempre no maximo (todas as etapas que contam, os 9 chamados e a pergunta no teto) e com todas as
-insignias ganhas, mesmo as de trilha cuja jornada ainda tem disciplina sem passo a passo (Fase 3).
+os 23 cursos da Fase 3 foram liberados no catalogo (trancados pelo Cogno no app do aluno), entao o Mapa
+nao tem mais "em breve" e o saldo sai so da lista fixa (mestre_cursos.json): 33 cursos, 62.145. O Mestre
+fica sempre no maximo (todas as etapas que contam, os 9 chamados e a pergunta no teto) e com todas as
+insignias ganhas, mesmo as de trilha cuja jornada tem disciplina trancada pelo Cogno (Fase 3).
 """
 import sys
 import unittest
@@ -69,26 +70,23 @@ class MoedasDoMestre(unittest.TestCase):
             self.assertEqual(i["maximo"], sum(n["moedas"] for n in i["niveis"]))
 
     def test_total_do_mestre(self):
-        # a base das disciplinas com entrega (16.905) mais os cursos "em breve" do Mapa contados como concluidos
+        # os 23 foram liberados no catalogo: nao ha mais "em breve" no Mapa; o total sai da lista fixa e nunca encolhe
         em_breve = sum(b["valor"] for b in self.out["em_breve_mestre"])
-        self.assertEqual(self.out["total"] - em_breve, 18750)
-        self.assertEqual(em_breve, 43355)
-        self.assertEqual(self.out["total"], 62105)
+        self.assertEqual(em_breve, 0)
+        self.assertEqual(self.out["total"], 62145)
+        self.assertGreaterEqual(self.out["total"], 62105)
 
     def test_valor_de_um_curso_em_breve_sai_da_tabela(self):
         # etapas x20 (iniciante) + 3 chamados de carreira (1.620) + 1 pergunta por nivel (125)
         self.assertEqual(site._valor_curso_em_breve(0), 1745)
         self.assertEqual(site._valor_curso_em_breve(5), 1845)   # Linux do zero
-        self.assertEqual(site._valor_curso_em_breve(6), 1865)   # os capstones
+        self.assertEqual(site._valor_curso_em_breve(6), 1865)   # cursos de 6 etapas que contam
         self.assertEqual(site._valor_curso_em_breve(8), 1905)
 
-    def test_em_breve_do_mestre_lido_do_mapa(self):
-        fora = site._em_breve_mestre(set())
-        self.assertEqual(len(fora), 23)                         # os 23 cursos da Fase 3 ainda sem repositório
-        self.assertEqual(sum(b["valor"] for b in fora), 43355)
-        # quando o id entra no catalogo, o cartao nao conta mais (o catalogo vale)
-        algum = fora[0]["id"]
-        self.assertFalse(any(b["id"] == algum for b in site._em_breve_mestre({algum})))
+    def test_em_breve_do_mestre_vazio_apos_liberar(self):
+        # os 23 cursos da Fase 3 foram liberados no catalogo: o Mapa nao tem mais nenhum "em breve"
+        self.assertEqual(site._cartoes_em_breve(), [])
+        self.assertEqual(site._em_breve_mestre(set()), [])
 
     def test_uma_pergunta_por_nivel_fica_numa_constante(self):
         self.assertEqual(trabalho.PERGUNTAS_POR_NIVEL, 1)
@@ -126,9 +124,10 @@ class ListaDoMestreNaoEncolhe(unittest.TestCase):
                 self.assertIn(c["id"], pin, "curso em breve fora da lista do Mestre: " + c["id"])
                 self.assertGreaterEqual(pin[c["id"]], c["etapas"], c["id"])
 
-    def test_total_fixo_62105(self):
+    def test_total_fixo(self):
         total = sum(trabalho.maximo_por_etapas(e) for e in site._mestre_cursos().values())
-        self.assertEqual(total, 62105)
+        self.assertEqual(total, 62145)                 # 33 cursos; o saldo do Mestre nunca encolhe (>= 62.105)
+        self.assertGreaterEqual(total, 62105)
         self.assertEqual(len(site._mestre_cursos()), 33)
 
 

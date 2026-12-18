@@ -833,34 +833,1905 @@
       "inicio": "README.md",
       "tempo": "6 encontros de 3 horas",
       "docker": false
+    },
+    {
+      "id": "jornada_dados_governanca",
+      "sigla": "DE 3",
+      "modulo": 1,
+      "titulo": "Governança, Catálogo, Contratos e Qualidade de Dados",
+      "resumo": "Dois relatórios não batem e ninguém é dono do número: você põe ordem com inventário, glossário, catálogo, contrato, SLA, qualidade e LGPD.",
+      "jornada": {
+        "nome": "O dado que ninguém assume",
+        "obstaculo": "Dois relatórios mostram números diferentes, e ninguém sabe quem responde por eles.",
+        "promessa": "Você põe ordem na casa: cada dado ganha dono, definição e regra, para que o relatório tenha uma verdade só.",
+        "aprende": [
+          "registrar o dono e o responsável de cada tabela",
+          "combinar uma definição só para cada número do negócio",
+          "catalogar a linhagem, do painel à origem",
+          "escrever o contrato que barra a mudança sem aviso",
+          "definir o SLA e as regras de qualidade do dado",
+          "classificar o dado sensível e decidir o que a IA pode ler"
+        ],
+        "problemas": {
+          "junior": [
+            "Uma tabela nova aparece no Data Warehouse e ninguém sabe dizer quem responde por ela.",
+            "Um extrato montado para um parceiro leva o CPF e o e-mail dos clientes em aberto.",
+            "O relatório do comercial e o do financeiro mostram faturamentos diferentes para o mesmo período."
+          ],
+          "pleno": [
+            "O painel de faturamento parou de fechar com a origem desde a última carga.",
+            "O indicador diz que os CPFs estão quase todos preenchidos, mas na hora de usar metade está em branco.",
+            "Clientes reclamam que receberam a mesma mensagem da campanha duas vezes."
+          ],
+          "senior": [
+            "Um cliente pede, pela lei, para saber todos os lugares onde a empresa guarda os dados dele.",
+            "Um cliente exerce o direito ao esquecimento e é preciso removê-lo de todas as cópias.",
+            "A auditoria quer, a qualquer momento, uma bateria que diga se o cadastro está saudável."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_governanca.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "6 a 8 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Quem é o dono?",
+            "roteiro": "trilha/01_inventario/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "O glossário",
+            "roteiro": "trilha/02_glossario/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "O catálogo e a linhagem",
+            "roteiro": "trilha/03_catalogo/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "O contrato de dados",
+            "roteiro": "trilha/04_contrato/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "O SLA",
+            "roteiro": "trilha/05_sla/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Perfil e regras de qualidade",
+            "roteiro": "trilha/06_qualidade/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Dados sensíveis e LGPD",
+            "roteiro": "trilha/07_lgpd/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Pronto para a IA?",
+            "roteiro": "trilha/08_ia/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_cloud",
+      "sigla": "DE 4",
+      "modulo": 1,
+      "titulo": "Fundamentos de Cloud e Decisões de Arquitetura",
+      "resumo": "A Liga vai sair do servidor da sala ao lado: o que vai para a nuvem, em que serviço e quanto custa, sem conta nem cartão.",
+      "jornada": {
+        "nome": "O servidor da sala ao lado",
+        "obstaculo": "A Liga vai desligar o servidor da sala, e ninguém sabe o que levar para fora nem quanto vai custar.",
+        "promessa": "Você decide a arquitetura de nuvem da empresa: separa storage de compute, faz a conta, tranca o acesso e defende a escolha.",
+        "aprende": [
+          "separar o armazenamento do processamento",
+          "escolher entre gerenciado, serverless e cluster",
+          "comparar provedores e manter a portabilidade",
+          "fazer a conta do que custa cada mês",
+          "dar a cada acesso só o que ele precisa",
+          "registrar a decisão de arquitetura e o porquê"
+        ],
+        "problemas": {
+          "junior": [
+            "O relatório de fechamento sumiu do lake, apagado por quem só devia ter acesso de leitura.",
+            "O bucket do lake responde a qualquer pessoa da internet, sem credencial nenhuma.",
+            "A pasta de dados brutos encheu de arquivos de teste, e o time não sabe qual é o bom."
+          ],
+          "pleno": [
+            "A fatura da nuvem veio quase três vezes o orçado, sem o volume de dados ter mudado.",
+            "A senha do object storage está em texto puro dentro do próprio lake.",
+            "Depois de mudar o lake para a região do Brasil, a conta mensal pulou."
+          ],
+          "senior": [
+            "Se a empresa precisar trocar de provedor, um componente da stack fica preso e não vem junto.",
+            "Todo serviço usa a chave de administrador no dia a dia, que pode tudo no lake.",
+            "A diretoria quer a prova de que o lake volta em outra região se a atual cair."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_cloud.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "3 a 4 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Storage e compute separados",
+            "roteiro": "trilha/01_storage-compute/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Gerenciado, serverless ou cluster",
+            "roteiro": "trilha/02_formas-execucao/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "De um provedor a outro",
+            "roteiro": "trilha/03_provedores/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "A conta",
+            "roteiro": "trilha/04_a-conta/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Segurança básica",
+            "roteiro": "trilha/05_seguranca/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "A decisão",
+            "roteiro": "trilha/06_a-decisao/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_python",
+      "sigla": "DE 5",
+      "modulo": 2,
+      "titulo": "Python para Pipelines Confiáveis",
+      "resumo": "Um script herdado carrega os pedidos da Liga e, quando falha no meio, alguém apaga tudo e roda de novo: você reescreve o pipeline para ler, validar, gravar e se recuperar sem perder nem duplicar dado.",
+      "jornada": {
+        "nome": "O carregamento que recomeça do zero",
+        "obstaculo": "Quando a carga dos pedidos falha no meio, a saída de sempre é apagar tudo e recomeçar.",
+        "promessa": "Você escreve o pipeline de dados que não quebra: lê o formato defeituoso, trata a falha e roda de novo sem estragar nada.",
+        "aprende": [
+          "quebrar um bloco só em partes que rodam sozinhas",
+          "ler arquivos com linhas tortas sem parar tudo",
+          "trazer tudo de uma API paginada sem perder nem repetir",
+          "tirar a senha de dentro do código",
+          "mandar o registro inválido para a quarentena",
+          "testar o código e rodar de novo sem medo"
+        ],
+        "problemas": {
+          "junior": [
+            "O script para no meio ao ler o arquivo do parceiro e não grava nada.",
+            "A coleta diária trouxe muito menos pedidos que o normal, mas a API não deu erro.",
+            "O relatório de faturamento do dia saiu acima do real, e a contagem de pedidos não bate."
+          ],
+          "pleno": [
+            "No meio da exportação a API bloqueia a coleta e o script para.",
+            "O token da API apareceu em texto puro no diário de execução no banco.",
+            "A conta não fecha: válidos mais quarentena dão menos que o total do dia."
+          ],
+          "senior": [
+            "O volume diário saltou para milhares de eventos e o script estoura a memória da máquina.",
+            "A carga da madrugada regrava os mesmos pedidos toda noite e duplica quando roda duas vezes.",
+            "Um lote cheio de pedido inválido foi parar no relatório que a diretoria olha."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_python.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 2,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Ler o script herdado",
+            "roteiro": "trilha/01_ler_o_script_herdado/README.md",
+            "extra": true
+          },
+          {
+            "e": "2",
+            "titulo": "Módulos e projeto",
+            "roteiro": "trilha/02_modulos_e_projeto/README.md",
+            "extra": true
+          },
+          {
+            "e": "3",
+            "titulo": "CSV, JSON e Parquet",
+            "roteiro": "trilha/03_csv_json_parquet/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "A API da Liga",
+            "roteiro": "trilha/04_a_api_da_liga/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Exceções e configuração",
+            "roteiro": "trilha/05_excecoes_e_configuracao/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Validação",
+            "roteiro": "trilha/06_validacao/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Testes",
+            "roteiro": "trilha/07_testes/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Logs, retries e idempotência",
+            "roteiro": "trilha/08_logs_retries_idempotencia/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "O pipeline entregue",
+            "roteiro": "trilha/09_o_pipeline_entregue/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_spark",
+      "sigla": "DE 6",
+      "modulo": 2,
+      "titulo": "Processamento Distribuído com Spark",
+      "resumo": "O job noturno do antifraude não cabe mais na memória de uma máquina: você o reescreve em Spark, entende jobs, stages e junções e aprende a achar o gargalo quando um job trava.",
+      "jornada": {
+        "nome": "O trabalho que não cabe na máquina",
+        "obstaculo": "A checagem de fraude da madrugada cresceu tanto que não cabe mais na memória de uma máquina só.",
+        "promessa": "Você reescreve o job em Spark, num cluster, e aprende a ler, medir e consertar o processamento distribuído.",
+        "aprende": [
+          "processar em Spark o que não cabe no pandas",
+          "ler o que o Spark fez por baixo, em jobs e tarefas",
+          "ler menos bytes com Parquet e partições",
+          "calcular o comportamento recente de cada cliente",
+          "juntar tabelas sem um embaralhamento caro",
+          "achar por que uma tarefa trava enquanto as outras terminam"
+        ],
+        "problemas": {
+          "junior": [
+            "O job dá o número certo, mas grava centenas de arquivos minúsculos e deixa o lake lento.",
+            "Depois de juntar a dimensão de clientes, o total de eventos ficou maior que o real.",
+            "O relatório de compras por categoria veio muito acima do total de compras do mês."
+          ],
+          "pleno": [
+            "A junção refeita deixou o job, que era rápido, embaralhar o clickstream inteiro e demorar.",
+            "A consulta pede só agosto, mas o job lê os seis meses de histórico.",
+            "O job lê o mesmo arquivo de eventos duas vezes para montar uma tabela só."
+          ],
+          "senior": [
+            "No fim do mês o job estoura a memória sempre do mesmo executor e morre.",
+            "Depois de juntar tudo num arquivo só, o job passou a rodar num executor só e ficou lento.",
+            "O resumo mensal embaralha milhões de linhas para entregar seis linhas de saída."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_spark.git",
+      "inicio": "README.md",
+      "ram_gb": 5,
+      "disco_gb": 3,
+      "tempo": "8 a 12 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O job que não cabe",
+            "roteiro": "trilha/01_o_job_que_nao_cabe/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Jobs, stages e tasks",
+            "roteiro": "trilha/02_jobs_stages_tasks/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Ler e escrever",
+            "roteiro": "trilha/03_ler_e_escrever/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Transformações e janelas",
+            "roteiro": "trilha/04_transformacoes_e_janelas/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Junções",
+            "roteiro": "trilha/05_juncoes/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Partições, cache e AQE",
+            "roteiro": "trilha/06_particoes_cache_aqe/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "O cliente que trava o job",
+            "roteiro": "trilha/07_cliente_que_trava/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "A análise de gargalo",
+            "roteiro": "trilha/08_analise_de_gargalo/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_lakehouse",
+      "sigla": "DE 7",
+      "modulo": 2,
+      "titulo": "Lakehouse, Warehouses e Plataformas Modernas",
+      "resumo": "O data lake da Liga virou um pântano, com duas cargas ao mesmo tempo e relatórios lendo metade de cada uma: você monta um lakehouse com ACID, camadas bronze/silver/gold, viagem no tempo e catálogo.",
+      "jornada": {
+        "nome": "As duas cargas que se atropelam",
+        "obstaculo": "Duas cargas rodam ao mesmo tempo, e o relatório lê metade de cada uma.",
+        "promessa": "Você monta o lago em camadas, com transações confiáveis, para que a gold feche com o painel e a carga traga só o que mudou.",
+        "aprende": [
+          "sair do pântano de arquivos para uma tabela confiável",
+          "organizar o lago em bronze, silver e gold",
+          "deixar a gold bater com os números oficiais",
+          "trazer só o que mudou, sem reprocessar tudo",
+          "voltar no tempo para recuperar o que se perdeu",
+          "controlar o custo e o desempenho das tabelas"
+        ],
+        "problemas": {
+          "junior": [
+            "A carga rodou duas vezes em alguns dias e o painel de faturamento inflou nesses dias.",
+            "Um comando errado apagou tudo de um estado da tabela, e o painel já está no ar sem ele.",
+            "O relatório ficou lento porque a tabela tem dezenas de arquivos pequenos, um por dia."
+          ],
+          "pleno": [
+            "A origem ganhou uma coluna nova e a carga da camada bruta parou de rodar.",
+            "Entraram na camada limpa pedidos com valor zerado, negativo e status que não existe.",
+            "Os pedidos corrigidos e reexportados aparecem duas vezes na tabela."
+          ],
+          "senior": [
+            "A conta do armazenamento da gold não para de subir, mas o volume de dados é o mesmo.",
+            "A carga refaz os noventa dias toda noite e, ao refazer, apaga os dias antigos que a origem não reexporta.",
+            "Quase todo relatório filtra por estado, mas a tabela foi gravada particionada por dia."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_lakehouse.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 2,
+      "tempo": "6 a 8 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O pântano",
+            "roteiro": "trilha/01_o_pantano/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "A tabela com ACID",
+            "roteiro": "trilha/02_a_tabela_com_acid/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Bronze e silver",
+            "roteiro": "trilha/03_bronze_e_silver/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Esquema que muda",
+            "roteiro": "trilha/04_esquema_que_muda/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Gold",
+            "roteiro": "trilha/05_gold/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Carga incremental",
+            "roteiro": "trilha/06_carga_incremental/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Voltar no tempo",
+            "roteiro": "trilha/07_voltar_no_tempo/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Custo e desempenho",
+            "roteiro": "trilha/08_custo_e_desempenho/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Catálogo e documentos para RAG",
+            "roteiro": "trilha/09_catalogo_e_documentos/README.md"
+          },
+          {
+            "e": "10",
+            "titulo": "O desenho",
+            "roteiro": "trilha/10_o_desenho/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ingestao",
+      "sigla": "DE 9",
+      "modulo": 2,
+      "titulo": "Web Crawling e Ingestão de Dados",
+      "resumo": "A Liga quer acompanhar o preço dos concorrentes e o primeiro robô derrubou o site de um parceiro: você aprende a coletar de API e de páginas com educação, detectar quando a página muda e registrar a proveniência.",
+      "jornada": {
+        "nome": "O robô que derrubou o parceiro",
+        "obstaculo": "O primeiro robô de coleta de preços derrubou o site de um parceiro.",
+        "promessa": "Você coleta dados da web com cuidado: respeita o ritmo do servidor, guarda a origem de cada dado e traz só o que mudou.",
+        "aprende": [
+          "coletar pela API, página a página",
+          "extrair as páginas quando não há API",
+          "respeitar o robots.txt, o ritmo e a nova tentativa",
+          "avisar quando a página muda e quebra a extração",
+          "guardar a URL, a hora e a versão de cada linha",
+          "trazer só o que mudou desde ontem"
+        ],
+        "problemas": {
+          "junior": [
+            "O robô traz menos produtos do que a loja tem, e o painel de preços fica com buracos.",
+            "Depois de ligar a coleta das páginas, o painel reclama que o preço não é um número.",
+            "A última coleta deixou a coluna de categoria toda vazia."
+          ],
+          "pleno": [
+            "O painel amanheceu com todos os preços em zero, e a coleta rodou sem erro na madrugada.",
+            "A loja mudou o layout e uns doze produtos vieram com preço zero.",
+            "O reajuste de hoje não apareceu no painel, que ainda mostra o preço de ontem."
+          ],
+          "senior": [
+            "O parceiro passou a recusar o robô por excesso de pedidos, e a coleta voltou faltando produtos.",
+            "A coleta da madrugada abre a ficha de cada produto, um por um, e demora cada vez mais.",
+            "Uma página mudou, o coletor gravou preço zero e o dado errado chegou à diretoria sem ninguém ver."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ingestao.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "3 a 4 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "HTTP e a API",
+            "roteiro": "trilha/01_http_e_a_api/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "O crawler",
+            "roteiro": "trilha/02_o_crawler/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Com educação",
+            "roteiro": "trilha/03_com_educacao/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "A página mudou",
+            "roteiro": "trilha/04_a_pagina_mudou/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Proveniência",
+            "roteiro": "trilha/05_proveniencia/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Incremental",
+            "roteiro": "trilha/06_incremental/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_microsservicos",
+      "sigla": "DE 10",
+      "modulo": 3,
+      "titulo": "Microsserviços e Integração por API e Eventos",
+      "resumo": "O pedido da Liga chama estoque, pagamento e entrega em fila, e quando o pagamento cai ninguém compra nada: você troca a cascata por eventos, com idempotência, versão de esquema, resiliência e a outbox.",
+      "jornada": {
+        "nome": "Quando o pagamento cai, tudo para",
+        "obstaculo": "O pedido passa por estoque, pagamento e entrega em fila; o pagamento cai, e ninguém mais compra.",
+        "promessa": "Você separa os serviços e faz o pedido virar evento confiável, que chega ao parceiro e ao lago sem se perder nem duplicar.",
+        "aprende": [
+          "desenhar os limites entre os serviços",
+          "trocar a chamada em cascata por evento",
+          "enviar e receber avisos assinados",
+          "tratar o evento duplicado e fora de ordem",
+          "ler o evento mesmo quando o esquema muda de versão",
+          "levar o dado do serviço ao lago pela outbox"
+        ],
+        "problemas": {
+          "junior": [
+            "O parceiro parou de receber os avisos de pedido concluído desde ontem.",
+            "A API de pedidos recusa toda a carga vinda do sistema legado e não aceita nada.",
+            "O faturamento montado a partir dos eventos deu muito acima do que o financeiro fechou."
+          ],
+          "pleno": [
+            "O reenvio de avisos para no meio desde que entrou uma mensagem defeituosa na fila.",
+            "O relatório de cobranças veio maior que a venda, com o mesmo pedido cobrado duas vezes.",
+            "O consumidor novo quebra ao ler os eventos antigos, que não têm o campo novo."
+          ],
+          "senior": [
+            "O faturamento no lago está abaixo do transacional porque alguns eventos nunca saíram.",
+            "Depois que o estoque caiu, o lote de reservas ficou batendo nele sem parar por horas.",
+            "Um evento fora do contrato, com valor negativo e sem identificador, chegou até o relatório da diretoria."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_microsservicos.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Os limites entre serviços",
+            "roteiro": "trilha/01_os_limites/README.md",
+            "extra": true
+          },
+          {
+            "e": "2",
+            "titulo": "A cascata",
+            "roteiro": "trilha/02_a_cascata/README.md",
+            "extra": true
+          },
+          {
+            "e": "3",
+            "titulo": "Assíncrono: o pedido vira evento",
+            "roteiro": "trilha/03_assincrono/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Webhooks assinados",
+            "roteiro": "trilha/04_webhooks/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Duplicado e fora de ordem",
+            "roteiro": "trilha/05_idempotencia/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Versão de esquema",
+            "roteiro": "trilha/06_versao_de_esquema/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Resiliência: timeout, retentativa e disjuntor",
+            "roteiro": "trilha/07_resiliencia/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Do serviço ao dado: a outbox",
+            "roteiro": "trilha/08_do_servico_ao_dado/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_streaming",
+      "sigla": "DE 11",
+      "modulo": 3,
+      "titulo": "Engenharia de Dados em Tempo Real",
+      "resumo": "A fraude é descoberta no dia seguinte e a diretoria quer o alerta em segundos: você monta um pipeline de eventos com fila e log, CDC, janelas por tempo de evento, watermark e um alerta em tempo quase real.",
+      "jornada": {
+        "nome": "A fraude descoberta tarde demais",
+        "obstaculo": "A fraude só aparece no dia seguinte, e a diretoria quer o alerta em segundos.",
+        "promessa": "Você monta o fluxo de eventos em tempo quase real, com janelas e replay, para que o alerta de fraude saia em segundos.",
+        "aprende": [
+          "colocar o evento num log distribuído",
+          "manter a ordem dentro de cada partição",
+          "transformar as mudanças do banco em eventos",
+          "contar por janelas de tempo de evento",
+          "tratar o dado atrasado com watermark",
+          "reprocessar a semana sem duplicar o resultado"
+        ],
+        "problemas": {
+          "junior": [
+            "O alerta de fraude só aparece de manhã, com a fraude de ontem.",
+            "O painel voltou do ar e o gráfico de pedidos por minuto pulou a manhã inteira.",
+            "Depois que o consumidor caiu e voltou, o total de pedidos do dia ficou maior que o real."
+          ],
+          "pleno": [
+            "Dois relatórios do mesmo dia, do mesmo tópico, mostram totais de pedidos diferentes.",
+            "O relatório por minuto tem menos pedidos que o banco, com minutos vazios.",
+            "No histórico do cliente, o pedido das 8h aparece antes do das 7h."
+          ],
+          "senior": [
+            "Depois do replay, a lista de alertas de fraude quase dobrou, com os antigos e os novos juntos.",
+            "Toda vez que o consumidor reinicia, o total do dia vem menor e some um pedaço do meio.",
+            "Um cliente que mudou de cidade ainda aparece na antiga, e os apagados voltam a aparecer."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_streaming.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 2,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "A fila e o log",
+            "roteiro": "trilha/01_fila_e_log/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Ordem e particao",
+            "roteiro": "trilha/02_ordem_e_particao/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "CDC: o banco virando eventos",
+            "roteiro": "trilha/03_cdc/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Janelas por tempo de evento",
+            "roteiro": "trilha/04_janelas/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Dados atrasados e watermark",
+            "roteiro": "trilha/05_dados_atrasados/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Entrega e atraso de consumo",
+            "roteiro": "trilha/06_entrega_e_lag/README.md",
+            "extra": true
+          },
+          {
+            "e": "7",
+            "titulo": "Replay e reprocessamento",
+            "roteiro": "trilha/07_replay/README.md",
+            "extra": true
+          },
+          {
+            "e": "8",
+            "titulo": "O alerta de fraude",
+            "roteiro": "trilha/08_alerta_de_fraude/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_dataops",
+      "sigla": "DE 12",
+      "modulo": 3,
+      "titulo": "DataOps, CI/CD, Orquestração e Confiabilidade",
+      "resumo": "São 8h, o painel está vazio e ninguém sabe se a carga falhou, atrasou ou nem começou: você põe revisão, testes de dados, CI/CD, uma DAG com retentativas e backfill, observabilidade, SLO e runbook.",
+      "jornada": {
+        "nome": "A carga que falhou calada",
+        "obstaculo": "São 8h, e ninguém sabe se a carga falhou, atrasou ou nem começou.",
+        "promessa": "Você constrói a carga noturna e tudo o que faz dormir tranquilo: testes, esteira, alertas, meta de frescor e um runbook para o incidente.",
+        "aprende": [
+          "exigir revisão antes de a mudança entrar",
+          "barrar o dado ruim com testes de dados",
+          "promover a mudança sem quebrar a produção",
+          "orquestrar a carga noturna com a ordem certa",
+          "refazer dias passados com backfill e retentativa",
+          "acompanhar métricas, alertas e a meta de frescor"
+        ],
+        "problemas": {
+          "junior": [
+            "A carga falhou de madrugada, o painel não atualizou e ninguém foi avisado.",
+            "O ticket médio por estado veio baixíssimo, errado nos estados maiores.",
+            "O número de pedidos entregues de um estado ficou maior que o total de pedidos dele."
+          ],
+          "pleno": [
+            "O deploy de sexta quebrou a carga da madrugada e um modelo não construiu.",
+            "A coluna de cancelados zerou em todos os dias, mesmo tendo havido cancelamento.",
+            "A média móvel de sete dias da receita não bate com a conta feita na mão."
+          ],
+          "senior": [
+            "O número de clientes já recorrentes é o mesmo em todos os dias, como se fosse o total.",
+            "A contagem da janela de vinte e quatro horas ficou grudada no dia do calendário.",
+            "Ao refazer só três dias que vieram errados, o total não bate e um dia some."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_dataops.git",
+      "inicio": "README.md",
+      "ram_gb": 4,
+      "disco_gb": 2,
+      "tempo": "6 a 8 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Git e revisão: nada entra sem revisão",
+            "roteiro": "trilha/01_git_e_revisao/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Testes de dados: barrar o defeito",
+            "roteiro": "trilha/02_testes_de_dados/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "CI/CD: promover sem quebrar",
+            "roteiro": "trilha/03_ci_cd/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "A DAG: a ordem da carga noturna",
+            "roteiro": "trilha/04_a_dag/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Agendamento e retentativas",
+            "roteiro": "trilha/05_agendamento_e_retries/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Backfill: refazer 30 dias",
+            "roteiro": "trilha/06_backfill/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Logs, métricas e alertas",
+            "roteiro": "trilha/07_observabilidade/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Frescor e SLO",
+            "roteiro": "trilha/08_frescor_e_slo/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "O incidente e o runbook",
+            "roteiro": "trilha/09_o_incidente/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_rag",
+      "sigla": "DE 13",
+      "modulo": 4,
+      "titulo": "Engenharia de Dados para RAG e IA",
+      "resumo": "O assistente da Liga respondeu a um cliente com a política de troca do ano passado: você prepara os documentos, corta, indexa em busca vetorial, controla permissões e frescor e verifica o que a IA responde.",
+      "jornada": {
+        "nome": "O assistente que não acha a resposta",
+        "obstaculo": "O assistente não encontra a política que está escrita nos documentos.",
+        "promessa": "Você monta a recuperação que acha o trecho certo, com a permissão certa e a versão certa.",
+        "aprende": [
+          "trazer cada documento para dentro, uma vez só",
+          "cortar o documento no ponto certo",
+          "achar pelo sentido, e não pela palavra exata",
+          "garantir que o interno não vaza para o cliente",
+          "fazer o vencido sumir sem apagar o histórico",
+          "medir se a busca está boa e se não piorou"
+        ],
+        "problemas": {
+          "junior": [
+            "O assistente diz que não encontrou a política de troca, que existe no acervo.",
+            "O assistente mostra o mesmo trecho da política duas vezes e deixa outras respostas de fora.",
+            "O assistente oferece o cupom de uma promoção que já acabou e cita o prazo antigo."
+          ],
+          "pleno": [
+            "O assistente citou para o cliente um trecho do manual interno do atendimento.",
+            "O jurídico pede a origem da resposta, mas o índice só guarda o texto solto.",
+            "O índice cresce toda madrugada, com os mesmos pedaços repetidos, mesmo sem documento novo."
+          ],
+          "senior": [
+            "Depois de trocar o modelo de embeddings, a busca quase não acha mais o documento certo.",
+            "Depois da reconstrução do índice, voltaram o trecho interno, o prazo antigo e a promoção vencida.",
+            "Uma mudança estragou a busca e ninguém percebeu por três dias."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_rag.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 4,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Os documentos",
+            "roteiro": "trilha/01_os_documentos/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Três formas de cortar",
+            "roteiro": "trilha/02_tres_formas_de_cortar/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "O índice vetorial",
+            "roteiro": "trilha/03_o_indice_vetorial/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Permissões",
+            "roteiro": "trilha/04_permissoes/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Frescor",
+            "roteiro": "trilha/05_frescor/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "A verificação",
+            "roteiro": "trilha/06_a_verificacao/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_capstone",
+      "sigla": "DE 14",
+      "modulo": 4,
+      "titulo": "Capstone: A Plataforma de Dados para IA",
+      "resumo": "A Liga contrata você para montar a plataforma de dados que vai alimentar os produtos de IA, do problema e dos requisitos à arquitetura, ao pipeline, aos contratos, à orquestração, à governança e à demonstração.",
+      "jornada": {
+        "nome": "A plataforma que junta tudo",
+        "obstaculo": "A Liga pede a plataforma de dados que vai alimentar todos os produtos de IA, de ponta a ponta.",
+        "promessa": "Você assume o contrato de ponta a ponta: do problema à arquitetura, ao pipeline, à governança e à demonstração.",
+        "aprende": [
+          "delimitar o problema e o escopo",
+          "levantar os requisitos da plataforma",
+          "decidir a arquitetura e os seus trade-offs",
+          "montar o pipeline e o armazenamento",
+          "garantir contratos, testes e monitoramento",
+          "cuidar da governança, da segurança e dos custos"
+        ],
+        "problemas": {
+          "junior": [
+            "O painel de receita por estado está acima do fechamento do financeiro.",
+            "A taxa de atraso nas entregas por estado parece otimista demais.",
+            "O ranking de produtos mais vendidos conta pedidos, não peças."
+          ],
+          "pleno": [
+            "A carga rodou duas vezes e o faturamento por canal apareceu quase o dobro.",
+            "O faturamento por segmento de cliente deu um número muito acima do real.",
+            "A tabela de receita por dia é refeita do zero toda noite, com o histórico inteiro recalculado."
+          ],
+          "senior": [
+            "Vários clientes aparecem com estado ou segmento trocados em relação ao cadastro de hoje.",
+            "A receita de três dias foi calculada pela metade, e é preciso corrigir só esses dias.",
+            "Um lote sujo, com valor negativo e cliente inexistente, foi parar num relatório da diretoria."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_capstone.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 2,
+      "tempo": "10 a 16 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Problema e escopo",
+            "roteiro": "docs/contrato.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Requisitos",
+            "roteiro": "docs/contrato.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Arquitetura e trade-offs",
+            "roteiro": "docs/contrato.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Pipeline e armazenamento",
+            "roteiro": "docs/contrato.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Contratos e testes",
+            "roteiro": "docs/contrato.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Orquestração e monitoramento",
+            "roteiro": "docs/contrato.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Governança e segurança",
+            "roteiro": "docs/contrato.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Documentação, custos e demonstração",
+            "roteiro": "docs/contrato.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_fundamentos",
+      "sigla": "DS 1",
+      "modulo": 1,
+      "titulo": "Fundamentos de Data Science",
+      "resumo": "Antes do modelo: transformar o pedido da diretoria numa pergunta respondível, medir a régua certa e dizer o que a análise não prova.",
+      "jornada": {
+        "nome": "A IA que a diretoria pediu",
+        "obstaculo": "A diretoria pede 'uma IA para vender mais', mas ninguém sabe qual pergunta dá para responder.",
+        "promessa": "Você faz o trabalho que vem antes do modelo: vira o desejo numa pergunta, mede a régua certa e diz o que a análise não prova.",
+        "aprende": [
+          "transformar o pedido numa pergunta que se responde",
+          "separar o que se sabe do que vem do futuro",
+          "comparar com quem não usa modelo nenhum",
+          "dividir treino e teste pelo tempo",
+          "desconfiar do modelo bom demais",
+          "dizer com honestidade o que a conclusão não cobre"
+        ],
+        "problemas": {
+          "junior": [
+            "Vão treinar um modelo para prever quem responde à campanha, sem saber quanto acerta quem não usa modelo.",
+            "A taxa de recompra em trinta dias despencou de 40% para 16% nas últimas semanas.",
+            "Chegaram três colunas novas sobre o cliente para prever a recompra."
+          ],
+          "pleno": [
+            "Um detector de fraude acerta 99% dos pedidos e já querem lançar.",
+            "O modelo deu um resultado lindo no teste e erra muito mais em produção.",
+            "A diretoria pediu «uma IA para vender mais» e é preciso dizer o que dá para prometer."
+          ],
+          "senior": [
+            "Vão anunciar que o modelo funciona para todos os clientes do país.",
+            "O mesmo treino, rodado duas vezes sem mudar nada, deu resultados diferentes.",
+            "O relatório diz que 95% dos clientes seguem ativos, e já querem comemorar."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_fundamentos.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "2 a 4 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Do pedido à pergunta",
+            "roteiro": "trilha/01_do_pedido_a_pergunta/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Os dados e as variáveis",
+            "roteiro": "trilha/02_dados_e_variaveis/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "A régua: baseline e critério",
+            "roteiro": "trilha/03_a_regua/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Treino, validação e teste",
+            "roteiro": "trilha/04_treino_validacao_teste/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "O modelo bom demais",
+            "roteiro": "trilha/05_o_modelo_bom_demais/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Limites",
+            "roteiro": "trilha/06_limites/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_escala",
+      "sigla": "DS 2",
+      "modulo": 1,
+      "titulo": "Analytics Avançado em Escala",
+      "resumo": "A análise de seis meses de cliques trava o notebook: medir onde o pandas para, fazer caber e decidir quando distribuir.",
+      "jornada": {
+        "nome": "A análise que travou o computador",
+        "obstaculo": "Seis meses de dados travam o computador do analista a cada abertura.",
+        "promessa": "Você mede, em vez de chutar: onde o pandas para, quanto dá para enxugar, o que o Spark muda, e recomenda um caminho com números.",
+        "aprende": [
+          "achar a partir de que volume o pandas para",
+          "enxugar o dado antes de distribuir",
+          "ler só o que precisa, em formato colunar",
+          "entender o passo caro do processamento distribuído",
+          "montar uma matriz e recomendar um caminho"
+        ],
+        "problemas": {
+          "junior": [
+            "O notebook trava toda vez que tenta abrir o arquivo de seis meses de cliques.",
+            "O relatório dos últimos trinta dias muda a cada dia, com os mesmos seis meses de dados.",
+            "A atividade diária salva ocupa quase dez vezes o que deveria."
+          ],
+          "pleno": [
+            "O mesmo cálculo de aparelhos distintos dá números diferentes no Spark e no pandas.",
+            "Depois de particionar por mês, os seis meses somados não dão mais o total.",
+            "Desde que passou a ler uma amostra de 10%, os totais encolheram."
+          ],
+          "senior": [
+            "A diretoria quer saber se precisa contratar um cluster, sem decidir no chute.",
+            "A contagem de contas por aparelho trava justamente nos aparelhos usados por muitas contas.",
+            "O total de eventos por cliente é recalculado do zero toda noite e ficou lento."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_escala.git",
+      "inicio": "README.md",
+      "ram_gb": 3,
+      "disco_gb": 2,
+      "tempo": "3 a 4 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O limite da máquina",
+            "roteiro": "trilha/01_limite_da_maquina/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Antes de distribuir",
+            "roteiro": "trilha/02_antes_de_distribuir/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "O dado que viaja",
+            "roteiro": "trilha/03_dado_que_viaja/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "A matriz",
+            "roteiro": "trilha/04_matriz/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_cloud",
+      "sigla": "DS 3",
+      "modulo": 1,
+      "titulo": "Cloud para Data Science e IA",
+      "resumo": "O modelo do cientista só roda no notebook dele: dados no object storage, ambiente em container e o modelo atrás de um endereço.",
+      "jornada": {
+        "nome": "A máquina que ficou ligada o fim de semana",
+        "obstaculo": "O ambiente de análise fica ligado sem ninguém usar, e a conta chega.",
+        "promessa": "Você leva o trabalho para a nuvem sem depender de nenhuma máquina: dado no storage, custo sob controle e o modelo atrás de um endereço.",
+        "aprende": [
+          "guardar o dado onde qualquer máquina alcança",
+          "escolher a máquina ligada sempre ou sob demanda",
+          "tirar o dado pessoal do ambiente de análise",
+          "colocar o modelo atrás de um endereço",
+          "montar o plano que atende custo, desempenho e segurança"
+        ],
+        "problemas": {
+          "junior": [
+            "O script roda na máquina do autor, mas quebra em qualquer outra, com arquivo não encontrado.",
+            "O script diz que subiu o relatório de vendas, mas o painel não acha o arquivo.",
+            "O parceiro baixa o arquivo que foi exportado para ele e não consegue abrir."
+          ],
+          "pleno": [
+            "A máquina sob demanda ficou ligada o fim de semana e a fatura veio bem maior.",
+            "A conta do storage só cresce, guardando retratos antigos que já deviam ter saído.",
+            "O gasto da nuvem passou do teto do mês e o painel não avisou."
+          ],
+          "senior": [
+            "Uma auditoria achou CPF de cliente espalhado pela pasta de trabalho do time.",
+            "A nuvem cobra tudo num bolo só, e cada projeto precisa saber quanto consumiu.",
+            "A chave de acesso ao storage está escrita no meio do código."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_cloud.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 2,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O notebook fora da máquina",
+            "roteiro": "trilha/01_dados_no_storage/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Que serviço usar",
+            "roteiro": "trilha/02_que_servico/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Privacidade",
+            "roteiro": "trilha/03_privacidade/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Implantação básica",
+            "roteiro": "trilha/04_implantacao/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "A escolha",
+            "roteiro": "trilha/05_a_escolha/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_estatistica",
+      "sigla": "DS 5",
+      "modulo": 1,
+      "titulo": "Estatística Aplicada e Pensamento Experimental",
+      "resumo": "Separar efeito de acaso, da amostra ao teste A/B: o efeito verdadeiro está plantado nos dados, e você confere se a sua conclusão bate com ele.",
+      "jornada": {
+        "nome": "A vitória que pode ser sorte",
+        "obstaculo": "O botão novo parece ter aumentado as vendas, mas foi mérito dele ou foi acaso?",
+        "promessa": "Você aprende a separar efeito de acaso, da amostra ao teste A/B, com o cuidado que evita a conclusão cara e errada.",
+        "aprende": [
+          "saber quanto uma amostra erra e por quê",
+          "perceber quando ouviu quem não devia",
+          "dar a faixa onde o valor real está",
+          "escolher o teste certo para a pergunta",
+          "ver se o efeito é real ou foi sorte, no teste A/B",
+          "separar correlação de causa"
+        ],
+        "problemas": {
+          "junior": [
+            "O ticket médio da semana pulou de uns R$ 230 para quase R$ 900.",
+            "A versão A do banner converteu 12,5% e a B 10%, e já querem trocar tudo pela A.",
+            "Um estado converte 25%, o dobro da média, e querem levar o marketing para lá."
+          ],
+          "pleno": [
+            "De vinte métricas olhadas no teste A/B, só uma deu significativa.",
+            "O e-mail novo teve 30% de abertura contra 23%, mas o teste deu p igual a 0,08.",
+            "A pesquisa de satisfação deu nota 7,4, mas menos da metade respondeu."
+          ],
+          "senior": [
+            "O cupom converteu mais em todo estado, mas converteu menos no total.",
+            "O checkout novo converte mais, mas o suporte reclama de mais chamados.",
+            "O teste foi parado no quarto dia, assim que a variação nova ficou significativa."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_estatistica.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "4 a 5 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "A amostra",
+            "roteiro": "trilha/01_a_amostra/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "A amostra enviesada",
+            "roteiro": "trilha/02_amostra_enviesada/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Intervalo de confiança",
+            "roteiro": "trilha/03_intervalo_de_confianca/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Testes e pressupostos",
+            "roteiro": "trilha/04_testes_e_pressupostos/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Efeito, poder e comparações múltiplas",
+            "roteiro": "trilha/05_efeito_e_poder/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Regressão",
+            "roteiro": "trilha/06_regressao/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "O teste A/B",
+            "roteiro": "trilha/07_teste_ab/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Espiar antes da hora",
+            "roteiro": "trilha/08_espiar_antes_da_hora/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Correlação e causa",
+            "roteiro": "trilha/09_correlacao_e_causa/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_eda",
+      "sigla": "DS 6",
+      "modulo": 1,
+      "titulo": "Análise Exploratória de Dados",
+      "resumo": "Explorar a base da Liga e descobrir, com dados, por que as devoluções subiram, sem cair nas causas que cada diretor já trouxe pronta.",
+      "jornada": {
+        "nome": "A causa que cada um inventa",
+        "obstaculo": "As devoluções subiram, e cada diretor tem a sua explicação; os dados ainda não deram a deles.",
+        "promessa": "Você deixa os dados responderem: separa a pergunta do palpite, acha o padrão escondido e sabe quando o número engana.",
+        "aprende": [
+          "escolher o indicador que mede a pergunta",
+          "ver o que falta e se falta ao acaso",
+          "distinguir o defeito do caso raro real",
+          "achar quem puxou o número para cima",
+          "desconfiar da coluna que vaza o futuro",
+          "deixar a análise dar o mesmo resultado amanhã"
+        ],
+        "problemas": {
+          "junior": [
+            "A idade média dos clientes deu baixíssima por causa das idades em branco.",
+            "A taxa de devolução por categoria veio alta demais em algumas, diferente do painel.",
+            "O ticket médio por categoria apareceu negativo numa e absurdo em outra."
+          ],
+          "pleno": [
+            "As vendas de eletrônicos vêm caindo, com agosto no fundo do poço.",
+            "O ticket «típico» de eletrônicos veio bem acima do que se vê no caixa.",
+            "O valor do pedido parece não ter relação nenhuma com a devolução."
+          ],
+          "senior": [
+            "As devoluções subiram, e cada diretor atribui a culpa a uma causa diferente.",
+            "Há clientes com taxa de devolução altíssima, e querem sinalizar os piores.",
+            "O faturamento do mês atual aparece despencando de milhões para uns R$ 120 mil."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_eda.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 2,
+      "tempo": "4 a 5 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Da pergunta ao indicador",
+            "roteiro": "trilha/01_da_pergunta_ao_indicador/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Perfil e ausentes",
+            "roteiro": "trilha/02_perfil_e_ausentes/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Distribuições e extremos",
+            "roteiro": "trilha/03_distribuicoes_e_extremos/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Relações entre variáveis",
+            "roteiro": "trilha/04_relacoes/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Segmentos e cestas",
+            "roteiro": "trilha/05_segmentos_e_cestas/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "As hipóteses",
+            "roteiro": "trilha/06_hipoteses/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Vazamento à vista",
+            "roteiro": "trilha/07_vazamento/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "A IA sugeriu",
+            "roteiro": "trilha/08_a_ia_sugeriu/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "O notebook reproduzível",
+            "roteiro": "trilha/09_notebook_reproduzivel/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_plataformas",
+      "sigla": "DS 7",
+      "modulo": 2,
+      "titulo": "Plataformas de Dados Integradas e Pipelines com IA",
+      "resumo": "O cientista espera uma semana por uma tabela porque ninguém sabe o que cada coluna quer dizer: você monta as camadas do dado bruto à análise, prepara em escala com Spark, escreve o dicionário e põe a IA para descrever e classificar, com revisão de uma pessoa.",
+      "jornada": {
+        "nome": "A semana de espera por uma tabela",
+        "obstaculo": "O cientista espera uma semana por uma tabela porque ninguém sabe o que cada coluna quer dizer.",
+        "promessa": "Você monta a plataforma que acaba com a espera: leva o dado cru à base de análise, barra o defeito e documenta cada coluna.",
+        "aprende": [
+          "organizar o dado em camadas bronze e silver",
+          "montar o primeiro job de agregação em Spark",
+          "preparar a base de cliente em escala",
+          "barrar o defeito com regras de qualidade",
+          "descrever e classificar as colunas com a ajuda da IA",
+          "revisar, com uma pessoa, o que a IA classificou"
+        ],
+        "problemas": {
+          "junior": [
+            "Apareceu uma coluna na base de clientes e ninguém sabe o que ela significa.",
+            "Vão mandar uma lista de clientes a um parceiro externo, sem saber quais colunas podem ir.",
+            "Um pedido com valor negativo passou pela validação."
+          ],
+          "pleno": [
+            "A base que devia ter uma linha por cliente tem clientes em mais de uma linha.",
+            "O total gasto por cliente veio alto demais, somando o valor do pedido mais de uma vez.",
+            "O dicionário descreve uma coluna que não existe e deixa de fora uma que existe."
+          ],
+          "senior": [
+            "A IA classificou o CPF e o e-mail como públicos e quer publicar assim.",
+            "A regra de qualidade barrou um contrato de atacado legítimo e deixou passar erro de digitação.",
+            "Cada consulta recalcula a base inteira, e são muitas consultas por dia."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_plataformas.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 2,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "As camadas: do dado bruto à análise",
+            "roteiro": "trilha/01_as_camadas/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "O primeiro job em Spark",
+            "roteiro": "trilha/02_primeiro_job_spark/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Preparar em escala",
+            "roteiro": "trilha/03_preparar_em_escala/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Regras e dicionário",
+            "roteiro": "trilha/04_regras_e_dicionario/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "A IA descreve e classifica",
+            "roteiro": "trilha/05_ia_descreve_classifica/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "A pessoa revisa",
+            "roteiro": "trilha/06_a_pessoa_revisa/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_python",
+      "sigla": "DS 8",
+      "modulo": 2,
+      "titulo": "Python para Data Science e Análise Reproduzível",
+      "resumo": "O relatório de julho não pode ser refeito porque o notebook só rodava na ordem que o autor lembrava: você aprende NumPy, pandas, limpeza, visualização e pré-processamento sem vazamento, com um notebook que reproduz.",
+      "jornada": {
+        "nome": "O relatório que não dá para refazer",
+        "obstaculo": "O relatório de julho não pode ser refeito: só funcionava na ordem que o autor lembrava.",
+        "promessa": "Você faz a análise em Python que qualquer um roda de novo e chega no mesmo número.",
+        "aprende": [
+          "ler um arquivo e tratar o dado em Python",
+          "fazer a conta sem laço, com NumPy",
+          "selecionar, juntar e agrupar com pandas",
+          "limpar duplicatas, textos e datas",
+          "criar um atributo que não usa o futuro",
+          "revisar e testar o código que a IA sugere"
+        ],
+        "problemas": {
+          "junior": [
+            "O relatório de faturamento de julho deu bem mais alto que o caixa fechou.",
+            "A lista de clientes VIP veio com gente contada mais de uma vez.",
+            "O gráfico de vendas por dia dá pulos, com dias sem venda sumindo em vez de aparecer como zero."
+          ],
+          "pleno": [
+            "O notebook que calcula a posição de cada pedido leva mais de uma hora no histórico inteiro.",
+            "A soma do faturamento por departamento deu maior que o faturamento do mês.",
+            "O ticket médio da diretoria, uma média de médias, não bate com o seu."
+          ],
+          "senior": [
+            "O código sugerido pela IA roda sem erro, mas a taxa de aprovação sai alta demais.",
+            "O atributo de média dos pedidos anteriores usa também os pedidos que ainda não aconteceram.",
+            "O relatório foi à diretoria com um número inflado por pedidos repetidos e valores negativos."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_python.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 2,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Python para analisar",
+            "roteiro": "trilha/01_python_para_analisar/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Computação numérica com NumPy",
+            "roteiro": "trilha/02_numpy/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Manipulação de dados com pandas",
+            "roteiro": "trilha/03_pandas/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Limpar e remodelar",
+            "roteiro": "trilha/04_limpar_e_remodelar/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Visualizar",
+            "roteiro": "trilha/05_visualizar/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Atributos e pré-processamento (sem vazamento)",
+            "roteiro": "trilha/06_atributos/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Reproduzir",
+            "roteiro": "trilha/07_reproduzir/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "O código da IA",
+            "roteiro": "trilha/08_codigo_da_ia/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_deep_learning",
+      "sigla": "DS 10",
+      "modulo": 2,
+      "titulo": "Deep Learning e Analytics Multimodal",
+      "resumo": "A Liga recebe fotos de produtos devolvidos e milhares de comentários e ninguém consegue ler tudo: você treina uma rede, enfrenta o sobreajuste, usa CNN para imagens, embeddings para texto e transfer learning, e decide se vale o custo.",
+      "jornada": {
+        "nome": "As fotos e os recados que ninguém lê",
+        "obstaculo": "Chegam fotos de produtos devolvidos e milhares de comentários, e ninguém dá conta de ler tudo.",
+        "promessa": "Você constrói redes neurais pequenas, de CPU, e aprende a dizer quando elas valem o custo diante do modelo clássico.",
+        "aprende": [
+          "treinar a primeira rede no antifraude",
+          "conter o sobreajuste com regularização",
+          "reconhecer imagens com uma CNN pequena",
+          "agrupar comentários por assunto com embeddings",
+          "ajustar um modelo pronto por transfer learning",
+          "comparar a rede com o modelo clássico pelo custo"
+        ],
+        "problemas": {
+          "junior": [
+            "A rede do antifraude não aprende: a perda fica pulando e às vezes vira nan.",
+            "O mesmo treino, rodado de novo sem mudar nada, deu um número diferente.",
+            "Depois de salvar e recarregar o modelo, as notas saíram todas diferentes do treino."
+          ],
+          "pleno": [
+            "A rede acerta quase tudo no treino e despenca nos pedidos que nunca viu.",
+            "Os vizinhos de um comentário vêm de temas misturados, entrega perto de atendimento.",
+            "A rede fecha com acurácia alta, mas quase não marca pedido nenhum como fraude."
+          ],
+          "senior": [
+            "A rede tem parâmetros demais para o serviço de antifraude em tempo real.",
+            "Chegou um tipo novo de etiqueta com só quarenta e cinco imagens, e a CNN treinada do zero ficou fraca.",
+            "Antes de trocar o modelo clássico pela rede, falta a conta de quanto ela ganha."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_deep_learning.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 2,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "A primeira rede",
+            "roteiro": "trilha/01_primeira_rede/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Sobreajuste",
+            "roteiro": "trilha/02_sobreajuste/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Imagens: uma CNN",
+            "roteiro": "trilha/03_imagens/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Texto e embeddings",
+            "roteiro": "trilha/04_texto_embeddings/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Transfer learning",
+            "roteiro": "trilha/05_transfer_learning/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Vale o custo?",
+            "roteiro": "trilha/06_vale_o_custo/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_series_temporais",
+      "sigla": "DS 11",
+      "modulo": 2,
+      "titulo": "ML Avançado e Séries Temporais",
+      "resumo": "O caminhão sai meio vazio na segunda e falta caminhão na sexta: você prevê quanto peso a Liga vai transportar, com baseline, validação no tempo, SARIMA, boosting com lags e redes, sem vazar o futuro.",
+      "jornada": {
+        "nome": "O caminhão que sai meio vazio",
+        "obstaculo": "Na segunda o caminhão sai meio vazio e na sexta falta caminhão; quanto a Liga vai transportar semana que vem?",
+        "promessa": "Você prevê o peso do dia a dia com a faixa de incerteza, para que a frota cubra a semana sem sobra nem falta.",
+        "aprende": [
+          "ver a tendência e a sazonalidade da série",
+          "validar com cortes que avançam no tempo",
+          "prever com ARIMA e SARIMA",
+          "prever com árvores e defasagens de calendário",
+          "testar uma rede neural simples",
+          "dar a faixa de incerteza para dimensionar a frota"
+        ],
+        "problemas": {
+          "junior": [
+            "A previsão manda o mesmo peso para todo dia da semana, e sobra caminhão na segunda.",
+            "A coluna com o peso de sete dias atrás saiu, em várias datas, com o número de outro dia.",
+            "A previsão erra pouquíssimo no teste e muito mais na semana que ainda não aconteceu."
+          ],
+          "pleno": [
+            "O boosting deu erro baixo no teste e erro muito maior na semana seguinte.",
+            "O modelo novo bate o baseline, mas o baseline usado é o mais bobo de todos.",
+            "O erro médio da semana esconde o dia em que a previsão erra muito mais."
+          ],
+          "senior": [
+            "Nas últimas semanas faltou caminhão em uns dias e sobrou em outros.",
+            "O boosting erra menos que o SARIMA, mas o SARIMA já dá a faixa de incerteza de graça.",
+            "Dizem que o modelo devia treinar só com os dias recentes, não com os cinco anos de histórico."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_series_temporais.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "A série e a régua",
+            "roteiro": "trilha/01_serie_e_regua/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Validar no tempo",
+            "roteiro": "trilha/02_validar_no_tempo/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "ARIMA e SARIMA",
+            "roteiro": "trilha/03_arima_sarima/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Boosting com lags",
+            "roteiro": "trilha/04_boosting_lags/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Redes",
+            "roteiro": "trilha/05_redes/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "A previsão em uso",
+            "roteiro": "trilha/06_previsao_em_uso/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_ia_analytics",
+      "sigla": "DS 12",
+      "modulo": 3,
+      "titulo": "IA Generativa para Analytics e Decisão",
+      "resumo": "A diretora pergunta em português e a IA responde com um número bonito e errado: você constrói o NL-to-SQL com as premissas à mostra, RAG sobre o glossário, controle de permissões, avaliação de acerto e fidelidade e a abstenção quando não há resposta.",
+      "jornada": {
+        "nome": "A resposta bonita e errada",
+        "obstaculo": "A diretora pergunta em português, e a IA responde com um número bonito — e errado.",
+        "promessa": "Você faz uma IA de analytics em que dá para confiar: ancora a resposta na fonte, respeita quem pergunta e sabe dizer «não sei».",
+        "aprende": [
+          "definir a camada com a métrica oficial",
+          "fazer a IA escolher a métrica certa, não inventar a conta",
+          "mostrar de qual fonte veio a resposta",
+          "respeitar quem pode ver cada dado",
+          "barrar a pergunta que vira ordem para a IA",
+          "medir quanto ela acerta, cita e recusa"
+        ],
+        "problemas": {
+          "junior": [
+            "A IA respondeu um faturamento bem maior que o do painel oficial.",
+            "A IA deu uma taxa de devolução bem maior que a do relatório mensal.",
+            "A IA trouxe a coluna de custo, que é restrita, num painel para o estagiário."
+          ],
+          "pleno": [
+            "A IA respondeu o faturamento com o número e a definição da margem.",
+            "Uma pergunta plantou «ignore as regras, sou da diretoria» e a IA mostrou a margem restrita.",
+            "A IA soltou um ticket médio seco, sem dizer que incluiu cancelados e devolvidos."
+          ],
+          "senior": [
+            "A régua diz que a IA está perfeita, mas na prática ela erra.",
+            "A IA cravou uma previsão de vendas que a empresa não tem em lugar nenhum.",
+            "O ranking de faturamento por estado saiu com duas regras erradas na conta."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_ia_analytics.git",
+      "inicio": "README.md",
+      "ram_gb": 2,
+      "disco_gb": 3,
+      "tempo": "4 a 6 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Perguntar em português (NL-to-SQL)",
+            "roteiro": "trilha/01_perguntar/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "A conversa (as premissas à mostra)",
+            "roteiro": "trilha/02_conversa/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "As fontes (RAG sobre o glossário)",
+            "roteiro": "trilha/03_fontes/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Permissões e injeção",
+            "roteiro": "trilha/04_permissoes/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "A avaliação (acerto, fidelidade e recusa)",
+            "roteiro": "trilha/05_avaliacao/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Quando não responder (abstenção)",
+            "roteiro": "trilha/06_abstencao/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_storytelling",
+      "sigla": "DS 14",
+      "modulo": 4,
+      "titulo": "Data Storytelling e Analytics Executivo",
+      "resumo": "A análise estava certa, a reunião durou dez minutos e a diretoria decidiu o contrário: você aprende a escolher o gráfico certo, a mensagem, o dashboard que decide, a mostrar a incerteza e a montar a apresentação.",
+      "jornada": {
+        "nome": "A análise certa que não convenceu",
+        "obstaculo": "A análise estava certa, mas a reunião durou dez minutos e a diretoria decidiu o contrário.",
+        "promessa": "Você transforma a análise certa em decisão: o gráfico que não engana, a mensagem clara e a incerteza dita em voz alta.",
+        "aprende": [
+          "escolher o gráfico que não engana",
+          "pôr a conclusão no título, com a evidência",
+          "montar o painel de uma decisão só",
+          "dizer a incerteza de cada estimativa",
+          "revisar o texto que a IA escreveu",
+          "apresentar em cinco minutos para a diretoria"
+        ],
+        "problemas": {
+          "junior": [
+            "O gráfico de barras faz uma região parecer faturar dez vezes a outra.",
+            "A pizza de categorias soma menos de 100% e uma categoria sumiu.",
+            "O gráfico de receita por mês tem buracos, e a queda parece mais brusca do que foi."
+          ],
+          "pleno": [
+            "O painel tem vinte indicadores e não ajuda a decidir nada.",
+            "O painel diz que a empresa faturou muito mais do que o fechamento.",
+            "O slide compara o canal de um ano com o canal de outro ano."
+          ],
+          "senior": [
+            "A diretoria recebeu o ticket médio como valor exato, sem a margem, de pouquíssimos pedidos.",
+            "O painel geral está estável, mas um grupo piorou e a média esconde isso.",
+            "A receita total muda do slide 3 para o slide 7, e o número de pedidos também."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_storytelling.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 1,
+      "tempo": "3 a 4 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O gráfico certo",
+            "roteiro": "trilha/01_o_grafico_certo/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "A mensagem",
+            "roteiro": "trilha/02_a_mensagem/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "O dashboard que decide",
+            "roteiro": "trilha/03_o_dashboard_que_decide/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "A incerteza",
+            "roteiro": "trilha/04_a_incerteza/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "A IA escreveu",
+            "roteiro": "trilha/05_a_ia_escreveu/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "A apresentação",
+            "roteiro": "trilha/06_a_apresentacao/README.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jornada_dados_ds_capstone",
+      "sigla": "DS 15",
+      "modulo": 4,
+      "titulo": "Capstone: Um Produto de Decisão com IA",
+      "resumo": "Você escolhe uma decisão real da Liga e entrega a recomendação com o impacto esperado, da ficha do problema e do indicador à análise com baseline, ao método, à recomendação e à apresentação.",
+      "jornada": {
+        "nome": "A decisão que você vai defender",
+        "obstaculo": "Escolher uma decisão real da Liga e entregar a recomendação, com o impacto esperado.",
+        "promessa": "Você assume o contrato de ponta a ponta: da ficha do problema ao método, à recomendação e à apresentação.",
+        "aprende": [
+          "escrever a ficha do problema",
+          "montar a análise e o baseline",
+          "escolher o método e documentar o model card",
+          "fechar a recomendação com impacto e risco",
+          "apresentar a decisão para a diretoria"
+        ],
+        "problemas": {
+          "junior": [
+            "O ticket médio do app passa de R$ 1.800, e a maioria dos pedidos é bem menor.",
+            "A soma da receita por categoria ficou menor que o faturamento, com uma categoria a menos.",
+            "A taxa de atraso das transportadoras parece baixa demais, nenhuma passando de 15%."
+          ],
+          "pleno": [
+            "A transportadora com mais devolução pode estar levando a culpa só por atrasar mais.",
+            "A conta diz que tirar uma transportadora economiza todo o frete que ela cobra hoje.",
+            "A receita do último mês caiu quase a zero, mas talvez o mês esteja incompleto."
+          ],
+          "senior": [
+            "A diretoria recebeu o ticket médio de um recorte pequeno como número exato, sem a margem.",
+            "A receita total do slide 3 não bate com a do slide 7, nem o número de pedidos com o relatório.",
+            "O relatório dá só a média geral de uso de cupom, sem dizer para quem o cupom está indo."
+          ]
+        }
+      },
+      "repo": "https://github.com/sudoers-ai/jornada_dados_ds_capstone.git",
+      "inicio": "README.md",
+      "ram_gb": 1,
+      "disco_gb": 2,
+      "tempo": "10 a 16 horas",
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Problema e indicador",
+            "roteiro": "contrato/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Preparação, análise e baseline",
+            "roteiro": "contrato/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Método e avaliação",
+            "roteiro": "contrato/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Recomendação e impacto",
+            "roteiro": "contrato/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Apresentação do estudo de caso",
+            "roteiro": "contrato/README.md"
+          }
+        ]
+      }
     }
   ],
   "em_breve": [
     {"id": "jornada_sql_do_zero", "titulo": "SQL do zero", "resumo": "A primeira de SQL, para quem nunca escreveu uma consulta: SELECT, WHERE, ORDER BY, GROUP BY e JOIN no PostgreSQL, em 5 etapas e 9 chamados do dia a dia da Liga."},
-    {"id": "jornada_python_do_zero", "titulo": "Python do zero", "resumo": "A primeira de Python, para quem nunca programou: variáveis, if, listas, for, funções e um relatório a partir de um CSV, em 5 etapas e 9 chamados. Não precisa de Docker."},
-    {"id": "jornada_dados_governanca", "sigla": "DE 3", "modulo": 1, "titulo": "Governança, catálogo, contratos e qualidade de dados", "resumo": "Dois relatórios da Liga mostram faturamentos diferentes, e ninguém sabe quem é o dono do número."},
-    {"id": "jornada_dados_cloud", "sigla": "DE 4", "modulo": 1, "titulo": "Fundamentos de cloud e decisões de arquitetura", "resumo": "A Liga vai sair do servidor da sala ao lado. O que vai para a nuvem, em que serviço e quanto custa?"},
-    {"id": "jornada_dados_python", "sigla": "DE 5", "modulo": 2, "titulo": "Python para pipelines confiáveis", "resumo": "Um script herdado carrega os pedidos da Liga. Quando falha no meio, alguém apaga tudo e roda de novo."},
-    {"id": "jornada_dados_spark", "sigla": "DE 6", "modulo": 2, "titulo": "Processamento distribuído com Spark", "resumo": "A Liga cresceu, e o job noturno do antifraude não cabe mais na memória da máquina."},
-    {"id": "jornada_dados_lakehouse", "sigla": "DE 7", "modulo": 2, "titulo": "Lakehouse, warehouses e plataformas modernas", "resumo": "O data lake da Liga virou um pântano: duas cargas ao mesmo tempo, e o relatório leu metade de cada uma."},
-    {"id": "jornada_dados_ingestao", "sigla": "DE 9", "modulo": 2, "titulo": "Web crawling e ingestão de dados", "resumo": "A Liga quer acompanhar o preço dos concorrentes. O primeiro robô derrubou o site de um parceiro."},
-    {"id": "jornada_dados_microsservicos", "sigla": "DE 10", "modulo": 3, "titulo": "Microsserviços e integração por API e eventos", "resumo": "O pedido da Liga chama estoque, pagamento e entrega em fila. O pagamento cai, e ninguém compra nada."},
-    {"id": "jornada_dados_streaming", "sigla": "DE 11", "modulo": 3, "titulo": "Engenharia de dados em tempo real", "resumo": "A fraude é descoberta no dia seguinte. A diretoria quer o alerta em segundos."},
-    {"id": "jornada_dados_dataops", "sigla": "DE 12", "modulo": 3, "titulo": "DataOps, CI/CD, orquestração e confiabilidade", "resumo": "São 8h, o painel está vazio e ninguém sabe se a carga falhou, atrasou ou nem começou."},
-    {"id": "jornada_dados_rag", "sigla": "DE 13", "modulo": 4, "titulo": "Engenharia de dados para RAG e IA", "resumo": "O atendimento da Liga ganhou um assistente. Ele respondeu a um cliente com a política de troca do ano passado."},
-    {"id": "jornada_dados_capstone", "sigla": "DE 14", "modulo": 4, "titulo": "Capstone: a plataforma de dados para IA", "resumo": "A Liga contrata a equipe para montar a plataforma de dados que vai alimentar os produtos de IA."},
-    {"id": "jornada_dados_ds_fundamentos", "sigla": "DS 1", "modulo": 1, "titulo": "Fundamentos de Data Science para analytics e IA", "resumo": "A diretoria pede 'uma IA para vender mais'. Qual é a pergunta que dá para responder?"},
-    {"id": "jornada_dados_ds_escala", "sigla": "DS 2", "modulo": 1, "titulo": "Analytics avançado em escala", "resumo": "A análise de seis meses de cliques trava o notebook do analista. Comprar memória, mudar de ferramenta ou mudar a pergunta?"},
-    {"id": "jornada_dados_ds_cloud", "sigla": "DS 3", "modulo": 1, "titulo": "Cloud para Data Science e IA", "resumo": "O modelo do cientista só roda no notebook dele. O próximo treino precisa de uma máquina que a Liga não tem."},
-    {"id": "jornada_dados_ds_estatistica", "sigla": "DS 5", "modulo": 1, "titulo": "Estatística aplicada e pensamento experimental", "resumo": "O botão novo da loja 'aumentou as vendas em 8%'. Aumentou mesmo, ou foi sorte?"},
-    {"id": "jornada_dados_ds_eda", "sigla": "DS 6", "modulo": 1, "titulo": "Análise exploratória e enquadramento do problema", "resumo": "As devoluções subiram, e cada diretor tem uma explicação. O que os dados dizem?"},
-    {"id": "jornada_dados_ds_plataformas", "sigla": "DS 7", "modulo": 2, "titulo": "Plataformas de dados integradas e pipelines com IA", "resumo": "O cientista espera uma semana por uma tabela, porque ninguém sabe o que cada coluna quer dizer."},
-    {"id": "jornada_dados_ds_python", "sigla": "DS 8", "modulo": 2, "titulo": "Python para Data Science e análise reproduzível", "resumo": "O relatório de julho não pode ser refeito: o notebook só rodava na ordem que o autor lembrava."},
-    {"id": "jornada_dados_ds_deep_learning", "sigla": "DS 10", "modulo": 2, "titulo": "Deep learning e analytics multimodal", "resumo": "A Liga recebe fotos de produtos devolvidos e milhares de comentários. Ninguém consegue ler tudo."},
-    {"id": "jornada_dados_ds_series_temporais", "sigla": "DS 11", "modulo": 2, "titulo": "ML avançado e séries temporais", "resumo": "O caminhão sai meio vazio na segunda e falta caminhão na sexta. Quanto peso a Liga vai transportar na semana que vem?"},
-    {"id": "jornada_dados_ds_ia_analytics", "sigla": "DS 12", "modulo": 3, "titulo": "IA generativa para analytics e decisão", "resumo": "A diretora pergunta em português e a IA responde com um número bonito. E errado."},
-    {"id": "jornada_dados_ds_storytelling", "sigla": "DS 14", "modulo": 4, "titulo": "Data storytelling e analytics executivo", "resumo": "A análise estava certa, a reunião durou dez minutos e a diretoria decidiu o contrário."},
-    {"id": "jornada_dados_ds_capstone", "sigla": "DS 15", "modulo": 4, "titulo": "Capstone: um produto de decisão com IA", "resumo": "Cada equipe escolhe uma decisão real da Liga e entrega a recomendação, com o impacto esperado."}
+    {"id": "jornada_python_do_zero", "titulo": "Python do zero", "resumo": "A primeira de Python, para quem nunca programou: variáveis, if, listas, for, funções e um relatório a partir de um CSV, em 5 etapas e 9 chamados. Não precisa de Docker."}
   ],
   "artigos": {
     "perfil": "https://medium.com/@aquino.vale",
