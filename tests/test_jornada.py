@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-from jornada import caminhos, disciplinas, noar, servidor
+from jornada import caminhos, disciplinas, noar, servidor, trabalho
 
 MAKEFILE = """\
 .PHONY: subir limpar
@@ -80,6 +80,25 @@ class Conteudo(Base):
         # nenhum id ja tem cartao de verdade no catalogo (o mesmo id no catalogo venceria)
         com_jornada = {d["id"] for d in cat["disciplinas"] if d.get("jornada")}
         self.assertFalse(com_jornada & set(ids))
+
+    def test_modelagem_ds_em_data_scientist(self):
+        cat = disciplinas.carregar_catalogo()
+        trilhas = {t["id"]: t["disciplinas"] for t in cat["trilhas"]}
+        # modelagem_ds serve a quem analisa e a quem modela: Data Analyst, Analytics Engineer e Data Scientist
+        for tid in ("data_analyst", "analytics_engineer", "data_scientist"):
+            self.assertIn("jornada_dados_modelagem_ds", trilhas[tid])
+        # na Data Scientist, logo depois de ds_eda (a ordem nao muda a insignia; e so a leitura do aluno)
+        ds = trilhas["data_scientist"]
+        self.assertEqual(ds.index("jornada_dados_modelagem_ds"), ds.index("jornada_dados_ds_eda") + 1)
+
+    def test_insignia_de_trilha_independe_da_ordem(self):
+        # trabalho.insignias confere a trilha com all(d in concluidas): a ordem da lista nao importa
+        ids = ["jornada_dados_ds_fundamentos", "jornada_dados_modelagem_ds", "jornada_dados_ml"]
+        concl = set(ids)
+        a = trabalho.insignias([], [], None, {"data_scientist": ids}, concl)
+        b = trabalho.insignias([], [], None, {"data_scientist": list(reversed(ids))}, concl)
+        self.assertEqual(a, b)
+        self.assertTrue(any(i["id"] == "data_scientist" and i["ganhou"] for i in a))
 
     def test_integracao_aponta_para_disciplina_do_catalogo(self):
         cat = disciplinas.carregar_catalogo()
