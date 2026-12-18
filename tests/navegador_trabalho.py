@@ -1115,6 +1115,9 @@ def site_aluno(nav, foto, tmp):
     # a Bilingue na lista de insignias do site (todas ganhas no nivel do Mestre)
     pg.evaluate("location.hash = '#/liga'")
     expect(pg.locator(".insignias li.falta", has_text="Bilíngue")).to_have_count(1)   # nem o Mestre a tem: o desafio ainda nao comecou
+    # a insignia Mestre dos Dados tem o SU de Sudoers dentro, em dourado (antes o hexagono ia vazio)
+    expect(pg.locator(".insignias li.ganhou", has_text="Mestre dos Dados").locator("svg path[stroke='#FFD166'], svg g[stroke='#FFD166']").first).to_be_attached()
+    assert pg.locator(".insignias li.ganhou", has_text="Mestre dos Dados").locator("svg g[stroke='#FFD166'] path").count() == 2, "o SU tem duas letras"
     # a trilha no topo do roteiro (#/d/liga_teste/) no site: as mesmas pecas da vitrine, tudo concluido, fechado por padrao
     pg.evaluate("location.hash = '#/d/liga_teste/'")
     expect(pg.locator(".roteiro .md h1")).to_be_visible()

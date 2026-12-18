@@ -3632,10 +3632,16 @@
   }
   const ESTRELA = 'M12 2l3 6.5 7 .9-5.1 4.8 1.3 7L12 17.8 5.8 21.2l1.3-7L2 9.4l7-.9z';
 
+  // O «SU» de Sudoers (a marca do logo do site), em dourado, dentro da insignia do titulo mais alto (Mestre dos Dados).
+  const SU_OURO = '#FFD166';
+  const MARCA_SU = '<path d="M10.5 7C9.8 5.8 8.5 5 6.8 5 4.7 5 3.2 6.1 3.2 7.8c0 3.6 7.6 2.4 7.6 6.4 0 1.8-1.6 3.1-3.9 3.1-1.9 0-3.3-.8-4-2.2"/><path d="M13.5 5v8.5a4.5 4.5 0 0 0 9 0V5"/>';
+
   function svgInsignia(id, ganhou) {
     const c = ganhou ? '#3DFF8F' : '#3a4d41';
     const ic = ICONE_INSIGNIA[id] || '';
-    const corpo = ic.startsWith('E')
+    const corpo = id === 'mestre_dados'
+      ? '<g fill="none" stroke="' + (ganhou ? SU_OURO : '#6b5c36') + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">' + MARCA_SU + '</g>'
+      : ic.startsWith('E')
       ? '<g fill="' + c + '">' + ic.slice(1).split(';').map((p) => { const [x, y, k] = p.split(','); return '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ') translate(-12 -12)" d="' + ESTRELA + '"/>'; }).join('') + '</g>'
       : '<g fill="none" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ic + '</g>';
     let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 3 L92 27 V73 L50 97 L8 73 V27 Z" fill="' + (ganhou ? '#0b2a18' : '#0a120d') + '" stroke="' + (ganhou ? '#3DFF8F' : '#2a3d31') + '" stroke-width="3"' + (ganhou ? '' : ' stroke-dasharray="6 5"') + '/>';
