@@ -544,14 +544,58 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/mapa")
         pg.locator(".mapa-aba", has_text="O chamado").click()
         cap = pg.locator(".mapa-painel:visible")
+        # o cartao de cada curso: a caixa de tokens e a trilha SEMPRE visiveis; "Ver os 9 cenarios" (fechado por padrao)
+        # abre a lista por nivel. Num curso instalado, os cenarios vem do estado real do aluno (um pedido so, ao abrir).
+        pg.goto(url.split("?")[0] + "#/")
+        pg.locator(".painel-aluno").wait_for()
+        pg.wait_for_timeout(700)   # o resumo chega e redesenha a home; so depois mexer no cartao
+        pg.get_by_role("button", name="A Jornada por perfis").click()
+        pg.locator(".jornadas-aba", has_text="Fundamentos").first.click()
+        card = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^liga_teste$"))).first
+        expect(card.locator(".tokens-caixa")).to_be_visible()
+        expect(card.locator(".vitrine-trilha .caminho .no")).to_have_count(4)
+        expect(card.locator(".cenarios-corpo")).to_be_hidden()   # fechado por padrao
+        card.get_by_role("button", name="Ver os 9 cenários").click()
+        expect(card.locator(".cenarios-corpo .secao-trabalho")).to_have_count(3)   # Junior, Pleno e Senior
+        expect(card.locator(".cenarios-corpo .item")).to_have_count(9)
+        expect(card.locator(".cenarios-corpo .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes
+        expect(card.locator(".cenarios-corpo .titulo-item", has_text="Quantos clientes compraram 3 vezes")).to_have_count(1)
+        foto(pg, "inicial-perfis-cenarios")
+        # a MESMA home na visao Mapa: o cartao e o mesmo e o painel segue aberto ao trocar de visao
+        pg.get_by_role("button", name="Mapa da Jornada").click()
+        pg.locator(".mapa-aba", has_text="O mundo comum").click()
+        cardx = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^liga_teste$"))).first
+        expect(cardx.locator(".cenarios-corpo .item")).to_have_count(9)
+        foto(pg, "inicial-mapa-cenarios")
+        # o mesmo cartao no celular: a trilha pode quebrar em duas linhas, sem estourar a largura do cartao
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(300)
+        cardm = pg.locator(".cartao", has=pg.locator(".id", has_text=re.compile(r"^liga_teste$"))).first
+        cardm.locator(".vitrine-trilha").scroll_into_view_if_needed()
+        expect(cardm.locator(".cenarios-corpo .item").first).to_be_visible()
+        assert cardm.locator(".vitrine-trilha .caminho").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do cartao estoura no celular"
+        foto(pg, "inicial-cenarios-celular")
+        pg.set_viewport_size({"width": 1440, "height": 900})
+        pg.goto(url.split("?")[0] + "#/mapa")
+        pg.locator(".mapa-aba", has_text="O chamado").click()
+        cap = pg.locator(".mapa-painel:visible")
         # a página do obstáculo: a promessa, o cartão da trilha (os mesmos botões), as duas listas e o passo a passo
         cap.locator(".mapa-cartao-env", has=pg.locator(".id", has_text=re.compile(r"^jornada_dados_modelagem$"))).locator(".mapa-cartao-obst").click()
         expect(pg.locator(".mapa-curso h1")).to_have_text("O faturamento que não bate")
         expect(pg.locator(".mapa-curso .mapa-promessa")).to_be_visible()
         expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
         expect(pg.locator(".mapa-aprende li").first).to_be_visible()
-        expect(pg.locator(".mapa-problemas .mapa-nivel")).to_have_count(3)
-        expect(pg.locator(".mapa-problemas li")).to_have_count(9)
+        # a vitrine do obstaculo: as MESMAS pecas do Meu trabalho, em modo so-olhar (sem botoes). A caixa de tokens, a
+        # trilha dos 4 niveis, o passo a passo e os 9 chamados por nivel, em linguagem de negocio (catalogo: jornada.problemas)
+        vit = pg.locator(".mapa-vitrine")
+        expect(vit.locator(".tokens-caixa")).to_be_visible()
+        expect(vit.locator(".tokens-max")).to_contain_text("o máximo é")
+        expect(vit.locator(".caminho .no")).to_have_count(4)
+        expect(vit.locator(".secao-trabalho")).to_have_count(4)   # Passo a passo + Junior, Pleno e Senior
+        expect(vit.locator(".secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".itens .item")).to_have_count(3)
+        expect(vit.locator(".secao-trabalho", has=pg.locator("h2", has_text="Sênior")).locator(".itens .item")).to_have_count(3)
+        expect(vit.locator(".titulo-item", has_text="mostra mais de três vezes o que o financeiro fechou")).to_have_count(1)
+        expect(vit.locator(".acoes-item")).to_have_count(0)   # modo vitrine: sem botao de acao em cada chamado
         expect(pg.locator("a.mapa-botao")).to_have_attribute("href", "#/d/jornada_dados_modelagem")
         foto(pg, "mapa-curso-pc")
         # um gratuito do capítulo 0 também abre a página do obstáculo (nome oficial, descrição e o mesmo cartão)
@@ -574,6 +618,11 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/mapa/jornada_dados_modelagem")
         expect(pg.locator(".mapa-curso h1")).to_have_text("O faturamento que não bate")
         expect(pg.locator(".mapa-curso-chamada .cartao")).to_have_count(1)
+        # no celular a vitrine aparece inteira e a trilha nao estoura a largura
+        expect(pg.locator(".mapa-vitrine .caminho .no")).to_have_count(4)
+        expect(pg.locator(".mapa-vitrine .secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".itens .item")).to_have_count(3)
+        assert pg.locator(".mapa-vitrine").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a vitrine do obstaculo estoura a largura"
+        assert pg.locator(".mapa-vitrine .caminho").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "a trilha do obstaculo estoura a largura"
         foto(pg, "mapa-curso-celular", full=True)
         pg.goto(url.split("?")[0] + "#/como")
         pg.wait_for_selector(".como-corpo h2")
@@ -814,6 +863,32 @@ def site_aluno(nav, foto, tmp):
         pgd.wait_for_timeout(150)
         foto(pgd, "fundador-%s" % slug)
     ctxd.close()
+    # o Meu trabalho no site (#/t/<id>): a MESMA tela em modo vitrine (sem botoes), tudo concluido, com o convite
+    # para instalar no fim. O curso de teste nao tem jornada.problemas (gratuito): mostra "3 chamados" por nivel, sem titulos.
+    pg.evaluate("location.hash = '#/t/liga_teste'")
+    expect(pg.locator(".trabalho.vitrine h1")).to_have_text("Liga de teste")
+    expect(pg.locator(".trabalho.vitrine .tokens-caixa")).to_be_visible()
+    expect(pg.locator(".trabalho.vitrine .tokens-max")).to_contain_text("o máximo é")
+    expect(pg.locator(".trabalho.vitrine .caminho .no")).to_have_count(4)
+    expect(pg.locator(".trabalho.vitrine .caminho .no.feito")).to_have_count(4)   # o Mestre: tudo concluido
+    expect(pg.locator(".trabalho.vitrine .trilha-100-faixa")).to_contain_text("Trilha 100% concluída")
+    expect(pg.locator(".trabalho.vitrine .secao-trabalho", has=pg.locator("h2", has_text="Júnior")).locator(".vazio-nivel")).to_have_text("3 chamados")
+    expect(pg.locator(".trabalho.vitrine .acoes-item")).to_have_count(0)   # modo vitrine: sem botoes
+    expect(pg.locator(".trabalho.vitrine .codigo-caixa")).to_have_count(0)   # nem o campo de codigo nem a entrega
+    expect(pg.locator(".vitrine-convite")).to_contain_text("Instale a Jornada")
+    expect(pg.locator("#j-principal")).not_to_contain_text(re.compile("moeda", re.I))
+    assert pg.locator("#j-principal").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "o Meu trabalho no site estoura a largura do celular"
+    foto(pg, "site-meu-trabalho")
+    # a mesma tela no computador, para o dono conferir antes de publicar
+    ctxt = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    pgt = ctxt.new_page()
+    pgt.set_default_timeout(20000)
+    pgt.goto(url + "#/t/liga_teste")
+    expect(pgt.locator(".trabalho.vitrine .tokens-caixa")).to_be_visible()
+    expect(pgt.locator(".vitrine-convite")).to_contain_text("Instale a Jornada")
+    pgt.wait_for_timeout(200)
+    foto(pgt, "site-meu-trabalho-pc", full=True)
+    ctxt.close()
     pg.evaluate("location.hash = '#/'")
     pg.wait_for_timeout(200)
     # nada foi para servidor nenhum: nenhuma requisicao levou o e-mail nem o nome
