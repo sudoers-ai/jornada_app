@@ -72,9 +72,13 @@ _CREDITO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("cl
 # BRASAO-: o Cogno entrega insignias, pontos de resiliencia e a borda. disciplina 0 = de mais de uma disciplina.
 # tipo: 0 pontos de resiliencia (total da disciplina), 1 insignia por regra (valor = numero da insignia),
 # 2 insignia dada por um professor (valor = motivo), 3 borda (nivel). frase: conferencia da frase entre « ».
+# O codigo de Heroi da Liga e um BRASAO- do tipo decisao (2), sem disciplina, com o valor reservado VALOR_HEROI:
+# nao vira insignia de professor nem conta para "Honra e dignidade", borda ou titulo; so o codigo de heroi do campo
+# email prova de quem e. O Certificado de Heroi do site le esse codigo.
 _BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tipo", 2), ("valor", 14), ("numero", 24),
            ("frase", 16))
 TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
+VALOR_HEROI = (1 << 14) - 1   # 16383: o valor reservado do tipo decisao para o codigo de Heroi da Liga
 MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
 MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
 # A Liga, fora das disciplinas: contrato com o Cogno. Um CREDITO- com disciplina 0 e classe extra e o credito de uma
@@ -488,6 +492,8 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
     elif tipo == "regra":
         nome = _NOME_INSIGNIA.get(info["valor"], ("", "nova"))[1]
         mensagem = "Insígnia %s! O Cogno confirmou." % nome
+    elif tipo == "decisao" and info["valor"] == VALOR_HEROI:
+        mensagem = "Este é o seu código de Herói: use-o em Certificado de Herói, no site da Liga."
     elif tipo == "decisao":
         mensagem = "Insígnia %s! Professores de disciplinas diferentes indicaram você." % (MOTIVOS[info["valor"]] if info["valor"] < len(MOTIVOS) else "nova")
     elif tipo == "resiliencia":
@@ -1303,7 +1309,7 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         i, nome, como = _SO_COGNO.get(num, ("nova", "Insígnia nova", "Atualize a Jornada (jornada atualizar) para ver o nome."))
         lista.append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": b.get("frase")})
     for b in brasoes or []:
-        if b["tipo"] == 2:
+        if b["tipo"] == 2 and b["valor"] != VALOR_HEROI:   # o valor reservado do codigo de Heroi nao e insignia de professor
             lista.append({"id": "decisao", "nome": MOTIVOS[b["valor"]] if b["valor"] < len(MOTIVOS) else "Insígnia de professor",
                           "como": "Rara por natureza: professores de disciplinas diferentes indicaram você.", "grupo": "professor", "ganhou": True, "frase": b.get("frase")})
     return lista

@@ -694,6 +694,21 @@ class Caminho(Ambiente):
         base = [i for i in r["insignias"] if i["grupo"] not in ("professor", "jornadas") and i["id"] not in ("recrutador", "segredo", "nova")]
         self.assertGreaterEqual(sum(i["grupo"] == "redes" for i in base) / len(base), 0.4)
 
+    def test_brasao_heroi(self):
+        """O código de Herói é um BRASAO- decisão com o valor reservado: vira a mensagem de Herói e NÃO conta
+        como insígnia de professor (nem para «Honra e dignidade», borda ou título)."""
+        self.montar()
+        pasta = lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada"  # noqa: E731
+        ids = lambda: {i["id"] for i in trabalho.resumo(self.cat, pasta, DIA)["insignias"] if i["ganhou"]}  # noqa: E731
+        antes = ids()
+        heroi = self.cogno.brasao(EMAIL, "decisao", trabalho.VALOR_HEROI)
+        r = trabalho.colar_brasao("O Cogno disse: " + heroi, DIA)
+        self.assertIn("código de Herói", r["mensagem"])
+        self.assertEqual(ids(), antes)   # o valor reservado não acrescenta insígnia de professor
+        # uma insígnia de professor de verdade (valor de um motivo) continua valendo
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 0), DIA)
+        self.assertIn("decisao", ids())
+
     def test_fragmentos_do_pergaminho(self):
         """O BRASAO- regra 29 a 32: os fragmentos 1 a 4 do Pergaminho. Nao sao insignias e nao dao moedas."""
         self.montar()

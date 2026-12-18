@@ -441,6 +441,7 @@ def main(fotos=None):
         foto(pg, "cronologia")
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
+        erros += site_heroi_cert(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -473,8 +474,8 @@ def site_aluno(nav, foto, tmp):
     ctx = nav.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")  # um celular
     # o herois.json que o Cogno publica: aqui, um registro falso (dois Heróis, um com o padrinho do outro)
     registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
-        {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Guardião Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "desde": "2026-12-16"},
-        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "desde": "2026-12-17"}]}
+        {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Guardião Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "status": "heroi", "desde": "2026-12-16"},
+        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
     ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
     ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
@@ -658,8 +659,9 @@ def site_aluno(nav, foto, tmp):
 
 
 def site_heroi(nav, foto, tmp):
-    """O modo Herói: o site de um fork (heroi.json por cima do mestre.json). A página lê o herois.json central
-    e mostra o selo validado só quando o código está lá E o github do registro é o dono do fork; senão, declarado."""
+    """O modo Herói: o site de um fork (heroi.json por cima do mestre.json). A página lê o herois.json central e,
+    pelo status e github do registro e pelo dono do fork, mostra um de quatro estados: Herói validado, Aluno da Liga
+    (com ou sem padrinho) ou Página não reconhecida pela Liga. Só o estado Herói diz «Herói» e mostra título."""
     from jornada import site
     heroi = {"nome": "Capitão Manza", "titulo": "Mestre dos Dados",
              "frase": "Prevê o bug antes de ele acontecer e já cria a contramedida.",
@@ -679,20 +681,22 @@ def site_heroi(nav, foto, tmp):
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Pagina)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/" % srv.server_address[1]
-    registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
-        {"codigo": "LIGA-SUDOER", "nome": "Sudoers", "github": "sudoers-ai", "padrinho": None, "selo": "SUDOERS1", "desde": "2026-12-16"},
-        {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "titulo": "Recruta",
-         "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "selo": "ABCD1234", "desde": "2026-12-17"}]}
-    reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
-    # um registro em que o Herói está, mas sem github: tem de dar "declarado", mesmo com o dono do fork certo
-    reg_sem_github = dict(registro, herois=[dict(registro["herois"][0]),
-                                            dict(registro["herois"][1], github=None)])
-    reg_url_sem_github = "data:application/json," + quote(json.dumps(reg_sem_github, ensure_ascii=False))
+    sudoers = {"codigo": "LIGA-SUDOER", "nome": "Sudoers", "status": "heroi", "titulo": "Guardião Supremo", "github": "sudoers-ai", "padrinho": None, "selo": "SUDOERS1", "desde": "2026-12-16"}
+    heroi_reg = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "heroi", "titulo": "Recruta", "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "selo": "ABCD1234", "desde": "2026-12-17"}
+    # o aluno também traz github (o dono do fork); sem github que bata, a página é "não reconhecida"
+    aluno_reg = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "aluno", "titulo": "Guardião Júnior", "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "desde": "2026-12-17"}
+    aluno_sem = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "aluno", "github": "capitaomanza", "padrinho": None, "desde": "2026-12-17"}
+    aluno_sem_github = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "aluno", "padrinho": "LIGA-SUDOER", "desde": "2026-12-17"}
+
+    def reg_url(manza):
+        herois = [sudoers] + ([manza] if manza else [])
+        return "data:application/json," + quote(json.dumps({"versao": 1, "atualizado_em": "2026-12-17", "herois": herois}, ensure_ascii=False))
+
     erros = []
 
-    def abrir(dono, viewport, reg=None):
+    def abrir(dono, viewport, manza):
         ctx = nav.new_context(viewport=viewport, reduced_motion="reduce")
-        ctx.add_init_script("window.JORNADA_HEROIS_URL = %s; window.JORNADA_HEROI_DONO = %s;" % (json.dumps(reg or reg_url), json.dumps(dono)))
+        ctx.add_init_script("window.JORNADA_HEROIS_URL = %s; window.JORNADA_HEROI_DONO = %s;" % (json.dumps(reg_url(manza)), json.dumps(dono)))
         pg = ctx.new_page()
         pg.set_default_timeout(20000)
         pg.on("pageerror", lambda e: erros.append(str(e)))
@@ -700,34 +704,168 @@ def site_heroi(nav, foto, tmp):
         pg.wait_for_timeout(900)
         return ctx, pg
 
-    # validado: o github do registro (capitaomanza) e o dono do fork (capitaomanza.github.io)
-    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900})
+    # (a) Herói validado: status heroi e o github do registro (capitaomanza) é o dono do fork
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, heroi_reg)
     expect(pg.locator(".heroi-faixa b").first).to_have_text("Capitão Manza")
-    expect(pg.locator(".heroi-faixa .heroi-linhagem")).to_contain_text("Sudoers (Herói de origem) › Capitão Manza")
     expect(pg.locator(".site-faixa")).to_contain_text("Você está vendo a Jornada de Capitão Manza, um Herói da Liga Sudoers")
+    expect(pg.locator(".fork-abre")).to_contain_text("um Herói da Liga Sudoers, a sua Jornada no nível máximo")
     expect(pg.locator(".heroi-estado.validado")).to_contain_text("validado pelo Cogno")
-    # só o Cogno sobe o título: validado mostra o do registro (Recruta), não o do heroi.json (Mestre dos Dados)
-    expect(pg.locator(".heroi-faixa small").first).to_have_text("Recruta")
-    expect(pg.locator(".heroi-selo")).to_contain_text("ABCD1234")
+    expect(pg.locator(".heroi-faixa small").first).to_have_text("Recruta")   # título do registro, não o do heroi.json
+    expect(pg.locator(".carteira-posto")).to_have_text("Recruta")            # a carteira mostra o título do registro
+    expect(pg.locator(".heroi-faixa .heroi-linhagem")).to_contain_text("Sudoers")
+    expect(pg.locator(".heroi-faixa .heroi-linhagem")).to_contain_text("Capitão Manza")
+    expect(pg.locator(".heroi-padrinho")).to_contain_text("Padrinho: Sudoers")
+    expect(pg.locator(".heroi-padrinho")).to_contain_text("Guardião Supremo")   # o título do padrinho
+    expect(pg.locator(".heroi-selo")).to_contain_text("Selo ABCD1234")   # a linha do selo só aparece no Herói validado
     foto(pg, "heroi-fork-validado")
     ctx.close()
-    ctx, pg = abrir("capitaomanza", {"width": 390, "height": 844})
+    ctx, pg = abrir("capitaomanza", {"width": 390, "height": 844}, heroi_reg)
     expect(pg.locator(".heroi-estado.validado")).to_contain_text("validado pelo Cogno")
     foto(pg, "heroi-fork-validado-celular")
     ctx.close()
-    # declarado: o dono do fork nao bate com o github do registro
-    ctx, pg = abrir("outrapessoa", {"width": 1440, "height": 900})
-    expect(pg.locator(".heroi-estado.declarado")).to_contain_text("declarado")
-    # enquanto declarado, vale o título do heroi.json
-    expect(pg.locator(".heroi-faixa small").first).to_have_text("Mestre dos Dados")
-    foto(pg, "heroi-fork-declarado")
+    # (b) Aluno da Liga com padrinho: «aluno da Liga», título do registro, sem a palavra «Herói» na faixa nem na carteira
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, aluno_reg)
+    expect(pg.locator(".heroi-estado.aluno")).to_contain_text("Aluno da Liga")
+    expect(pg.locator(".heroi-estado.aluno")).to_contain_text("afilhado de Sudoers")
+    expect(pg.locator(".site-faixa")).to_contain_text("um aluno da Liga Sudoers")
+    expect(pg.locator(".site-faixa")).not_to_contain_text("Herói")
+    expect(pg.locator(".fork-abre")).not_to_contain_text("Herói")
+    expect(pg.locator(".fork-abre")).not_to_contain_text("nível máximo")
+    expect(pg.locator(".carteira")).not_to_contain_text("Herói")
+    expect(pg.locator(".carteira-posto")).to_have_text("Guardião Júnior")   # título do registro na carteira
+    expect(pg.locator(".heroi-padrinho")).to_contain_text("Padrinho: Sudoers · Guardião Supremo")
+    expect(pg.locator(".heroi-selo")).to_be_hidden()   # aluno não mostra a linha do selo
+    foto(pg, "heroi-fork-aluno")
     ctx.close()
-    # código no registro, mas github null: declarado mesmo com o dono do fork certo
-    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, reg=reg_url_sem_github)
-    expect(pg.locator(".heroi-estado.declarado")).to_contain_text("declarado")
+    ctx, pg = abrir("capitaomanza", {"width": 390, "height": 844}, aluno_reg)
+    expect(pg.locator(".heroi-estado.aluno")).to_contain_text("afilhado de Sudoers")
+    expect(pg.locator(".site-faixa")).not_to_contain_text("Herói")
+    foto(pg, "heroi-fork-aluno-celular")
+    ctx.close()
+    # (c) Aluno da Liga sem padrinho: a carteira mostra só o nome (registro sem título), sem «Herói»
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, aluno_sem)
+    expect(pg.locator(".heroi-estado.aluno")).to_contain_text("sem padrinho")
+    expect(pg.locator(".site-faixa")).to_contain_text("um aluno da Liga Sudoers")
+    expect(pg.locator(".site-faixa")).not_to_contain_text("Herói")
+    expect(pg.locator(".carteira")).not_to_contain_text("Herói")
+    expect(pg.locator(".carteira-posto")).to_be_hidden()   # registro sem título: a carteira mostra só o nome
+    expect(pg.locator(".heroi-selo")).to_be_hidden()   # aluno sem padrinho não mostra a linha do selo
+    foto(pg, "heroi-fork-aluno-sem")
+    ctx.close()
+    # (d) Página não reconhecida: código fora do registro — sem «Herói» nem título
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, None)
+    expect(pg.locator(".heroi-estado.nao-reconhecida")).to_contain_text("não reconhecida")
+    expect(pg.locator(".site-faixa")).not_to_contain_text("Herói")
+    expect(pg.locator(".fork-abre")).not_to_contain_text("Herói")
+    expect(pg.locator(".carteira")).not_to_contain_text("Herói")
+    expect(pg.locator(".carteira-posto")).to_be_hidden()
+    expect(pg.locator(".heroi-selo")).to_be_hidden()   # página não reconhecida não mostra a linha do selo
+    foto(pg, "heroi-fork-nao-reconhecida")
+    ctx.close()
+    # (d) não reconhecida quando o github do registro é de outra pessoa
+    ctx, pg = abrir("outrapessoa", {"width": 1440, "height": 900}, heroi_reg)
+    expect(pg.locator(".heroi-estado.nao-reconhecida")).to_contain_text("não reconhecida")
+    ctx.close()
+    # (d) não reconhecida quando o registro do aluno não tem github
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, aluno_sem_github)
+    expect(pg.locator(".heroi-estado.nao-reconhecida")).to_contain_text("não reconhecida")
+    expect(pg.locator(".site-faixa")).not_to_contain_text("Herói")
     ctx.close()
     srv.shutdown()
-    print("ok  o site do fork mostrou o Herói validado e o declarado, pelo herois.json central")
+    print("ok  o site do fork mostrou os quatro estados (status + github) e só o Herói diz «Herói» e título")
+    return erros
+
+
+def site_heroi_cert(nav, foto, tmp):
+    """O Certificado de Herói no site (#/heroi): o aluno cola o código de Herói (um BRASAO- tipo decisão, valor
+    reservado 16383, que o Cogno entrega). O site confere que o código de herói dentro dele é o do cadastro (aqui,
+    o do e-mail informado) e mostra o certificado; recusa quando o código é de outro e-mail ou está trocado."""
+    from jornada import site, trabalho
+    mestre = {"aluno": {"nome": "Mestre de Teste", "brasao": {"emblema": 2, "cor": 3}, "desde": "2026-02-01T10:00:00",
+                        "codigo": cogno_teste.codigo_heroi("mestre.teste@email.com")}, "certificados": [], "resiliencia": 0}
+    saida = tmp / "site_cert"
+    site.gerar(saida, Path(os.environ["JORNADA_HOME"]), mestre)
+
+    class Pagina(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=str(saida), **kw)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Pagina)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d/" % srv.server_address[1]
+    email = "recruta.teste@liga.test"
+    codigo_heroi = cogno_teste.Cogno(semente=7).brasao(email, "decisao", trabalho.VALOR_HEROI)
+    liga = trabalho.codigo_heroi(email)   # LIGA-… do mesmo e-mail
+    registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
+        {"codigo": "LIGA-SUDOER", "nome": "Sudoers", "status": "heroi", "github": "sudoers-ai", "padrinho": None, "selo": "SUDOERS1", "desde": "2026-12-16"},
+        {"codigo": liga, "nome": "Nova Heroína", "status": "heroi", "titulo": "Guardião Júnior", "github": "novaheroina",
+         "padrinho": "LIGA-SUDOER", "selo": "NOVA0001", "desde": "2026-12-17"}]}
+    reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
+    erros = []
+
+    def abrir(viewport):
+        ctx = nav.new_context(viewport=viewport, reduced_motion="reduce")
+        ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
+        pg = ctx.new_page()
+        pg.set_default_timeout(20000)
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.goto(url + "#/heroi")
+        pg.wait_for_timeout(500)
+        return ctx, pg
+
+    # válido: o código de Herói e o e-mail são do mesmo código de herói
+    ctx, pg = abrir({"width": 1440, "height": 900})
+    pg.fill("#j-heroi-codigo", codigo_heroi)
+    pg.fill("#j-heroi-email", email)
+    pg.get_by_role("button", name="Gerar meu Certificado de Herói").click()
+    expect(pg.locator(".cert.heroi")).to_be_visible()
+    expect(pg.locator(".cert.heroi .cert-titulo")).to_have_text("Nova Heroína")
+    expect(pg.locator(".cert.heroi")).to_contain_text(liga)
+    expect(pg.locator(".cert.heroi")).to_contain_text("Guardião Júnior")
+    expect(pg.locator(".cert.heroi")).to_contain_text("Apadrinhado por Sudoers")
+    foto(pg, "heroi-cert-validado")
+    ctx.close()
+    ctx, pg = abrir({"width": 390, "height": 844})
+    pg.fill("#j-heroi-codigo", codigo_heroi)
+    pg.fill("#j-heroi-email", email)
+    pg.get_by_role("button", name="Gerar meu Certificado de Herói").click()
+    expect(pg.locator(".cert.heroi")).to_be_visible()
+    foto(pg, "heroi-cert-validado-celular")
+    ctx.close()
+    # inválido: o código é de um código de herói, o e-mail é de outro
+    ctx, pg = abrir({"width": 1440, "height": 900})
+    pg.fill("#j-heroi-codigo", codigo_heroi)
+    pg.fill("#j-heroi-email", "outra.pessoa@liga.test")
+    pg.get_by_role("button", name="Gerar meu Certificado de Herói").click()
+    pg.wait_for_timeout(300)
+    expect(pg.locator(".entrar-form .campo-erro").first).to_be_visible()
+    expect(pg.locator(".cert.heroi")).to_have_count(0)
+    foto(pg, "heroi-cert-invalido")
+    ctx.close()
+    # inválido: um texto que não é um código de Herói
+    ctx, pg = abrir({"width": 1440, "height": 900})
+    pg.fill("#j-heroi-codigo", "isto nao e um codigo de heroi")
+    pg.fill("#j-heroi-email", email)
+    pg.get_by_role("button", name="Gerar meu Certificado de Herói").click()
+    pg.wait_for_timeout(300)
+    expect(pg.locator(".entrar-form .campo-erro").first).to_be_visible()
+    expect(pg.locator(".cert.heroi")).to_have_count(0)
+    ctx.close()
+    # inválido: uma insígnia comum de professor (BRASAO- decisão, valor 0) não é código de Herói
+    prof = cogno_teste.Cogno(semente=8).brasao(email, "decisao", 0)
+    ctx, pg = abrir({"width": 1440, "height": 900})
+    pg.fill("#j-heroi-codigo", prof)
+    pg.fill("#j-heroi-email", email)
+    pg.get_by_role("button", name="Gerar meu Certificado de Herói").click()
+    pg.wait_for_timeout(300)
+    expect(pg.locator(".entrar-form .campo-erro").first).to_be_visible()
+    expect(pg.locator(".cert.heroi")).to_have_count(0)
+    ctx.close()
+    srv.shutdown()
+    print("ok  o Certificado de Herói leu o BRASAO- válido e recusou o inválido")
     return erros
 
 
