@@ -48,10 +48,10 @@ def main(fotos=None):
         pasta.mkdir(parents=True, exist_ok=True)
     n = [0]
 
-    def foto(pg, nome):
+    def foto(pg, nome, full=False):
         n[0] += 1
         if pasta:
-            pg.screenshot(path=str(pasta / ("%02d-%s.png" % (n[0], nome))))
+            pg.screenshot(path=str(pasta / ("%02d-%s.png" % (n[0], nome))), full_page=full)
         print("ok ", nome)
 
     def criar(rel):
@@ -440,6 +440,7 @@ def main(fotos=None):
         expect(pg.locator(".crono-fecho a")).to_have_attribute("href", "#/liga/oraculo")
         foto(pg, "cronologia")
         erros += site_aluno(nav, foto, tmp)
+        erros += site_heroi(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -470,6 +471,12 @@ def site_aluno(nav, foto, tmp):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/" % srv.server_address[1]
     ctx = nav.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")  # um celular
+    # o herois.json que o Cogno publica: aqui, um registro falso (dois Heróis, um com o padrinho do outro)
+    registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
+        {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Guardião Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "desde": "2026-12-16"},
+        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "desde": "2026-12-17"}]}
+    reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
+    ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
     ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
     pg = ctx.new_page()
     pg.set_default_timeout(20000)
@@ -502,8 +509,8 @@ def site_aluno(nav, foto, tmp):
     expect(pg).to_have_url(re.compile("#/entrar$"))
     expect(pg.locator(".entrar h1")).to_have_text("Entre na Liga Sudoers")
     expect(pg.locator(".entrar .abre")).to_contain_text("o Cogno, o Oráculo, responde com o código de abertura de Primeiros passos")
-    expect(pg.locator(".entrar .campo-nota")).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
-                                                           "O e-mail fica só neste navegador; nada é enviado.")
+    expect(pg.locator(".entrar .campo-nota").first).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
+                                                                 "O e-mail fica só neste navegador; nada é enviado.")
     # a faixa e obrigatoria, de 1 a 7: a 0 (nao informada) nao aparece
     expect(pg.locator("#j-site-faixa option")).to_have_text(["Escolha"] + list(trabalho.FAIXAS[1:]))
     # as mesmas regras do cadastro da Jornada
@@ -519,6 +526,12 @@ def site_aluno(nav, foto, tmp):
     gerar.click()
     expect(pg.locator(".campo-erro:visible")).to_have_text("Escolha a sua faixa de idade.")
     pg.get_by_label("Sua faixa de idade").select_option(label="25 a 34 anos")
+    # os dois campos opcionais do site: o padrinho (confere o formato LIGA-) e o usuário do GitHub
+    pg.fill("#j-site-padrinho", "nao-e-um-codigo")
+    pg.fill("#j-site-github", "@anasouza")
+    gerar.click()
+    expect(pg.locator(".campo-erro:visible")).to_contain_text("formato: LIGA-K7Q2M9")
+    pg.fill("#j-site-padrinho", "liga-aaaaaa")
     foto(pg, "site-entrar")
     gerar.click()
     # o navegador chega ao mesmo CERT- que o Python, no dia de hoje
@@ -537,8 +550,10 @@ def site_aluno(nav, foto, tmp):
                                                           "Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.",
                                                           "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
     pg.get_by_role("button", name="Copiar mensagem").click()
-    mensagem = "Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token
+    mensagem = ("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token
+                + "\nPadrinho: LIGA-AAAAAA\nGitHub: anasouza")
     assert pg.evaluate("window.copiado") == mensagem, pg.evaluate("window.copiado")
+    expect(pg.locator(".entrar-aviso")).to_have_count(0)   # com padrinho informado, sem o aviso da indicacao
     expect(pg.locator(".entrar").get_by_role("link", name="💬 Entrar no grupo da Liga")).to_have_attribute("href", grupo)
     expect(entrar).to_have_text("Meu certificado ▶")
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a tela passa da largura do celular"
@@ -567,6 +582,8 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".entrar .whatsapp")).to_have_count(0)
     expect(pg.locator(".entrar-passos")).to_have_count(0)
     expect(pg.get_by_role("button", name="Copiar mensagem")).to_be_visible()
+    expect(pg.locator(".entrar-aviso")).to_be_visible()   # sem padrinho, o aviso: os grupos sao so por indicacao
+    expect(pg.locator(".entrar-mensagem")).to_contain_text("Padrinho: nenhum")
     expect(pg.locator(".site-faixa a.whatsapp")).to_be_hidden()   # nem o link do grupo na faixa do topo
     foto(pg, "site-certificado-ate-12")
     mesma_tela(inicio, tela_do_mestre())
@@ -594,6 +611,41 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".inicio-crono a")).to_have_attribute("href", "#/cronologia")
     pg.evaluate("location.hash = '#/liga/saga'")
     expect(pg.locator(".saga-crono a")).to_have_attribute("href", "#/cronologia")
+    # A Galeria dos Heróis no site: os 5 fundadores da lenda e, do herois.json, os Heróis da Liga com a linhagem
+    pg.evaluate("location.hash = '#/herois'")
+    expect(pg.locator(".galeria-fundadores .heroi-card")).to_have_count(5)
+    expect(pg.locator(".heroi-card.origem")).to_contain_text("Herói de origem")
+    expect(pg.locator(".heroi-card.estado-desaparecido")).to_contain_text("Desaparecido · paradeiro desconhecido")
+    expect(pg.locator(".heroi-card.estado-memoria")).to_contain_text("Em memória")
+    expect(pg.locator(".galeria-herois .heroi-card")).to_have_count(2)
+    expect(pg.locator(".galeria-herois .heroi-linhagem").last).to_contain_text("Sudoers › Aurora › Breno")
+    foto(pg, "site-galeria")
+    # as 5 páginas dos fundadores (modo Herói), com a classe e o papel na lenda no lugar do progresso.
+    # fotos no celular (este contexto) e no computador (um contexto novo), para o dono conferir antes de publicar.
+    fundadores = ["sudoers", "capitao-manza", "a-fera", "thalyra", "aelthar"]
+    for slug in fundadores:
+        pg.evaluate("location.hash = '#/herois/%s'" % slug)
+        expect(pg.locator(".heroi-pagina .heroi-faixa b").first).to_be_visible()
+        expect(pg.locator(".heroi-pagina .heroi-linhagem")).to_contain_text("Herói de origem")
+        expect(pg.locator(".heroi-papel")).to_contain_text("O papel na lenda")
+        pg.wait_for_timeout(150)
+        foto(pg, "fundador-%s-celular" % slug)
+    ctxd = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    pgd = ctxd.new_page()
+    pgd.set_default_timeout(20000)
+    pgd.on("pageerror", lambda e: erros.append(str(e)))
+    pgd.goto(url + "#/herois")
+    expect(pgd.locator(".galeria-fundadores .heroi-card")).to_have_count(5)
+    pgd.wait_for_timeout(300)
+    foto(pgd, "galeria", full=True)
+    for slug in fundadores:
+        pgd.evaluate("location.hash = '#/herois/%s'" % slug)
+        expect(pgd.locator(".heroi-pagina .heroi-faixa b").first).to_be_visible()
+        pgd.wait_for_timeout(150)
+        foto(pgd, "fundador-%s" % slug)
+    ctxd.close()
+    pg.evaluate("location.hash = '#/'")
+    pg.wait_for_timeout(200)
     # nada foi para servidor nenhum: nenhuma requisicao levou o e-mail nem o nome
     proibidos = {f(x).lower() for x in (EMAIL, "Ana Souza", "bruno.lima@email.com", "Bruno Lima") for f in (str, quote, quote_plus)}
     vazou = [r for r in pedidos if any(x in r.lower() for x in proibidos)]
@@ -602,6 +654,76 @@ def site_aluno(nav, foto, tmp):
     print("ok  o site gerou o certificado de aluno no navegador; %d requisições, nenhuma com o e-mail ou o nome" % len(pedidos))
     ctx.close()
     srv.shutdown()
+    return erros
+
+
+def site_heroi(nav, foto, tmp):
+    """O modo Herói: o site de um fork (heroi.json por cima do mestre.json). A página lê o herois.json central
+    e mostra o selo validado só quando o código está lá E o github do registro é o dono do fork; senão, declarado."""
+    from jornada import site
+    heroi = {"nome": "Capitão Manza", "titulo": "Guardião Sênior",
+             "frase": "Prevê o bug antes de ele acontecer e já cria a contramedida.",
+             "brasao": {"emblema": 5, "cor": 1}, "codigo": "LIGA-BBD501", "selo": "ABCD1234"}
+    mestre = {"aluno": {"nome": "Capitão Manza", "brasao": {"emblema": 5, "cor": 1}, "desde": "2026-03-01T10:00:00",
+                        "codigo": heroi["codigo"]}, "certificados": [], "resiliencia": 0}
+    saida = tmp / "site_heroi"
+    site.gerar(saida, Path(os.environ["JORNADA_HOME"]), mestre, heroi)
+
+    class Pagina(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=str(saida), **kw)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Pagina)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d/" % srv.server_address[1]
+    registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
+        {"codigo": "LIGA-SUDOER", "nome": "Sudoers", "github": "sudoers-ai", "padrinho": None, "selo": "SUDOERS1", "desde": "2026-12-16"},
+        {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "titulo": "Guardião Sênior",
+         "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "selo": "ABCD1234", "desde": "2026-12-17"}]}
+    reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
+    # um registro em que o Herói está, mas sem github: tem de dar "declarado", mesmo com o dono do fork certo
+    reg_sem_github = dict(registro, herois=[dict(registro["herois"][0]),
+                                            dict(registro["herois"][1], github=None)])
+    reg_url_sem_github = "data:application/json," + quote(json.dumps(reg_sem_github, ensure_ascii=False))
+    erros = []
+
+    def abrir(dono, viewport, reg=None):
+        ctx = nav.new_context(viewport=viewport, reduced_motion="reduce")
+        ctx.add_init_script("window.JORNADA_HEROIS_URL = %s; window.JORNADA_HEROI_DONO = %s;" % (json.dumps(reg or reg_url), json.dumps(dono)))
+        pg = ctx.new_page()
+        pg.set_default_timeout(20000)
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.goto(url + "#/")
+        pg.wait_for_timeout(900)
+        return ctx, pg
+
+    # validado: o github do registro (capitaomanza) e o dono do fork (capitaomanza.github.io)
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900})
+    expect(pg.locator(".heroi-faixa b").first).to_have_text("Capitão Manza")
+    expect(pg.locator(".heroi-faixa .heroi-linhagem")).to_contain_text("Sudoers (Herói de origem) › Capitão Manza")
+    expect(pg.locator(".site-faixa")).to_contain_text("Você está vendo a Jornada de Capitão Manza, um Herói da Liga Sudoers")
+    expect(pg.locator(".heroi-estado.validado")).to_contain_text("validado pelo Cogno")
+    expect(pg.locator(".heroi-selo")).to_contain_text("ABCD1234")
+    foto(pg, "heroi-fork-validado")
+    ctx.close()
+    ctx, pg = abrir("capitaomanza", {"width": 390, "height": 844})
+    expect(pg.locator(".heroi-estado.validado")).to_contain_text("validado pelo Cogno")
+    foto(pg, "heroi-fork-validado-celular")
+    ctx.close()
+    # declarado: o dono do fork nao bate com o github do registro
+    ctx, pg = abrir("outrapessoa", {"width": 1440, "height": 900})
+    expect(pg.locator(".heroi-estado.declarado")).to_contain_text("declarado")
+    foto(pg, "heroi-fork-declarado")
+    ctx.close()
+    # código no registro, mas github null: declarado mesmo com o dono do fork certo
+    ctx, pg = abrir("capitaomanza", {"width": 1440, "height": 900}, reg=reg_url_sem_github)
+    expect(pg.locator(".heroi-estado.declarado")).to_contain_text("declarado")
+    ctx.close()
+    srv.shutdown()
+    print("ok  o site do fork mostrou o Herói validado e o declarado, pelo herois.json central")
     return erros
 
 

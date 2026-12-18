@@ -118,6 +118,8 @@
     if (resto === 'evoluir') return { tela: 'evoluir' };
     if (resto === 'moedas') return { tela: 'moedas' };
     if (resto === 'cronologia') return { tela: 'cronologia' };
+    if (resto === 'herois') return { tela: 'herois' };
+    if (resto.startsWith('herois/')) return { tela: 'herois', slug: dec(resto.slice(7)) };
     if (SITE && resto === 'entrar') return { tela: 'entrar' };   // o cadastro do aluno no site, com o certificado de aluno
     if (resto === 'liga' || resto.startsWith('liga/')) return { tela: 'liga', sala: resto.slice(5) };
     if (resto.startsWith('t/')) {
@@ -329,12 +331,15 @@
     const heroi = h('div', { class: 'heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       chamadaLiga(),
       h('h1', null, 'Escolha por onde começar'),
-      SITE ? h('p', { class: 'abre' }, 'Esta é a Jornada de um Mestre dos Dados, com tudo concluído: as jornadas, os roteiros, a Liga e as insígnias. Aqui você só olha. ',
-        h('a', { href: rotaEtapa1() }, 'Para fazer, instale a Jornada na sua máquina ▶'))
+      SITE ? h('p', { class: 'abre' }, HEROI
+        ? ['Esta é a página de um Herói da Liga Sudoers, a sua Jornada no nível máximo. ', h('a', { href: rotaEtapa1() }, 'Para fazer a sua, instale a Jornada na sua máquina ▶')]
+        : ['Esta é a Jornada de um Mestre dos Dados, com tudo concluído: as jornadas, os roteiros, a Liga e as insígnias. Aqui você só olha. ',
+          h('a', { href: rotaEtapa1() }, 'Para fazer, instale a Jornada na sua máquina ▶')])
       : h('p', { class: 'abre' }, instaladas
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
         : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
-    const caixa = h('div', { class: 'inicio' }, heroi, SITE ? destaquePrimeirosPassos() : null, painelAluno(), SITE ? null : h('div', { id: 'j-maquina' }));
+    const caixa = h('div', { class: 'inicio' }, heroi, HEROI ? bannerHeroi(HEROI, { validar: true }) : null,
+      SITE && !HEROI ? destaquePrimeirosPassos() : null, painelAluno(), SITE ? null : h('div', { id: 'j-maquina' }));
     // as jornadas, em abas proprias: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
     // Uma disciplina pode estar em mais de uma; a que ainda nao tem repositorio aparece em breve.
     const breve = (E.inicio.em_breve || []).map((e) => Object.assign({ emBreve: true }, e));
@@ -356,6 +361,7 @@
   /** Quem criou a Jornada. */
   function criador() {
     return h('p', { class: 'criador' }, 'Criado por ', h('a', { class: 'externo', href: 'https://www.viniciusvale.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Vinicius Vale'), ' · Sudoers AI · ',
+      h('a', { href: '#/herois' }, 'A Galeria dos Heróis'), ' · ',
       h('a', { href: '#/evoluir' }, 'Ajude-nos a evoluir'));
   }
 
@@ -3955,6 +3961,8 @@
   // e-mail nao vao para servidor nenhum e ficam so neste navegador, numa chave propria (nada do Mestre). O aluno cola
   // a mensagem no grupo da Liga, e o Cogno responde com o codigo de abertura de Primeiros passos.
   const ALUNO_SITE = 'aluno_site';   // localStorage: jornada.aluno_site
+  const PADRINHO_RE = /^LIGA-[0-9A-HJKMNP-TV-Z]{6}$/;   // o mesmo formato do codigo de heroi (_HEROI do trabalho.py)
+  const GITHUB_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;   // usuario do GitHub
   const FAIXAS_IDADE = ['não informada', 'até 12 anos', '13 a 17 anos', '18 a 24 anos', '25 a 34 anos', '35 a 44 anos', '45 a 59 anos', '60 anos ou mais'];
   const CERT_EPOCA = Date.UTC(2026, 0, 1);
   const BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // a base 32 de Crockford, como o _b32 do trabalho.py
@@ -4020,6 +4028,192 @@
     else apresentacao(depois);
   }
 
+  // ------------------------------------------------------ A Galeria dos Heróis
+  // A corrente começa no Guardião Supremo e desce padrinho a padrinho. Os Guardiões fundadores da lenda
+  // ficam nesta lista, no app; os demais Heróis vêm do herois.json (gerado pelo Cogno), cada um com a sua
+  // página (fork). O dono troca aqui o que quiser: título (da lista fechada dos certificados), brasão,
+  // frase (até 80), papel na lenda e estado (ativo, desaparecido, memoria).
+  const HEROI = window.JORNADA_HEROI || null;          // o fork de um Herói: a sua identidade
+  const HEROIS_URL = window.JORNADA_HEROIS_URL || (SITE && SITE.herois) || (HEROI && HEROI.herois) || (SITE_JORNADA + 'herois.json');
+  const FUNDADORES = [
+    { slug: 'sudoers', nome: 'Sudoers', classe: 'Guardião Supremo', titulo: 'Guardião Supremo',
+      brasao: { emblema: 3, cor: 0 }, estado: 'ativo', origem: true,
+      frase: 'Protege o acesso privilegiado e mantém o equilíbrio dos dados.',
+      papel: 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.' },
+    { slug: 'capitao-manza', nome: 'Capitão Manza', classe: 'Estrategista de Dados', titulo: 'Guardião Sênior',
+      brasao: { emblema: 5, cor: 1 }, estado: 'ativo',
+      frase: 'Prevê o bug antes de ele acontecer e já cria a contramedida.',
+      papel: 'Prevê bugs antes que aconteçam e cria contramedidas.' },
+    { slug: 'a-fera', nome: 'A Fera', classe: 'Especialista em Dados', titulo: 'Guardião Sênior',
+      brasao: { emblema: 4, cor: 5 }, estado: 'desaparecido',
+      frase: 'Força bruta contra invasores: rastreia ameaças em tempo real.',
+      papel: 'Força bruta contra invasores: rastreia ameaças em tempo real.' },
+    { slug: 'thalyra', nome: 'Thalyra', classe: 'Guardiã', titulo: 'Guardião Sênior',
+      brasao: { emblema: 7, cor: 3 }, estado: 'ativo',
+      frase: 'Com Sudoers, recuperou o primeiro fragmento do Pergaminho.',
+      papel: 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.' },
+    { slug: 'aelthar', nome: 'Aelthar', classe: 'O Estrategista da Lógica', titulo: '',
+      brasao: { emblema: 6, cor: 2 }, estado: 'memoria',
+      frase: 'A primeira perda da Liga na Guerra dos Dados.',
+      papel: 'A primeira perda da Liga na Guerra dos Dados.' },
+  ];
+  const fundadorPorSlug = (slug) => FUNDADORES.find((x) => x.slug === slug);
+
+  /** O dono do fork: o <usuario> de <usuario>.github.io, sem diferenciar maiúsculas. */
+  function donoDoFork() {
+    return String(window.JORNADA_HEROI_DONO || (location.hostname.match(/^([^.]+)\.github\.io$/i) || [])[1] || '').toLowerCase();
+  }
+
+  let _herois;
+  /** Lê o herois.json (o registro público que o Cogno mantém) uma vez. Devolve a lista, ou null se falhar. */
+  async function lerHerois() {
+    if (_herois !== undefined) return _herois;
+    try {
+      const r = await fetch(HEROIS_URL, { cache: 'no-store' });
+      if (r.status === 404) { _herois = []; return _herois; }   // ainda não publicado: só os fundadores, sem erro
+      if (!r.ok) throw new Error('resposta ' + r.status);
+      const j = await r.json();
+      _herois = Array.isArray(j && j.herois) ? j.herois : [];
+    } catch { _herois = null; }
+    return _herois;
+  }
+
+  /** A linhagem de um Herói do herois.json: a corrente de padrinhos até Sudoers (o mais antigo primeiro). */
+  function linhagemDe(x, lista) {
+    const porCodigo = new Map(lista.filter((y) => y.codigo).map((y) => [y.codigo, y]));
+    const nomes = [];
+    let atual = x, voltas = 0;
+    while (atual && voltas++ < 50) {
+      nomes.unshift(atual.nome);
+      if (!atual.padrinho) break;
+      atual = porCodigo.get(atual.padrinho);
+    }
+    if (nomes[0] !== 'Sudoers') nomes.unshift('Sudoers');
+    return nomes;
+  }
+
+  const ROTULO_ESTADO = { desaparecido: 'Desaparecido · paradeiro desconhecido', memoria: 'Em memória' };
+  const classeBrasaoEstado = (estado) => (estado === 'desaparecido' ? ' silhueta' : estado === 'memoria' ? ' memoria' : '');
+
+  /** A faixa de identidade do Herói: brasão, título, nome, frase e a linhagem com Sudoers no topo.
+   *  No fork (opts.validar), confere o selo no herois.json: validado se o código está lá E o github do
+   *  registro é o dono do fork; senão, declarado. Os fundadores não têm selo. */
+  function bannerHeroi(d, opts) {
+    opts = opts || {};
+    const estado = opts.estado || 'ativo';
+    const rotulo = opts.origem ? 'Herói de origem' : ROTULO_ESTADO[estado] || null;
+    const selo = opts.validar && estado === 'ativo' ? h('span', { class: 'heroi-estado declarado' }, 'Herói declarado') : null;
+    const faixa = h('div', { class: 'heroi-faixa estado-' + estado + (opts.origem ? ' origem' : '') },
+      h('div', { class: 'heroi-faixa-id' },
+        h('span', { class: 'heroi-faixa-brasao' + classeBrasaoEstado(estado) }, brasao({ nome: d.nome, brasao: d.brasao, codigo: d.codigo }, estado === 'memoria' ? 0 : 3, 60)),
+        h('div', { class: 'cresce' },
+          d.titulo ? h('small', null, d.titulo) : null,
+          h('b', null, d.nome),
+          rotulo ? h('span', { class: 'heroi-estado-rotulo' }, rotulo) : null,
+          d.frase ? h('p', { class: 'heroi-frase' }, '«' + d.frase + '»') : null)),
+      h('p', { class: 'heroi-linhagem' }, opts.origem ? 'Sudoers · Herói de origem' : 'Sudoers (Herói de origem) › ' + d.nome),
+      selo || '');
+    if (opts.validar && d.codigo && estado === 'ativo') {
+      faixa.append(h('p', { class: 'heroi-selo' }, d.selo ? ['Selo ', h('code', null, d.selo), ': confira com o Cogno.'] : ''));
+      const dono = donoDoFork();
+      lerHerois().then((lista) => {
+        if (!faixa.isConnected || !Array.isArray(lista) || !selo) return;
+        const reg = lista.find((x) => x.codigo === d.codigo);
+        const ok = !!(reg && reg.github && dono && String(reg.github).toLowerCase() === dono);
+        selo.textContent = ok ? '✓ Herói validado pelo Cogno' : 'Herói declarado';
+        selo.className = 'heroi-estado ' + (ok ? 'validado' : 'declarado');
+      });
+    }
+    return faixa;
+  }
+
+  /** No lugar do progresso de aluno, a página de um fundador mostra a classe e o papel dele na lenda. */
+  function painelPapelHeroi(f) {
+    return h('section', { class: 'heroi-papel' },
+      h('h2', { class: 'liga-h2' }, 'O papel na lenda'),
+      h('p', { class: 'heroi-papel-classe' }, f.classe),
+      h('p', null, f.papel),
+      h('a', { class: 'botao-2', href: '#/herois', style: 'text-decoration:none' }, '◀ A Galeria dos Heróis'));
+  }
+
+  function renderFundadorPagina(f) {
+    document.title = f.nome + ' · Herói da Liga Sudoers';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'),
+      h('a', { href: '#/herois' }, 'A Galeria dos Heróis'), h('span', { class: 'sep' }, '/'), h('span', null, f.nome));
+    E.doc = null;
+    if (!SITE) renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('img', { class: 'liga-logo', src: SITE ? 'logo.jpg' : '/logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers · um Guardião'),
+      h('h1', null, f.nome));
+    const raiz = h('div', { class: 'trabalho galeria heroi-pagina estado-' + f.estado },
+      topo, bannerHeroi(f, { estado: f.estado, origem: f.origem }), painelPapelHeroi(f), criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+  }
+
+  function cartaoFundador(f) {
+    const link = f.origem ? '#/' : f.estado === 'memoria' ? null : '#/herois/' + f.slug;
+    const rotulo = f.origem ? 'Herói de origem' : ROTULO_ESTADO[f.estado] || null;
+    const corpo = [
+      h('span', { class: 'heroi-card-brasao' + classeBrasaoEstado(f.estado) }, brasao({ nome: f.nome, brasao: f.brasao, codigo: f.codigo }, f.estado === 'memoria' ? 0 : 3, 46)),
+      h('div', { class: 'cresce' },
+        h('small', null, f.classe),
+        h('b', null, f.nome),
+        rotulo ? h('span', { class: 'heroi-estado-rotulo' }, rotulo) : null,
+        h('p', null, f.papel),
+        link ? h('span', { class: 'botao-2' }, f.origem ? 'A página inicial ▶' : 'A página dele ▶') : null),
+    ];
+    return h('li', { class: 'heroi-card estado-' + f.estado + (f.origem ? ' origem' : '') },
+      link ? h('a', { class: 'heroi-card-link', href: link }, ...corpo) : h('div', { class: 'heroi-card-link' }, ...corpo));
+  }
+
+  function cartaoHeroi(x, lista) {
+    const link = x.github ? 'https://' + encodeURIComponent(x.github) + '.github.io/' : null;
+    return h('li', { class: 'heroi-card heroi-liga' },
+      h('div', { class: 'heroi-card-link' },
+        h('span', { class: 'heroi-card-brasao' }, brasao({ nome: x.nome, brasao: x.brasao, codigo: x.codigo }, 3, 46)),
+        h('div', { class: 'cresce' },
+          x.titulo ? h('small', null, x.titulo) : null,
+          h('b', null, x.nome),
+          h('p', { class: 'heroi-linhagem' }, linhagemDe(x, lista).join(' › ')),
+          link ? h('a', { class: 'botao-2', href: link, target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:none' }, 'A página dele ▶') : null)));
+  }
+
+  /** A Galeria dos Heróis: os fundadores da lenda (fixos) e, do herois.json, os Heróis da Liga com a sua
+   *  linhagem e o link para a página de cada um. Sem o herois.json, mostra só os fundadores. */
+  function renderHerois(rota) {
+    const f = rota && rota.slug && fundadorPorSlug(rota.slug);
+    if (rota && rota.slug) { if (f) renderFundadorPagina(f); else location.hash = '#/herois'; return; }
+    document.title = 'A Galeria dos Heróis · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, 'A Galeria dos Heróis'));
+    E.doc = null;
+    if (!SITE) renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('img', { class: 'liga-logo', src: SITE ? 'logo.jpg' : '/logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers · os Guardiões'),
+      h('h1', null, 'A Galeria dos Heróis'),
+      h('p', { class: 'abre' }, 'Tudo começa no Guardião Supremo. Cada novo Herói vem de um padrinho e carrega a corrente que o liga à origem.'));
+    const liga = h('ul', { class: 'galeria-herois' }, h('li', { class: 'galeria-carregando' }, 'Carregando os Heróis…'));
+    const raiz = h('div', { class: 'trabalho galeria' }, topo,
+      h('section', { class: 'galeria-origem' }, h('h2', { class: 'liga-h2' }, 'Os Guardiões fundadores da lenda'),
+        h('ul', { class: 'galeria-fundadores' }, ...FUNDADORES.map(cartaoFundador))),
+      h('section', { class: 'galeria-liga' }, h('h2', { class: 'liga-h2' }, 'Os Heróis da Liga'), liga),
+      criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+    lerHerois().then((lista) => {
+      if (!liga.isConnected) return;
+      if (lista === null) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Não foi possível carregar os Heróis agora. Veja os fundadores acima e tente de novo mais tarde.'));
+      else if (!lista.length) liga.replaceChildren(h('li', { class: 'galeria-vazio' }, 'Ainda não há outros Heróis cadastrados. O próximo pode ser você.'));
+      else liga.replaceChildren(...lista.map((x) => cartaoHeroi(x, lista)));
+    });
+  }
+
   function renderEntrar() {
     document.title = 'Entre na Liga Sudoers · Jornada';
     $('j-lateral').hidden = true;
@@ -4048,12 +4242,20 @@
       h('small', { class: 'campo-nota' }, 'Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. O e-mail fica só neste navegador; nada é enviado.'));
     const faixa = campo('Sua faixa de idade', h('select', { id: 'j-site-faixa', name: 'faixa' },
       h('option', { value: '' }, 'Escolha'), FAIXAS_IDADE.map((f, i) => (i ? h('option', { value: String(i) }, f) : null))));
-    const campos = { nome, email, faixa };
+    const padrinho = campo('Código de herói do seu padrinho (opcional)', h('input', { id: 'j-site-padrinho', name: 'padrinho', autocomplete: 'off', maxlength: '11', placeholder: 'LIGA-……' }),
+      h('small', { class: 'campo-nota' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'));
+    const github = campo('Seu usuário do GitHub (opcional)', h('input', { id: 'j-site-github', name: 'github', autocomplete: 'off', maxlength: '39', placeholder: 'fulano' }),
+      h('small', { class: 'campo-nota' }, 'Quando você tiver a sua página de Herói (um fork), ela fica em usuario.github.io.'));
+    const campos = { nome, email, faixa, padrinho, github };
     const botao = h('button', { class: 'botao', type: 'submit' }, 'Gerar meu certificado');
     const enviar = async (ev) => {
       ev.preventDefault();
       for (const c of Object.values(campos)) { c.el.classList.remove('ruim'); c.erro.hidden = true; }
-      const v = validarAlunoSite(nome.entrada.value, email.entrada.value, Number(faixa.entrada.value));
+      let v = validarAlunoSite(nome.entrada.value, email.entrada.value, Number(faixa.entrada.value));
+      const pad = padrinho.entrada.value.trim().toUpperCase();
+      const gh = github.entrada.value.trim().replace(/^@+/, '');
+      if (!v.erro && pad && !PADRINHO_RE.test(pad)) v = { campo: 'padrinho', erro: 'O código de herói tem este formato: LIGA-K7Q2M9. Confira com o seu padrinho.' };
+      if (!v.erro && gh && !GITHUB_RE.test(gh)) v = { campo: 'github', erro: 'Escreva só o seu usuário do GitHub, sem @ nem endereço. Exemplo: fulano.' };
       if (v.erro) {
         const c = campos[v.campo];
         c.el.classList.add('ruim');
@@ -4067,7 +4269,7 @@
         const dia = hojeLocal();
         const heroi = 'LIGA-' + base32(await codigoEmail(v.email), 30);
         const cert = await tokenAluno(v.email, 0, v.faixa, dia);
-        memoria.gravar(ALUNO_SITE, { nome: v.nome, faixa: v.faixa, dia, heroi, cert });   // o e-mail nao fica guardado
+        memoria.gravar(ALUNO_SITE, { nome: v.nome, faixa: v.faixa, dia, heroi, cert, padrinho: pad, github: gh });   // o e-mail nao fica guardado
       } catch {
         botao.disabled = false;
         recado('Este navegador não conseguiu gerar o certificado. Abra o site num navegador atualizado.', true);
@@ -4076,12 +4278,16 @@
       pintarFaixaSite();
       renderEntrar();
     };
-    return h('form', { class: 'entrar-form', novalidate: true, onsubmit: enviar }, nome.el, email.el, faixa.el, h('div', { class: 'acoes' }, botao));
+    return h('form', { class: 'entrar-form', novalidate: true, onsubmit: enviar }, nome.el, email.el, faixa.el, padrinho.el, github.el, h('div', { class: 'acoes' }, botao));
   }
 
   function certificadoAlunoSite(al) {
     const crianca = al.faixa === 1;   // ate 12 anos: o WhatsApp pede 13 ou mais
-    const mensagem = 'Sou ' + al.nome + ' e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: ' + al.cert;
+    // o texto que o aluno cola para o Cogno termina com as linhas do padrinho e, so quando informado, do GitHub
+    const linhasMsg = ['Sou ' + al.nome + ' e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: ' + al.cert,
+      'Padrinho: ' + (al.padrinho || 'nenhum')];
+    if (al.github) linhasMsg.push('GitHub: ' + al.github);
+    const mensagem = linhasMsg.join('\n');
     const refazer = () => {
       try { localStorage.removeItem('jornada.' + ALUNO_SITE); } catch { /* modo privado */ }
       pintarFaixaSite();
@@ -4100,6 +4306,7 @@
         h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
         h('li', null, 'Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.'),
         h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
+      al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'),
       h('p', { class: 'entrar-mensagem' }, mensagem),
       h('div', { class: 'acoes' },
         h('button', { class: 'botao', type: 'button', onclick: () => copiarParaColar(mensagem, 'Mensagem copiada.') }, 'Copiar mensagem'),
@@ -4215,6 +4422,7 @@
     else if (E.rota.tela === 'liga') renderLiga();
     else if (E.rota.tela === 'entrar') renderEntrar();
     else if (E.rota.tela === 'cronologia') renderCronologia();
+    else if (E.rota.tela === 'herois') renderHerois(E.rota);
     else renderDisciplina(E.rota);
     atualizarBancada();
   }
@@ -4257,7 +4465,9 @@
       // a faixa do site: o que e esta pagina e o caminho para fazer de verdade
       document.body.classList.add('site');
       document.querySelector('.topo').after(h('div', { class: 'site-faixa', role: 'note' },
-        h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
+        h('span', null, '👁️ ', h('b', null, 'Site da Jornada.'), HEROI
+          ? ' Você está vendo a Jornada de ' + HEROI.nome + ', um Herói da Liga Sudoers. Aqui nada roda.'
+          : ' Você está vendo a Jornada de um Mestre dos Dados, com tudo concluído. Aqui nada roda.'),
         h('a', { class: 'site-entrar', href: '#/entrar' }),
         h('a', { href: rotaEtapa1() }, 'Instale a Jornada na sua máquina ▶'),
         linkWhatsapp('whatsapp', '💬 Entre no grupo da Liga no WhatsApp')));

@@ -107,7 +107,40 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
     return r
 
 
-def _pagina(saida: Path) -> None:
+# Os títulos da Liga (não os nomes das disciplinas): a lista fechada que o heroi.json de um fork pode usar.
+TITULOS_LIGA = ("Recruta", "Guardião Iniciante", "Guardião Júnior", "Guardião Pleno",
+                "Guardião Sênior", "Mestre da jornada", "Mestre dos Dados")
+
+
+def carregar_heroi(caminho: Path, cat: Dict[str, Any]) -> Dict[str, Any]:
+    """Le e confere o heroi.json de um fork: a identidade do Heroi na pagina inicial (o progresso vem do
+    mestre.json, como no do Mestre). titulo e da lista fechada dos certificados; frase ate 80 caracteres;
+    brasao com emblema e cor; codigo LIGA- (o do Cogno) e selo de 8 caracteres, que so o Cogno reconhece."""
+    dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    nome = str(dados.get("nome") or "").strip()
+    if not 3 <= len(nome) <= 80:
+        raise SystemExit("jornada.site: o heroi.json precisa de um nome de Herói (de 3 a 80 letras)")
+    titulo = str(dados.get("titulo") or "").strip()
+    if titulo not in TITULOS_LIGA:
+        raise SystemExit("jornada.site: o título do Herói precisa ser um dos títulos da Liga: %s" % ", ".join(TITULOS_LIGA))
+    frase = str(dados.get("frase") or "").strip()
+    if len(frase) > 80:
+        raise SystemExit("jornada.site: a frase do Herói tem até 80 caracteres")
+    brasao = dados.get("brasao") or {}
+    emblema, cor = brasao.get("emblema", 0), brasao.get("cor", 0)
+    if not (isinstance(emblema, int) and 0 <= emblema <= 7 and isinstance(cor, int) and 0 <= cor <= 7):
+        raise SystemExit("jornada.site: o brasão do Herói tem emblema de 0 a 7 e cor de 0 a 7")
+    codigo = str(dados.get("codigo") or "").strip().upper()
+    if codigo and not trabalho._HEROI.match(codigo):
+        raise SystemExit("jornada.site: o código do Herói tem o formato LIGA-XXXXXX")
+    selo = str(dados.get("selo") or "").strip().upper()
+    if selo and len(selo) != 8:
+        raise SystemExit("jornada.site: o selo do Herói tem 8 caracteres (o Cogno os gera)")
+    return {"nome": nome, "titulo": titulo, "frase": frase, "brasao": {"emblema": emblema, "cor": cor},
+            "codigo": codigo or None, "selo": selo or None}
+
+
+def _pagina(saida: Path, heroi: Dict[str, Any] = None) -> None:
     """A pagina do app, com os caminhos relativos (o site pode morar numa subpasta) e o modo site ligado."""
     web = caminhos.WEB
     for f in web.rglob("*"):
@@ -118,51 +151,61 @@ def _pagina(saida: Path) -> None:
     html = (web / "index.html").read_text(encoding="utf-8")
     html = html.replace('href="/', 'href="').replace('src="/', 'src="')
     config = json.dumps({"etapa1": list(ETAPA1), "gerado": dt.date.today().isoformat()})
-    html = html.replace('<script src="vendor/marked', '<script>window.JORNADA_SITE = %s;</script>\n<script src="vendor/marked' % config, 1)
+    extra = (" window.JORNADA_HEROI = %s;" % json.dumps(heroi, ensure_ascii=False)) if heroi else ""
+    html = html.replace('<script src="vendor/marked', '<script>window.JORNADA_SITE = %s;%s</script>\n<script src="vendor/marked' % (config, extra), 1)
     html = html.replace("<title>Jornada</title>", "<title>Jornada · Liga Sudoers</title>\n<meta name=\"description\" content=\"A Jornada da Liga Sudoers: as jornadas de dados, os roteiros e a Liga. Para fazer, instale na sua máquina.\">")
     (saida / "index.html").write_text(html, encoding="utf-8")
     (saida / ".nojekyll").write_text("", encoding="utf-8")
 
 
-def exportar_mestre() -> Dict[str, Any]:
+def exportar_mestre(sem_identidade: bool = False) -> Dict[str, Any]:
     """O que o site mostra de quem esta em JORNADA_CONFIG, so o que ja e publico (nome, brasao, codigo de
-    heroi e os certificados emitidos): para gerar o site em outro lugar, como o GitHub Actions, sem o e-mail."""
+    heroi e os certificados emitidos): para gerar o site em outro lugar, como o GitHub Actions, sem o e-mail.
+    Com sem_identidade (a exportacao de um Herói, para um fork), sai sem o token CERT- dos certificados e sem
+    o nome do cadastro: o heroi.json do fork e que traz o nome de herói."""
     al = trabalho.aluno()
     if not al or not al.get("email"):
         raise SystemExit("jornada.site: ninguém cadastrado em JORNADA_CONFIG (o site mostra a Jornada de quem está lá)")
     r = trabalho.resumo(disciplinas.carregar_catalogo(), disciplinas.pasta_da)
-    return {"aluno": _publico(al), "certificados": [c for c in r["certificados"] if c["estado"] == "emitido"],
-            "resiliencia": r.get("resiliencia") or 0, "pergaminho": r["pergaminho"]}
+    certs = [c for c in r["certificados"] if c["estado"] == "emitido"]
+    pub = _publico(al)
+    if sem_identidade:
+        certs = [dict(c, token=None) for c in certs]
+        pub = dict(pub, nome="")
+    return {"aluno": pub, "certificados": certs, "resiliencia": r.get("resiliencia") or 0, "pergaminho": r["pergaminho"]}
 
 
-def gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None) -> Dict[str, int]:
+def gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict[str, Any] = None) -> Dict[str, int]:
     """Escreve o site em saida, a partir dos clones em fontes e do cadastro em JORNADA_CONFIG, ou do
-    arquivo publico do Mestre (exportar_mestre), sem e-mail nenhum."""
+    arquivo publico do Mestre (exportar_mestre), sem e-mail nenhum. Com heroi, e a pagina de um Herói (fork):
+    a identidade dele por cima, o progresso vindo do mesmo mestre.json."""
     if mestre is None:
-        return _gerar(Path(saida), Path(fontes), None)
+        return _gerar(Path(saida), Path(fontes), None, heroi)
     antes = os.environ.get("JORNADA_CONFIG")
     with tempfile.TemporaryDirectory(prefix="jornada-site-") as cfg:
         os.environ["JORNADA_CONFIG"] = cfg
         try:
-            trabalho.cadastrar(mestre["aluno"]["nome"], FICTICIO)
-            return _gerar(Path(saida), Path(fontes), mestre)
+            trabalho.cadastrar((heroi or {}).get("nome") or mestre["aluno"].get("nome") or "Herói da Liga", FICTICIO)
+            return _gerar(Path(saida), Path(fontes), mestre, heroi)
         finally:
             os.environ.pop("JORNADA_CONFIG", None)
             if antes is not None:
                 os.environ["JORNADA_CONFIG"] = antes
 
 
-def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None) -> Dict[str, int]:
+def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict[str, Any] = None) -> Dict[str, int]:
     os.environ["JORNADA_HOME"] = str(Path(fontes).resolve())
     cat = disciplinas.carregar_catalogo()
     al = trabalho.aluno()
     if not al or not al.get("email"):
         raise SystemExit("jornada.site: ninguém cadastrado em JORNADA_CONFIG (o site mostra a Jornada de quem está lá)")
     publico = dict(mestre["aluno"]) if mestre else _publico(al)
+    if heroi:
+        publico["nome"] = heroi["nome"]   # a pagina do fork mostra o nome de herói, nunca o do cadastro do Mestre
     if saida.exists():
         shutil.rmtree(saida)
     saida.mkdir(parents=True)
-    _pagina(saida)
+    _pagina(saida, heroi)
     dados = saida / "dados"
     itens, progresso, conta = [], {}, {"roteiros": 0, "imagens": 0, "arquivos": 0}
     for d in cat["disciplinas"]:
@@ -202,7 +245,10 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None) -> Dict[str
                                       "progresso": progresso, "aluno": publico})
     r = trabalho.resumo(cat, disciplinas.pasta_da)
     if mestre:
-        r["certificados"], r["resiliencia"] = list(mestre.get("certificados") or []), mestre.get("resiliencia") or 0
+        certs = list(mestre.get("certificados") or [])
+        if heroi:
+            certs = [dict(c, token=None) for c in certs]   # o fork nunca publica o token CERT- do Mestre
+        r["certificados"], r["resiliencia"] = certs, mestre.get("resiliencia") or 0
         r["pergaminho"] = mestre.get("pergaminho") or r["pergaminho"]
     _escrever(dados / "trabalho.json", _vitrine(r, publico))
     proibidos = [al["email"], str(Path.home()), str(caminhos.config())]
@@ -228,18 +274,23 @@ def main(argv: List[str] = None) -> int:
     ap.add_argument("--fontes", help="onde ficam os clones das disciplinas")
     ap.add_argument("--sem-baixar", action="store_true", help="usa os clones que já estão em --fontes")
     ap.add_argument("--mestre", help="gera a partir deste arquivo público (feito com --exportar-mestre), sem JORNADA_CONFIG")
+    ap.add_argument("--heroi", nargs="?", const=True, default=None,
+                    help="com ARQUIVO, gera a página de um Herói (o heroi.json por cima do mestre.json); junto de "
+                         "--exportar-mestre, exporta sem o token CERT- nem o nome do cadastro")
     ap.add_argument("--exportar-mestre", metavar="ARQUIVO", help="escreve o arquivo público de quem está em JORNADA_CONFIG e sai")
     a = ap.parse_args(argv)
     if a.exportar_mestre:
-        Path(a.exportar_mestre).write_text(json.dumps(exportar_mestre(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print("arquivo público do Mestre em %s (sem e-mail)" % a.exportar_mestre)
+        dados_m = exportar_mestre(sem_identidade=bool(a.heroi))
+        Path(a.exportar_mestre).write_text(json.dumps(dados_m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("arquivo público em %s (sem e-mail%s)" % (a.exportar_mestre, ", sem token e sem nome" if a.heroi else ""))
         return 0
     if not a.saida or not a.fontes:
         ap.error("--saida e --fontes são obrigatórios para gerar o site")
     mestre = json.loads(Path(a.mestre).read_text(encoding="utf-8")) if a.mestre else None
+    heroi = carregar_heroi(Path(a.heroi), disciplinas.carregar_catalogo()) if (a.heroi and a.heroi is not True) else None
     if not a.sem_baixar:
         baixar(disciplinas.carregar_catalogo(), Path(a.fontes))
-    conta = gerar(Path(a.saida), Path(a.fontes), mestre)
+    conta = gerar(Path(a.saida), Path(a.fontes), mestre, heroi)
     print("site gerado em %s: %d roteiros, %d imagens, %d arquivos" % (a.saida, conta["roteiros"], conta["imagens"], conta["arquivos"]))
     return 0
 
