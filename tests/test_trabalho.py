@@ -194,7 +194,7 @@ class Codigos(Ambiente):
 
     def test_credito_de_trabalho_vale_o_maior_total(self):
         cred = lambda v: self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "trabalho", v)  # noqa: E731
-        self.assertIn("🪙 40 confirmadas", self.colar(cred(40))["mensagem"])
+        self.assertIn("🪙 40 tokens de conhecimento confirmados", self.colar(cred(40))["mensagem"])
         self.colar(cred(100))
         self.assertIn("já estava somado", self.colar(cred(40))["mensagem"])  # fora de ordem: vale o maior
         nv = next(n for n in self.painel()["niveis"] if n["nivel"] == "junior")
@@ -244,9 +244,9 @@ class CreditoDaLiga(Ambiente):
 
     def test_cola_na_disciplina_e_na_liga(self):
         r = self.colar(self.d, self.liga(15))  # o campo Código do Cogno de qualquer disciplina
-        self.assertEqual((r["tipo"], r["liga"], r["mensagem"]), ("credito", True, "Crédito da Liga de 🪙 15 somado."))
+        self.assertEqual((r["tipo"], r["liga"], r["mensagem"]), ("credito", True, "Crédito da Liga de 🪙 15 tokens de conhecimento somado."))
         r = self.colar(None, self.liga(25))  # o campo da pagina da Liga
-        self.assertEqual(r["mensagem"], "Crédito da Liga de 🪙 25 somado.")
+        self.assertEqual(r["mensagem"], "Crédito da Liga de 🪙 25 tokens de conhecimento somado.")
         p = self.painel()
         self.assertEqual((p["saldo"], p["creditos"], p["a_confirmar"]), (0, [], 0))  # em nenhuma disciplina
         self.assertEqual(sorted(trabalho._ler()["liga"]), ["creditos", "usados"])
@@ -935,9 +935,9 @@ class Http(Ambiente):
     def test_credito_da_liga_pelo_servidor(self):
         self.pedir("POST", "/api/trabalho/cadastro", {"nome": "Ana Souza", "email": EMAIL})
         st, r = self.pedir("POST", "/api/trabalho/liga/codigo", {"codigo": self.cogno.credito(EMAIL, None, "iniciante", "extra", 15)})
-        self.assertEqual((st, r["mensagem"], r["resumo"]["total"], r["resumo"]["liga"]["saldo"]), (200, "Crédito da Liga de 🪙 15 somado.", 15, 15))
+        self.assertEqual((st, r["mensagem"], r["resumo"]["total"], r["resumo"]["liga"]["saldo"]), (200, "Crédito da Liga de 🪙 15 tokens de conhecimento somado.", 15, 15))
         st, r = self.pedir("POST", "/api/trabalho/%s/codigo" % disciplina_teste.ID, {"codigo": self.cogno.credito(EMAIL, None, "iniciante", "extra", 10)})
-        self.assertEqual((st, r["mensagem"], r["painel"]["saldo"]), (200, "Crédito da Liga de 🪙 10 somado.", 0))
+        self.assertEqual((st, r["mensagem"], r["painel"]["saldo"]), (200, "Crédito da Liga de 🪙 10 tokens de conhecimento somado.", 0))
         st, r = self.pedir("POST", "/api/trabalho/liga/codigo", {"codigo": self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "extra", 10)})
         self.assertEqual(st, 409)
         self.assertIn("Abra o Meu trabalho", r["erro"])

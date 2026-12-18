@@ -41,13 +41,16 @@ CLASSES = ("trabalho", "pergunta", "extra")
 # o brasao do aluno: so enfeite, vai na chave para o Cogno mostrar
 EMBLEMAS = ("Terminal", "Banco de dados", "Gráfico", "Chave", "Raio", "Engrenagem", "Pergaminho", "Camadas")
 CORES = ("Verde Liga", "Ciano", "Azul", "Roxo", "Magenta", "Vermelho", "Laranja", "Amarelo")
-# a tabela aprovada em 15/12/2026; vale ate o codigo de abertura trazer a regra do nivel
+# a tabela aprovada em 15/12/2026; vale ate o codigo de abertura trazer a regra do nivel.
+# pergunta: cada pergunta certa do Cogno paga meia hora do nivel (a regra das perguntas em CENARIOS.md)
 PADRAO = {
-    "iniciante": {"hora": 20, "minutos": 0, "dica": 0},
-    "junior": {"hora": 40, "minutos": 60, "dica": 10},
-    "pleno": {"hora": 70, "minutos": 120, "dica": 20},
-    "senior": {"hora": 120, "minutos": 180, "dica": 30},
+    "iniciante": {"hora": 20, "minutos": 0, "dica": 0, "pergunta": 10},
+    "junior": {"hora": 40, "minutos": 60, "dica": 10, "pergunta": 20},
+    "pleno": {"hora": 70, "minutos": 120, "dica": 20, "pergunta": 35},
+    "senior": {"hora": 120, "minutos": 180, "dica": 30, "pergunta": 60},
 }
+# regra B: até 3 pelo documento; o Cogno faz 1 por nível hoje
+PERGUNTAS_POR_NIVEL = 1
 EPOCA = dt.date(2026, 1, 1)
 TIQUE_MAX = 45  # segundos: um buraco maior (app fechado, maquina dormindo) nao conta no relogio
 _ALFABETO = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # base32 de Crockford: sem I, L, O e U
@@ -238,6 +241,12 @@ def moedas(hora: int, minutos: int, dica: int, dicas: int, segundos: float, atra
 
 def atraso(prazo: str, quando: str) -> int:
     return (dt.date.fromisoformat(quando[:10]) - dt.date.fromisoformat(prazo)).days
+
+
+def valor_item(nivel: str) -> int:
+    """O maximo de um item do nivel: resolvido no prazo e sem dica (a mesma conta do painel)."""
+    r = PADRAO[nivel]
+    return moedas(r["hora"], r["minutos"], r["dica"], 0, 0, 0)
 
 
 # ------------------------------------------------------------------- estado
@@ -548,12 +557,12 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                                   "colado_em": _iso(agora)})
             if info["classe"] == "trabalho":
                 total = _confirmado(x, nivel)["trabalho"]
-                mensagem = ("Crédito confirmado: o %s tem agora 🪙 %d confirmadas." % (NOME[nivel], total) if total > antes
-                            else "Este crédito já estava somado: o %s continua com 🪙 %d confirmadas." % (NOME[nivel], total))
+                mensagem = ("Crédito confirmado: o %s tem agora 🪙 %d tokens de conhecimento confirmados." % (NOME[nivel], total) if total > antes
+                            else "Este crédito já estava somado: o %s continua com 🪙 %d tokens de conhecimento confirmados." % (NOME[nivel], total))
             elif info["classe"] == "pergunta":
-                mensagem = "Crédito de 🪙 %d somado. Boa resposta no chat!" % info["valor"]
+                mensagem = "Crédito de 🪙 %d tokens de conhecimento somado. Boa resposta no chat!" % info["valor"]
             else:
-                mensagem = "Crédito extra de 🪙 %d somado." % info["valor"]
+                mensagem = "Crédito extra de 🪙 %d tokens de conhecimento somado." % info["valor"]
         x["usados"].append(info["numero"])
         _gravar(dados)
     return {"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}
@@ -574,7 +583,7 @@ def _somar_liga(dados: Dict[str, Any], info: Dict[str, Any], agora: dt.datetime)
         raise Recusa("Este código já foi usado.")
     liga["creditos"].append({"numero": info["numero"], "valor": info["valor"], "colado_em": _iso(agora)})
     liga["usados"].append(info["numero"])
-    return "Crédito da Liga de 🪙 %d somado." % info["valor"]
+    return "Crédito da Liga de 🪙 %d tokens de conhecimento somado." % info["valor"]
 
 
 def _liga_publica(dados: Dict[str, Any]) -> Dict[str, Any]:
@@ -752,7 +761,7 @@ def pedir_dica(d: Dict[str, Any], raiz: Path, c: str, custo: Any = None,
         except (TypeError, ValueError):
             aceito = None
         if preco > 0 and aceito != preco:
-            raise Recusa("Esta dica custa 🪙 %d." % preco, confirmar={"n": n, "custo": preco, "de": de, "para": para})
+            raise Recusa("Esta dica custa 🪙 %d tokens de conhecimento." % preco, confirmar={"n": n, "custo": preco, "de": de, "para": para})
         ch["dicas"] = n
         _gravar(dados)
     return {"n": n, "texto": texto, "custo": preco, "de": de, "para": para}
