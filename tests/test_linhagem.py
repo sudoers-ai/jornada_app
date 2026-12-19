@@ -169,14 +169,19 @@ class Site(Base):
         self.assertEqual(json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))["linhagem"], {"liberada": False})
         self.assertFalse((saida / "dados" / "linhagem.json").exists())
 
-    def test_ligado_e_com_o_titulo_o_site_leva_os_dados(self):
-        # (gerar com mestre usa um cadastro de mentira em pasta propria: o titulo vem de quem gera, aqui o proprio estado)
+    def test_site_publico_fica_sempre_fechado(self):
+        # ligado, e quem gera o site com o titulo (de verdade ou forcado): o site nao sabe quem e o visitante
         trabalho.CAPITULO5_ABERTO = True
         trabalho.tem_titulo, original = (lambda t: True), trabalho.tem_titulo
         self.addCleanup(setattr, trabalho, "tem_titulo", original)
-        saida = self.site()
-        self.assertEqual(json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))["linhagem"], {"liberada": True})
-        self.assertEqual(len(json.loads((saida / "dados" / "linhagem.json").read_text(encoding="utf-8"))["eras"]), 5)
+        for heroi in (None, {"nome": "Capitão Manza", "titulo": "Mestre dos Dados", "frase": "oi", "brasao": {"emblema": 5, "cor": 1},
+                             "codigo": "LIGA-BBD501", "selo": "ABCD1234"}):
+            saida = self.site(heroi)
+            self.assertEqual(json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))["linhagem"], {"liberada": False})
+            self.assertFalse((saida / "dados" / "linhagem.json").exists())
+            for f in saida.rglob("*"):
+                if f.is_file() and f.suffix in (".js", ".html", ".json", ".css"):
+                    self.assertNotIn("Os Registros Antigos", f.read_text(encoding="utf-8"), f.name)
 
 
 class Cartao(unittest.TestCase):
@@ -213,6 +218,16 @@ class Cartao(unittest.TestCase):
         # ficam: a campanha, a central e os mandamentos do Guardiao
         for fica in ("Procuram-se novos Guardiões", "central dos Guardiões", "mandamento do Guardião", "8 mandamentos do Guardião"):
             self.assertIn(fica, APP_JS, fica)
+
+    def test_aluno_comum_e_aspirante_nos_textos_de_apoio(self):
+        como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
+        for velho in ("ser Guardião, de Guardião Iniciante", "carteira de Guardião", "cada Guardião o descobre"):
+            self.assertNotIn(velho, como, velho)
+        for novo in ("ser Aspirante, de Aspirante Iniciante para cima", "carteira de Aspirante", "cada Aspirante o descobre"):
+            self.assertIn(novo, como, novo)
+        self.assertIn("mandamentos do Guardião", como)   # fica
+        self.assertNotIn("precisa já ser Guardião", APP_JS)
+        self.assertIn("como Aspirante (de Iniciante em diante)", APP_JS)
 
     def test_a_cronologia_do_dono_nao_mudou(self):
         self.assertIn("{ capitulo: 'Capítulo 5', titulo: 'O retorno com o elixir', periodo: '2026'", APP_JS)

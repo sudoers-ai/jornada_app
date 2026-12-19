@@ -5070,7 +5070,7 @@
     const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Certificado de Herói'),
-      hc ? null : h('p', { class: 'abre' }, 'Para virar Herói da Liga você precisa já ser Guardião (título 1 ou mais) e ter a aprovação do seu padrinho: o Cogno confirma, libera os grupos de curso e responde com o seu código de Herói (começa com BRASAO-). Cole o código aqui para gerar o seu Certificado de Herói.'));
+      hc ? null : h('p', { class: 'abre' }, 'Para virar Herói da Liga você precisa já ter o título 1 ou mais, como Aspirante (de Iniciante em diante), e ter a aprovação do seu padrinho: o Cogno confirma, libera os grupos de curso e responde com o seu código de Herói (começa com BRASAO-). Cole o código aqui para gerar o seu Certificado de Herói.'));
     const raiz = h('div', { class: 'trabalho entrar' }, topo, hc ? certificadoHeroiSite(hc) : formHeroi(), criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;

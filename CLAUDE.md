@@ -180,7 +180,8 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 - **O interruptor é `CAPITULO5_ABERTO`, no `trabalho.py` (False).** Ligado, a página `#/capitulo5` («O final — e agora?», as 5 Eras) abre só para quem tem o
   título `TITULO_LINHAGEM` («Guardião da Linhagem», a única regra de acesso). Ninguém o tem hoje: ele não está no contrato com o Cogno (`TITULOS`, `CERT-`, `BRASAO-`),
   que se combina depois; até lá `tem_titulo` lê a lista `titulos` do estado do aluno, que nada escreve. O servidor diz em `/api/inicio` (`linhagem.liberada`) se abre e só
-  entrega `/api/linhagem` a quem abre; o gerador do site faz o mesmo e só escreve `dados/linhagem.json` quando abre (o site não tem o título: fica trancado).
+  entrega `/api/linhagem` a quem abre; o **site público fica sempre fechado** (`liberada = False` fixo em `_gerar`, o `dados/linhagem.json` nunca é gravado): o site não sabe quem é o visitante.
+- **Antes de entrar texto real no `linhagem.json`** (hoje ele está vazio, então nada vaza): (1) o acesso tem de passar por um código assinado pelo Cogno, com o título no contrato `BRASAO-`/`CERT-`, e não pelo campo local `titulos`, que o aluno edita; (2) o conteúdo não pode ir dentro do pacote instalado (o `git clone` do app): tem de vir do Cogno ou de um lugar que só entrega a quem abriu.
 - Sem texto de história aqui: o `linhagem.json` traz os títulos das Eras, `texto` vazio e `itens` vazios. Cada item é `{"tipo": "lenda" | "historia", "texto": …}`; o selo é
   «diz a árvore que...» (lenda) ou «documentado» (historia), e «continua na Jornada ▼» liga a Era 4 à Cronologia.
 - O aluno é **Aspirante** (posto, carteira, certificado de curso, cartão para baixar); «Guardião» é conquista rara. Ficam: «Procuram-se novos Guardiões», a central, os mandamentos do Guardião e os títulos do contrato.

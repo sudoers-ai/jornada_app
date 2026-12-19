@@ -29,7 +29,7 @@ Você tem dois certificados: o de aluno e o de Herói. Cada um mostra o seu tít
 
 Para subir de título, o seu padrinho aprova e o Cogno confirma. Você nunca passa do título do seu padrinho: se ele parou num nível, você para no mesmo nível, até ele avançar.
 
-Para virar Herói, além da aprovação do padrinho, você já precisa ser Guardião, de Guardião Iniciante para cima.
+Para virar Herói, além da aprovação do padrinho, você já precisa ser Aspirante, de Aspirante Iniciante para cima.
 
 Quem entra sem padrinho fica como Recruta, no grupo de entrada.
 
@@ -41,7 +41,7 @@ Os tokens de conhecimento não são dinheiro: medem o conhecimento que você con
 
 Em cada chamado, a 1ª dica é grátis. A 2ª e a 3ª custam tokens daquele chamado, e o app sempre mostra o preço antes de você abrir.
 
-As insígnias ficam na sua carteira de Guardião, em grupos:
+As insígnias ficam na sua carteira de Aspirante, em grupos:
 
 ### Missões da Liga
 
@@ -81,7 +81,7 @@ Siga a Liga, comente com o seu código de herói e mande o link ao Cogno. Ele co
 ### O título mais alto
 
 - **Mestre dos Dados** (raríssima): o título mais alto da Liga, com as insígnias dos oito mandamentos do Guardião confirmadas pelo Cogno.
-- **Segredo** (raríssima): o primeiro mandamento do Guardião. O segredo continua guardado: cada Guardião o descobre por si próprio.
+- **Segredo** (raríssima): o primeiro mandamento do Guardião. O segredo continua guardado: cada Aspirante o descobre por si próprio.
 
 ## A economia do conhecimento
 
