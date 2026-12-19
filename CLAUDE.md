@@ -184,7 +184,8 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 - **Antes de entrar texto real no `linhagem.json`** (hoje ele está vazio, então nada vaza): (1) o acesso tem de passar por um código assinado pelo Cogno, com o título no contrato `BRASAO-`/`CERT-`, e não pelo campo local `titulos`, que o aluno edita; (2) o conteúdo não pode ir dentro do pacote instalado (o `git clone` do app): tem de vir do Cogno ou de um lugar que só entrega a quem abriu.
 - Sem texto de história aqui: o `linhagem.json` traz os títulos das Eras, `texto` vazio e `itens` vazios. Cada item é `{"tipo": "lenda" | "historia", "texto": …}`; o selo é
   «diz a árvore que...» (lenda) ou «documentado» (historia), e «continua na Jornada ▼» liga a Era 4 à Cronologia.
-- O aluno é **Aspirante** (posto, carteira, certificado de curso, cartão para baixar); «Guardião» é conquista rara. Ficam: «Procuram-se novos Guardiões», a central, os mandamentos do Guardião e os títulos do contrato.
+- O aluno é **Aspirante** (carteira, certificado de curso, cartão para baixar); «Guardião» é conquista rara. O rótulo antes do nível («<posto> · Júnior») é o título mais alto que a pessoa tem,
+  numa função só (`trabalho.posto`, vem em `resumo.posto`; no app, `postoDe`): «Guardião da Linhagem», depois «Mestre dos Dados» (insígnia 25), senão «Aspirante»; a vitrine do site mostra «Mestre dos Dados». Ficam: «Procuram-se novos Guardiões», a central, os mandamentos do Guardião e os títulos do contrato.
 
 ## O Mapa da Jornada e "Como a Jornada funciona"
 

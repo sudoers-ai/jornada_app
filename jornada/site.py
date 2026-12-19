@@ -196,6 +196,7 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
             r["insignias"].append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": None})
     # o codigo de Heroi (BRASAO- decisao, valor trabalho.VALOR_HEROI) ja fica fora de r["insignias"] (trabalho.insignias
     # o exclui): a vitrine do site so mostra a insignia de professor de verdade, nunca o valor reservado do Heroi.
+    r["posto"] = trabalho.posto(r.get("titulos"), r["insignias"])   # o Mestre da vitrine tem todas as insignias: «Mestre dos Dados»
     r["insignias"].append({"id": "decisao", "nome": trabalho.MOTIVOS[0], "grupo": "professor", "ganhou": True, "frase": None,
                            "como": "Rara por natureza: professores de disciplinas diferentes indicaram você."})
     m = dict(r.get("missoes") or {})

@@ -35,6 +35,10 @@
   // O rótulo e o ícone dos tokens de conhecimento (o que o app chamava de "moedas"), num lugar só: trocar o
   // ícone 🪙 depois é uma linha. Nomes internos (classes CSS, rotas, campos de JSON e os códigos CREDITO-) não mudam.
   const TOKEN_ICONE = '🪙';
+  // O rótulo antes do nível («<posto> · Júnior»): o título mais alto que a pessoa tem, calculado pelo trabalho.posto (resumo.posto);
+  // sem resumo, o padrão. Fica só aqui: o topo, o posto da Liga, o brasão, o cartão para baixar e a carteira usam esta função.
+  const POSTO_PADRAO = 'Aspirante';
+  const postoDe = (r) => (r && r.posto) || POSTO_PADRAO;
   const TOKENS = 'tokens de conhecimento';   // a forma longa
   const TOKENS_CURTO = 'tokens';             // onde o espaço é curto
   // O capítulo 5 do Mapa (onde mora A Linhagem): os textos, o ícone e o nome do título que abre, num
@@ -658,7 +662,7 @@
       r ? caminhoMoedas(r) : null,
       r ? h('a', { class: 'linha-brasao', href: '#/liga' }, brasao(r.aluno, r.nivel_brasao, 30),
         h('span', { class: 'cresce' }, h('b', null, 'Seu brasão e suas insígnias'),
-          h('small', null, 'Aspirante · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + r.insignias.filter((i) => i.ganhou).length + ' de ' + r.insignias.length + ' insígnias')),
+          h('small', null, postoDe(r) + ' · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + r.insignias.filter((i) => i.ganhou).length + ' de ' + r.insignias.length + ' insígnias')),
         h('span', { class: 'botao-2' }, 'Ver ▶')) : h('p', { class: 'noar-nota' }, r ? '' : 'Carregando o seu trabalho…'));
   }
 
@@ -3690,7 +3694,7 @@
     g.fillStyle = '#3DFF8F'; g.font = '20px ' + mono; g.textAlign = 'right'; g.fillText('LIGA SUDOERS', W_ - 40, 50);
     g.textAlign = 'left';
     g.fillStyle = '#E8FFF0'; g.font = 'bold 52px ' + mono; g.fillText(r.aluno.nome, 420, 220, W_ - 460);
-    g.fillStyle = d.cor; g.font = '24px ' + sans; g.fillText('Aspirante · ' + BRASAO.niveis[d.nivel], 420, 262);
+    g.fillStyle = d.cor; g.font = '24px ' + sans; g.fillText(postoDe(r) + ' · ' + BRASAO.niveis[d.nivel], 420, 262);
     const ganhas = r.insignias.filter((i) => i.ganhou);
     [[fmt(r.total), 'tokens de conhecimento'], [String(ganhas.length), 'insígnias']].forEach(([v, t], k) => {
       g.fillStyle = '#FFE14D'; g.font = 'bold 34px ' + mono; g.fillText(v, 420 + k * 220, 330);
@@ -3728,7 +3732,7 @@
     return h('section', { class: 'secao-brasao' },
       h('div', { class: 'brasao-cabeca' }, grande,
         h('div', { class: 'cresce' }, h('p', { class: 'sobre' }, 'Seu brasão'), h('h2', { class: 'liga-h2' }, r.aluno.nome),
-          h('p', null, 'Aspirante · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias' +
+          h('p', null, postoDe(r) + ' · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias' +
             (r.resiliencia ? ' · ' + r.resiliencia + ' pontos de resiliência' : '') + '.'),
           h('p', { class: 'brasao-explica' }, 'O brasão é a sua marca na Liga Sudoers. Ele aparece no topo da tela, no cartão que você baixa para postar e vai junto na chave de entrega, para o Cogno saber quem é você. Não vale tokens nem nota: mostra quem você é e até onde já chegou.'),
           h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: abrirTroca }, 'Trocar o brasão'),
@@ -3973,7 +3977,7 @@
     const num = numeroBrasao(al);
     const ganhas = r ? r.insignias.filter((i) => i.ganhou).length : null;
     // no fork, o posto vem do registro: só o Herói validado e o aluno com título mostram um; senão, só o nome
-    const postoEl = HEROI ? h('span', { class: 'carteira-posto', hidden: true }, '') : h('span', null, 'Aspirante · ' + BRASAO.niveis[nivel]);
+    const postoEl = HEROI ? h('span', { class: 'carteira-posto', hidden: true }, '') : h('span', null, postoDe(r) + ' · ' + BRASAO.niveis[nivel]);
     if (HEROI) comEstadoFork((e) => { const t = textosFork(e).titulo; postoEl.textContent = t; postoEl.hidden = !t; });
     return h('a', { class: 'carteira', href: '#/liga', title: 'Seu brasão e suas insígnias, na página da Liga' },
       h('div', { class: 'carteira-escudo' }, brasao(al, nivel, 86)),
@@ -4220,7 +4224,7 @@
     const item = (rotulo, valor, icone, classe) => h('div', { class: 'hud-item' + (classe ? ' ' + classe : '') }, icone || null,
       h('span', null, h('small', null, rotulo), h('b', null, valor)));
     return h('div', { class: 'liga-hud', id: 'j-liga-hud', 'aria-label': 'Seu status na Liga' },
-      aluno ? item('Posto', 'Aspirante · ' + BRASAO.niveis[r.nivel_brasao], brasao(r.aluno, r.nivel_brasao, 36), 'hud-posto')
+      aluno ? item('Posto', postoDe(r) + ' · ' + BRASAO.niveis[r.nivel_brasao], brasao(r.aluno, r.nivel_brasao, 36), 'hud-posto')
         : item('Posto', 'sem identidade', h('span', { class: 'hud-vazio', 'aria-hidden': 'true' }, '?'), 'hud-posto'),
       item('Pontos de herói', m ? '⭐ ' + m.pontos + ' / ' + m.maximo : '⭐ —'),
       item('Insígnias', aluno ? r.insignias.filter((i) => i.ganhou).length + ' / ' + r.insignias.length : '—'),

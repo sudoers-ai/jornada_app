@@ -944,6 +944,11 @@ def site_aluno(nav, foto, tmp):
 
     pg.goto(url + "#/")
     inicio = tela_do_mestre()
+    # a vitrine do Mestre: o posto mostra o titulo mais alto, nunca «Aspirante · Sênior»
+    pg.evaluate("location.hash = '#/liga'")
+    expect(pg.locator(".liga-hud .hud-posto")).to_contain_text("Mestre dos Dados · Sênior")
+    pg.evaluate("location.hash = '#/'")
+    expect(pg.locator(".painel-aluno h2")).to_have_text("Olá, Mestre")
     entrar = pg.locator(".site-faixa a.site-entrar")
     expect(entrar).to_have_text("Entrar na Liga ▶")
     expect(pg.locator(".site-faixa a.whatsapp")).to_have_attribute("href", grupo)

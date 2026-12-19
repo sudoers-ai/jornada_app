@@ -931,11 +931,11 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     jornadas = {t["insignia"]: t["disciplinas"] for t in cat.get("trilhas", []) if t.get("insignia")}
     concluidas = {c["disciplina"] for c in certs if c["estado"] == "emitido"}
     liga = _liga_publica(_ler() if al else {})
-    return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
+    lista = insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas)
+    return {"aluno": al, "posto": posto(_ler().get("titulos") if al else None, lista), "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
             "resiliencia": resiliencia(bs), "pergaminho": pergaminho(bs),
-            "insignias": insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas),
-            "certificados": certs}
+            "insignias": lista, "certificados": certs}
 
 
 # -------------------------------------------------------------------- certificados
@@ -1279,6 +1279,19 @@ def _nivel_confirmado(n: Dict[str, Any]) -> bool:
 def tem_titulo(titulo: str) -> bool:
     """O aluno cadastrado tem este titulo da Liga? (a lista "titulos" do estado dele; nada a escreve ainda)"""
     return bool(aluno()) and titulo in (_ler().get("titulos") or [])
+
+
+POSTO_PADRAO = "Aspirante"
+
+
+def posto(titulos: Optional[List[str]], insignias: Optional[List[Dict[str, Any]]]) -> str:
+    """O rotulo antes do nivel («<posto> · Júnior»), num lugar so: o titulo mais alto que o aluno tem. «Guardião da Linhagem»
+    (TITULO_LINHAGEM, hoje ninguem), depois «Mestre dos Dados» (a insignia INSIGNIA_MESTRE, a de id mestre_dados, ganha), senao «Aspirante»."""
+    if TITULO_LINHAGEM in (titulos or []):
+        return TITULO_LINHAGEM
+    if any(i.get("id") == "mestre_dados" and i.get("ganhou") for i in insignias or []):
+        return "Mestre dos Dados"
+    return POSTO_PADRAO
 
 
 def linhagem_liberada() -> bool:

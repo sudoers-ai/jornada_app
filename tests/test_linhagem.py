@@ -114,6 +114,35 @@ class Acesso(Base):
         self.assertFalse(trabalho.linhagem_liberada())
 
 
+class Posto(Base):
+    """O rotulo antes do nivel: o titulo mais alto que a pessoa tem (trabalho.posto), no app e na vitrine do site."""
+
+    def test_funcao_unica(self):
+        mestre = [{"id": "mestre_dados", "ganhou": True}]
+        self.assertEqual(trabalho.posto(None, []), "Aspirante")
+        self.assertEqual(trabalho.posto([], [{"id": "mestre_dados", "ganhou": False}]), "Aspirante")
+        self.assertEqual(trabalho.posto([], mestre), "Mestre dos Dados")
+        self.assertEqual(trabalho.posto([trabalho.TITULO_LINHAGEM], []), "Guardião da Linhagem")
+        self.assertEqual(trabalho.posto([trabalho.TITULO_LINHAGEM], mestre), "Guardião da Linhagem")   # o mais alto vence
+
+    def test_resumo_do_aluno(self):
+        pasta = lambda i: self.raiz / "casa" / i  # noqa: E731
+        self.assertEqual(trabalho.resumo(disciplinas.carregar_catalogo(), pasta, DIA)["posto"], "Aspirante")
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", trabalho.INSIGNIA_MESTRE), DIA)
+        self.assertEqual(trabalho.resumo(disciplinas.carregar_catalogo(), pasta, DIA)["posto"], "Mestre dos Dados")
+        self.dar_titulo()
+        self.assertEqual(trabalho.resumo(disciplinas.carregar_catalogo(), pasta, DIA)["posto"], "Guardião da Linhagem")
+
+    def test_vitrine_do_mestre_mostra_mestre_dos_dados(self):
+        saida = self.site()
+        trab = json.loads((saida / "dados" / "trabalho.json").read_text(encoding="utf-8"))
+        self.assertEqual(trab["posto"], "Mestre dos Dados")
+
+    def test_app_usa_so_a_funcao_do_posto(self):
+        self.assertEqual(APP_JS.count("const postoDe = (r) => (r && r.posto) || POSTO_PADRAO;"), 1)
+        self.assertEqual(APP_JS.count("const POSTO_PADRAO = 'Aspirante';"), 1)
+
+
 class Http(Base):
     def setUp(self):
         super().setUp()
@@ -211,7 +240,8 @@ class Cartao(unittest.TestCase):
         for velho in ("'Guardião · ' + BRASAO", "'Guardião da Liga Sudoers", "Todo Guardião começa", "brasão de Guardião",
                       "Carteira de Guardião", "número de Guardião", "código de Guardião", "cada Guardião"):
             self.assertNotIn(velho, APP_JS, velho)
-        self.assertEqual(APP_JS.count("'Aspirante · ' + BRASAO.niveis["), 5)
+        self.assertNotIn("'Aspirante · '", APP_JS)   # o rotulo vem de postoDe (resumo.posto), num lugar so
+        self.assertEqual(APP_JS.count("postoDe(r) + ' · ' + BRASAO.niveis["), 5)
         for novo in ("Todo Aspirante começa na superfície", "Seu brasão de Aspirante", "Aspirante da Liga Sudoers",
                      "Carteira de Aspirante", "cada Aspirante precisa descobrir"):
             self.assertIn(novo, APP_JS, novo)
