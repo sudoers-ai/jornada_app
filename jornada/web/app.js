@@ -39,16 +39,19 @@
   // sem resumo, o padrão. Fica só aqui: o topo, o posto da Liga, o brasão, o cartão para baixar e a carteira usam esta função.
   const POSTO_PADRAO = 'Aspirante';
   const postoDe = (r) => (r && r.posto) || POSTO_PADRAO;
+  // O número do capítulo do Mapa que a pessoa vê: o mesmo da Cronologia (1 «O mundo comum» … 5 «O retorno com o elixir»). O índice interno
+  // (t.cap, o id 'cap0' da aba guardada e o campo "modulo" do catálogo, que o Cogno usa) continua de 0 a 4: só a exibição ganha 1.
+  const numeroCap = (t) => t.cap + 1;
   const TOKENS = 'tokens de conhecimento';   // a forma longa
   const TOKENS_CURTO = 'tokens';             // onde o espaço é curto
-  // O capítulo 5 do Mapa (onde mora A Linhagem): os textos, o ícone e o nome do título que abre, num
+  // O capítulo 6 do Mapa (onde mora A Linhagem; o interruptor segue CAPITULO5_ABERTO): os textos, o ícone e o nome do título que abre, num
   // lugar só. O interruptor é CAPITULO5_ABERTO, no trabalho.py (o servidor e o gerador do site dizem em inicio.linhagem se abre).
   const CAP5 = {
-    rota: '#/capitulo5',
+    rota: '#/capitulo6',
     guardioes: 'Guardiões',           // o nome do título (Mestre dos Dados) que abre; pode mudar
     icone: '⛔',                      // bloqueado por falta de permissão
     iconeLiberado: '✔',
-    capitulo: 'Capítulo 5',
+    capitulo: 'Capítulo 6',
     titulo: 'O final — e agora?',
     linhagem: 'A Linhagem',
     negado: () => 'sem permissão — somente ' + CAP5.guardioes,   // a saída de terminal, em monoespaçada
@@ -143,7 +146,7 @@
     if (resto === 'evoluir') return { tela: 'evoluir' };
     if (resto === 'moedas' || resto === 'tokens') return { tela: 'moedas' };
     if (resto === 'cronologia') return { tela: 'cronologia' };
-    if (resto === CAP5.rota.slice(2)) return { tela: 'capitulo5' };
+    if (resto === CAP5.rota.slice(2)) return { tela: 'capitulo6' };
     if (resto === 'mapa') return { tela: 'mapa' };
     if (resto.startsWith('mapa/')) return { tela: 'mapa', curso: dec(resto.slice(5)) };
     if (resto === 'como') return { tela: 'como' };
@@ -878,9 +881,9 @@
       return h('section', { class: 'trilha jornada-painel' + (mapa ? ' mapa-painel' : ''), id: 'jornada-' + t.id, role: 'tabpanel', 'aria-labelledby': 'aba-jornada-' + t.id,
         style: '--cor:' + (mapa ? 'var(--destaque)' : (COR_JORNADA[t.id] || 'var(--destaque)')) },
         h('div', { class: 'jornada-destaque' },
-          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, mapa ? String(t.cap) : (ICONE_JORNADA[t.id] || '◆')),
+          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, mapa ? String(numeroCap(t)) : (ICONE_JORNADA[t.id] || '◆')),
           h('div', { class: 'jornada-texto' },
-            h('small', { class: 'jornada-rotulo' }, mapa ? 'Capítulo ' + t.cap + ' do Mapa' : t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
+            h('small', { class: 'jornada-rotulo' }, mapa ? 'Capítulo ' + numeroCap(t) + ' do Mapa' : t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
             h('h2', null, t.titulo),
             h('p', null, t.descricao),
             h('div', { class: 'jornada-numeros' }, numeros.map((n) => h('span', null, n))),
@@ -896,7 +899,7 @@
       abas.append(h('button', { type: 'button', role: 'tab', class: 'jornadas-aba' + (mapa ? ' mapa-aba' : ''), id: 'aba-jornada-' + t.id, 'data-jornada': t.id, 'aria-controls': 'jornada-' + t.id,
         style: '--cor:' + (mapa ? 'var(--destaque)' : (COR_JORNADA[t.id] || 'var(--destaque)')),
         onclick: () => { aberta = t.id; memoria.gravar(chave, t.id); pintar(); } },
-        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone' + (mapa ? ' mapa-aba-num' : ''), 'aria-hidden': 'true' }, mapa ? String(t.cap) : (ICONE_JORNADA[t.id] || '◆')),
+        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone' + (mapa ? ' mapa-aba-num' : ''), 'aria-hidden': 'true' }, mapa ? String(numeroCap(t)) : (ICONE_JORNADA[t.id] || '◆')),
         h('span', null, h('b', null, mapa ? t.titulo : t.titulo.replace(/^Jornada /, '')), h('small', null, itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas')))));
     }
     pintar();
@@ -2731,7 +2734,7 @@
     try { g.drawImage(await img(svgTexto(b.cor, b.emblema, b.nivel, b.ini)), x0, 432, 86, 106); } catch { /* sem o brasao, a imagem continua */ }
     g.fillStyle = '#E8FFF0'; g.font = 'bold 32px ' + sans;
     g.fillText(linhasQueCabem(g, p.aluno.nome, largura - 110, 1)[0], x0 + 108, 482);
-    g.fillStyle = b.cor; g.font = '22px ' + sans; g.fillText('Aspirante da Liga Sudoers', x0 + 108, 516);
+    g.fillStyle = b.cor; g.font = '22px ' + sans; g.fillText(postoDe(r) + ' da Liga Sudoers', x0 + 108, 516);
     const codigo = r && r.missoes && r.missoes.codigo;
     if (codigo) {
       g.fillStyle = '#78AA8C'; g.font = '18px ' + mono; g.textAlign = 'right';
@@ -4168,7 +4171,7 @@
     g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText('Certificamos que', W_ / 2, 262);
     g.fillStyle = '#E8FFF0'; g.font = 'bold 56px ' + sans; g.fillText(linhasQueCabem(g, r.aluno.nome, W_ - 240, 1)[0], W_ / 2, 334);
     const b = dadosBrasao(r.aluno, r.nivel_brasao);
-    g.fillStyle = b.cor; g.font = '26px ' + mono; g.fillText('Aspirante da Liga Sudoers · ' + codigoDoAluno(), W_ / 2, 380);
+    g.fillStyle = b.cor; g.font = '26px ' + mono; g.fillText(postoDe(r) + ' da Liga Sudoers · ' + codigoDoAluno(), W_ / 2, 380);
     g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText(c.mestre ? 'recebeu o título de' : 'concluiu a trilha completa da disciplina', W_ / 2, 442);
     g.fillStyle = c.mestre ? '#FFD166' : '#3DFF8F'; g.font = 'bold ' + (c.mestre ? 54 : 44) + 'px ' + mono;
     if (c.mestre) { g.shadowColor = 'rgba(255, 209, 102, .7)'; g.shadowBlur = 22; }
@@ -5131,7 +5134,7 @@
   ];
   const CRONOLOGIA_ITENS = CRONOLOGIA.reduce((n, c) => n + c.itens.length, 0);
 
-  /** O cartão do capítulo 5 (no fim da Cronologia e no Mapa): apagado, em tom de bloqueio e sem clique para quem não tem permissão
+  /** O cartão do capítulo 6 (no topo da Cronologia, o prólogo, e no Mapa): apagado, em tom de bloqueio e sem clique para quem não tem permissão
    *  (é sempre assim com o interruptor desligado); para o Mestre dos Dados, com o capítulo ligado, vira o link da página. */
   function cartaoCapitulo5(titulo, rotulo, classe) {
     const liberado = !!(E.inicio && E.inicio.linhagem && E.inicio.linhagem.liberada);
@@ -5146,12 +5149,12 @@
       : h('div', { class: cls, role: 'note', 'aria-disabled': 'true' }, corpo);
   }
 
-  /** A página do capítulo 5: as 5 Eras da Linhagem, lidas do servidor (linhagem.json) só quando a pessoa pode abrir. */
+  /** A página do capítulo 6: as 5 Eras da Linhagem, lidas do servidor (linhagem.json) só quando a pessoa pode abrir. */
   async function renderCapitulo5() {
     if (!(E.inicio && E.inicio.linhagem && E.inicio.linhagem.liberada)) { location.hash = '#/'; return; }
     let dados;
     try { dados = await api('GET', 'linhagem'); } catch { location.hash = '#/'; return; }
-    if (E.rota.tela !== 'capitulo5') return;
+    if (E.rota.tela !== 'capitulo6') return;
     document.title = CAP5.titulo + ' · Jornada';
     $('j-lateral').hidden = true;
     $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, CAP5.titulo));
@@ -5212,8 +5215,7 @@
       h('h2', { class: 'crono-fecho-titulo' }, 'O Cogno, o Oráculo da Liga'),
       h('p', null, 'Toda jornada do herói tem um mentor. Tudo o que veio antes cabe num guia: uma inteligência artificial feita pela Sudoers em 2026, que atende no grupo da Liga, confere cada passo da sua jornada e, no fim, reconhece o novo Mestre dos Dados. A próxima etapa é sua.'),
       h('a', { class: 'botao', href: '#/liga/oraculo', style: 'text-decoration:none' }, 'Conhecer o Oráculo ▶'));
-    const raiz = h('div', { class: 'trabalho cronologia', dataset: { marcos: String(CRONOLOGIA_ITENS), capitulos: String(CRONOLOGIA.length) } }, topo, marcos, fecho,
-      cartaoCapitulo5(CAP5.linhagem, null, 'c5-linhagem'), criador());
+    const raiz = h('div', { class: 'trabalho cronologia', dataset: { marcos: String(CRONOLOGIA_ITENS), capitulos: String(CRONOLOGIA.length) } }, topo, cartaoCapitulo5(CAP5.linhagem, null, 'c5-linhagem'), marcos, fecho, criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
@@ -5259,7 +5261,7 @@
   const FRASE_ORDEM = 'A ordem é uma sugestão: você pode abrir qualquer curso. Só o Primeiros Passos vem antes de todos, porque é ele que instala a Jornada.';
 
   // Os capítulos do Mapa (a jornada do herói). O conteúdo é a mesma trilha da visão por perfis, só agrupada
-  // por capítulo: o 0 são os gratuitos (a trilha Fundamentos); de 1 a 4, os cursos pelo módulo do programa.
+  // por capítulo: o índice 0 (que a tela mostra como Capítulo 1) são os gratuitos (a trilha Fundamentos); de 1 a 4 (telas 2 a 5), os cursos pelo módulo do programa.
   const MAPA_CAPITULOS = [
     { titulo: 'O mundo comum', descricao: 'Os cursos gratuitos, por onde todo mundo começa — antes do chamado.', gratuito: true },
     { titulo: 'O chamado', descricao: 'Módulo 1: os primeiros passos de cada carreira, do dado ao primeiro resultado.', modulos: [1] },
@@ -5450,7 +5452,7 @@
     else if (E.rota.tela === 'entrar') renderEntrar();
     else if (E.rota.tela === 'heroi') renderCertificadoHeroi();
     else if (E.rota.tela === 'cronologia') renderCronologia();
-    else if (E.rota.tela === 'capitulo5') renderCapitulo5();
+    else if (E.rota.tela === 'capitulo6') renderCapitulo5();
     else if (E.rota.tela === 'mapa') renderMapa(E.rota);
     else if (E.rota.tela === 'como') renderComo();
     else if (E.rota.tela === 'herois') renderHerois(E.rota);

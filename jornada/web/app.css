@@ -1562,6 +1562,7 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
 .c5-cartao { display: block; position: relative; overflow: hidden; margin: 26px auto 8px; max-width: 720px; padding: 18px 22px;
   border: 1px solid var(--linha); border-radius: var(--raio); text-align: left; text-decoration: none; font-family: var(--mono); }
 .c5-cartao.c5-mapa { margin-top: 30px; max-width: none; }
+.cronologia > .c5-linhagem { margin: 4px auto 34px; }   /* o prólogo, no topo da Cronologia, antes do Capítulo 1 */
 .c5-titulo { display: block; font: 700 1.2rem var(--mono); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .c5-saida { display: block; margin-top: 8px; padding: 0; background: none; font: 500 13px var(--mono); overflow-wrap: anywhere; }
 .c5-saida::before { content: "$ "; opacity: .6; }

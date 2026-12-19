@@ -9,6 +9,7 @@ import datetime as dt
 import http.client
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -219,7 +220,7 @@ class Cartao(unittest.TestCase):
     def test_constantes_num_lugar_so(self):
         ini = APP_JS.index("const CAP5 = {")
         bloco = APP_JS[ini:APP_JS.index("};", ini)]
-        for trecho in ("icone: '⛔'", "guardioes: 'Guardiões'", "capitulo: 'Capítulo 5'", "titulo: 'O final — e agora?'",
+        for trecho in ("icone: '⛔'", "guardioes: 'Guardiões'", "capitulo: 'Capítulo 6'", "titulo: 'O final — e agora?'",
                        "linhagem: 'A Linhagem'", "negado: () => 'sem permissão — somente ' + CAP5.guardioes"):
             self.assertEqual(bloco.count(trecho), 1, trecho)
         for solto in ("O final — e agora?", "sem permissão"):
@@ -228,7 +229,7 @@ class Cartao(unittest.TestCase):
 
     def test_sem_em_breve_e_sem_cadeado_no_cartao(self):
         ini = APP_JS.index("function cartaoCapitulo5")
-        fim = APP_JS.index("A página do capítulo 5", ini)
+        fim = APP_JS.index("A página do capítulo 6", ini)
         bloco = APP_JS[ini:fim].lower()
         self.assertNotIn("em breve", bloco)
         self.assertNotIn("🔒", bloco)
@@ -242,8 +243,7 @@ class Cartao(unittest.TestCase):
             self.assertNotIn(velho, APP_JS, velho)
         self.assertNotIn("'Aspirante · '", APP_JS)   # o rotulo vem de postoDe (resumo.posto), num lugar so
         self.assertEqual(APP_JS.count("postoDe(r) + ' · ' + BRASAO.niveis["), 5)
-        for novo in ("Todo Aspirante começa na superfície", "Seu brasão de Aspirante", "Aspirante da Liga Sudoers",
-                     "Carteira de Aspirante", "cada Aspirante precisa descobrir"):
+        for novo in ("Todo Aspirante começa na superfície", "Seu brasão de Aspirante", "Carteira de Aspirante", "cada Aspirante precisa descobrir"):
             self.assertIn(novo, APP_JS, novo)
         # ficam: a campanha, a central e os mandamentos do Guardiao
         for fica in ("Procuram-se novos Guardiões", "central dos Guardiões", "mandamento do Guardião", "8 mandamentos do Guardião"):
@@ -258,6 +258,27 @@ class Cartao(unittest.TestCase):
         self.assertIn("mandamentos do Guardião", como)   # fica
         self.assertNotIn("precisa já ser Guardião", APP_JS)
         self.assertIn("como Aspirante (de Iniciante em diante)", APP_JS)
+
+    def test_certificado_e_cartao_de_curso_usam_o_posto(self):
+        self.assertNotIn("'Aspirante da Liga Sudoers", APP_JS)
+        self.assertEqual(APP_JS.count("postoDe(r) + ' da Liga Sudoers"), 2)   # o cartao do curso e o certificado
+
+    def test_mapa_numera_como_a_cronologia(self):
+        """Da tela, o Mapa vai de 1 a 5 (a Cronologia); o indice interno e o campo modulo do catalogo continuam de 0."""
+        self.assertIn("const numeroCap = (t) => t.cap + 1;", APP_JS)
+        self.assertEqual(APP_JS.count("numeroCap(t)"), 3)    # o rotulo, o icone do painel e o numero da aba
+        self.assertNotIn("'Capítulo ' + t.cap", APP_JS)
+        self.assertNotIn("String(t.cap)", APP_JS)
+        self.assertIn("t: { id: 'cap' + i, cap: i,", APP_JS)   # o id guardado no navegador nao muda
+        ini = APP_JS.index("const MAPA_CAPITULOS = [")
+        titulos = re.findall(r"\{ titulo: '([^']+)'", APP_JS[ini:APP_JS.index("];", ini)])
+        cron = re.findall(r"capitulo: 'Capítulo \d', titulo: '([^']+)'", APP_JS)
+        self.assertEqual(titulos, cron)    # o mesmo titulo para o mesmo numero
+        self.assertEqual(titulos, ["O mundo comum", "O chamado", "As provações", "O caminho de volta", "O retorno com o elixir"])
+        self.assertIn("rota: '#/capitulo6'", APP_JS)
+
+    def test_cartao_da_linhagem_fica_no_topo_da_cronologia(self):
+        self.assertIn("topo, cartaoCapitulo5(CAP5.linhagem, null, 'c5-linhagem'), marcos, fecho, criador()", APP_JS)
 
     def test_a_cronologia_do_dono_nao_mudou(self):
         self.assertIn("{ capitulo: 'Capítulo 5', titulo: 'O retorno com o elixir', periodo: '2026'", APP_JS)
