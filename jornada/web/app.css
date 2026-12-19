@@ -1557,3 +1557,42 @@ a.heroi-card-link:hover { background: var(--destaque-fundo); }
 .curriculo .cur-lista li { margin: 4px 0; line-height: 1.45; }
 .curriculo .cur-alem { margin: 14px 0 4px; font: 700 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ouro); }
 .curriculo .cur-link { margin: 12px 0 0; }
+
+/* O capítulo 5 (e A Linhagem): o cartão fica à vista, mas bloqueado por falta de permissão, como a saída de um terminal. */
+.c5-cartao { display: block; position: relative; overflow: hidden; margin: 26px auto 8px; max-width: 720px; padding: 18px 22px;
+  border: 1px solid var(--linha); border-radius: var(--raio); text-align: left; text-decoration: none; font-family: var(--mono); }
+.c5-cartao.c5-mapa { margin-top: 30px; max-width: none; }
+.c5-titulo { display: block; font: 700 1.2rem var(--mono); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.c5-saida { display: block; margin-top: 8px; padding: 0; background: none; font: 500 13px var(--mono); overflow-wrap: anywhere; }
+.c5-saida::before { content: "$ "; opacity: .6; }
+.c5-cartao.bloqueado { cursor: not-allowed; user-select: none; border: 1px dashed rgba(255, 123, 114, .5);
+  background: linear-gradient(180deg, var(--erro-fundo), rgba(255, 123, 114, .03)); color: var(--erro); opacity: .82; }
+.c5-cartao.bloqueado .c5-titulo { color: var(--erro); text-shadow: 0 0 10px rgba(255, 123, 114, .35); }
+.c5-cartao.bloqueado .c5-saida { color: #d98d86; }
+.c5-cartao.liberado { border-color: var(--destaque-2); background: var(--destaque-fundo); color: var(--destaque); cursor: pointer; }
+.c5-cartao.liberado .c5-titulo { color: var(--destaque); text-shadow: var(--brilho); }
+.c5-cartao.liberado .c5-saida { color: var(--tinta-2); }
+.c5-cartao.liberado:hover { box-shadow: var(--brilho); }
+/* o efeito, bem leve: uma varredura que desce devagar e, de tempos em tempos, um deslize de 1 a 2 px no título, em vermelho e ciano */
+.c5-cartao.bloqueado::after { content: ""; position: absolute; left: 0; right: 0; top: -40%; height: 36%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(255, 123, 114, .10), transparent); animation: c5-varredura 7s linear infinite; }
+.c5-cartao.bloqueado .c5-texto { position: relative; display: inline; }
+.c5-cartao.bloqueado .c5-texto::before, .c5-cartao.bloqueado .c5-texto::after { content: attr(data-texto); position: absolute; left: 0; top: 0;
+  width: 100%; opacity: 0; pointer-events: none; }
+.c5-cartao.bloqueado .c5-texto::before { color: #3dd8ff; animation: c5-glitch-a 7s steps(1, end) infinite; }
+.c5-cartao.bloqueado .c5-texto::after { color: #ff5cc8; animation: c5-glitch-b 7s steps(1, end) infinite; }
+@keyframes c5-varredura { 0% { top: -40%; } 60%, 100% { top: 110%; } }
+@keyframes c5-glitch-a { 0%, 62%, 66%, 100% { opacity: 0; transform: none; } 63% { opacity: .55; transform: translate(-2px, 0); clip-path: inset(0 0 55% 0); } 64% { opacity: .55; transform: translate(1px, 0); clip-path: inset(45% 0 0 0); } }
+@keyframes c5-glitch-b { 0%, 62%, 66%, 100% { opacity: 0; transform: none; } 63% { opacity: .5; transform: translate(2px, 0); clip-path: inset(50% 0 0 0); } 64% { opacity: .5; transform: translate(-1px, 0); clip-path: inset(0 0 50% 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .c5-cartao.bloqueado::after, .c5-cartao.bloqueado .c5-texto::before, .c5-cartao.bloqueado .c5-texto::after { animation: none; display: none; }
+}
+@media (max-width: 560px) { .c5-cartao { padding: 16px 16px; } .c5-titulo { font-size: 1.05rem; } .c5-saida { font-size: 12.5px; } }
+/* a página do capítulo 5: as Eras da Linhagem, com o selo de cada item (lenda ou documentado) */
+.linhagem-texto { margin: 6px 0 0; font-size: 14px; color: var(--tinta-2); line-height: 1.55; }
+.linhagem-selo { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 999px; font: 600 11px var(--mono); letter-spacing: .04em; }
+.linhagem-item.lenda .linhagem-selo { border: 1px dashed var(--alerta); color: var(--alerta); background: var(--alerta-fundo); font-style: italic; }
+.linhagem-item.historia .linhagem-selo { border: 1px solid var(--destaque-2); color: var(--destaque); background: var(--destaque-fundo); }
+.linhagem-continua { list-style: none; padding: 30px 0 0 34px; margin: 0; }
+.linhagem-continua a { font: 600 13px var(--mono); color: var(--tinta-3); text-decoration: none; letter-spacing: .04em; }
+.linhagem-continua a:hover { color: var(--destaque); }

@@ -328,7 +328,12 @@ class Tratador(BaseHTTPRequestHandler):
                 "artigos": cat.get("artigos"),
                 "progresso": estado.ler()["disciplinas"],
                 "aluno": trabalho.aluno_publico(),
+                "linhagem": {"liberada": trabalho.linhagem_liberada()},
             })
+        elif p == ["linhagem"] and metodo == "GET":
+            if not trabalho.linhagem_liberada():
+                raise Erro(404, "nao encontrado")
+            self._json(trabalho.linhagem_dados())
         elif p[:1] == ["trabalho"]:
             try:
                 self._trabalho(metodo, p[1:])

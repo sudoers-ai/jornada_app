@@ -84,6 +84,7 @@ navegador e o Cogno precisam bater:
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
 | `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) e `mapa_em_breve.json` (os cartões «em breve» do Mapa) |
 | `jornada/videos.py`, `videos.json` | os shorts e artigos por etapa e por chamado (ver «Os vídeos do roteiro e a dica de apoio») |
+| `jornada/linhagem.json` | a estrutura das 5 Eras de A Linhagem (capítulo 5 do Mapa): títulos fixos, texto vazio, itens `lenda` ou `historia`; só sai para quem pode abrir |
 | `catalogo.json` | as disciplinas (cada uma com um campo `jornada` opcional, a vitrine do Mapa da Jornada), as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
 | `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
 | `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
@@ -170,6 +171,19 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
 - O grupo da Liga no WhatsApp (`GRUPO_WHATSAPP` no `app.js`) aparece na faixa do site, no destaque de Primeiros passos
   e no convite "Entrar na Liga" da Jornada instalada. Ele é o chat do Cogno, onde o aluno pega os códigos de abertura e
   entrega a chave: cada "chat do Cogno" na tela é um link para ele (`chatCogno()` e `comChat()`).
+
+## O capítulo 5 do Mapa e A Linhagem (só a estrutura)
+
+- O cartão «⛔ Capítulo 5 — O final — e agora?» fica depois dos capítulos do Mapa (`#/` e `#/mapa`) e «⛔ A Linhagem» no fim da Cronologia, no app e no
+  site, sempre com «sem permissão — somente Guardiões»: apagado, sem clique, com uma varredura e um deslize leves no título (desligados com
+  `prefers-reduced-motion`). Textos, ícone e o nome «Guardiões» ficam em `CAP5`, no `app.js`, num lugar só. A Cronologia do dono (o «Capítulo 5: O retorno com o elixir») não muda.
+- **O interruptor é `CAPITULO5_ABERTO`, no `trabalho.py` (False).** Ligado, a página `#/capitulo5` («O final — e agora?», as 5 Eras) abre só para quem tem o
+  título `TITULO_LINHAGEM` («Guardião da Linhagem», a única regra de acesso). Ninguém o tem hoje: ele não está no contrato com o Cogno (`TITULOS`, `CERT-`, `BRASAO-`),
+  que se combina depois; até lá `tem_titulo` lê a lista `titulos` do estado do aluno, que nada escreve. O servidor diz em `/api/inicio` (`linhagem.liberada`) se abre e só
+  entrega `/api/linhagem` a quem abre; o gerador do site faz o mesmo e só escreve `dados/linhagem.json` quando abre (o site não tem o título: fica trancado).
+- Sem texto de história aqui: o `linhagem.json` traz os títulos das Eras, `texto` vazio e `itens` vazios. Cada item é `{"tipo": "lenda" | "historia", "texto": …}`; o selo é
+  «diz a árvore que...» (lenda) ou «documentado» (historia), e «continua na Jornada ▼» liga a Era 4 à Cronologia.
+- O aluno é **Aspirante** (posto, carteira, certificado de curso, cartão para baixar); «Guardião» é conquista rara. Ficam: «Procuram-se novos Guardiões», a central, os mandamentos do Guardião e os títulos do contrato.
 
 ## O Mapa da Jornada e "Como a Jornada funciona"
 

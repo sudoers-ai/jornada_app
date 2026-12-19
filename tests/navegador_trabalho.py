@@ -488,7 +488,7 @@ def main(fotos=None):
         pg.get_by_role("link", name="Conhecer a Liga ▶").click()
         expect(pg.locator(".liga h1")).to_have_text("Procuram-se novos Guardiões")
         # a central: o HUD e as salas em abas; quem tem cadastro comeca pela Identidade
-        expect(pg.locator(".liga-hud")).to_contain_text("Guardião · Iniciante")
+        expect(pg.locator(".liga-hud")).to_contain_text("Aspirante · Iniciante")
         expect(pg.get_by_role("tab", name=re.compile("Identidade"))).to_have_attribute("aria-selected", "true")
         expect(pg.locator(".secao-brasao")).to_contain_text("Ana Souza")
         expect(pg.locator(".brasao-niveis li.atual")).to_contain_text("Iniciante")  # o Junior ainda nao fechou
@@ -658,8 +658,24 @@ def main(fotos=None):
         expect(pg.locator(".crono-marco").last.locator(".crono-titulo")).to_have_text("A Jornada ganha casa")
         expect(pg.locator(".crono-fecho a")).to_have_attribute("href", "#/liga/oraculo")
         foto(pg, "cronologia")
+        # o capítulo 5 (trabalho.CAPITULO5_ABERTO desligado): o cartão no fim da Cronologia aparece, bloqueado e sem link
+        cartao_c5 = pg.locator(".cronologia .c5-linhagem")
+        expect(cartao_c5.locator(".c5-titulo")).to_have_text("⛔ A Linhagem")
+        expect(cartao_c5.locator(".c5-saida")).to_have_text("sem permissão — somente Guardiões")
+        expect(pg.locator("a.c5-cartao")).to_have_count(0)
+        expect(cartao_c5).to_have_attribute("aria-disabled", "true")
+        assert "em breve" not in cartao_c5.inner_text().lower() and "🔒" not in cartao_c5.inner_text()
+        expect(pg.locator(".crono-capitulo")).to_have_count(5)   # a Cronologia do dono segue igual
+        cartao_c5.scroll_into_view_if_needed()
+        foto(pg, "cronologia-cartao-linhagem")
+        pg.goto(url.split("?")[0] + "#/capitulo5")             # fechada: nem o endereço abre a página
+        pg.wait_for_timeout(500)
+        expect(pg.locator(".linhagem")).to_have_count(0)
         # O Mapa da Jornada: os capítulos em abas, com os mesmos cartões da trilha (nunca o visual antigo de obstáculo)
         pg.goto(url.split("?")[0] + "#/mapa")
+        expect(pg.locator(".mapa .c5-mapa .c5-titulo")).to_have_text("⛔ Capítulo 5 — O final — e agora?")
+        expect(pg.locator(".mapa .c5-mapa .c5-saida")).to_have_text("sem permissão — somente Guardiões")
+        expect(pg.locator("a.c5-cartao")).to_have_count(0)
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
         expect(pg.locator(".mapa-ordem")).to_contain_text("A ordem é uma sugestão")
         assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 34   # 11 + os 23 cursos da Fase 3 liberados no catalogo
@@ -1032,6 +1048,13 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".crono-marco").last.locator(".crono-titulo")).to_have_text("A Jornada ganha casa")
     expect(pg.locator(".crono-fecho a")).to_have_attribute("href", "#/liga/oraculo")
     foto(pg, "site-cronologia")
+    expect(pg.locator(".cronologia .c5-linhagem .c5-saida")).to_have_text("sem permissão — somente Guardiões")
+    expect(pg.locator("a.c5-cartao")).to_have_count(0)
+    pg.evaluate("location.hash = '#/capitulo5'")
+    pg.wait_for_timeout(500)
+    expect(pg.locator(".linhagem")).to_have_count(0)
+    pg.evaluate("location.hash = '#/mapa'")
+    expect(pg.locator(".mapa .c5-mapa .c5-titulo")).to_have_text("⛔ Capítulo 5 — O final — e agora?")
     # o link na pagina inicial do site e na sala A saga da Liga
     pg.evaluate("location.hash = '#/'")
     expect(pg.locator(".inicio-crono a")).to_have_attribute("href", "#/cronologia")

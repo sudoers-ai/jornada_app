@@ -1,0 +1,222 @@
+"""O capitulo 5 do Mapa («O final — e agora?») e A Linhagem: so a estrutura, atras do interruptor trabalho.CAPITULO5_ABERTO.
+
+    python3 -m unittest tests.test_linhagem
+
+O cartao aparece trancado para todos; a pagina e os dados so saem para o Mestre dos Dados com o interruptor ligado.
+O texto de exemplo vive so aqui e nas fotos: o jornada/linhagem.json nunca o tem.
+"""
+import datetime as dt
+import http.client
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+sys.path.insert(0, str(AQUI.parent))
+
+import cogno_teste  # noqa: E402
+import disciplina_teste  # noqa: E402
+from jornada import caminhos, disciplinas, servidor, site, trabalho  # noqa: E402
+
+EMAIL = "ana.souza@email.com"
+DIA = dt.datetime(2026, 12, 20, 10, 0, 0)
+ERAS = ["Era 0 — Os Registros Antigos", "Era 1 — Os Reinos e os Mares", "Era 2 — A Travessia",
+        "Era 3 — O Novo Mundo", "Era 4 — A Era Digital"]
+APP_JS = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        raiz = Path(self._tmp.name).resolve()
+        cat_arq = disciplina_teste.catalogo(caminhos.CATALOGO, raiz / "catalogo.json")
+        for nome, valor in (("JORNADA_HOME", raiz / "casa"), ("JORNADA_CONFIG", raiz / "cfg"), ("JORNADA_CATALOGO", cat_arq)):
+            antigo = os.environ.get(nome)
+            os.environ[nome] = str(valor)
+            self.addCleanup(self._restaurar, nome, antigo)
+        disciplina_teste.criar(raiz / "casa")
+        self.raiz = raiz
+        self.cogno = cogno_teste.Cogno()
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        antigo = trabalho.CAPITULO5_ABERTO
+        self.addCleanup(setattr, trabalho, "CAPITULO5_ABERTO", antigo)
+
+    @staticmethod
+    def _restaurar(nome, antigo):
+        os.environ.pop(nome, None)
+        if antigo is not None:
+            os.environ[nome] = antigo
+
+    def dar_titulo(self, titulo=trabalho.TITULO_LINHAGEM):
+        """Ninguem tem o titulo ainda (nao esta no contrato com o Cogno): o teste o poe direto no estado do aluno."""
+        d = trabalho._ler()
+        d["titulos"] = [titulo]
+        trabalho._gravar(d)
+
+    def site(self, heroi=None):
+        saida = self.raiz / "site"
+        fontes = self.raiz / "fontes"
+        fontes.mkdir(exist_ok=True)
+        mestre = {"aluno": {"nome": "Mestre de Teste", "brasao": {"emblema": 0, "cor": 0}, "desde": "2026-02-01T10:00:00",
+                            "codigo": cogno_teste.codigo_heroi("mestre.teste@email.com")}, "certificados": [], "resiliencia": 0}
+        site.gerar(saida, fontes, mestre, heroi)
+        return saida
+
+
+class Dados(unittest.TestCase):
+    def test_cinco_eras_de_titulo_fixo_e_sem_texto(self):
+        d = trabalho.linhagem_dados()
+        self.assertEqual([e["titulo"] for e in d["eras"]], ERAS)
+        for e in d["eras"]:
+            self.assertEqual((e["texto"], e["itens"]), ("", []))   # a estrutura: o texto vem depois, de outra pessoa
+        self.assertEqual(d["selos"], {"lenda": "diz a árvore que...", "historia": "documentado"})
+        self.assertEqual(d["continua"], "continua na Jornada ▼")
+
+    def test_texto_de_exemplo_nunca_entra_no_json(self):
+        bruto = caminhos.LINHAGEM.read_text(encoding="utf-8")
+        self.assertNotIn("texto de exemplo", bruto)
+
+    def test_interruptor_nasce_desligado(self):
+        self.assertIs(trabalho.CAPITULO5_ABERTO, False)
+
+
+class Acesso(Base):
+    def test_titulo_da_regra_e_uma_constante(self):
+        self.assertEqual(trabalho.TITULO_LINHAGEM, "Guardião da Linhagem")
+        self.assertNotIn(trabalho.TITULO_LINHAGEM, trabalho.TITULOS)   # fora do contrato com o Cogno, por enquanto
+
+    def test_ninguem_tem_o_titulo_hoje(self):
+        trabalho.CAPITULO5_ABERTO = True
+        self.assertFalse(trabalho.tem_titulo(trabalho.TITULO_LINHAGEM))
+        self.assertFalse(trabalho.linhagem_liberada())
+
+    def test_desligado_ninguem_abre_nem_quem_tem_o_titulo(self):
+        self.dar_titulo()
+        self.assertTrue(trabalho.tem_titulo(trabalho.TITULO_LINHAGEM))
+        self.assertFalse(trabalho.linhagem_liberada())
+
+    def test_ligado_e_com_o_titulo_abre(self):
+        self.dar_titulo()
+        trabalho.CAPITULO5_ABERTO = True
+        self.assertTrue(trabalho.linhagem_liberada())
+
+    def test_ligado_sem_o_titulo_nao_abre(self):
+        trabalho.CAPITULO5_ABERTO = True
+        self.assertFalse(trabalho.linhagem_liberada())
+        # outro titulo, mesmo o mais alto de hoje, nao e este
+        self.dar_titulo("Mestre dos Dados")
+        self.assertFalse(trabalho.linhagem_liberada())
+
+
+class Http(Base):
+    def setUp(self):
+        super().setUp()
+        self.srv = servidor.criar(0)
+        threading.Thread(target=self.srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+        self.addCleanup(self.srv.central.fechar_todas)
+
+    def pedir(self, caminho):
+        c = http.client.HTTPConnection("127.0.0.1", self.srv.server_address[1], timeout=10)
+        c.request("GET", caminho, None, {"Cookie": "%s=%s" % (servidor.COOKIE, self.srv.token)})
+        r = c.getresponse()
+        corpo = json.loads(r.read())
+        c.close()
+        return r.status, corpo
+
+    def test_desligado_o_servidor_nao_entrega_nada(self):
+        self.dar_titulo()
+        self.assertEqual(self.pedir("/api/inicio")[1]["linhagem"], {"liberada": False})
+        st, corpo = self.pedir("/api/linhagem")
+        self.assertEqual(st, 404)
+        self.assertNotIn("eras", corpo)
+
+    def test_ligado_e_com_o_titulo_o_servidor_entrega_as_eras(self):
+        self.dar_titulo()
+        trabalho.CAPITULO5_ABERTO = True
+        self.assertEqual(self.pedir("/api/inicio")[1]["linhagem"], {"liberada": True})
+        st, corpo = self.pedir("/api/linhagem")
+        self.assertEqual(st, 200)
+        self.assertEqual([e["titulo"] for e in corpo["eras"]], ERAS)
+
+    def test_ligado_sem_o_titulo_o_servidor_nega(self):
+        trabalho.CAPITULO5_ABERTO = True
+        self.assertEqual(self.pedir("/api/inicio")[1]["linhagem"], {"liberada": False})
+        self.assertEqual(self.pedir("/api/linhagem")[0], 404)
+
+
+class Site(Base):
+    def test_desligado_o_site_nao_leva_os_dados(self):
+        saida = self.site()
+        inicio = json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))
+        self.assertEqual(inicio["linhagem"], {"liberada": False})
+        self.assertFalse((saida / "dados" / "linhagem.json").exists())
+        # nem a estrutura das Eras viaja nos arquivos servidos
+        for f in saida.rglob("*"):
+            if f.is_file() and f.suffix in (".js", ".html", ".json", ".css"):
+                self.assertNotIn("Os Registros Antigos", f.read_text(encoding="utf-8"), f.name)
+
+    def test_ligado_sem_o_titulo_o_site_continua_trancado(self):
+        trabalho.CAPITULO5_ABERTO = True
+        saida = self.site()
+        self.assertEqual(json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))["linhagem"], {"liberada": False})
+        self.assertFalse((saida / "dados" / "linhagem.json").exists())
+
+    def test_ligado_e_com_o_titulo_o_site_leva_os_dados(self):
+        # (gerar com mestre usa um cadastro de mentira em pasta propria: o titulo vem de quem gera, aqui o proprio estado)
+        trabalho.CAPITULO5_ABERTO = True
+        trabalho.tem_titulo, original = (lambda t: True), trabalho.tem_titulo
+        self.addCleanup(setattr, trabalho, "tem_titulo", original)
+        saida = self.site()
+        self.assertEqual(json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))["linhagem"], {"liberada": True})
+        self.assertEqual(len(json.loads((saida / "dados" / "linhagem.json").read_text(encoding="utf-8"))["eras"]), 5)
+
+
+class Cartao(unittest.TestCase):
+    """O que o app.js declara: os textos e o icone num lugar so (CAP5), sem 'em breve' e sem cadeado."""
+
+    def test_constantes_num_lugar_so(self):
+        ini = APP_JS.index("const CAP5 = {")
+        bloco = APP_JS[ini:APP_JS.index("};", ini)]
+        for trecho in ("icone: '⛔'", "guardioes: 'Guardiões'", "capitulo: 'Capítulo 5'", "titulo: 'O final — e agora?'",
+                       "linhagem: 'A Linhagem'", "negado: () => 'sem permissão — somente ' + CAP5.guardioes"):
+            self.assertEqual(bloco.count(trecho), 1, trecho)
+        for solto in ("O final — e agora?", "sem permissão"):
+            self.assertEqual(APP_JS.count(solto), 1, solto)   # so a linha de CAP5
+        self.assertNotIn("somente Guardiões", APP_JS)        # o nome do titulo so existe em CAP5.guardioes
+
+    def test_sem_em_breve_e_sem_cadeado_no_cartao(self):
+        ini = APP_JS.index("function cartaoCapitulo5")
+        fim = APP_JS.index("A página do capítulo 5", ini)
+        bloco = APP_JS[ini:fim].lower()
+        self.assertNotIn("em breve", bloco)
+        self.assertNotIn("🔒", bloco)
+        css = (caminhos.WEB / "app.css").read_text(encoding="utf-8")
+        self.assertIn("prefers-reduced-motion", css[css.index(".c5-cartao"):])
+
+    def test_so_o_guardiao_da_linhagem_e_guardiao(self):
+        """O aluno e Aspirante; Guardiao e conquista rara. Os textos do app que chamavam todo aluno de Guardiao mudaram."""
+        for velho in ("'Guardião · ' + BRASAO", "'Guardião da Liga Sudoers", "Todo Guardião começa", "brasão de Guardião",
+                      "Carteira de Guardião", "número de Guardião", "código de Guardião", "cada Guardião"):
+            self.assertNotIn(velho, APP_JS, velho)
+        self.assertEqual(APP_JS.count("'Aspirante · ' + BRASAO.niveis["), 5)
+        for novo in ("Todo Aspirante começa na superfície", "Seu brasão de Aspirante", "Aspirante da Liga Sudoers",
+                     "Carteira de Aspirante", "cada Aspirante precisa descobrir"):
+            self.assertIn(novo, APP_JS, novo)
+        # ficam: a campanha, a central e os mandamentos do Guardiao
+        for fica in ("Procuram-se novos Guardiões", "central dos Guardiões", "mandamento do Guardião", "8 mandamentos do Guardião"):
+            self.assertIn(fica, APP_JS, fica)
+
+    def test_a_cronologia_do_dono_nao_mudou(self):
+        self.assertIn("{ capitulo: 'Capítulo 5', titulo: 'O retorno com o elixir', periodo: '2026'", APP_JS)
+
+
+if __name__ == "__main__":
+    unittest.main()

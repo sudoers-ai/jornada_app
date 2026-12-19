@@ -1,0 +1,34 @@
+{
+  "selos": {
+    "lenda": "diz a árvore que...",
+    "historia": "documentado"
+  },
+  "continua": "continua na Jornada ▼",
+  "eras": [
+    {
+      "titulo": "Era 0 — Os Registros Antigos",
+      "texto": "",
+      "itens": []
+    },
+    {
+      "titulo": "Era 1 — Os Reinos e os Mares",
+      "texto": "",
+      "itens": []
+    },
+    {
+      "titulo": "Era 2 — A Travessia",
+      "texto": "",
+      "itens": []
+    },
+    {
+      "titulo": "Era 3 — O Novo Mundo",
+      "texto": "",
+      "itens": []
+    },
+    {
+      "titulo": "Era 4 — A Era Digital",
+      "texto": "",
+      "itens": []
+    }
+  ]
+}

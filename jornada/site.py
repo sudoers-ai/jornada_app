@@ -322,6 +322,8 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
     saida.mkdir(parents=True)
     _pagina(saida, heroi)
     dados = saida / "dados"
+    # o capitulo 5 (trabalho.CAPITULO5_ABERTO): so quando quem gera o site tem o titulo; o visitante da vitrine nao o tem
+    liberada = trabalho.linhagem_liberada()
     itens, progresso, conta = [], {}, {"roteiros": 0, "imagens": 0, "arquivos": 0}
     for d in cat["disciplinas"]:
         raiz = disciplinas.pasta_da(d["id"])
@@ -359,7 +361,9 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
         itens.append(item)
     _escrever(dados / "inicio.json", {"versao": __version__, "pasta": "~/jornada", "trilhas": cat["trilhas"],
                                       "em_breve": cat.get("em_breve", []), "disciplinas": itens, "artigos": cat.get("artigos"),
-                                      "progresso": progresso, "aluno": publico})
+                                      "progresso": progresso, "aluno": publico, "linhagem": {"liberada": liberada}})
+    if liberada:
+        _escrever(dados / "linhagem.json", trabalho.linhagem_dados())
     r = trabalho.resumo(cat, disciplinas.pasta_da)
     if mestre:
         certs = list(mestre.get("certificados") or [])
