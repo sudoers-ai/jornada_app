@@ -26,8 +26,8 @@ from jornada import caminhos, disciplinas, servidor, site, trabalho  # noqa: E40
 
 EMAIL = "ana.souza@email.com"
 DIA = dt.datetime(2026, 12, 20, 10, 0, 0)
-ERAS = ["Era 0 — Os Registros Antigos", "Era 1 — Os Reinos e os Mares", "Era 2 — A Travessia",
-        "Era 3 — O Novo Mundo", "Era 4 — A Era Digital"]
+ERAS = ["Era 1 — Os Registros Antigos", "Era 2 — Os Reinos e os Mares", "Era 3 — A Travessia",
+        "Era 4 — O Novo Mundo", "Era 5 — A Era Digital"]
 APP_JS = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
 
 
@@ -77,7 +77,7 @@ class Dados(unittest.TestCase):
         for e in d["eras"]:
             self.assertEqual((e["texto"], e["itens"]), ("", []))   # a estrutura: o texto vem depois, de outra pessoa
         self.assertEqual(d["selos"], {"lenda": "diz a árvore que...", "historia": "documentado"})
-        self.assertEqual(d["continua"], "continua na Jornada ▼")
+        self.assertEqual(d["continua"], "continua na Jornada ▼")   # antes da Era 5 (a ultima): o elo com a Cronologia
 
     def test_texto_de_exemplo_nunca_entra_no_json(self):
         bruto = caminhos.LINHAGEM.read_text(encoding="utf-8")
@@ -279,6 +279,9 @@ class Cartao(unittest.TestCase):
 
     def test_cartao_da_linhagem_fica_no_topo_da_cronologia(self):
         self.assertIn("topo, cartaoCapitulo5(CAP5.linhagem, null, 'c5-linhagem'), marcos, fecho, criador()", APP_JS)
+
+    def test_continua_na_jornada_fica_antes_da_ultima_era(self):
+        self.assertIn("i === (dados.eras || []).length - 1 && dados.continua", APP_JS)
 
     def test_a_cronologia_do_dono_nao_mudou(self):
         self.assertIn("{ capitulo: 'Capítulo 5', titulo: 'O retorno com o elixir', periodo: '2026'", APP_JS)
