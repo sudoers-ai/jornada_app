@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import re
 import threading
 import unicodedata
@@ -930,11 +931,11 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     jornadas = {t["insignia"]: t["disciplinas"] for t in cat.get("trilhas", []) if t.get("insignia")}
     concluidas = {c["disciplina"] for c in certs if c["estado"] == "emitido"}
     liga = _liga_publica(_ler() if al else {})
-    return {"aluno": al, "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
+    lista = insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas)
+    return {"aluno": al, "posto": posto(_ler().get("titulos") if al else None, lista), "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
             "resiliencia": resiliencia(bs), "pergaminho": pergaminho(bs),
-            "insignias": insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas),
-            "certificados": certs}
+            "insignias": lista, "certificados": certs}
 
 
 # -------------------------------------------------------------------- certificados
@@ -1201,6 +1202,14 @@ BILINGUE = ("bilingue", "🇬🇧 Bilíngue",
 # O interruptor da Bilingue: enquanto for False, a insignia aparece como "Em breve" (sem pedido de codigo) e o site a mostra
 # como ainda nao ganha. Quando o Cogno abrir o desafio, mude para True: nao ha mais nada para ligar.
 BILINGUE_ABERTA = False
+# O interruptor do capitulo 5 do Mapa («O final — e agora?», onde mora A Linhagem): o unico lugar. Enquanto for False,
+# o cartao aparece trancado para todos (Cronologia e Mapa, no app e no site) e ninguem abre; a pagina e os dados
+# (linhagem.json) nao saem do servidor nem entram no site. Ligado, abre so para quem tem o titulo TITULO_LINHAGEM.
+CAPITULO5_ABERTO = False
+# O titulo de quem concluiu tudo com bravura (rara): a unica regra de acesso ao capitulo 5. Ninguem o tem hoje: ele ainda
+# nao esta no contrato com o Cogno (TITULOS, CERT-, BRASAO-), que se combina depois. Ate la, vale o que estiver em "titulos"
+# no estado do aluno (so a ligacao com o Cogno vai escrever la).
+TITULO_LINHAGEM = "Guardião da Linhagem"
 INSIGNIAS = (
     ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
     ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
@@ -1265,6 +1274,34 @@ DO_ZERO = ("jornada_sql_do_zero", "jornada_python_do_zero")
 def _nivel_confirmado(n: Dict[str, Any]) -> bool:
     """O Cogno ja confirmou o que foi feito no nivel: tem trabalho, e nada falta confirmar."""
     return n["calculado"] > 0 and n["a_confirmar"] == 0
+
+
+def tem_titulo(titulo: str) -> bool:
+    """O aluno cadastrado tem este titulo da Liga? (a lista "titulos" do estado dele; nada a escreve ainda)"""
+    return bool(aluno()) and titulo in (_ler().get("titulos") or [])
+
+
+POSTO_PADRAO = "Aspirante"
+
+
+def posto(titulos: Optional[List[str]], insignias: Optional[List[Dict[str, Any]]]) -> str:
+    """O rotulo antes do nivel («<posto> · Júnior»), num lugar so: o titulo mais alto que o aluno tem. «Guardião da Linhagem»
+    (TITULO_LINHAGEM, hoje ninguem), depois «Mestre dos Dados» (a insignia INSIGNIA_MESTRE, a de id mestre_dados, ganha), senao «Aspirante»."""
+    if TITULO_LINHAGEM in (titulos or []):
+        return TITULO_LINHAGEM
+    if any(i.get("id") == "mestre_dados" and i.get("ganhou") for i in insignias or []):
+        return "Mestre dos Dados"
+    return POSTO_PADRAO
+
+
+def linhagem_liberada() -> bool:
+    """A pagina do capitulo 5 abre? So com CAPITULO5_ABERTO ligado e para quem tem o TITULO_LINHAGEM."""
+    return CAPITULO5_ABERTO and tem_titulo(TITULO_LINHAGEM)
+
+
+def linhagem_dados() -> Dict[str, Any]:
+    """A estrutura das 5 Eras (jornada/linhagem.json): so sai para quem pode abrir (servidor e site conferem antes)."""
+    return json.loads(caminhos.LINHAGEM.read_text(encoding="utf-8"))
 
 
 def nivel_brasao(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, Any]]] = None) -> int:

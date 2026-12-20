@@ -84,6 +84,7 @@ navegador e o Cogno precisam bater:
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
 | `jornada/web/` | a página: `index.html`, `app.js`, `app.css`, `como_funciona.md` (a fonte da página "Como a Jornada funciona", publicada na raiz do site para o Cogno ler) e `mapa_em_breve.json` (os cartões «em breve» do Mapa) |
 | `jornada/videos.py`, `videos.json` | os shorts e artigos por etapa e por chamado (ver «Os vídeos do roteiro e a dica de apoio») |
+| `jornada/linhagem.json` | a estrutura das 5 Eras de A Linhagem (capítulo 6 do Mapa): títulos fixos, texto vazio, itens `lenda` ou `historia`; só sai para quem pode abrir |
 | `catalogo.json` | as disciplinas (cada uma com um campo `jornada` opcional, a vitrine do Mapa da Jornada), as jornadas da tela inicial (`trilhas`), as que vêm em breve (`em_breve`) e os artigos |
 | `install.sh`, `install.ps1`, `abrir.py` | instalação no Linux, Mac e Windows (WSL) |
 | `tests/disciplina_teste.py` | uma disciplina falsa, com etapas e os 9 chamados, para os testes |
@@ -171,15 +172,31 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   e no convite "Entrar na Liga" da Jornada instalada. Ele é o chat do Cogno, onde o aluno pega os códigos de abertura e
   entrega a chave: cada "chat do Cogno" na tela é um link para ele (`chatCogno()` e `comChat()`).
 
+## O capítulo 6 do Mapa e A Linhagem (só a estrutura)
+
+- O cartão «⛔ Capítulo 6 — O final — e agora?» fica depois dos capítulos do Mapa (`#/` e `#/mapa`) e «⛔ A Linhagem» no topo da Cronologia (o prólogo, antes do Capítulo 1), no app e no
+  site, sempre com «sem permissão — somente Guardiões»: apagado, sem clique, com uma varredura e um deslize leves no título (desligados com
+  `prefers-reduced-motion`). Textos, ícone e o nome «Guardiões» ficam em `CAP5`, no `app.js`, num lugar só. A Cronologia do dono (o «Capítulo 5: O retorno com o elixir») não muda.
+- **O interruptor é `CAPITULO5_ABERTO`, no `trabalho.py` (False).** Ligado, a página `#/capitulo6` («O final — e agora?», as 5 Eras) abre só para quem tem o
+  título `TITULO_LINHAGEM` («Guardião da Linhagem», a única regra de acesso). Ninguém o tem hoje: ele não está no contrato com o Cogno (`TITULOS`, `CERT-`, `BRASAO-`),
+  que se combina depois; até lá `tem_titulo` lê a lista `titulos` do estado do aluno, que nada escreve. O servidor diz em `/api/inicio` (`linhagem.liberada`) se abre e só
+  entrega `/api/linhagem` a quem abre; o **site público fica sempre fechado** (`liberada = False` fixo em `_gerar`, o `dados/linhagem.json` nunca é gravado): o site não sabe quem é o visitante.
+- **Antes de entrar texto real no `linhagem.json`** (hoje ele está vazio, então nada vaza): (1) o acesso tem de passar por um código assinado pelo Cogno, com o título no contrato `BRASAO-`/`CERT-`, e não pelo campo local `titulos`, que o aluno edita; (2) o conteúdo não pode ir dentro do pacote instalado (o `git clone` do app): tem de vir do Cogno ou de um lugar que só entrega a quem abriu.
+- Sem texto de história aqui: o `linhagem.json` traz os títulos das Eras, `texto` vazio e `itens` vazios. Cada item é `{"tipo": "lenda" | "historia", "texto": …}`; o selo é
+  «diz a árvore que...» (lenda) ou «documentado» (historia), e «continua na Jornada ▼» liga a Era 5 (a última) à Cronologia.
+- **Numeração:** o Mapa mostra os capítulos de 1 a 5, com os mesmos títulos da Cronologia (1 «O mundo comum», 2 «O chamado», 3 «As provações», 4 «O caminho de volta», 5 «O retorno com o elixir»); o secreto é o 6. Só a **exibição** ganhou +1 (`numeroCap`, no `app.js`): o índice interno (`t.cap`, o id `cap0` da aba guardada no navegador) e o campo `modulo` do `catalogo.json` / `mapa_em_breve.json` (dado que o Cogno usa) continuam de 0 a 4 e não mudam. O nome do interruptor (`CAPITULO5_ABERTO`) também ficou.
+- O aluno é **Aspirante** (carteira, certificado de curso, cartão para baixar; o certificado e o cartão de curso dizem «<posto> da Liga Sudoers», pela mesma `postoDe`); «Guardião» é conquista rara. O rótulo antes do nível («<posto> · Júnior») é o título mais alto que a pessoa tem,
+  numa função só (`trabalho.posto`, vem em `resumo.posto`; no app, `postoDe`): «Guardião da Linhagem», depois «Mestre dos Dados» (insígnia 25), senão «Aspirante»; a vitrine do site mostra «Mestre dos Dados». Ficam: «Procuram-se novos Guardiões», a central, os mandamentos do Guardião e os títulos do contrato.
+
 ## O Mapa da Jornada e "Como a Jornada funciona"
 
 - A **tela inicial** (`#/`) tem duas visões da jornada, com um seletor no topo da lista de cursos (`painelVisoes`): o **Mapa da
   Jornada** (os capítulos como abas) e **A Jornada por perfis** (os perfis como abas: Fundamentos e as de carreira). As **duas mostram
   os mesmos cartões de trilha** (`cartao`/`cartaoEmBreve`) por uma só função, `painelGrupos`; só muda o agrupamento — por capítulo ou por
   perfil. A escolha e a aba aberta ficam no `localStorage` (`memoria`: `home_visao`, e `mapa_aberto`/`jornada_aberta`); quem chega pela
-  primeira vez vê o Mapa. Os capítulos vêm de `mapaCapitulos()`: o 0 «O mundo comum» são os gratuitos (a trilha Fundamentos, na ordem
-  dela); 1 a 4 saem do `modulo` do `catalogo.json`, nos capítulos da Cronologia (1 = «O chamado»; 2 = «As provações»; 3 = «O caminho de
-  volta»; 4 = «O retorno com o elixir»).
+  primeira vez vê o Mapa. Os capítulos vêm de `mapaCapitulos()`; a tela os numera de 1 a 5, como a Cronologia: o 1 «O mundo comum» são os gratuitos (a trilha
+  Fundamentos, na ordem dela); 2 a 5 saem do `modulo` 1 a 4 do `catalogo.json` (2 = «O chamado»; 3 = «As provações»; 4 = «O caminho de
+  volta»; 5 = «O retorno com o elixir»). Por dentro, o índice e o `modulo` seguem de 0 a 4 (só a exibição ganhou +1, `numeroCap`).
 - No **Mapa**, cada cartão ganha ainda (em `envolverMapa`) um número por capítulo, o nome da jornada por cima (quando há), um «▶ Comece
   aqui» no Primeiros passos (fora do site) e um link discreto «ver o obstáculo» para `#/mapa/<id>`; no topo, a frase de que a ordem é só
   uma sugestão. Os cursos «em breve» aparecem como o cartão «em breve» dos perfis.
@@ -188,7 +205,7 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   o nome da jornada como título, o obstáculo, a promessa e, logo abaixo, **o mesmo cartão de trilha**; depois as duas listas de negócio
   («O que você aprende» e «Os problemas que você resolve») e um botão «Ver o passo a passo ▶» para `#/d/<id>`. O cartão vem do campo
   `jornada` da disciplina no `catalogo.json` (`{nome, obstaculo, promessa, aprende[], problemas{junior,pleno,senior}}`); só o nome
-  oficial aparece em letra menor. Os gratuitos do capítulo 0 abrem a mesma página (sem o campo `jornada`, caem no nome oficial e no
+  oficial aparece em letra menor. Os gratuitos do capítulo 1 (O mundo comum) abrem a mesma página (sem o campo `jornada`, caem no nome oficial e no
   `resumo`). Um curso ainda sem repositório vai em `em_breve` no `catalogo.json` e aparece nas duas visões com o cadeado.
 - **A etiqueta de tokens** no cartão (centralizada em `etiquetaTokens`, com `TOKEN_ICONE`) mostra o teto do curso: quem não começou vê
   «🪙 até N tokens»; o aluno com crédito confirmado vê «🪙 X de N»; o site do Mestre vê «🪙 N de N». `N` é o teto do curso por

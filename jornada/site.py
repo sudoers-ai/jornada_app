@@ -196,6 +196,7 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
             r["insignias"].append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": None})
     # o codigo de Heroi (BRASAO- decisao, valor trabalho.VALOR_HEROI) ja fica fora de r["insignias"] (trabalho.insignias
     # o exclui): a vitrine do site so mostra a insignia de professor de verdade, nunca o valor reservado do Heroi.
+    r["posto"] = trabalho.posto(r.get("titulos"), r["insignias"])   # o Mestre da vitrine tem todas as insignias: «Mestre dos Dados»
     r["insignias"].append({"id": "decisao", "nome": trabalho.MOTIVOS[0], "grupo": "professor", "ganhou": True, "frase": None,
                            "como": "Rara por natureza: professores de disciplinas diferentes indicaram você."})
     m = dict(r.get("missoes") or {})
@@ -322,6 +323,9 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
     saida.mkdir(parents=True)
     _pagina(saida, heroi)
     dados = saida / "dados"
+    # o capitulo 5 e A Linhagem ficam SEMPRE fechados no site publico, ligado o interruptor ou nao, tenha quem gera o titulo que
+    # tiver: o site nao sabe quem e o visitante. O dados/linhagem.json nunca e gravado aqui.
+    liberada = False
     itens, progresso, conta = [], {}, {"roteiros": 0, "imagens": 0, "arquivos": 0}
     for d in cat["disciplinas"]:
         raiz = disciplinas.pasta_da(d["id"])
@@ -359,7 +363,7 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
         itens.append(item)
     _escrever(dados / "inicio.json", {"versao": __version__, "pasta": "~/jornada", "trilhas": cat["trilhas"],
                                       "em_breve": cat.get("em_breve", []), "disciplinas": itens, "artigos": cat.get("artigos"),
-                                      "progresso": progresso, "aluno": publico})
+                                      "progresso": progresso, "aluno": publico, "linhagem": {"liberada": liberada}})
     r = trabalho.resumo(cat, disciplinas.pasta_da)
     if mestre:
         certs = list(mestre.get("certificados") or [])

@@ -35,8 +35,28 @@
   // O rótulo e o ícone dos tokens de conhecimento (o que o app chamava de "moedas"), num lugar só: trocar o
   // ícone 🪙 depois é uma linha. Nomes internos (classes CSS, rotas, campos de JSON e os códigos CREDITO-) não mudam.
   const TOKEN_ICONE = '🪙';
+  // O rótulo antes do nível («<posto> · Júnior»): o título mais alto que a pessoa tem, calculado pelo trabalho.posto (resumo.posto);
+  // sem resumo, o padrão. Fica só aqui: o topo, o posto da Liga, o brasão, o cartão para baixar e a carteira usam esta função.
+  const POSTO_PADRAO = 'Aspirante';
+  const postoDe = (r) => (r && r.posto) || POSTO_PADRAO;
+  // O número do capítulo do Mapa que a pessoa vê: o mesmo da Cronologia (1 «O mundo comum» … 5 «O retorno com o elixir»). O índice interno
+  // (t.cap, o id 'cap0' da aba guardada e o campo "modulo" do catálogo, que o Cogno usa) continua de 0 a 4: só a exibição ganha 1.
+  const numeroCap = (t) => t.cap + 1;
   const TOKENS = 'tokens de conhecimento';   // a forma longa
   const TOKENS_CURTO = 'tokens';             // onde o espaço é curto
+  // O capítulo 6 do Mapa (onde mora A Linhagem; o interruptor segue CAPITULO5_ABERTO): os textos, o ícone e o nome do título que abre, num
+  // lugar só. O interruptor é CAPITULO5_ABERTO, no trabalho.py (o servidor e o gerador do site dizem em inicio.linhagem se abre).
+  const CAP5 = {
+    rota: '#/capitulo6',
+    guardioes: 'Guardiões',           // o nome do título (Mestre dos Dados) que abre; pode mudar
+    icone: '⛔',                      // bloqueado por falta de permissão
+    iconeLiberado: '✔',
+    capitulo: 'Capítulo 6',
+    titulo: 'O final — e agora?',
+    linhagem: 'A Linhagem',
+    negado: () => 'sem permissão — somente ' + CAP5.guardioes,   // a saída de terminal, em monoespaçada
+    liberado: 'acesso liberado ▶',
+  };
   const segmentos = (s) => String(s).split('/').map(encodeURIComponent).join('/');
   function arquivoSite(caminho) {
     const [base, consulta = ''] = caminho.split('?');
@@ -126,6 +146,7 @@
     if (resto === 'evoluir') return { tela: 'evoluir' };
     if (resto === 'moedas' || resto === 'tokens') return { tela: 'moedas' };
     if (resto === 'cronologia') return { tela: 'cronologia' };
+    if (resto === CAP5.rota.slice(2)) return { tela: 'capitulo6' };
     if (resto === 'mapa') return { tela: 'mapa' };
     if (resto.startsWith('mapa/')) return { tela: 'mapa', curso: dec(resto.slice(5)) };
     if (resto === 'como') return { tela: 'como' };
@@ -369,7 +390,7 @@
     if (jornadas.length) caixa.append(painelVisoes(jornadas));
     if (E.inicio.artigos) caixa.append(artigos(E.inicio.artigos, disciplinas));
     caixa.append(chamadaEvoluir());
-    if (SITE) caixa.append(h('p', { class: 'inicio-crono' }, h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
+    caixa.append(h('p', { class: 'inicio-crono' }, h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
     caixa.append(h('p', { class: 'abre', style: 'margin-top:34px;font-size:13px' },
       'As disciplinas ficam em ', h('code', null, pasta), '. São repositórios git comuns: você pode abri-los no seu editor.'), criador());
     $('j-principal').replaceChildren(caixa);
@@ -644,7 +665,7 @@
       r ? caminhoMoedas(r) : null,
       r ? h('a', { class: 'linha-brasao', href: '#/liga' }, brasao(r.aluno, r.nivel_brasao, 30),
         h('span', { class: 'cresce' }, h('b', null, 'Seu brasão e suas insígnias'),
-          h('small', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + r.insignias.filter((i) => i.ganhou).length + ' de ' + r.insignias.length + ' insígnias')),
+          h('small', null, postoDe(r) + ' · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + r.insignias.filter((i) => i.ganhou).length + ' de ' + r.insignias.length + ' insígnias')),
         h('span', { class: 'botao-2' }, 'Ver ▶')) : h('p', { class: 'noar-nota' }, r ? '' : 'Carregando o seu trabalho…'));
   }
 
@@ -700,7 +721,7 @@
     const caixa = h('section', { class: 'trilha toca', id: 'j-toca' },
       h('p', { class: 'toca-rotulo' }, '🕳️ Para ler · a toca do coelho'),
       h('h2', null, 'Até onde vai a toca?'),
-      h('p', { class: 'toca-abre' }, 'Todo Guardião começa na superfície, achando que dado é só uma tabela. ',
+      h('p', { class: 'toca-abre' }, 'Todo Aspirante começa na superfície, achando que dado é só uma tabela. ',
         h('b', null, 'Desça.'), ' A cada camada, a história do dado fica mais funda: da fogueira na caverna à inteligência que aprende a evoluir. Quem chega ao fundo entende por que as disciplinas são do jeito que são.'),
       medidor,
       superficie.length ? h('div', { class: 'toca-superficie' }, h('h3', null, 'Na superfície'), h('p', null, 'Para ler antes de qualquer disciplina.'),
@@ -860,9 +881,9 @@
       return h('section', { class: 'trilha jornada-painel' + (mapa ? ' mapa-painel' : ''), id: 'jornada-' + t.id, role: 'tabpanel', 'aria-labelledby': 'aba-jornada-' + t.id,
         style: '--cor:' + (mapa ? 'var(--destaque)' : (COR_JORNADA[t.id] || 'var(--destaque)')) },
         h('div', { class: 'jornada-destaque' },
-          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, mapa ? String(t.cap) : (ICONE_JORNADA[t.id] || '◆')),
+          t.insignia ? badgeJornada(t, itens) : h('span', { class: 'jornada-icone', 'aria-hidden': 'true' }, mapa ? String(numeroCap(t)) : (ICONE_JORNADA[t.id] || '◆')),
           h('div', { class: 'jornada-texto' },
-            h('small', { class: 'jornada-rotulo' }, mapa ? 'Capítulo ' + t.cap + ' do Mapa' : t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
+            h('small', { class: 'jornada-rotulo' }, mapa ? 'Capítulo ' + numeroCap(t) + ' do Mapa' : t.insignia ? 'Jornada de carreira' : t.id === 'fundamentos' ? 'Por onde todo mundo começa' : 'Para ir além'),
             h('h2', null, t.titulo),
             h('p', null, t.descricao),
             h('div', { class: 'jornada-numeros' }, numeros.map((n) => h('span', null, n))),
@@ -878,14 +899,15 @@
       abas.append(h('button', { type: 'button', role: 'tab', class: 'jornadas-aba' + (mapa ? ' mapa-aba' : ''), id: 'aba-jornada-' + t.id, 'data-jornada': t.id, 'aria-controls': 'jornada-' + t.id,
         style: '--cor:' + (mapa ? 'var(--destaque)' : (COR_JORNADA[t.id] || 'var(--destaque)')),
         onclick: () => { aberta = t.id; memoria.gravar(chave, t.id); pintar(); } },
-        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone' + (mapa ? ' mapa-aba-num' : ''), 'aria-hidden': 'true' }, mapa ? String(t.cap) : (ICONE_JORNADA[t.id] || '◆')),
+        t.insignia ? insignia({ id: t.insignia, ganhou: !!(ins && ins.ganhou) }, 34) : h('span', { class: 'jornadas-aba-icone' + (mapa ? ' mapa-aba-num' : ''), 'aria-hidden': 'true' }, mapa ? String(numeroCap(t)) : (ICONE_JORNADA[t.id] || '◆')),
         h('span', null, h('b', null, mapa ? t.titulo : t.titulo.replace(/^Jornada /, '')), h('small', null, itens.length + (itens.length === 1 ? ' disciplina' : ' disciplinas')))));
     }
     pintar();
     return h('div', { class: 'jornadas' + (mapa ? ' mapa-jornadas' : '') },
       mapa ? null : h('div', { class: 'jornadas-topo' }, h('h2', null, 'Escolha a sua jornada'),
         h('p', null, 'Comece pelos Fundamentos. Cada jornada de carreira termina num badge, que acende quando o passo a passo de todas as disciplinas dela está confirmado pelo Cogno.')),
-      abas, ...paineis);
+      abas, ...paineis,
+      mapa ? cartaoCapitulo5(CAP5.capitulo + ' — ' + CAP5.titulo, null, 'c5-mapa') : null);
   }
 
   /** O badge da jornada, no destaque: acende quando o passo a passo de todas as disciplinas dela esta confirmado pelo Cogno. */
@@ -2369,7 +2391,7 @@
         h('label', { class: 'campo' }, h('span', null, 'Nome completo'), nome, erroNome),
         h('label', { class: 'campo' }, h('span', null, 'E-mail'), email, erroEmail),
         h('label', { class: 'campo' }, h('span', null, 'Código de quem indicou você (se alguém indicou)'), indicado, erroIndicado),
-        h('div', { class: 'campo' }, h('span', null, 'Seu brasão de Guardião (dá para trocar depois)'), seletor,
+        h('div', { class: 'campo' }, h('span', null, 'Seu brasão de Aspirante (dá para trocar depois)'), seletor,
           h('p', { class: 'noar-nota' }, 'É a sua marca na Liga: aparece no topo da tela, no cartão que você pode baixar e na chave de entrega. Escolha um emblema e uma cor; as suas iniciais vão no centro. A borda cresce quando você fecha um nível e o Cogno confirma.')),
         h('p', { class: 'noar-nota' }, 'Fica só na sua máquina, em ~/.jornada. A chave de entrega leva só o seu código de herói, feito a partir do e-mail, para o Cogno saber que o trabalho é seu.'),
         botoes(voltar(), seguir('Salvar e continuar ▶', salvar))],
@@ -2712,7 +2734,7 @@
     try { g.drawImage(await img(svgTexto(b.cor, b.emblema, b.nivel, b.ini)), x0, 432, 86, 106); } catch { /* sem o brasao, a imagem continua */ }
     g.fillStyle = '#E8FFF0'; g.font = 'bold 32px ' + sans;
     g.fillText(linhasQueCabem(g, p.aluno.nome, largura - 110, 1)[0], x0 + 108, 482);
-    g.fillStyle = b.cor; g.font = '22px ' + sans; g.fillText('Guardião da Liga Sudoers', x0 + 108, 516);
+    g.fillStyle = b.cor; g.font = '22px ' + sans; g.fillText(postoDe(r) + ' da Liga Sudoers', x0 + 108, 516);
     const codigo = r && r.missoes && r.missoes.codigo;
     if (codigo) {
       g.fillStyle = '#78AA8C'; g.font = '18px ' + mono; g.textAlign = 'right';
@@ -3612,7 +3634,7 @@
         h('li', null, 'Se o Cogno achar que você leu e entendeu, ele responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'segredo') {
-      passos.push(h('p', { class: 'noar-nota' }, 'Não há tarefa escrita: cada Guardião precisa descobrir este mandamento por si próprio. Quem o cumpre recebe a insígnia do Cogno.'));
+      passos.push(h('p', { class: 'noar-nota' }, 'Não há tarefa escrita: cada Aspirante precisa descobrir este mandamento por si próprio. Quem o cumpre recebe a insígnia do Cogno.'));
     } else if (!i.ganhou && i.id === 'segunda') {
       passos.push(h('p', { class: 'noar-nota' }, 'Errou a pergunta do Cogno? Estude e tente de novo. Acertando na segunda tentativa, ele responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
         caixaBrasao(() => dlg.close()));
@@ -3675,7 +3697,7 @@
     g.fillStyle = '#3DFF8F'; g.font = '20px ' + mono; g.textAlign = 'right'; g.fillText('LIGA SUDOERS', W_ - 40, 50);
     g.textAlign = 'left';
     g.fillStyle = '#E8FFF0'; g.font = 'bold 52px ' + mono; g.fillText(r.aluno.nome, 420, 220, W_ - 460);
-    g.fillStyle = d.cor; g.font = '24px ' + sans; g.fillText('Guardião · ' + BRASAO.niveis[d.nivel], 420, 262);
+    g.fillStyle = d.cor; g.font = '24px ' + sans; g.fillText(postoDe(r) + ' · ' + BRASAO.niveis[d.nivel], 420, 262);
     const ganhas = r.insignias.filter((i) => i.ganhou);
     [[fmt(r.total), 'tokens de conhecimento'], [String(ganhas.length), 'insígnias']].forEach(([v, t], k) => {
       g.fillStyle = '#FFE14D'; g.font = 'bold 34px ' + mono; g.fillText(v, 420 + k * 220, 330);
@@ -3713,7 +3735,7 @@
     return h('section', { class: 'secao-brasao' },
       h('div', { class: 'brasao-cabeca' }, grande,
         h('div', { class: 'cresce' }, h('p', { class: 'sobre' }, 'Seu brasão'), h('h2', { class: 'liga-h2' }, r.aluno.nome),
-          h('p', null, 'Guardião · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias' +
+          h('p', null, postoDe(r) + ' · ' + BRASAO.niveis[r.nivel_brasao] + ' · ' + ganhas + ' de ' + r.insignias.length + ' insígnias' +
             (r.resiliencia ? ' · ' + r.resiliencia + ' pontos de resiliência' : '') + '.'),
           h('p', { class: 'brasao-explica' }, 'O brasão é a sua marca na Liga Sudoers. Ele aparece no topo da tela, no cartão que você baixa para postar e vai junto na chave de entrega, para o Cogno saber quem é você. Não vale tokens nem nota: mostra quem você é e até onde já chegou.'),
           h('div', { class: 'acoes' }, h('button', { class: 'botao-2', type: 'button', onclick: abrirTroca }, 'Trocar o brasão'),
@@ -3792,7 +3814,7 @@
    *  O primeiro e selado: um segredo, sem texto nem tarefa; so o Cogno entrega (insignia 18).
    *  [numero, titulo, subtitulo, citacao, licao, insignias que o cumprem, todas (no 4, as 7 das redes)] */
   const MANDAMENTOS = [
-    [1, '🔒 Selado', '', '', 'O primeiro mandamento é um segredo: a visão final da jornada. Cada Guardião precisa descobri-lo por si próprio.', ['segredo']],
+    [1, '🔒 Selado', '', '', 'O primeiro mandamento é um segredo: a visão final da jornada. Cada Aspirante precisa descobri-lo por si próprio.', ['segredo']],
     [2, 'Eu posso', '', '«Quando a muralha se ergueu, o Guardião não fugiu. Ele firmou os pés no chão e disse: Eu posso.»',
       'O mandamento da decisão. O pior inimigo é o de dentro, o que sussurra «você não consegue». Eu posso não é arrogância: é coragem com propósito.', ['sozinho']],
     [3, 'Eu consigo', '', '«Ninguém queria descer ao pântano. Mas ele foi. E quando voltou, os dados brilhavam como ouro.»',
@@ -3810,7 +3832,7 @@
   ];
   /** As insignias que so aparecem na lista quando chegam: o mandamento mostra apagadas, com a tarefa. */
   const INSIGNIA_FALTA = {
-    segredo: { id: 'segredo', nome: 'Segredo', como: 'A visão final da jornada. Ninguém conta como se conquista: cada Guardião descobre por si próprio.', grupo: 'resiliencia' },
+    segredo: { id: 'segredo', nome: 'Segredo', como: 'A visão final da jornada. Ninguém conta como se conquista: cada Aspirante descobre por si próprio.', grupo: 'resiliencia' },
     segunda: { id: 'segunda', nome: 'Segunda chance', como: 'Acertou a pergunta do Cogno na segunda tentativa.', grupo: 'resiliencia' },
     decisao: { id: 'decisao', nome: 'Honra e dignidade', como: 'Rara por natureza: professores de duas disciplinas diferentes, ou mais, indicaram você por uma apresentação ou um boletim.', grupo: 'professor' },
   };
@@ -3948,8 +3970,8 @@
     if (!ehAluno()) {
       return h('div', { class: 'carteira vazia' },
         h('div', { class: 'carteira-escudo' }, svgDe(svgTexto('#4b5d52', '', 0, '?'), 'brasao', 86)),
-        h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'), h('b', null, 'Sem identidade ainda'),
-          h('span', null, 'Entre na Liga para receber o seu brasão e o seu número de Guardião. '),
+        h('div', { class: 'cresce' }, h('small', null, 'Carteira de Aspirante'), h('b', null, 'Sem identidade ainda'),
+          h('span', null, 'Entre na Liga para receber o seu brasão e o seu número de Aspirante. '),
           h('button', { class: 'botao-leve', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga ▶')));
     }
     const al = E.inicio.aluno;
@@ -3958,11 +3980,11 @@
     const num = numeroBrasao(al);
     const ganhas = r ? r.insignias.filter((i) => i.ganhou).length : null;
     // no fork, o posto vem do registro: só o Herói validado e o aluno com título mostram um; senão, só o nome
-    const postoEl = HEROI ? h('span', { class: 'carteira-posto', hidden: true }, '') : h('span', null, 'Guardião · ' + BRASAO.niveis[nivel]);
+    const postoEl = HEROI ? h('span', { class: 'carteira-posto', hidden: true }, '') : h('span', null, postoDe(r) + ' · ' + BRASAO.niveis[nivel]);
     if (HEROI) comEstadoFork((e) => { const t = textosFork(e).titulo; postoEl.textContent = t; postoEl.hidden = !t; });
     return h('a', { class: 'carteira', href: '#/liga', title: 'Seu brasão e suas insígnias, na página da Liga' },
       h('div', { class: 'carteira-escudo' }, brasao(al, nivel, 86)),
-      h('div', { class: 'cresce' }, h('small', null, 'Carteira de Guardião'),
+      h('div', { class: 'cresce' }, h('small', null, 'Carteira de Aspirante'),
         h('b', null, al.nome),
         postoEl,
         h('span', { class: 'carteira-num' }, [num ? 'Nº ' + num : '', ganhas != null ? ganhas + ' de ' + r.insignias.length + ' insígnias' : ''].filter(Boolean).join(' · '))));
@@ -3971,7 +3993,7 @@
   /** Na tela inicial: a transmissao do Oraculo da Liga. Entra no clima logo de cara: a mensagem se digita (so na
    *  primeira vez de cada visita), a proxima missao de video toca ali mesmo e a primeira insignia mostra o caminho. */
   function chamadaLiga() {
-    const nome = ehAluno() ? E.inicio.aluno.nome.split(' ')[0] : 'Guardião';
+    const nome = ehAluno() ? E.inicio.aluno.nome.split(' ')[0] : 'Aspirante';
     const linhas = [
       nome + ', aqui é o Oráculo da Liga Sudoers.',
       'A Legião do Dado Sujo, a serviço do Pai da Mentira, invadiu a Liga e fragmentou o Pergaminho Sagrado dos Dados.',
@@ -4049,7 +4071,7 @@
       h('section', { class: 'ev-forja' },
         h('small', null, 'Mandamento 1 · o complemento'),
         h('h2', null, 'A forja da Liga'),
-        h('p', null, 'O primeiro mandamento continua selado: cada Guardião descobre por si próprio. Mas ele tem um complemento, e esse não é segredo: ',
+        h('p', null, 'O primeiro mandamento continua selado: cada Aspirante descobre por si próprio. Mas ele tem um complemento, e esse não é segredo: ',
           h('b', null, 'cuidar de quem vem depois.'), ' Ajudar a Liga a evoluir é cumprir esse complemento.')),
       ...conteudoEvoluir());
   }
@@ -4076,7 +4098,7 @@
       return h('div', { class: 'sem-identidade' },
         h('span', { class: 'hud-vazio grande', 'aria-hidden': 'true' }, '?'),
         h('div', { class: 'cresce' }, h('h2', { class: 'liga-h2' }, 'Certificados são de quem tem identidade na Liga'),
-          h('p', null, 'Entre na Liga Sudoers (Os escolhidos), conclua a trilha de uma disciplina e entregue a chave ao Cogno: o certificado aparece aqui, com o seu código de Guardião.'),
+          h('p', null, 'Entre na Liga Sudoers (Os escolhidos), conclua a trilha de uma disciplina e entregue a chave ao Cogno: o certificado aparece aqui, com o seu código de Aspirante.'),
           h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
     }
     const lista = r.certificados || [];
@@ -4085,7 +4107,7 @@
     return h('div', { class: 'certificados' },
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Seus certificados'),
         h('span', { class: 'cert-conta' }, emitidos.length === 1 ? '1 certificado' : emitidos.length + ' certificados')),
-      h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Guardião (', h('code', null, codigoDoAluno()),
+      h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante (', h('code', null, codigoDoAluno()),
         ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
         : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave ao Cogno: o certificado aparece aqui.'),
@@ -4149,7 +4171,7 @@
     g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText('Certificamos que', W_ / 2, 262);
     g.fillStyle = '#E8FFF0'; g.font = 'bold 56px ' + sans; g.fillText(linhasQueCabem(g, r.aluno.nome, W_ - 240, 1)[0], W_ / 2, 334);
     const b = dadosBrasao(r.aluno, r.nivel_brasao);
-    g.fillStyle = b.cor; g.font = '26px ' + mono; g.fillText('Guardião da Liga Sudoers · ' + codigoDoAluno(), W_ / 2, 380);
+    g.fillStyle = b.cor; g.font = '26px ' + mono; g.fillText(postoDe(r) + ' da Liga Sudoers · ' + codigoDoAluno(), W_ / 2, 380);
     g.fillStyle = '#9cc7ad'; g.font = '26px ' + sans; g.fillText(c.mestre ? 'recebeu o título de' : 'concluiu a trilha completa da disciplina', W_ / 2, 442);
     g.fillStyle = c.mestre ? '#FFD166' : '#3DFF8F'; g.font = 'bold ' + (c.mestre ? 54 : 44) + 'px ' + mono;
     if (c.mestre) { g.shadowColor = 'rgba(255, 209, 102, .7)'; g.shadowBlur = 22; }
@@ -4205,7 +4227,7 @@
     const item = (rotulo, valor, icone, classe) => h('div', { class: 'hud-item' + (classe ? ' ' + classe : '') }, icone || null,
       h('span', null, h('small', null, rotulo), h('b', null, valor)));
     return h('div', { class: 'liga-hud', id: 'j-liga-hud', 'aria-label': 'Seu status na Liga' },
-      aluno ? item('Posto', 'Guardião · ' + BRASAO.niveis[r.nivel_brasao], brasao(r.aluno, r.nivel_brasao, 36), 'hud-posto')
+      aluno ? item('Posto', postoDe(r) + ' · ' + BRASAO.niveis[r.nivel_brasao], brasao(r.aluno, r.nivel_brasao, 36), 'hud-posto')
         : item('Posto', 'sem identidade', h('span', { class: 'hud-vazio', 'aria-hidden': 'true' }, '?'), 'hud-posto'),
       item('Pontos de herói', m ? '⭐ ' + m.pontos + ' / ' + m.maximo : '⭐ —'),
       item('Insígnias', aluno ? r.insignias.filter((i) => i.ganhou).length + ' / ' + r.insignias.length : '—'),
@@ -4217,7 +4239,7 @@
     return secaoBrasao() || h('div', { class: 'sem-identidade' },
       h('span', { class: 'hud-vazio grande', 'aria-hidden': 'true' }, '?'),
       h('div', { class: 'cresce' }, h('h2', { class: 'liga-h2' }, 'Você ainda não tem identidade na Liga'),
-        h('p', null, 'Quem entra na Liga Sudoers (Os escolhidos) recebe um brasão com o seu número de Guardião, junta insígnias e entrega o trabalho pelo app.'),
+        h('p', null, 'Quem entra na Liga Sudoers (Os escolhidos) recebe um brasão com o seu número de Aspirante, junta insígnias e entrega o trabalho pelo app.'),
         h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
   }
 
@@ -5055,7 +5077,7 @@
     const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Certificado de Herói'),
-      hc ? null : h('p', { class: 'abre' }, 'Para virar Herói da Liga você precisa já ser Guardião (título 1 ou mais) e ter a aprovação do seu padrinho: o Cogno confirma, libera os grupos de curso e responde com o seu código de Herói (começa com BRASAO-). Cole o código aqui para gerar o seu Certificado de Herói.'));
+      hc ? null : h('p', { class: 'abre' }, 'Para virar Herói da Liga você precisa já ter o título 1 ou mais, como Aspirante (de Iniciante em diante), e ter a aprovação do seu padrinho: o Cogno confirma, libera os grupos de curso e responde com o seu código de Herói (começa com BRASAO-). Cole o código aqui para gerar o seu Certificado de Herói.'));
     const raiz = h('div', { class: 'trabalho entrar' }, topo, hc ? certificadoHeroiSite(hc) : formHeroi(), criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
@@ -5112,6 +5134,53 @@
   ];
   const CRONOLOGIA_ITENS = CRONOLOGIA.reduce((n, c) => n + c.itens.length, 0);
 
+  /** O cartão do capítulo 6 (no topo da Cronologia, o prólogo, e no Mapa): apagado, em tom de bloqueio e sem clique para quem não tem permissão
+   *  (é sempre assim com o interruptor desligado); para o Mestre dos Dados, com o capítulo ligado, vira o link da página. */
+  function cartaoCapitulo5(titulo, rotulo, classe) {
+    const liberado = !!(E.inicio && E.inicio.linhagem && E.inicio.linhagem.liberada);
+    const corpo = [
+      rotulo ? h('small', { class: 'c5-rotulo' }, rotulo) : null,
+      h('b', { class: 'c5-titulo' }, h('span', { class: 'c5-icone', 'aria-hidden': 'true' }, liberado ? CAP5.iconeLiberado : CAP5.icone), ' ',
+        h('span', { class: 'c5-texto', 'data-texto': titulo }, titulo)),
+      h('code', { class: 'c5-saida' }, liberado ? CAP5.liberado : CAP5.negado()),
+    ];
+    const cls = 'c5-cartao ' + classe + (liberado ? ' liberado' : ' bloqueado');
+    return liberado ? h('a', { class: cls, href: CAP5.rota }, corpo)
+      : h('div', { class: cls, role: 'note', 'aria-disabled': 'true' }, corpo);
+  }
+
+  /** A página do capítulo 6: as 5 Eras da Linhagem, lidas do servidor (linhagem.json) só quando a pessoa pode abrir. */
+  async function renderCapitulo5() {
+    if (!(E.inicio && E.inicio.linhagem && E.inicio.linhagem.liberada)) { location.hash = '#/'; return; }
+    let dados;
+    try { dados = await api('GET', 'linhagem'); } catch { location.hash = '#/'; return; }
+    if (E.rota.tela !== 'capitulo6') return;
+    document.title = CAP5.titulo + ' · Jornada';
+    $('j-lateral').hidden = true;
+    $('j-migalhas').replaceChildren(h('span', { class: 'sep' }, '/'), h('span', null, CAP5.titulo));
+    E.doc = null;
+    renderComandos(null);
+    const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
+      h('p', { class: 'sobre' }, 'A Liga Sudoers · ' + CAP5.capitulo),
+      h('h1', null, CAP5.titulo),
+      h('p', { class: 'crono-sub' }, CAP5.linhagem));
+    const selos = dados.selos || {};
+    const item = (it) => h('li', { class: 'crono-marco linhagem-item ' + (it.tipo === 'historia' ? 'historia' : 'lenda') },
+      h('span', { class: 'linhagem-selo' }, (selos[it.tipo === 'historia' ? 'historia' : 'lenda']) || ''),
+      h('div', { class: 'crono-corpo' }, it.titulo ? h('b', { class: 'crono-titulo' }, it.titulo) : null, h('p', null, it.texto || '')));
+    const era = (e, i) => [
+      i === (dados.eras || []).length - 1 && dados.continua
+        ? h('li', { class: 'linhagem-continua' }, h('a', { href: '#/cronologia' }, dados.continua)) : null,
+      h('li', { class: 'crono-capitulo linhagem-era' }, h('h2', { class: 'crono-cap-titulo' }, e.titulo),
+        e.texto ? h('p', { class: 'linhagem-texto' }, e.texto) : null),
+      (e.itens || []).map(item)];
+    const raiz = h('div', { class: 'trabalho cronologia linhagem', dataset: { eras: String((dados.eras || []).length) } },
+      topo, h('ol', { class: 'crono-marcos' }, (dados.eras || []).map(era)), criador());
+    $('j-principal').replaceChildren(raiz);
+    $('j-principal').scrollTop = 0;
+    chuva(topo.querySelector('canvas'));
+  }
+
   /** A pagina Cronologia: a jornada do herói em cinco capitulos (a foto do comeco entra no primeiro), numa so linha do tempo, e o fecho do Cogno como mentor. */
   function renderCronologia() {
     document.title = 'A Cronologia da Jornada · Jornada';
@@ -5146,7 +5215,7 @@
       h('h2', { class: 'crono-fecho-titulo' }, 'O Cogno, o Oráculo da Liga'),
       h('p', null, 'Toda jornada do herói tem um mentor. Tudo o que veio antes cabe num guia: uma inteligência artificial feita pela Sudoers em 2026, que atende no grupo da Liga, confere cada passo da sua jornada e, no fim, reconhece o novo Mestre dos Dados. A próxima etapa é sua.'),
       h('a', { class: 'botao', href: '#/liga/oraculo', style: 'text-decoration:none' }, 'Conhecer o Oráculo ▶'));
-    const raiz = h('div', { class: 'trabalho cronologia', dataset: { marcos: String(CRONOLOGIA_ITENS), capitulos: String(CRONOLOGIA.length) } }, topo, marcos, fecho, criador());
+    const raiz = h('div', { class: 'trabalho cronologia', dataset: { marcos: String(CRONOLOGIA_ITENS), capitulos: String(CRONOLOGIA.length) } }, topo, cartaoCapitulo5(CAP5.linhagem, null, 'c5-linhagem'), marcos, fecho, criador());
     $('j-principal').replaceChildren(raiz);
     $('j-principal').scrollTop = 0;
     chuva(topo.querySelector('canvas'));
@@ -5192,7 +5261,7 @@
   const FRASE_ORDEM = 'A ordem é uma sugestão: você pode abrir qualquer curso. Só o Primeiros Passos vem antes de todos, porque é ele que instala a Jornada.';
 
   // Os capítulos do Mapa (a jornada do herói). O conteúdo é a mesma trilha da visão por perfis, só agrupada
-  // por capítulo: o 0 são os gratuitos (a trilha Fundamentos); de 1 a 4, os cursos pelo módulo do programa.
+  // por capítulo: o índice 0 (que a tela mostra como Capítulo 1) são os gratuitos (a trilha Fundamentos); de 1 a 4 (telas 2 a 5), os cursos pelo módulo do programa.
   const MAPA_CAPITULOS = [
     { titulo: 'O mundo comum', descricao: 'Os cursos gratuitos, por onde todo mundo começa — antes do chamado.', gratuito: true },
     { titulo: 'O chamado', descricao: 'Módulo 1: os primeiros passos de cada carreira, do dado ao primeiro resultado.', modulos: [1] },
@@ -5383,6 +5452,7 @@
     else if (E.rota.tela === 'entrar') renderEntrar();
     else if (E.rota.tela === 'heroi') renderCertificadoHeroi();
     else if (E.rota.tela === 'cronologia') renderCronologia();
+    else if (E.rota.tela === 'capitulo6') renderCapitulo5();
     else if (E.rota.tela === 'mapa') renderMapa(E.rota);
     else if (E.rota.tela === 'como') renderComo();
     else if (E.rota.tela === 'herois') renderHerois(E.rota);
