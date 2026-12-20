@@ -957,6 +957,8 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".liga-hud .hud-posto")).to_contain_text("Mestre dos Dados · Sênior")
     pg.evaluate("location.hash = '#/'")
     expect(pg.locator(".painel-aluno h2")).to_have_text("Olá, Mestre")
+    # a carteira da tela inicial segue a mesma regra do posto: o Mestre não é «Aspirante»
+    expect(pg.locator(".carteira").first).to_contain_text("Carteira de Mestre dos Dados")
     entrar = pg.locator(".site-faixa a.site-entrar")
     expect(entrar).to_have_text("Entrar na Liga ▶")
     expect(pg.locator(".site-faixa a.whatsapp")).to_have_attribute("href", grupo)

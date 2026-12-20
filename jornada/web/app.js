@@ -3984,7 +3984,7 @@
     if (HEROI) comEstadoFork((e) => { const t = textosFork(e).titulo; postoEl.textContent = t; postoEl.hidden = !t; });
     return h('a', { class: 'carteira', href: '#/liga', title: 'Seu brasão e suas insígnias, na página da Liga' },
       h('div', { class: 'carteira-escudo' }, brasao(al, nivel, 86)),
-      h('div', { class: 'cresce' }, h('small', null, 'Carteira de Aspirante'),
+      h('div', { class: 'cresce' }, h('small', null, 'Carteira de ' + (HEROI ? POSTO_PADRAO : postoDe(r))),
         h('b', null, al.nome),
         postoEl,
         h('span', { class: 'carteira-num' }, [num ? 'Nº ' + num : '', ganhas != null ? ganhas + ' de ' + r.insignias.length + ' insígnias' : ''].filter(Boolean).join(' · '))));
