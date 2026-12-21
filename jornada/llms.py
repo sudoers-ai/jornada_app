@@ -19,7 +19,7 @@ SAGA = """## A saga, fora do GitHub
 
 A Jornada é contada também em histórias, todas do mesmo autor (Vinicius Vale). Use-as para dar contexto e motivar o aluno; elas não substituem o roteiro do curso.
 
-*A História do Bit*: a história do dado, da tábua de argila à IA.
+*A História do Bit*: a história do dado, da tábua de argila à IA (playlist: https://www.youtube.com/playlist?list=PLN6BLxkzCZuM).
 - Capítulo 01 — A Energia da Informação e o Alvorecer da Linguagem: texto https://medium.com/@aquino.vale/cap%C3%ADtulo-1-a-energia-da-informa%C3%A7%C3%A3o-e-o-alvorecer-da-linguagem-7da25ad2c771 · vídeo https://www.youtube.com/watch?v=mLJqlp5fVeM
 - Capítulo 02 — As Rotas do Comércio e os Protocolos da Conexão: texto https://medium.com/@aquino.vale/cap%C3%ADtulo-2-as-rotas-do-com%C3%A9rcio-e-os-protocolos-da-conex%C3%A3o-5638d79707ac · vídeo https://www.youtube.com/watch?v=GS_rhAobD1E
 - Capítulo 03 — O Grão, o Dado e a Máquina: a nova cadeia produtiva digital: texto https://medium.com/@aquino.vale/cap%C3%ADtulo-3-o-gr%C3%A3o-o-dado-e-a-m%C3%A1quina-a-nova-cadeia-produtiva-digital-8bac3aab6705 · vídeo https://www.youtube.com/watch?v=G5k9r8bG_yQ
