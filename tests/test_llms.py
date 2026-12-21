@@ -24,6 +24,10 @@ class ResumoParaIAs(unittest.TestCase):
         for t in self.cat["trilhas"]:
             self.assertIn(t["titulo"], self.txt, t["id"])
 
+    def test_traz_a_saga_fora_do_github(self):
+        for trecho in ("A História do Bit", "O Despertar do Bit", "A Guerra dos Dados", "medium.com/@aquino.vale", "youtube.com/watch?v="):
+            self.assertIn(trecho, self.txt)
+
     def test_nada_de_segredo_da_liga(self):
         baixo = self.txt.lower()
         for proibido in ("segredo", "selo", "mandamento 1", "gabarito", "solucoes", "soluções"):
