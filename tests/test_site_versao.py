@@ -17,7 +17,7 @@ class Versao(unittest.TestCase):
                     "vendor/xterm.js", "vendor/addon-fit.js", "app.js"):
             self.assertIn('"%s?v=%s"' % (ref, v), html, ref)
         # nada local escapou sem versao
-        soltos = [m for m in re.findall(r'(?:href|src)="([^"]+)"', html) if not m.startswith(("#", "http")) and "?v=" not in m]
+        soltos = [m for m in re.findall(r'(?:href|src)="([^"]+)"', html) if not m.startswith(("#", "http")) and "?v=" not in m and m != "llms.txt"]
         self.assertEqual(soltos, [])
 
     def test_appjs_do_site_busca_os_json_com_a_versao(self):

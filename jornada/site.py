@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
-from . import __version__, caminhos, disciplinas, trabalho, videos
+from . import __version__, caminhos, disciplinas, llms, trabalho, videos
 
 ETAPA1 = ("jornada_primeiros_passos", "trilha/01_sua_maquina/README.md")
 # o que o site mostra de cada disciplina: os roteiros, as imagens e os arquivos de texto que eles citam
@@ -258,7 +258,11 @@ def _pagina(saida: Path, heroi: Dict[str, Any] = None) -> None:
     config = json.dumps({"etapa1": list(ETAPA1), "gerado": dt.date.today().isoformat(), "v": carimbo})
     extra = (" window.JORNADA_HEROI = %s;" % json.dumps(heroi, ensure_ascii=False)) if heroi else ""
     html = html.replace('<script src="vendor/marked', '<script>window.JORNADA_SITE = %s;%s</script>\n<script src="vendor/marked' % (config, extra), 1)
-    html = html.replace("<title>Jornada</title>", "<title>Jornada · Liga Sudoers</title>\n<meta name=\"description\" content=\"A Jornada da Liga Sudoers: as jornadas de dados, os roteiros e a Liga. Para fazer, instale na sua máquina.\">")
+    html = html.replace("<title>Jornada</title>", "<title>Jornada · Liga Sudoers</title>\n<meta name=\"description\" content=\"A Jornada da Liga Sudoers: as jornadas de dados, os roteiros e a Liga. Para fazer, instale na sua máquina.\">"
+                        "\n<link rel=\"alternate\" type=\"text/plain\" href=\"llms.txt\" title=\"Resumo da Jornada para IAs\">")
+    # quem le a pagina sem JavaScript (as IAs, por exemplo) acha o resumo e o caminho para o llms.txt
+    html = html.replace("<body>", "<body>\n<noscript><p>Jornada de Dados da Liga Sudoers: uma trilha gratuita e prática para aprender dados fazendo, em português. "
+                        "Esta página precisa de JavaScript. Para IAs que vão ajudar um aluno: leia <a href=\"llms.txt\">llms.txt</a>.</p></noscript>", 1)
     (saida / "index.html").write_text(html, encoding="utf-8")
     (saida / ".nojekyll").write_text("", encoding="utf-8")
 
@@ -322,6 +326,7 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
         shutil.rmtree(saida)
     saida.mkdir(parents=True)
     _pagina(saida, heroi)
+    (saida / "llms.txt").write_text(llms.texto(cat), encoding="utf-8")
     dados = saida / "dados"
     # o capitulo 5 e A Linhagem ficam SEMPRE fechados no site publico, ligado o interruptor ou nao, tenha quem gera o titulo que
     # tiver: o site nao sabe quem e o visitante. O dados/linhagem.json nunca e gravado aqui.
@@ -385,7 +390,9 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
 def _conferir(saida: Path, proibidos: List[str]) -> None:
     """Nada da maquina nem o e-mail do aluno no site: para antes de publicar."""
     proibidos = [p for p in proibidos if p and len(p) > 3]
-    for f in (saida / "dados").glob("*.json"):
+    for f in list((saida / "dados").glob("*.json")) + [saida / "llms.txt"]:
+        if not f.exists():
+            continue
         texto = f.read_text(encoding="utf-8")
         for p in proibidos:
             if p in texto:
