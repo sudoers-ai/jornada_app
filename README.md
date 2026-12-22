@@ -8,16 +8,37 @@ comum, que você pode abrir no seu editor.
 
 ## Instalar
 
+Para instalar a Jornada não precisa de Docker: ele entra no primeiro laboratório.
+
 ### Linux e Mac
 
-Precisa de `git` e `python3` (3.8 ou mais novo). Para subir os laboratórios,
-também de Docker e `make`: a Jornada confere e diz o que falta. No Mac,
-`xcode-select --install` traz `git`, `python3` e `make`.
+Precisa de `git` e `python3` (3.8 ou mais novo). Os laboratórios usam também o `make`;
+a Jornada confere e diz o que falta.
+
+No Ubuntu:
+
+```bash
+sudo apt update && sudo apt install -y git python3 make
+```
+
+No Mac, `xcode-select --install` traz `git`, `python3` e `make`.
+
+Depois, no Ubuntu ou no Mac:
 
 ```bash
 git clone https://github.com/sudoers-ai/jornada_app.git ~/.local/share/jornada
 bash ~/.local/share/jornada/install.sh
 ```
+
+Se aparecer «jornada: command not found», o comando está instalado em
+`~/.local/bin/jornada`. Rode por esse caminho:
+
+```bash
+~/.local/bin/jornada
+```
+
+Para usar só `jornada`, feche e abra o terminal; se não funcionar, ponha
+`~/.local/bin` no seu `PATH`.
 
 ### Windows
 
@@ -29,9 +50,24 @@ irm https://raw.githubusercontent.com/sudoers-ai/jornada_app/main/install.ps1 -O
 powershell -ExecutionPolicy Bypass -File "$env:TEMP\jornada.ps1"
 ```
 
-Se faltar o WSL ou o Ubuntu, ele diz o comando e para. No fim, feche e abra o
-PowerShell: o comando `jornada` e o atalho na área de trabalho estão prontos. Para
-os laboratórios, instale o **Docker Desktop** e ligue
+Se faltar `git`, `python3` ou `make` no Ubuntu, o script instala (ele pode pedir a
+senha do seu usuário do Ubuntu).
+
+Se faltar o WSL ou o Ubuntu, o script diz o que fazer e para:
+
+1. Abra o PowerShell **como administrador** e rode:
+
+   ```powershell
+   wsl --install -d Ubuntu
+   ```
+
+2. Reinicie o computador.
+3. Abra o **Ubuntu** pelo menu Iniciar e crie o usuário e a senha que ele pede.
+4. Rode de novo os dois comandos acima, no PowerShell.
+
+No fim, feche e abra o PowerShell: o comando `jornada` e o atalho na área de trabalho
+estão prontos. Se o script avisar «Falta o Docker no Ubuntu», a Jornada foi instalada assim
+mesmo. Para os laboratórios, instale o **Docker Desktop** e ligue
 *Settings → Resources → WSL integration*.
 
 ## Usar
