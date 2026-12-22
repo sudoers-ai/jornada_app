@@ -807,32 +807,196 @@
       "id": "database_engineer",
       "titulo": "Database Engineering",
       "resumo": "O banco de produção roda num servidor só, sem backup e sem réplica. Você o transforma num cluster que sobrevive a falhas.",
+      "jornada": {
+        "obstaculo": "Você recebe o banco de produção da Liga Sudoers, com 18 meses de vendas, rodando num único servidor, sem backup e sem réplica. Se o disco morrer hoje, a empresa acaba.",
+        "promessa": "O seu trabalho é transformar esse servidor solitário num cluster que sobrevive a erro humano, a queda de servidor e ao próprio crescimento."
+      },
       "repo": "https://github.com/sudoers-ai/database_engineer.git",
       "inicio": "README.md",
       "ram_gb": 2,
       "disco_gb": 2,
       "tempo": "6 a 8 horas",
-      "docker": true
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "Conhecer o primário",
+            "roteiro": "etapas/01_primario/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "Backup lógico",
+            "roteiro": "etapas/02_backup_logico/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Backup físico",
+            "roteiro": "etapas/03_backup_fisico/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "PITR",
+            "roteiro": "etapas/04_pitr/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "Replicação assíncrona",
+            "roteiro": "etapas/05_replicacao_assincrona/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "Replicação síncrona",
+            "roteiro": "etapas/06_replicacao_sincrona/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "Failover e switchover",
+            "roteiro": "etapas/07_failover/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "Replicação lógica",
+            "roteiro": "etapas/08_replicacao_logica/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Particionamento",
+            "roteiro": "etapas/09_particionamento/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "database_engineer_banco",
       "titulo": "Database Engineering — Banco Sudoers",
       "resumo": "Três laboratórios: modelar contas e transferências, recuperar tudo depois de um incidente e governar quem vê o quê.",
+      "jornada": {
+        "obstaculo": "Apagaram o extrato. Quanto perdemos, em quanto tempo voltamos, e o backup está protegido?",
+        "promessa": "Você vai modelar o banco, garantir que nenhuma transferência crie ou some com dinheiro, provar que consegue recuperar tudo depois de um incidente, proteger os dados com criptografia e documentar quem pode ver o quê."
+      },
       "repo": "https://github.com/sudoers-ai/database_engineer_banco.git",
       "inicio": "README.md",
       "ram_gb": 1,
       "disco_gb": 1,
       "tempo": "3 laboratórios de 3 horas",
-      "docker": true
+      "docker": true,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O seu modelo e a transferência",
+            "roteiro": "labs/1_modelagem/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "A carga e a transferência atômica",
+            "roteiro": "labs/1_modelagem/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "O extrato rápido e o ADR",
+            "roteiro": "labs/1_modelagem/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "O backup, o incidente e a recuperação",
+            "roteiro": "labs/2_backup_criptografia/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "O backup cifrado e a chave no cofre",
+            "roteiro": "labs/2_backup_criptografia/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "A conexão com TLS",
+            "roteiro": "labs/2_backup_criptografia/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "A renda cifrada e o relatório",
+            "roteiro": "labs/2_backup_criptografia/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "O inventário dos dados",
+            "roteiro": "labs/3_governanca/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Os perfis, a visão e os testes de acesso",
+            "roteiro": "labs/3_governanca/README.md"
+          },
+          {
+            "e": "10",
+            "titulo": "O checklist e o ADR revisado",
+            "roteiro": "labs/3_governanca/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "system_design_banco",
       "titulo": "System Design — Banco Sudoers",
       "resumo": "Projetar, documentar e defender a arquitetura do produto de transferências. Não precisa de Docker.",
+      "jornada": {
+        "obstaculo": "O Banco Sudoers vai lançar no app um produto para transferir entre contas, acompanhar saldo e extrato e avisar quem envia e quem recebe.",
+        "promessa": "Você vai entender como o negócio funciona, decidir como o sistema se organiza e provar que ele aguenta falhas e crescimento."
+      },
       "repo": "https://github.com/sudoers-ai/system_design_banco.git",
       "inicio": "README.md",
       "tempo": "6 encontros de 3 horas",
-      "docker": false
+      "docker": false,
+      "avaliacao": {
+        "etapas": [
+          {
+            "e": "1",
+            "titulo": "O quadro da transferência",
+            "roteiro": "trilha/01_quadro/README.md"
+          },
+          {
+            "e": "2",
+            "titulo": "A linguagem do negócio",
+            "roteiro": "trilha/02_glossario/README.md"
+          },
+          {
+            "e": "3",
+            "titulo": "Os contextos e o primeiro ADR",
+            "roteiro": "trilha/03_contextos/README.md"
+          },
+          {
+            "e": "4",
+            "titulo": "Requisitos e contas",
+            "roteiro": "trilha/04_requisitos/README.md"
+          },
+          {
+            "e": "5",
+            "titulo": "C4 de contexto",
+            "roteiro": "trilha/05_c4_contexto/README.md"
+          },
+          {
+            "e": "6",
+            "titulo": "C4 de containers e os donos dos dados",
+            "roteiro": "trilha/06_c4_containers/README.md"
+          },
+          {
+            "e": "7",
+            "titulo": "C4 de componentes",
+            "roteiro": "trilha/07_c4_componentes/README.md"
+          },
+          {
+            "e": "8",
+            "titulo": "O fluxo, as falhas e as sete perguntas",
+            "roteiro": "trilha/08_falhas/README.md"
+          },
+          {
+            "e": "9",
+            "titulo": "Trade-offs e ADRs",
+            "roteiro": "trilha/09_decisoes/README.md"
+          }
+        ]
+      }
     },
     {
       "id": "jornada_dados_governanca",

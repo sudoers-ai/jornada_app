@@ -132,6 +132,18 @@
     {
       "id": "jornada_linux_do_zero",
       "etapas": 5
+    },
+    {
+      "id": "database_engineer",
+      "etapas": 9
+    },
+    {
+      "id": "database_engineer_banco",
+      "etapas": 10
+    },
+    {
+      "id": "system_design_banco",
+      "etapas": 9
     }
   ]
 }

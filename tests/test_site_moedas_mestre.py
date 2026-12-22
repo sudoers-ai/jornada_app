@@ -6,7 +6,7 @@ trabalho.py (nao mais dos pesos da nota), e as perguntas do Cogno entram somadas
 Numeros do dono (perguntas a 1 por nivel hoje): Modelagem 110/140/455/1.140 = 1.845 e
 Machine Learning 230/140/455/1.140 = 1.965; a base das disciplinas com entrega soma 16.905 e os
 os 23 cursos da Fase 3 foram liberados no catalogo (trancados pelo Cogno no app do aluno), entao o Mapa
-nao tem mais "em breve" e o saldo sai so da lista fixa (mestre_cursos.json): 33 cursos, 62.145. O Mestre
+nao tem mais "em breve" e o saldo sai so da lista fixa (mestre_cursos.json): 36 cursos, 67.940. O Mestre
 fica sempre no maximo (todas as etapas que contam, os 9 chamados e a pergunta no teto) e com todas as
 insignias ganhas, mesmo as de trilha cuja jornada tem disciplina trancada pelo Cogno (Fase 3).
 """
@@ -73,7 +73,7 @@ class MoedasDoMestre(unittest.TestCase):
         # os 23 foram liberados no catalogo: nao ha mais "em breve" no Mapa; o total sai da lista fixa e nunca encolhe
         em_breve = sum(b["valor"] for b in self.out["em_breve_mestre"])
         self.assertEqual(em_breve, 0)
-        self.assertEqual(self.out["total"], 62145)
+        self.assertEqual(self.out["total"], 67940)
         self.assertGreaterEqual(self.out["total"], 62105)
 
     def test_valor_de_um_curso_em_breve_sai_da_tabela(self):
@@ -128,9 +128,9 @@ class ListaDoMestreNaoEncolhe(unittest.TestCase):
 
     def test_total_fixo(self):
         total = sum(trabalho.maximo_por_etapas(e) for e in site._mestre_cursos().values())
-        self.assertEqual(total, 62145)                 # 33 cursos; o saldo do Mestre nunca encolhe (>= 62.105)
+        self.assertEqual(total, 67940)                 # 36 cursos; o saldo do Mestre nunca encolhe (>= 62.105)
         self.assertGreaterEqual(total, 62105)
-        self.assertEqual(len(site._mestre_cursos()), 33)
+        self.assertEqual(len(site._mestre_cursos()), 36)
 
 
 if __name__ == "__main__":
