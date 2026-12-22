@@ -259,6 +259,29 @@ class CodigoDentroDaMensagem(Ambiente):
                 self.assertIn("incompleto ou tem um caractere trocado", self.recusa(texto), texto)
         self.assertEqual(self.estado().get("codigos", {}), {})
 
+    def test_codigo_bom_com_outro_cortado(self):
+        aviso = "Há outro código incompleto nesta mensagem. Copie de novo e cole."
+        credito = lambda v=15: self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", v)  # noqa: E731
+        for forma in ("{bom}\n{ruim}", "{ruim}\n{bom}", "Seu código é {bom} (prazo) e o crédito {ruim}."):
+            bom = self.abrir("iniciante")
+            r = self.colar(forma.format(bom=bom, ruim=credito()[:-4]))
+            self.assertEqual((r["tipo"], r["mensagem"].endswith(" " + aviso)), ("abertura", True), forma)
+        r = self.colar("%s e %s" % (self.abrir("junior")[:-5], credito()))
+        self.assertEqual((r["tipo"], r["mensagem"].endswith(" " + aviso)), ("credito", True))
+        r = self.colar("Insígnia: %s\nCrédito: %s" % (self.cogno.brasao(EMAIL, "regra", 11), credito()[:-4]))
+        self.assertEqual((r["tipo"], r["mensagem"]), ("brasao", "Insígnia YouTube! O Cogno confirmou. " + aviso))
+        # sozinho, ou ao lado de palavras com «os -» e números, não há aviso
+        for texto in (self.abrir("iniciante"), "Jornada de Dados - turmas de 2027 2028. " + self.abrir("iniciante")):
+            self.assertNotIn(aviso, self.colar(texto)["mensagem"], texto)
+
+    def test_certificado_depois_de_uma_palavra_que_acaba_em_os(self):
+        cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
+        for texto in ("Jornada de Dados - %s" % cert, "Meus dados-%s" % cert):
+            self.assertIn("Esse é o seu certificado de aluno", self.recusa(texto), texto)
+        self.assertIn("Esse é um certificado", self.recusa("Jornada de Dados - %s" % cert[:-5]))
+        r = self.colar("Jornada de Dados - %s\nSeu código é%s" % (cert, self.abrir("iniciante")))
+        self.assertEqual((r["tipo"], "incompleto" in r["mensagem"]), ("abertura", False))
+
     def test_texto_sem_codigo_continua_com_a_mensagem_de_sempre(self):
         for texto in ("Boas-vindas à Liga!" + self.SALA, "O código de abertura começa com OS- e o crédito com CREDITO-."):
             self.assertIn("não parece um código", self.recusa(texto))

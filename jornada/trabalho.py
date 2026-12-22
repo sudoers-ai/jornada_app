@@ -204,12 +204,24 @@ def _um_de_cada_vez(tipos: List[str]) -> str:
     return inicio + " Cole um de cada vez: copie só um código, %s, cole aqui e clique em «Colar». Depois repita com os outros.%s" % (de, frase)
 
 
-def achar_codigo(texto: str, tipos: Tuple[str, ...] = ("OS", "CREDITO", "BRASAO")) -> Optional[str]:
+# um CERT- nao e codigo: sai do texto antes da busca, para «Jornada de Dados - CERT-…» nao virar um OS- cortado
+_CERTIFICADO = re.compile(r"CERT\s*-(?:(?!OS-|CREDITO-|BRASAO-)[0-9A-Z]-?){0,17}")
+MSG_OUTRO_CORTADO = "Há outro código incompleto nesta mensagem. Copie de novo e cole."
+
+
+def _avisar(resposta: Dict[str, Any], aviso: str) -> Dict[str, Any]:
+    if aviso and not resposta["mensagem"].endswith(aviso):
+        resposta["mensagem"] += " " + aviso
+    return resposta
+
+
+def achar_codigo(texto: str, tipos: Tuple[str, ...] = ("OS", "CREDITO", "BRASAO")) -> Tuple[Optional[str], str]:
     """O unico codigo valido dentro de um texto qualquer (no WhatsApp, copiar leva a mensagem inteira), como
-    TIPO-CORPO; None se nada ali parece um codigo. A busca so acha onde ele comeca: quem aceita e o CRC, como antes."""
-    maiusculo = str(texto or "").upper()
+    TIPO-CORPO, ou None se nada ali parece um codigo; e o aviso, se ao lado do bom ha um cortado. A busca so acha
+    onde o codigo comeca: quem aceita e o CRC, como antes."""
+    maiusculo = _CERTIFICADO.sub("|", str(texto or "").upper())
     validos: Dict[str, str] = {}   # codigo -> tipo; o mesmo codigo repetido conta uma vez
-    erro = None
+    erro, aviso = None, ""
     for inicio in _INICIO.finditer(maiusculo):
         tipo = inicio.group(1)
         if tipo not in tipos:
@@ -224,13 +236,16 @@ def achar_codigo(texto: str, tipos: Tuple[str, ...] = ("OS", "CREDITO", "BRASAO"
             # palavras soltas depois de um «OS-» nao sao um codigo cortado: um codigo tem varios numeros
             if e.mensagem != MSG_CORTADO or (len(bruto) >= 8 and sum(c.isdigit() for c in bruto) >= 2):
                 erro = e
+                # ao lado de um bom, so conta como outro codigo o que tem o nome grudado no hifen
+                if e.mensagem == MSG_CORTADO and len(inicio.group(0)) == len(tipo) + 1:
+                    aviso = MSG_OUTRO_CORTADO
     if len(validos) > 1:
         raise Recusa(_um_de_cada_vez(list(validos.values())))
     if validos:
-        return next(iter(validos))
+        return next(iter(validos)), aviso
     if erro:
         raise erro
-    return None
+    return None, ""
 
 
 def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[str, Any]:
@@ -582,7 +597,7 @@ def ler_brasao(texto: str) -> Dict[str, Any]:
 def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     """Guarda o que o Cogno entregou. Insignia, pontos e borda valem mesmo se a frase nao conferir."""
     agora = agora or _agora()
-    codigo = achar_codigo(texto, ("BRASAO",))
+    codigo, aviso = achar_codigo(texto, ("BRASAO",))
     info = ler_brasao(" ".join([codigo] + re.findall(r"«[^»]{1,300}»", str(texto))) if codigo else texto)
     with _trava:
         dados = _ler()
@@ -618,7 +633,7 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
         mensagem = "Borda %s confirmada pelo Cogno." % NOME[NIVEIS[info["nivel"]]]
     if info["frase"] and not info["frase_ok"]:
         mensagem += " A mensagem do Cogno não veio inteira: para vê-la, copie a resposta toda e cole de novo."
-    return {"tipo": "brasao", "brasao": tipo, "mensagem": mensagem}
+    return _avisar({"tipo": "brasao", "brasao": tipo, "mensagem": mensagem}, aviso)
 
 
 # ------------------------------------------------------------------ acoes
@@ -631,9 +646,9 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                  agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     """O campo Código do Cogno. Sem disciplina (d None), e o campo da pagina da Liga: so o credito da Liga (e o BRASAO-)."""
     agora = agora or _agora()
-    codigo = achar_codigo(texto)
+    codigo, aviso = achar_codigo(texto)
     if codigo.startswith("BRASAO") if codigo else "BRASAO" in str(texto or "").upper():
-        return colar_brasao(texto, agora)
+        return _avisar(colar_brasao(texto, agora), aviso)
     info = ler_codigo(codigo or texto, "o código que começa com OS-" if d else "o crédito, que começa com CREDITO-")
     with _trava:
         dados = _ler()
@@ -662,7 +677,7 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
         if info["disciplina"] == LIGA_ID:
             mensagem = _somar_liga(dados, info, agora)
             _gravar(dados)
-            return {"tipo": "credito", "liga": True, "nivel": None, "mensagem": mensagem}
+            return _avisar({"tipo": "credito", "liga": True, "nivel": None, "mensagem": mensagem}, aviso)
         if d is None or info["disciplina"] != codigo_disciplina(d["id"]):
             outra = next((o for o in (catalogo or {}).get("disciplinas", []) if codigo_disciplina(o["id"]) == info["disciplina"]), None)
             raise Recusa("Este código é de %s. Abra o Meu trabalho dessa disciplina e cole o código lá."
@@ -692,7 +707,7 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                 mensagem = "Crédito extra de 🪙 %d tokens de conhecimento somado." % info["valor"]
         x["usados"].append(info["numero"])
         _gravar(dados)
-    return {"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}
+    return _avisar({"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}, aviso)
 
 
 def _somar_liga(dados: Dict[str, Any], info: Dict[str, Any], agora: dt.datetime) -> str:
