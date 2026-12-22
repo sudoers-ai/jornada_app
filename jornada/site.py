@@ -39,6 +39,8 @@ TEXTO = re.compile(r"(\.(py|sql|sh|ya?ml|toml|dbml|txt)|(^|/)(Makefile|Dockerfil
 PUBLICO = ("nome", "brasao", "desde")
 # com --mestre, o site sai de um arquivo so com o que ja e publico; o cadastro da conta e este, de mentira
 FICTICIO = "vitrine@jornada.invalid"
+# a confirmacao do Google Search Console (22/12/2026): so na pagina principal, nao na de um Heroi (fork, outro endereco)
+GOOGLE_VERIFICACAO = "mBVWGrmwqSYGhZSVXlG_TUb5K_a68Od9-BW5WJBMDKc"
 
 
 def _git(*args: str, cwd: Path = None) -> str:
@@ -260,6 +262,8 @@ def _pagina(saida: Path, heroi: Dict[str, Any] = None) -> None:
     html = html.replace('<script src="vendor/marked', '<script>window.JORNADA_SITE = %s;%s</script>\n<script src="vendor/marked' % (config, extra), 1)
     html = html.replace("<title>Jornada</title>", "<title>Jornada · Liga Sudoers</title>\n<meta name=\"description\" content=\"A Jornada da Liga Sudoers: as jornadas de dados, os roteiros e a Liga. Para fazer, instale na sua máquina.\">"
                         "\n<link rel=\"alternate\" type=\"text/plain\" href=\"llms.txt\" title=\"Resumo da Jornada para IAs\">")
+    if not heroi:
+        html = html.replace("<title>", "<meta name=\"google-site-verification\" content=\"%s\">\n<title>" % GOOGLE_VERIFICACAO, 1)
     # quem le a pagina sem JavaScript (as IAs, por exemplo) acha o resumo e o caminho para o llms.txt
     html = html.replace("<body>", "<body>\n<noscript><p>Jornada de Dados da Liga Sudoers: uma trilha gratuita e prática para aprender dados fazendo, em português. "
                         "Esta página precisa de JavaScript. Para IAs que vão ajudar um aluno: leia <a href=\"llms.txt\">llms.txt</a>.</p></noscript>", 1)
