@@ -261,7 +261,7 @@ def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[
     except Recusa:
         lido = None
     if lido and lido["tipo"] == "titulo" and not lido["titulo"]:
-        raise Recusa("Esse é o seu certificado de aluno: ele vai para o grupo da Liga ou o privado do Oráculo. "
+        raise Recusa("Esse é o seu certificado de aluno: cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
                      "Aqui se cola %s." % aqui)
     raise Recusa("Esse é um certificado, não um código do Cogno. Aqui se cola %s." % aqui)
 
@@ -658,19 +658,19 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
         # o código do passo a passo de Primeiros passos sai do certificado de aluno, e não de um pedido por texto
         certificado = (info["tipo"] == "abertura" and info["nivel"] == "iniciante"
                        and info["disciplina"] == codigo_disciplina("jornada_primeiros_passos"))
-        de_novo = "cole de novo o seu certificado de aluno no privado do Oráculo."
+        de_novo = "cole de novo a mensagem do seu certificado, inteira, no privado do Oráculo."
         # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
         turma = info["tipo"] == "abertura" and info["email"] == 0
         if not turma and info["email"] != codigo_email(al["email"]):
             if certificado and _ja_colou(dados):   # o app não troca mais o e-mail: o conserto é no site
                 raise Recusa("Este código foi feito para outro e-mail. O e-mail do cadastro aqui no app é %s, e não dá mais para "
                              "trocar, porque você já colou um código com ele. Refaça o cadastro em Entrar na Liga com esse e-mail "
-                             "e cole o certificado novo no grupo da Liga ou no privado do Oráculo." % al["email"])
+                             "e cole a mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
             if certificado:   # colar o mesmo certificado daria o mesmo e-mail: o conserto é no app ou no site
                 raise Recusa("Este código foi feito para outro e-mail. Compare o e-mail do cadastro aqui no app (%s) com o que "
                              "você usou em Entrar na Liga. Se errou no app, corrija o e-mail no botão «Como funciona», no fim do "
-                             "Meu trabalho. Se errou no site, refaça o cadastro em Entrar na Liga com o e-mail certo e cole o "
-                             "certificado novo no grupo da Liga ou no privado do Oráculo." % al["email"])
+                             "Meu trabalho. Se errou no site, refaça o cadastro em Entrar na Liga com o e-mail certo e cole a "
+                             "mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
             raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
                          "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
         # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
@@ -1002,7 +1002,7 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
     nv = {n["nivel"]: n for n in niveis}
     if nv["iniciante"]["estado"] == "sem_codigo":
         # em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
-        texto = ("Em %s, cole o seu certificado de aluno no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno "
+        texto = ("Em %s, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno "
                  "responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, "
                  "o código de abertura (começa com OS-) chega no seu privado. Ainda não tem o certificado? Faça o cadastro em "
                  "Entrar na Liga (https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"

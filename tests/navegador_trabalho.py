@@ -360,6 +360,7 @@ def main(fotos=None):
         print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["total"]))
         # o credito se cola ali mesmo, na tela de Entregar
         expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
+        expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno faz uma pergunta. Para responder, segure a mensagem dele, toque em Responder e mande só a letra.")
         expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no "
                                                               "campo Código do Cogno, aqui embaixo: os tokens entram no saldo.")
         for cred in avaliado["creditos"]:
@@ -980,7 +981,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     passos = pg.locator(".apresentacao .lista-passos li")
     onde = "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar)."
     chega = ("No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
-    no_oraculo = "o seu certificado de aluno no grupo da Liga ou no privado do Oráculo. "
+    no_oraculo = "a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
     cole = "Cole " + no_oraculo + chega + " " + onde                    # com Primeiros passos aberto
     cole_inicio = "Em Primeiros passos, cole " + no_oraculo + chega + " " + onde   # sem curso aberto
     peca = "No chat do Cogno, peça o código de abertura da disciplina."
@@ -1054,12 +1055,12 @@ def codigo_primeiros_passos(nav, foto, tmp):
         "Cole " + no_oraculo + chega + " Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, "
         "mas ainda não valem tokens. " + onde)
     expect(caminho.locator("a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
-    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie o certificado e cole")
+    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie a mensagem e cole")
     foto(pg, "pp-inicio")
     # as duas instaladas: a tela inicial continua em Primeiros passos, mesmo com a outra primeiro no catalogo
     disciplina_teste.criar(casa)
     na_tela_inicial()
-    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie o certificado e cole")
+    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie a mensagem e cole")
     # a outra disciplina nao muda
     pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
     expect(pg.locator(".proximo p")).to_contain_text("Peça no chat do Cogno o código de abertura de")
@@ -1152,7 +1153,7 @@ def site_aluno(nav, foto, tmp):
     entrar.click()
     expect(pg).to_have_url(re.compile("#/entrar$"))
     expect(pg.locator(".entrar h1")).to_have_text("Entre na Liga Sudoers")
-    expect(pg.locator(".entrar .abre")).to_have_text("Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. "
+    expect(pg.locator(".entrar .abre")).to_have_text("Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. "
                                                     "No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
     expect(pg.locator(".entrar .campo-nota").first).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
                                                                  "O e-mail fica só neste navegador; nada é enviado.")

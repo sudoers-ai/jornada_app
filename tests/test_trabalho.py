@@ -62,7 +62,7 @@ class CodigoDePrimeirosPassos(Ambiente):
     def test_proximo_passo_sem_codigo(self):
         pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
         self.assertEqual(trabalho.painel(pp, self.raiz, DIA)["proximo"]["texto"],
-                         "Em Primeiros passos na Jornada, cole o seu certificado de aluno no grupo da Liga ou no privado do "
+                         "Em Primeiros passos na Jornada, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do "
                          "Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado. "
                          "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
         self.assertEqual(self.painel()["proximo"]["texto"], "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-."
@@ -77,11 +77,11 @@ class CodigoDePrimeirosPassos(Ambiente):
     def test_erros_sem_pedir_de_novo(self):
         pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
         trabalho.cadastrar("Ana Souza", EMAIL)
-        cole = "cole de novo o seu certificado de aluno no privado do Oráculo"
+        cole = "cole de novo a mensagem do seu certificado, inteira, no privado do Oráculo"
         # outro e-mail: colar o mesmo certificado não resolve; é conferir o e-mail no app e no site
         m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
         for trecho in (EMAIL, "Entrar na Liga", "Se errou no app, corrija o e-mail", "«Como funciona»",
-                       "Se errou no site, refaça o cadastro", "cole o certificado novo"):
+                       "Se errou no site, refaça o cadastro", "cole a mensagem do certificado novo, inteira,"):
             self.assertIn(trecho, m)
         self.assertNotIn(cole, m)
         self.assertIn("peça o código de novo no chat", self.recusa_de(self.d, self.abrir("iniciante", email="bia@email.com")))
@@ -97,7 +97,7 @@ class CodigoDePrimeirosPassos(Ambiente):
     def test_certificado_no_campo_do_codigo(self):
         trabalho.cadastrar("Ana Souza", EMAIL)
         cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
-        esperado = ("Esse é o seu certificado de aluno: ele vai para o grupo da Liga ou o privado do Oráculo. "
+        esperado = ("Esse é o seu certificado de aluno: cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
                     "Aqui se cola o código que começa com OS-.")
         mensagem = "Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: %s\nPadrinho: nenhum"
         for colado in (cert, cert.lower(), mensagem % cert):
@@ -110,7 +110,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         trabalho.cadastrar("Ana Souza", EMAIL)
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
-        for trecho in (EMAIL, "não dá mais para trocar", "Refaça o cadastro em Entrar na Liga com esse e-mail", "cole o certificado novo"):
+        for trecho in (EMAIL, "não dá mais para trocar", "Refaça o cadastro em Entrar na Liga com esse e-mail", "cole a mensagem do certificado novo, inteira,"):
             self.assertIn(trecho, m)
         for trecho in ("Como funciona", "Se errou no app"):   # o app recusaria a troca
             self.assertNotIn(trecho, m)
@@ -160,6 +160,23 @@ class CodigoDePrimeirosPassos(Ambiente):
             self.assertNotIn(velho, py)
         self.assertIn("gera a chave que você entrega no ', grupoLiga(), '.'", js)
         self.assertIn("entregue a chave no ', grupoLiga(), ': o Cogno manda o código de abertura do ' + nv.nome + '.'", js)
+
+    def test_para_entrar_se_cola_a_mensagem_inteira_do_certificado(self):
+        textos = [(caminhos.WEB / n).read_text(encoding="utf-8") for n in ("app.js", "como_funciona.md")]
+        textos.append(Path(trabalho.__file__).read_text(encoding="utf-8"))
+        for texto in textos:
+            for velho in ("o seu certificado de aluno no ", "o certificado novo no grupo", "envie o certificado"):
+                self.assertNotIn(velho, texto)
+            self.assertIn("a mensagem do seu certificado, inteira,", texto)
+
+    def test_responder_a_pergunta_do_cogno_antes_do_credito(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        passo = ("h('li', null, 'O Cogno faz uma pergunta. Para responder, segure a mensagem dele, toque em ', "
+                 "h('b', null, 'Responder'), ' e mande só a letra.'),")
+        self.assertIn(passo, js)
+        self.assertLess(js.index("e não no privado do Oráculo."), js.index(passo))
+        self.assertLess(js.index(passo), js.index("O Cogno confere e responde com um crédito (CREDITO-)."))
+        self.assertIn("Vem um crédito extra, que soma. Para responder, segure a mensagem dele, toque em Responder e mande só a letra.", js)
 
     def test_textos_do_codigo_de_primeiros_passos(self):
         raiz = Path(__file__).resolve().parent.parent

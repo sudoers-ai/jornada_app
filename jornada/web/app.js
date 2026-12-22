@@ -614,9 +614,9 @@
         diz: 'Na lista abaixo, escolha uma disciplina e instale. ' + (comeco ? 'Comece por ' + comeco.titulo + '. ' : '') + 'As que contam tokens de conhecimento têm a etiqueta "com entrega".',
         acao: () => h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Ver as disciplinas ▾') },
       // em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
-      { t: 'Código do Cogno', s: alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie o certificado e cole' : 'peça no chat e cole', ok: !!comCodigo,
+      { t: 'Código do Cogno', s: alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie a mensagem e cole' : 'peça no chat e cole', ok: !!comCodigo,
         diz: alvo && alvo.id === PRIMEIROS_PASSOS
-          ? ['Cole o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. ', ...semCertificado()]
+          ? ['Cole a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. ', ...semCertificado()]
           : ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
@@ -2456,7 +2456,7 @@
         h('p', null, 'Cada nível começa com um código que o Cogno manda no chat. Ele libera o nível e traz o prazo.'),
         h('ol', { class: 'lista-passos' },
           dePrimeirosPassos()
-            ? h('li', null, lerRota().id ? 'Cole' : 'Em Primeiros passos, cole', ' o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' ', ...semCertificado())
+            ? h('li', null, lerRota().id ? 'Cole' : 'Em Primeiros passos, cole', ' a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' ', ...semCertificado())
             : h('li', null, 'No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
           h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
@@ -2574,7 +2574,7 @@
   function situacao(p) {
     const nv = p.niveis.find((n) => n.nivel === p.atual);
     if (!nv) return h('p', { class: 'situacao-linha' }, p.disciplina === PRIMEIROS_PASSOS
-      ? 'Para começar, cole o seu certificado de aluno no grupo da Liga ou no privado do Oráculo. Depois cole o código de abertura (começa com OS-) no campo Código do Cogno.'
+      ? 'Para começar, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. Depois cole o código de abertura (começa com OS-) no campo Código do Cogno.'
       : comChat('Para começar, cole o código de abertura do passo a passo. Ele vem no chat do Cogno.'));
     const atrasado = nv.faltam < 0 && nv.estado !== 'feito';
     const prazo = nv.faltam > 1 ? ' (faltam ' + nv.faltam + ' dias)' : nv.faltam === 1 ? ' (falta 1 dia)' : nv.faltam === 0 ? ' (é hoje)' : '';
@@ -3156,7 +3156,7 @@
   }
 
   function secaoCreditos(d, p) {
-    const aj = ajuda('Depois que você entrega a chave, o Cogno refaz a conta e devolve um crédito (CREDITO-) com o total confirmado do nível: cole no campo Código do Cogno. Colar de novo não dobra: vale o maior total. Acertou uma pergunta dele? Vem um crédito extra, que soma.');
+    const aj = ajuda('Depois que você entrega a chave, o Cogno refaz a conta e devolve um crédito (CREDITO-) com o total confirmado do nível: cole no campo Código do Cogno. Colar de novo não dobra: vale o maior total. Acertou uma pergunta dele? Vem um crédito extra, que soma. Para responder, segure a mensagem dele, toque em Responder e mande só a letra.');
     const nome = { trabalho: (c) => 'Trabalho do ' + c.nome + ': total confirmado', pergunta: (c) => 'Pergunta do ' + c.nome, extra: (c) => 'Extra do ' + c.nome };
     return h('section', { class: 'secao-trabalho', id: 'j-creditos' },
       h('header', null, h('h2', null, 'Créditos do Cogno'), aj.botao), aj.texto,
@@ -3343,6 +3343,7 @@
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
         h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.'),
+        h('li', null, 'O Cogno faz uma pergunta. Para responder, segure a mensagem dele, toque em ', h('b', null, 'Responder'), ' e mande só a letra.'),
         h('li', null, 'O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: os tokens entram no saldo.')),
       caixa, depois,
       caixaCodigo(d),
@@ -4920,7 +4921,7 @@
     const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Entre na Liga Sudoers'),
-      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.'));
+      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.'));
     const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(),
       h('p', { class: 'entrar-heroi-link' }, 'Já virou Herói da Liga? ', h('a', { href: '#/heroi' }, 'Pegue o seu Certificado de Herói')), criador());
     $('j-principal').replaceChildren(raiz);
