@@ -987,7 +987,7 @@ def site_aluno(nav, foto, tmp):
     entrar.click()
     expect(pg).to_have_url(re.compile("#/entrar$"))
     expect(pg.locator(".entrar h1")).to_have_text("Entre na Liga Sudoers")
-    expect(pg.locator(".entrar .abre")).to_contain_text("o Cogno, o Oráculo, responde com o código de abertura de Primeiros passos")
+    expect(pg.locator(".entrar .abre")).to_contain_text("o Cogno dá as boas-vindas e entrega, no privado, o código de abertura de Primeiros passos")
     expect(pg.locator(".entrar .campo-nota").first).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
                                                                  "O e-mail fica só neste navegador; nada é enviado.")
     # a faixa e obrigatoria, de 1 a 7: a 0 (nao informada) nao aparece
@@ -1026,7 +1026,7 @@ def site_aluno(nav, foto, tmp):
     assert cogno_teste.ler_certificado(token) == {"tipo": "titulo", "heroi": cogno_teste.codigo_heroi(EMAIL), "titulo": 0,
                                                   "nome_titulo": "Recruta", "faixa": 4, "dia": hoje.isoformat()}
     expect(pg.locator(".entrar-passos li")).to_have_text(["Copie a mensagem.", "Entre no grupo da Liga no WhatsApp.",
-                                                          "Cole a mensagem no grupo: o Cogno responde com o código de abertura de Primeiros passos.",
+                                                          "Cole a mensagem no grupo (ou no privado do Oráculo): o Cogno dá as boas-vindas e entrega, no privado, o código de abertura de Primeiros passos (começa com OS-).",
                                                           "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
     pg.get_by_role("button", name="Copiar mensagem").click()
     mensagem = ("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token
