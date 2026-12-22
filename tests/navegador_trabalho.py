@@ -148,9 +148,12 @@ def main(fotos=None):
         foto(pg, "evoluir")
         pg.locator("#j-voltar").click()
         # so um credito da Liga, sem etapa nenhuma: o 🪙 do fim do caminho soma, mas a etapa Etapas nao acende
-        # a sala das missoes pede o resumo (GET /api/trabalho) ao abrir. No Mac essa resposta as vezes chega depois da do
-        # credito, com o saldo de antes, e a tela voltava para 0. Aqui a corrida e forcada: o resumo e lido antes de colar
-        # e so e entregue depois.
+        # o Voltar leva ao inicio: so seguir depois que ele se desenhou (um endereco novo antes disso desenha a Liga duas vezes)
+        pg.locator(".painel-aluno").wait_for()
+
+        # As salas da Liga pedem o resumo (GET /api/trabalho) ao abrir, e a resposta chega com o aluno ja mexendo na tela.
+        # Aqui a ordem e forcada: o primeiro pedido de cada visita e lido na hora e so e entregue quando o teste manda.
+        resumo_re = re.compile(r"/api/trabalho$")
         presas = []
 
         def segurar_resumo(rota):
@@ -158,22 +161,58 @@ def main(fotos=None):
                 rota.continue_()
             else:
                 presas.append((rota, rota.fetch()))
-        pg.route(re.compile(r"/api/trabalho$"), segurar_resumo)
-        pg.goto(url.split("?")[0] + "#/liga/missoes")
-        for _ in range(200):
-            if presas:
-                break
-            pg.wait_for_timeout(50)
-        assert presas, "a sala das missoes nao pediu o resumo"
-        pg.locator(".creditos-liga #j-codigo").fill(cogno.credito(EMAIL, None, "iniciante", "extra", 15))
+
+        def abrir_segurando(sala):
+            pg.goto(url.split("?")[0] + "#/")
+            pg.locator(".painel-aluno").wait_for()
+            presas.clear()
+            pg.route(resumo_re, segurar_resumo)
+            pg.goto(url.split("?")[0] + "#/liga/" + sala)
+            for _ in range(200):
+                if presas:
+                    break
+                pg.wait_for_timeout(50)
+            assert presas, "a sala " + sala + " nao pediu o resumo"
+
+        def entregar(**troca):
+            rota, resposta = presas[0]
+            if troca:
+                rota.fulfill(response=resposta, json=dict(resposta.json(), **troca))
+            else:
+                rota.fulfill(response=resposta)
+            pg.unroute(resumo_re)
+
+        # o resumo chega com o cursor dentro da caixa: a caixa nao pode ser trocada por outra, senao o que o aluno cola
+        # se perde e o clique em Colar nao manda nada (no CI, o saldo ficava em 0)
+        credito = cogno.credito(EMAIL, None, "iniciante", "extra", 15)
+        for sala, secao, campo, texto in (("missoes", ".creditos-liga", "#j-codigo", credito),
+                                          ("identidade", ".secao-brasao", ".campo-brasao", "BRASAO-colado")):
+            abrir_segurando(sala)
+            pg.locator(secao + " " + campo).click()
+            titulo_velho = pg.locator(secao + " h2").element_handle()
+            entregar()
+            pg.wait_for_function("el => !el.isConnected", arg=titulo_velho)   # o resto da secao se redesenhou
+            pg.keyboard.insert_text(texto)
+            expect(pg.locator(secao + " " + campo)).to_have_value(texto)
+            pg.locator(secao + " " + campo).fill("")
+
+        # o resumo lido antes do credito chega depois dele: o saldo nao volta para 0
+        abrir_segurando("missoes")
+        pg.locator(".creditos-liga #j-codigo").fill(credito)
         pg.locator(".creditos-liga").get_by_role("button", name="Colar", exact=True).click()
         expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
-        rota, velha = presas[0]
-        assert velha.json()["total"] == 0, "o resumo segurado tinha de ser o de antes do credito"
-        rota.fulfill(response=velha)
+        assert presas[0][1].json()["total"] == 0, "o resumo segurado tinha de ser o de antes do credito"
+        entregar()
         pg.wait_for_timeout(1000)   # tempo para a tela tratar a resposta atrasada
         expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
-        pg.unroute(re.compile(r"/api/trabalho$"))
+
+        # sem gravacao no meio, a resposta de um pedido velho que chega depois da de um novo tambem nao vale
+        abrir_segurando("missoes")
+        with pg.expect_response(resumo_re):
+            pg.evaluate("location.hash = '#/liga/saga'")   # outra sala: um pedido novo, que responde antes
+        entregar(total=999)
+        pg.wait_for_timeout(1000)
+        expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
         pg.goto(url.split("?")[0] + "#/")
         pg.locator(".painel-aluno").wait_for()
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("15")

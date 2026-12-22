@@ -2336,14 +2336,33 @@
     requestAnimationFrame(quadro);
   }
 
-  /** O resumo do Meu trabalho. Se algo foi gravado enquanto ele vinha (um credito colado), a resposta pode ser a de
-   *  antes, e o saldo voltaria para tras: pede de novo. */
+  /** O resumo do Meu trabalho, nunca mais velho do que o que a tela ja recebeu. Se algo foi gravado enquanto ele vinha
+   *  (um credito colado), a resposta pode ser a de antes: pede de novo. Se chegou depois da de um pedido mais novo, vale
+   *  a mais nova. */
+  let pedidos = 0;
+  let ultimo = { n: 0, resumo: null };
   async function pedirResumo() {
     for (;;) {
       const antes = gravacoes;
-      const r = await api('GET', 'trabalho');
-      if (antes === gravacoes) return r;
+      const n = ++pedidos;
+      const resumo = await api('GET', 'trabalho');
+      if (antes !== gravacoes) continue;
+      if (n > ultimo.n) ultimo = { n, resumo };
+      return ultimo.resumo;
     }
+  }
+
+  /** Redesenha uma secao em volta da caixa onde o aluno cola o codigo, sem tocar nela: trocar a caixa no meio do colar
+   *  ou do clique perderia o texto, o cursor ou o clique. */
+  function redesenharEmVolta(velha, nova, caixa) {
+    const fica = velha.querySelector(':scope > ' + caixa);
+    const partes = [...nova.childNodes];
+    const i = partes.indexOf(nova.querySelector(':scope > ' + caixa));
+    if (!fica || i < 0) { velha.replaceWith(nova); return; }
+    while (fica.previousSibling) fica.previousSibling.remove();
+    while (fica.nextSibling) fica.nextSibling.remove();
+    fica.before(...partes.slice(0, i));
+    fica.after(...partes.slice(i + 1));
   }
 
   async function carregarResumo() {
@@ -2660,7 +2679,10 @@
           pintarMoedas();
           if (r.tipo === 'brasao') { renderLiga(); return; }
           const velho = document.querySelector('.creditos-liga');
-          if (velho) velho.replaceWith(creditosDaLiga());
+          if (velho) {
+            velho.querySelector('#j-codigo').value = '';
+            redesenharEmVolta(velho, creditosDaLiga(), '.codigo-caixa');
+          }
           return;
         }
         const r = await api('POST', 'trabalho/' + encodeURIComponent(d.id) + '/codigo', { codigo: entrada.value });
@@ -4474,13 +4496,13 @@
       if (caixa) caixa.replaceWith(missoesDaLiga());
       const novo = secaoBrasao();
       const velho = raiz.querySelector('.secao-brasao');
-      if (novo) { if (velho) velho.replaceWith(novo); else raiz.querySelector('#sala-identidade').replaceChildren(novo); }
+      if (novo) { if (velho) redesenharEmVolta(velho, novo, '.colar-brasao'); else raiz.querySelector('#sala-identidade').replaceChildren(novo); }
       const mand = raiz.querySelector('.secao-mandamentos');
       if (mand) mand.replaceWith(secaoMandamentos());
       const cert = raiz.querySelector('#sala-certificados');
       if (cert) cert.replaceChildren(salaCertificados());
       const creditos = raiz.querySelector('.creditos-liga');
-      if (creditos) creditos.replaceWith(creditosDaLiga());
+      if (creditos) redesenharEmVolta(creditos, creditosDaLiga(), '.codigo-caixa');
       pintarPontos();
     });
   }
