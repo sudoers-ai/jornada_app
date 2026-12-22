@@ -82,6 +82,7 @@
     gravar(chave, valor) { try { localStorage.setItem('jornada.' + chave, JSON.stringify(valor)); } catch { /* modo privado */ } },
   };
 
+  let gravacoes = 0;   // quantas gravacoes do Meu trabalho ja responderam (ver pedirResumo)
   async function api(metodo, caminho, corpo, texto) {
     if (SITE) return apiSite(metodo, caminho);
     const op = { method: metodo, headers: {} };
@@ -90,6 +91,7 @@
     let r;
     try { r = await fetch('/api/' + caminho, op); }
     catch { servidorFora(true); throw new Error('A Jornada não está respondendo.'); }
+    finally { if (metodo !== 'GET' && caminho.startsWith('trabalho')) gravacoes++; }
     let dados = {};
     try { dados = await r.json(); } catch { /* corpo vazio */ }
     if (!r.ok) {
@@ -2334,9 +2336,19 @@
     requestAnimationFrame(quadro);
   }
 
+  /** O resumo do Meu trabalho. Se algo foi gravado enquanto ele vinha (um credito colado), a resposta pode ser a de
+   *  antes, e o saldo voltaria para tras: pede de novo. */
+  async function pedirResumo() {
+    for (;;) {
+      const antes = gravacoes;
+      const r = await api('GET', 'trabalho');
+      if (antes === gravacoes) return r;
+    }
+  }
+
   async function carregarResumo() {
     if (!ehAluno()) { W.resumo = null; pintarMoedas(); return; }
-    try { W.resumo = await api('GET', 'trabalho'); } catch { return; }
+    try { W.resumo = await pedirResumo(); } catch { return; }
     pintarMoedas();
     if (E.rota.tela === 'inicio' && E.inicio) renderInicio();
     else atualizarTrilhaRoteiro();
@@ -3887,7 +3899,7 @@
 
   async function carregarMissoes() {
     try {
-      const r = await api('GET', 'trabalho');
+      const r = await pedirResumo();
       W.missoes = r.missoes;
       if (r.aluno) { W.resumo = r; pintarMoedas(); }
     } catch { /* sem pontos, a tela segue */ }

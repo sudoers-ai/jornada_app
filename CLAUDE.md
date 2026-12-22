@@ -232,7 +232,7 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `trabalho.maximo_por_etapas` (`site._total_mestre`). Some um curso do catálogo ou mude as etapas e o total não cai; um curso novo só
   soma quando entra na lista — **quem acrescenta um curso atualiza `mestre_cursos.json` no mesmo commit** (um teste cobra isso). O total
   de hoje são 67.940, em 36 cursos (o total nunca encolhe). Os 3 cursos próprios da Jornada DBRE (`database_engineer`,
-  `database_engineer_banco` e `system_design_banco`) têm entrega, mas ainda não têm `modulo`, `sigla` nem `jornada.nome`: aparecem na
+  `database_engineer_banco` e `system_design_banco`) têm entrega e `jornada.nome` (o título da página do obstáculo), mas ainda não têm `modulo` nem `sigla`: aparecem na
   trilha DBRE (visão por perfis) e no Meu trabalho, e ficam fora dos capítulos do Mapa, que agrupa pelo `modulo`. A entrega deles
   pede que o curso publicado confira por etapa (`make conferir e=N`, o mesmo N do catálogo). O grupo «em construção» da vitrine vem de
   **`jornada/web/mapa_em_breve.json`**, um arquivo à parte, **nunca** o `catalogo.json` (de que o Cogno depende); hoje ele está **vazio**

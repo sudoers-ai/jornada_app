@@ -148,10 +148,32 @@ def main(fotos=None):
         foto(pg, "evoluir")
         pg.locator("#j-voltar").click()
         # so um credito da Liga, sem etapa nenhuma: o 🪙 do fim do caminho soma, mas a etapa Etapas nao acende
+        # a sala das missoes pede o resumo (GET /api/trabalho) ao abrir. No Mac essa resposta as vezes chega depois da do
+        # credito, com o saldo de antes, e a tela voltava para 0. Aqui a corrida e forcada: o resumo e lido antes de colar
+        # e so e entregue depois.
+        presas = []
+
+        def segurar_resumo(rota):
+            if presas:
+                rota.continue_()
+            else:
+                presas.append((rota, rota.fetch()))
+        pg.route(re.compile(r"/api/trabalho$"), segurar_resumo)
         pg.goto(url.split("?")[0] + "#/liga/missoes")
+        for _ in range(200):
+            if presas:
+                break
+            pg.wait_for_timeout(50)
+        assert presas, "a sala das missoes nao pediu o resumo"
         pg.locator(".creditos-liga #j-codigo").fill(cogno.credito(EMAIL, None, "iniciante", "extra", 15))
         pg.locator(".creditos-liga").get_by_role("button", name="Colar", exact=True).click()
         expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
+        rota, velha = presas[0]
+        assert velha.json()["total"] == 0, "o resumo segurado tinha de ser o de antes do credito"
+        rota.fulfill(response=velha)
+        pg.wait_for_timeout(1000)   # tempo para a tela tratar a resposta atrasada
+        expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
+        pg.unroute(re.compile(r"/api/trabalho$"))
         pg.goto(url.split("?")[0] + "#/")
         pg.locator(".painel-aluno").wait_for()
         expect(pg.locator(".caminho-moedas li.final")).to_contain_text("15")
