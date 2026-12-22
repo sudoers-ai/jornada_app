@@ -524,6 +524,7 @@ details[open] > .comandos-titulo::before { content: "▾"; }
 .historia-etapa > :last-child, .perguntas-etapa > :last-child { margin-bottom: 0; }
 .historia-rotulo { margin: 0 0 6px; font: 650 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
 .historia-titulo { margin: 0 0 8px; font: 700 1.05rem var(--mono); color: var(--ouro); }
+.pergunta-id { font: 13px var(--mono); color: var(--tinta-2); }
 .perguntas-aviso { font-size: 14px; color: var(--tinta-2); }
 .insignia-em-breve { color: var(--ouro); font-weight: 600; }
 .artigo-apoio { margin: 6px 0 0; font-size: 14px; }

@@ -1493,11 +1493,11 @@ def site_heroi_cert(nav, foto, tmp):
 NARRATIVA = {"disciplina": disciplina_teste.ID, "titulo": "O farol de mentira", "etapas": {
     "1": {"titulo": "Capítulo de teste: a lanterna",
           "historia": "Era uma vez um farol que só existe neste teste.\n\nNele morava um pato que contava navios.",
-          "perguntas": [{"texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato", "um faroleiro"]},
-                        "Quantas janelas tem o farol de mentira? (responda com um número)"],
+          "perguntas": [{"id": "LT-E1-Q1", "texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato", "um faroleiro"]},
+                        {"id": "LT-E1-Q2", "texto": "Quantas janelas tem o farol de mentira? (responda com um número)"}],
           "materiais": [{"tipo": "short", "url": "https://example.com/farol", "titulo": "O farol por dentro"}]},
     "2": {"titulo": "Capítulo de teste: a escada", "historia": "A escada do farol sobe em caracol.",
-          "perguntas": ["Que forma tem a escada? (uma palavra)"]}}}
+          "perguntas": [{"id": "LT-E2-Q1", "texto": "Que forma tem a escada? (uma palavra)"}]}}}
 
 
 def historia_da_etapa(nav, foto, tmp):
@@ -1545,7 +1545,8 @@ def historia_da_etapa(nav, foto, tmp):
     conferir("1")
     expect(perguntas).to_contain_text("Quem morava no farol?")   # na hora, sem recarregar
     expect(perguntas).to_contain_text("um faroleiro")
-    expect(perguntas).to_contain_text("As respostas vão para o Cogno, no privado, junto com o pacote do laboratório.")
+    expect(perguntas.locator("ol > li").first).to_contain_text("(LT-E1-Q1) Quem morava no farol?")
+    expect(perguntas).to_contain_text("Responda ao Cogno, no privado, citando o id de cada pergunta")
     expect(pg.locator("#j-recados")).to_contain_text("Perguntas da etapa 1 liberadas no roteiro.")
     pg.set_viewport_size({"width": 1440, "height": 1900})
     pg.evaluate("document.getElementById('j-recados').replaceChildren(); document.getElementById('j-principal').scrollTop = 0")

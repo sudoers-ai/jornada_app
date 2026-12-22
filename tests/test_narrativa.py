@@ -18,8 +18,8 @@ ID = disciplina_teste.ID
 # tudo inventado: nenhum texto daqui vai para um curso
 FICTICIO = {"disciplina": ID, "titulo": "O farol de mentira", "etapas": {
     "1": {"titulo": "A lanterna", "historia": "Era uma vez um farol.\n\nNele morava um pato.",
-          "perguntas": [{"texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato"]},
-                        "Quantas janelas tem o farol? (um número)"],
+          "perguntas": [{"id": "LT-E1-Q1", "texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato"]},
+                        {"id": "LT-E1-Q2", "texto": "Quantas janelas tem o farol? (um número)"}],
           "materiais": [{"tipo": "video", "url": "https://example.com/v", "titulo": "O farol por dentro"}]},
     "2": {"titulo": "A escada", "historia": "A escada tem degraus."}}}
 
@@ -52,8 +52,9 @@ class Leitor(Ambiente):
         n = narrativa.ler(ID, self.raiz)
         self.assertEqual(n["titulo"], "O farol de mentira")
         um = n["etapas"]["1"]
-        self.assertEqual(um["perguntas"], [{"texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato"]},
-                                           {"texto": "Quantas janelas tem o farol? (um número)", "alternativas": []}])
+        self.assertEqual(um["perguntas"], [
+            {"id": "LT-E1-Q1", "texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato"]},
+            {"id": "LT-E1-Q2", "texto": "Quantas janelas tem o farol? (um número)", "alternativas": []}])
         self.assertEqual(um["materiais"][0]["url"], "https://example.com/v")
         self.assertEqual(n["etapas"]["2"]["perguntas"], [])
 
@@ -63,7 +64,8 @@ class Leitor(Ambiente):
         casos = ["{", "[]", "null", "[" * 100000, dict(FICTICIO, disciplina="outra"), {"disciplina": ID},
                  {"disciplina": ID, "etapas": []}, {"disciplina": ID, "etapas": {"1": "texto"}}, etapa(historia=3),
                  etapa(perguntas="uma"), etapa(perguntas=[3]), etapa(perguntas=[""]), etapa(perguntas=[{"alternativas": ["a", "b"]}]),
-                 etapa(perguntas=[{"texto": "t", "alternativas": ["só uma"]}]), etapa(perguntas=[{"texto": "t", "alternativas": "ab"}]),
+                 etapa(perguntas=[{"id": "LT-E1-Q1", "texto": "t", "alternativas": ["só uma"]}]),
+                 etapa(perguntas=[{"id": "LT-E1-Q1", "texto": "t", "alternativas": "ab"}]),
                  etapa(materiais=[{"tipo": "video", "url": "javascript:alert(1)", "titulo": "t"}]),
                  etapa(materiais=[{"tipo": "outro", "url": "https://example.com", "titulo": "t"}]),
                  etapa(historia="x" * narrativa.TAMANHO_MAX)]
@@ -72,6 +74,19 @@ class Leitor(Ambiente):
             self.assertIsNone(narrativa.ler(ID, self.raiz), str(caso)[:80])
         (self.raiz / "narrativa.json").write_bytes(b"\xff\xfe\x00")
         self.assertIsNone(narrativa.ler(ID, self.raiz))
+
+    def test_id_obrigatorio_e_unico_no_arquivo(self):
+        def arquivo(*etapas):
+            return {"disciplina": ID, "etapas": {str(e): {"perguntas": p} for e, p in enumerate(etapas, 1)}}
+        um, dois = {"id": "LT-E1-Q1", "texto": "t"}, {"id": "LT-PORTAO-Q2", "texto": "u"}
+        self.gravar(arquivo([um], [dois]))
+        self.assertIsNotNone(narrativa.ler(ID, self.raiz))
+        casos = [arquivo(["só o texto"]), arquivo([{"texto": "t"}]), arquivo([dict(um, id="")]), arquivo([dict(um, id=3)]),
+                 arquivo([dict(um, id="pergunta um")]), arquivo([dict(um, id="LT-E1-Q1 (a)")]),
+                 arquivo([um, dict(dois, id=um["id"])]), arquivo([um], [dict(dois, id=um["id"])])]
+        for caso in casos:
+            self.gravar(caso)
+            self.assertIsNone(narrativa.ler(ID, self.raiz), caso)
 
     def test_chave_de_resposta_recusa_o_arquivo_inteiro(self):
         for chave in ("resposta", "Respostas", "gabarito", "correta", "alternativa_correta", "aceitas", "certa",

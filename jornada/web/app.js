@@ -1396,9 +1396,9 @@
         : '🔒 As perguntas desta etapa aparecem aqui quando o Conferir da etapa passar.'));
     return h('section', { class: 'perguntas-etapa', id: 'perguntas-da-etapa' },
       h('p', { class: 'historia-rotulo' }, 'Perguntas da etapa ' + n.e),
-      h('ol', null, n.perguntas.map((q) => h('li', null, q.texto,
+      h('ol', null, n.perguntas.map((q) => h('li', null, h('span', { class: 'pergunta-id' }, '(' + q.id + ') '), q.texto,
         q.alternativas.length ? h('ol', { type: 'a' }, q.alternativas.map((a) => h('li', null, a))) : null))),
-      h('p', { class: 'perguntas-aviso' }, 'As respostas vão para o Cogno, no privado, junto com o pacote do laboratório. A Jornada não confere as respostas.'));
+      h('p', { class: 'perguntas-aviso' }, 'Responda ao Cogno, no privado, citando o id de cada pergunta (o código entre parênteses), e mande junto o pacote do laboratório. A Jornada não confere as respostas.'));
   }
 
   /** Antes do «➡️ Continue em» do fim do roteiro, para o aluno não passar direto por elas. */

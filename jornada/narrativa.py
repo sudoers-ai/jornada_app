@@ -2,8 +2,12 @@
 
     {"disciplina": "<id>", "titulo": "...",
      "etapas": {"1": {"titulo": "...", "historia": "parágrafos separados por uma linha em branco",
-                      "perguntas": ["o texto", {"texto": "...", "alternativas": ["...", "..."]}],
+                      "perguntas": [{"id": "PP-E1-Q1", "texto": "...", "alternativas": ["...", "..."]},
+                                    {"id": "PP-E1-Q2", "texto": "..."}],
                       "materiais": [{"tipo": "video", "url": "https://...", "titulo": "..."}]}}}
+
+O `id` de cada pergunta (curso-etapa-número) é o mesmo do gabarito do Cogno, é obrigatório e não se repete
+no arquivo: o aluno responde citando o id, então ele não muda depois de publicado.
 
 Os repositórios são públicos: o arquivo NUNCA tem resposta, e quem confere é o Cogno. Um arquivo com
 chave de resposta em qualquer nível, ou fora deste formato, é ignorado inteiro: a tela fica como sem ele.
@@ -21,6 +25,7 @@ from . import caminhos, estado, trabalho
 ARQUIVO = "narrativa.json"
 TAMANHO_MAX = 512 * 1024
 TIPOS_MATERIAL = ("video", "short", "medium")
+_ID = re.compile(r"[A-Z0-9]+-[A-Z0-9]+-Q[0-9]+")   # curso-etapa-número, como no gabarito do Cogno
 _RESPOSTA = re.compile(r"respost|gabarit|cert[ao]|corret|correc|correct|answer|aceit|criteri|soluc|solut|chave")
 
 
@@ -53,12 +58,12 @@ def _lista(v: Any) -> List[Any]:
 
 
 def _pergunta(p: Any) -> Dict[str, Any]:
-    if isinstance(p, str):
-        return {"texto": _texto(p, True), "alternativas": []}
     _exigir(isinstance(p, dict))
+    id_ = _texto(p.get("id"), True)
+    _exigir(_ID.fullmatch(id_) is not None)
     alternativas = [_texto(a, True) for a in _lista(p.get("alternativas"))]
     _exigir(len(alternativas) != 1)
-    return {"texto": _texto(p.get("texto"), True), "alternativas": alternativas}
+    return {"id": id_, "texto": _texto(p.get("texto"), True), "alternativas": alternativas}
 
 
 def _material(m: Any) -> Dict[str, str]:
@@ -82,6 +87,8 @@ def ler(id_: str, raiz: Path) -> Optional[Dict[str, Any]]:
             etapas[e] = {"titulo": _texto(x.get("titulo")), "historia": _texto(x.get("historia")),
                          "perguntas": [_pergunta(p) for p in _lista(x.get("perguntas"))],
                          "materiais": [_material(m) for m in _lista(x.get("materiais"))]}
+        ids = [p["id"] for x in etapas.values() for p in x["perguntas"]]
+        _exigir(len(ids) == len(set(ids)))
         return {"titulo": _texto(dados.get("titulo")), "etapas": etapas}
     except (OSError, ValueError, RecursionError):
         return None

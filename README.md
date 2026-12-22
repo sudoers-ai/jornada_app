@@ -225,11 +225,13 @@ O `narrativa.json` liga cada etapa que conta (as de `avaliacao`, no `catalogo.js
 ```json
 {"disciplina": "jornada_dados_exemplo", "titulo": "Nome da história",
  "etapas": {"1": {"titulo": "Capítulo", "historia": "Um parágrafo.\n\nOutro parágrafo.",
-                  "perguntas": [{"texto": "A pergunta?", "alternativas": ["uma", "outra"]}, "Quantos? (um número)"],
+                  "perguntas": [{"id": "EX-E1-Q1", "texto": "A pergunta?", "alternativas": ["uma", "outra"]},
+                                {"id": "EX-E1-Q2", "texto": "Quantos? (um número)"}],
                   "materiais": [{"tipo": "short", "url": "https://…", "titulo": "O vídeo"}]}}}
 ```
 
-A história é texto simples; as alternativas vão sem a letra (a tela põe a), b), c)); o `tipo` é `video`,
+Cada pergunta tem um `id` no formato curso-etapa-número, o mesmo do gabarito do Cogno: é obrigatório, não se
+repete no arquivo e não muda depois de publicado, porque o aluno responde citando o id. A história é texto simples; as alternativas vão sem a letra (a tela põe a), b), c)); o `tipo` é `video`,
 `short` ou `medium`. O repositório é público, então o arquivo **nunca tem resposta**: quem confere é o
 Cogno, e a Jornada ignora o arquivo inteiro se achar uma chave como `resposta`, `gabarito`, `correta` ou
 `aceitas`, ou se ele estiver fora do formato. No site, a história aparece e as perguntas não vão.
