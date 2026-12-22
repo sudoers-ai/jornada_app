@@ -158,8 +158,8 @@ def ler_certificado(token, disciplinas=()):
 
 
 def selo_dupla(cert_aluno, cert_maquina):
-    """O DUPLA-: versao(4) | aluno(30) | maquina(30) | disciplina(20) | reservado(3, zero) | dia(14). O selo so
-    sai de um par coerente; ValueError se nao for."""
+    """O DUPLA-: versao(4) | aluno(30) | maquina(30) | disciplina(20) | versao do CERT- do aluno(3) | dia(14). O selo
+    so sai de um par coerente; ValueError se nao for."""
     a, m = ler_certificado(cert_aluno), ler_certificado(cert_maquina)
     if m.get("tipo") != "maquina" or a.get("tipo") == "maquina":
         raise ValueError("par")
@@ -167,11 +167,14 @@ def selo_dupla(cert_aluno, cert_maquina):
         raise ValueError("par")
     heroi = [sum(ALFABETO.index(ch) << 5 * (5 - i) for i, ch in enumerate(x["heroi"][5:])) for x in (a, m)]
     dia = (dt.date.fromisoformat(a["dia"]) - EPOCA).days
-    return _codigo("DUPLA", [(1, 4), (heroi[0], 30), (heroi[1], 30), (m["disciplina"], 20), (0, 3), (dia, 14)])
+    # a versao 1 (disciplina) e lida sem "tipo"; a 2 e o titulo; a 4, a ficha
+    versao = {None: 1, "titulo": 2, "ficha": 4}[a.get("tipo")]
+    return _codigo("DUPLA", [(1, 4), (heroi[0], 30), (heroi[1], 30), (m["disciplina"], 20), (versao, 3), (dia, 14)])
 
 
 def ler_dupla(selo, disciplinas=()):
-    """O DUPLA- de volta: os dois herois, a disciplina e o dia. Levanta ValueError se estiver cortado ou trocado."""
+    """O DUPLA- de volta: os dois herois, a disciplina, o tipo do certificado do aluno e o dia. Levanta ValueError
+    se estiver cortado ou trocado."""
     t = re.sub(r"[\s-]", "", selo).upper()
     if not t.startswith("DUPLA"):
         raise ValueError("não é um selo de dupla")
@@ -191,12 +194,14 @@ def ler_dupla(selo, disciplinas=()):
     for tam in (4, 30, 30, 20, 3, 14):
         resto -= tam
         campos.append((n >> resto) & ((1 << tam) - 1))
-    versao, aluno, maquina, cod, reservado, dia = campos
-    if versao != 1 or reservado:
+    versao, aluno, maquina, cod, versao_aluno, dia = campos
+    tipos = {1: "disciplina", 2: "titulo", 4: "ficha"}
+    if versao != 1 or versao_aluno not in tipos:
         raise ValueError("versão")
     ids = {disciplina_id(d): d for d in disciplinas}
     return {"aluno": "LIGA-" + _b32(aluno, 30), "maquina": "LIGA-" + _b32(maquina, 30),
-            "disciplina": ids.get(cod, cod), "dia": (EPOCA + dt.timedelta(days=dia)).isoformat()}
+            "disciplina": ids.get(cod, cod), "tipo_aluno": tipos[versao_aluno],
+            "dia": (EPOCA + dt.timedelta(days=dia)).isoformat()}
 
 
 def conferencia(etapas):

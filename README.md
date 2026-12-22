@@ -170,6 +170,7 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   primeira etapa que conta: aparece para copiar na sala Certificados assim que essa etapa fica certa, só nos 4 cursos do piloto (Primeiros passos, SQL do zero, Python do zero e Linux do zero). O **certificado da máquina** (`CERT-`, versão 3) diz que aquela IA acompanhou a
   disciplina naquele dia. O **selo da dupla** (`DUPLA-`) junta o certificado do aluno (título, ficha ou
   disciplina) ao da máquina: dois heróis diferentes, o mesmo dia e, na ficha e na disciplina, a mesma disciplina.
+  O selo guarda qual dos três certificados do aluno entrou, então cada um dá um selo diferente.
   A máquina emite os dela pela linha de comando (`jornada certificado …`), com o e-mail do cadastro dela ou
   `--email`, e o dia de hoje ou `--dia`.
 * nenhum `CERT-` nem `DUPLA-` é prova sozinho: o app é público e não há segredo, então qualquer um calcula um.

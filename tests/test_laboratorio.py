@@ -85,10 +85,10 @@ class Dupla(unittest.TestCase):
                        "disciplina": trabalho.token_certificado(ALUNO, PP, QUANDO)}
 
     def test_ida_e_volta(self):
-        lido = {"aluno": trabalho.codigo_heroi(ALUNO), "maquina": trabalho.codigo_heroi(MAQUINA),
-                "disciplina": trabalho.codigo_disciplina(PP), "dia": QUANDO}
         for tipo, aluno in self.alunos.items():
             with self.subTest(tipo):
+                lido = {"aluno": trabalho.codigo_heroi(ALUNO), "maquina": trabalho.codigo_heroi(MAQUINA),
+                        "disciplina": trabalho.codigo_disciplina(PP), "tipo_aluno": tipo, "dia": QUANDO}
                 selo = trabalho.token_dupla(aluno, self.maquina)
                 self.assertRegex(selo, r"^DUPLA-[0-9A-HJKMNP-TV-Z]{24}$")
                 self.assertEqual(selo, cogno_teste.selo_dupla(aluno, self.maquina))
@@ -97,9 +97,9 @@ class Dupla(unittest.TestCase):
                 self.assertEqual(trabalho.ler_dupla(" dupla - " + corpo), lido)
                 self.assertEqual(cogno_teste.ler_dupla(selo, GRATUITOS), dict(lido, disciplina=PP))
 
-    def test_o_mesmo_par_do_prototipo_da_o_mesmo_selo(self):
-        selo = trabalho.token_dupla("CERT-MB3ZZ9-8000-02RC-Z0M", "CERT-7JHB8B-E7XJ-G2R9-Z5C")
-        self.assertEqual(selo, "DUPLA-38P7ZYJF52PGQ3YS805GGWGG")
+    def test_cada_certificado_do_aluno_da_um_selo_diferente(self):
+        selos = {trabalho.token_dupla(aluno, self.maquina) for aluno in self.alunos.values()}
+        self.assertEqual(len(selos), len(self.alunos))
 
     def test_uma_letra_trocada_nao_confere(self):
         for trocado in trocas(trabalho.token_dupla(self.alunos["ficha"], self.maquina)):
@@ -130,13 +130,13 @@ class Dupla(unittest.TestCase):
 
     def test_selo_de_um_app_mais_novo(self):
         campos = [1, trabalho._de_b32(trabalho.codigo_heroi(ALUNO)[5:], 30),
-                  trabalho._de_b32(trabalho.codigo_heroi(MAQUINA)[5:], 30), trabalho.codigo_disciplina(PP), 0, 500]
-        tamanhos = (4, 30, 30, 20, 3, 14)
-        for nome, i, valor in (("versao", 0, 2), ("reservado", 4, 1)):
+                  trabalho._de_b32(trabalho.codigo_heroi(MAQUINA)[5:], 30), trabalho.codigo_disciplina(PP), 2, 500]
+        tamanhos = (4, 30, 30, 20, 3, 14)   # o 5º campo é a versão do certificado do aluno: 1, 2 ou 4
+        for i, valor in ((0, 2), (4, 0), (4, 3), (4, 5), (4, 6), (4, 7)):
             trocados = list(campos)
             trocados[i] = valor
             selo = cogno_teste._codigo("DUPLA", list(zip(trocados, tamanhos)))
-            with self.subTest(nome):
+            with self.subTest((i, valor)):
                 with self.assertRaises(trabalho.Recusa) as e:
                     trabalho.ler_dupla(selo)
                 self.assertIn("versão mais nova", e.exception.mensagem)

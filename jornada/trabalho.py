@@ -1023,7 +1023,9 @@ def ler_certificado(texto: Any) -> Dict[str, Any]:
 
 # O selo da dupla do laboratorio assistido: UM codigo calculado dos dois certificados, o do aluno e o da maquina,
 # para colar um so. Como o CERT-, e ficha de reivindicacao: diz que par alguem montou, e nao prova que ele existiu.
-_DUPLA = (("versao", 4), ("aluno", 30), ("maquina", 30), ("disciplina", 20), ("reservado", 3), ("dia", 14))
+_DUPLA = (("versao", 4), ("aluno", 30), ("maquina", 30), ("disciplina", 20), ("versao_aluno", 3), ("dia", 14))
+# a versao do CERT- do aluno, para cada certificado diferente dar um selo diferente
+_VERSAO_DO_ALUNO = {"disciplina": 1, "titulo": 2, "ficha": 4}
 
 
 def token_dupla(cert_aluno: str, cert_maquina: str) -> str:
@@ -1045,13 +1047,13 @@ def token_dupla(cert_aluno: str, cert_maquina: str) -> str:
     b.por(_de_b32(a["heroi"][5:], 30), 30)
     b.por(_de_b32(m["heroi"][5:], 30), 30)
     b.por(m["disciplina"], 20)
-    b.por(0, 3)
+    b.por(_VERSAO_DO_ALUNO[a["tipo"]], 3)
     b.por((dt.date.fromisoformat(a["dia"]) - CERT_EPOCA).days, 14)
     return _texto("DUPLA", b)
 
 
 def ler_dupla(texto: Any) -> Dict[str, Any]:
-    """O DUPLA- lido de volta: os dois herois, a disciplina e o dia."""
+    """O DUPLA- lido de volta: os dois herois, a disciplina, o tipo do certificado do aluno e o dia."""
     t = re.sub(r"[\s\-_.]", "", str(texto or "")).upper()
     t = (t[5:] if t.startswith("DUPLA") else t).translate(str.maketrans("OIL", "011"))
     bits = sum(tam for _, tam in _DUPLA)
@@ -1064,10 +1066,12 @@ def ler_dupla(texto: Any) -> Dict[str, Any]:
         raise Recusa("Este selo não confere: alguma letra foi trocada ou cortada.")
     leitor = _Leitor(n, bits)
     lido = {nome: leitor.tirar(tam) for nome, tam in _DUPLA}
-    if lido["versao"] != 1 or lido["reservado"]:
+    tipo_aluno = next((t for t, v in _VERSAO_DO_ALUNO.items() if v == lido["versao_aluno"]), None)
+    if lido["versao"] != 1 or not tipo_aluno:
         raise Recusa("Este selo é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
     return {"aluno": "LIGA-" + _b32(lido["aluno"], 30), "maquina": "LIGA-" + _b32(lido["maquina"], 30),
-            "disciplina": lido["disciplina"], "dia": (CERT_EPOCA + dt.timedelta(days=lido["dia"])).isoformat()}
+            "disciplina": lido["disciplina"], "tipo_aluno": tipo_aluno,
+            "dia": (CERT_EPOCA + dt.timedelta(days=lido["dia"])).isoformat()}
 
 
 def emitir_maquina(disciplina: str, email: Optional[str] = None, dia: Optional[str] = None) -> str:
