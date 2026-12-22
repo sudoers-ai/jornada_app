@@ -41,6 +41,9 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   cumpre cada mandamento está em `MANDAMENTOS`, no `app.js`). `tests/cogno_teste.py` é uma
   implementação independente do lado do Cogno. Mudou um formato ou a conta das moedas: mude os dois
   lados, os testes, a seção "Meu trabalho" do README, e avise quem cuida do Cogno.
+  * `CERT-` versão 3 (laboratório assistido): o certificado da máquina (a IA) que acompanhou uma disciplina num dia.
+  * `CERT-` versão 4: a ficha do exercício nº 1 (a primeira etapa que conta); a sala Certificados só a mostra nos cursos de `PILOTO_LABORATORIO`.
+  * `DUPLA-`: o selo do certificado do aluno com o da máquina (dois heróis, disciplina e dia); nenhum `CERT-` ou `DUPLA-` prova nada sozinho.
 * **A lista de etapas do `catalogo.json` só cresce no fim** enquanto houver turma: a chave confere as
   etapas pela ordem (`conferencia` de 8 bits sobre os ids). Mudar a ordem ou tirar uma etapa invalida
   as chaves já entregues. Para tirar uma etapa da nota **sem** quebrar as chaves, marque-a com
