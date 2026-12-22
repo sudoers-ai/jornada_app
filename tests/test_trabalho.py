@@ -1089,10 +1089,10 @@ class Site(Ambiente):
         self.assertEqual(r["nivel_brasao"], 3)
         self.assertTrue(all(n["estado"] == "feito" for i in r["disciplinas"] for n in i["niveis"]))
         # o total do Mestre vem da lista fixa (mestre_cursos.json) e nunca encolhe (>= 62.105): com os 23 da
-        # Fase 3 liberados no catalogo, o Mapa nao tem mais "em breve" e o total e 62.145
+        # Fase 3 liberados no catalogo, o Mapa nao tem mais "em breve"; com os 3 cursos da Jornada DBRE, o total e 67.940
         em_breve = sum(b["valor"] for b in r["em_breve_mestre"])
         self.assertEqual(em_breve, 0)
-        self.assertEqual(r["total"], 62145)
+        self.assertEqual(r["total"], 67940)
         self.assertGreaterEqual(r["total"], 62105)
         self.assertEqual(r["liga"], {"saldo": 0, "creditos": []})
         self.assertEqual(sorted(r["missoes"]["feitas"]), sorted(trabalho.MISSOES))

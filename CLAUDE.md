@@ -231,7 +231,10 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   encolhe: por curso da lista, o site usa o maior número de etapas entre a lista e o catálogo (ou o em breve) de agora, pela mesma
   `trabalho.maximo_por_etapas` (`site._total_mestre`). Some um curso do catálogo ou mude as etapas e o total não cai; um curso novo só
   soma quando entra na lista — **quem acrescenta um curso atualiza `mestre_cursos.json` no mesmo commit** (um teste cobra isso). O total
-  de hoje são 62.145 (os 23 cursos da Fase 3 entraram no catálogo; o total nunca encolhe). O grupo «em construção» da vitrine vem de
+  de hoje são 67.940, em 36 cursos (o total nunca encolhe). Os 3 cursos próprios da Jornada DBRE (`database_engineer`,
+  `database_engineer_banco` e `system_design_banco`) têm entrega, mas ainda não têm `modulo`, `sigla` nem `jornada.nome`: aparecem na
+  trilha DBRE (visão por perfis) e no Meu trabalho, e ficam fora dos capítulos do Mapa, que agrupa pelo `modulo`. A entrega deles
+  pede que o curso publicado confira por etapa (`make conferir e=N`, o mesmo N do catálogo). O grupo «em construção» da vitrine vem de
   **`jornada/web/mapa_em_breve.json`**, um arquivo à parte, **nunca** o `catalogo.json` (de que o Cogno depende); hoje ele está **vazio**
   (`cartoes: []`), porque todos os cursos da Fase 3 já foram liberados — o arquivo e o mecanismo ficam para a próxima disciplina em breve. Os
   textos de vitrine não têm jargão (nada de SQL, Spark, Kafka, Docker, modelo…), só o nome oficial.
