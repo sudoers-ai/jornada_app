@@ -53,6 +53,14 @@ def atualizar(id_: str, mudanca: Dict[str, Any]) -> Dict[str, Any]:
         return d
 
 
+def marcar_certa(id_: str, etapa: str) -> None:
+    """A etapa que o Conferir aprovou, com ou sem cadastro: é o que abre as perguntas da história dela."""
+    with _trava:
+        dados = ler()
+        _incluir(dados["disciplinas"].setdefault(id_, {}).setdefault("certas", []), etapa)
+        _gravar(dados)
+
+
 def _incluir(lista, valor: str) -> None:
     valor = valor[:500]
     if valor not in lista:

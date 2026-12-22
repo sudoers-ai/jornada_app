@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
-from . import __version__, caminhos, disciplinas, llms, trabalho, videos
+from . import __version__, caminhos, disciplinas, llms, narrativa, trabalho, videos
 
 ETAPA1 = ("jornada_primeiros_passos", "trilha/01_sua_maquina/README.md")
 # o que o site mostra de cada disciplina: os roteiros, as imagens e os arquivos de texto que eles citam
@@ -354,11 +354,17 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
                 item["commit"] = None
             inicio = d.get("inicio") or "README.md"
             item["tem_inicio"] = (raiz / inicio).is_file()
+            historia = narrativa.para_tela(d, raiz)   # sem as perguntas: no site nada roda
+            if historia["etapas"]:
+                item["narrativa"] = True
+                _escrever(dados / "narrativa" / (d["id"] + ".json"), historia)
             roteiros = []
             pastas = set()
             for rel in _arquivos(raiz):
                 partes = rel.split("/")
                 pastas.update("/".join(partes[:k]) for k in range(1, len(partes)))
+                if rel == narrativa.ARQUIVO:
+                    continue   # so sai em dados/narrativa/, sem as perguntas
                 if IMAGEM.search(rel):
                     alvo = dados / "arquivo" / d["id"] / rel
                     alvo.parent.mkdir(parents=True, exist_ok=True)
