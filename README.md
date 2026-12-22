@@ -116,6 +116,9 @@ jornada atualizar
 jornada agora        # o que está no ar
 jornada parar        # para tudo da Jornada (mantém os dados)
 jornada doutor
+jornada certificado maquina ID --email E       # laboratório assistido: o CERT- da máquina na disciplina
+jornada certificado dupla CERT_ALUNO CERT_MAQUINA   # o selo DUPLA- do par
+jornada certificado ler CODIGO                 # lê um CERT- ou DUPLA-, sem gravar nada
 ```
 
 ## Meu trabalho (Liga Sudoers — Os escolhidos)
@@ -162,6 +165,17 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * a trilha inteira certa e confirmada pelo Cogno vira um **certificado** de conclusão, na
   sala Certificados da página da Liga, com o código de herói do aluno e um **token único**
   (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
+* no **laboratório assistido** (uma IA ajuda o aluno, que faz os passos com a própria mão), há mais três
+  códigos. A **ficha do exercício nº 1** (`CERT-`, versão 4) leva o código de herói, a disciplina e o dia da
+  primeira etapa que conta: aparece para copiar na sala Certificados assim que essa etapa fica certa, só nos 4 cursos do piloto (Primeiros passos, SQL do zero, Python do zero e Linux do zero). O **certificado da máquina** (`CERT-`, versão 3) diz que aquela IA acompanhou a
+  disciplina naquele dia. O **selo da dupla** (`DUPLA-`) junta o certificado do aluno (título, ficha ou
+  disciplina) ao da máquina: dois heróis diferentes, o mesmo dia e, na ficha e na disciplina, a mesma disciplina.
+  O selo guarda qual dos três certificados do aluno entrou, então cada um dá um selo diferente.
+  A máquina emite os dela pela linha de comando (`jornada certificado …`), com o e-mail dela em `--email`
+  (obrigatório: na máquina do aluno, o cadastro é o dele, e o certificado sairia no nome dele) e o dia de hoje
+  ou `--dia`.
+* nenhum `CERT-` nem `DUPLA-` é prova sozinho: o app é público e não há segredo, então qualquer um calcula um.
+  Os dígitos de conferência só pegam erro de digitação. Quem confirma é o Cogno, pelo registro dele.
 * o título de **Mestre dos Dados**, que só o Cogno entrega (quando o coordenador confirma as insígnias dos
   8 mandamentos), também vira certificado, com o mesmo token `CERT-…`.
 * no [site da Jornada](https://sudoers-ai.github.io/), **Entrar na Liga** gera o **certificado de aluno** (`CERT-…`,
@@ -182,6 +196,7 @@ python3 tests/cogno_teste.py credito --email ana@email.com --nivel iniciante --c
 python3 tests/cogno_teste.py brasao --email ana@email.com --tipo regra --valor 11 --frase "Comentário certeiro, Guardiã!"
 python3 tests/cogno_teste.py ler LIGA2-...
 python3 tests/cogno_teste.py certificado CERT-... --disciplina jornada_dados_modelagem_ds
+python3 tests/cogno_teste.py certificado DUPLA-... --disciplina jornada_primeiros_passos
 ```
 
 ### O combinado com os repositórios

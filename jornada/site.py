@@ -186,6 +186,7 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
         # entao uma disciplina ou uma pergunta nova no catalogo ja entra no total sem ninguem editar nada
         i["saldo"] = i["maximo"] = sum(n["moedas"] for n in i["niveis"])
     r["liga"] = {"saldo": 0, "creditos": []}  # os creditos da Liga do cadastro (valores e datas) nao vao para o site
+    r["fichas"] = []   # a ficha do exercicio n. 1 e so de quem a fez, na Jornada instalada
     # o Mestre conta tambem os cursos "em breve" do Mapa como concluidos (so o site; o aluno comum nao ganha nada)
     r["em_breve_mestre"] = _em_breve_mestre({i["id"] for i in r["disciplinas"]})
     # o saldo sai da lista fixa (mestre_cursos.json) e nunca encolhe: some um curso ou mude as etapas, o

@@ -4156,6 +4156,9 @@
         ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
         : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave ao Cogno: o certificado aparece aqui.'),
+      !SITE && (r.fichas || []).length ? h('h3', { class: 'ev-h3' }, 'Fichas do exercício nº 1') : null,
+      !SITE && (r.fichas || []).length ? h('p', null, 'Em Primeiros passos, SQL do zero, Python do zero e Linux do zero, a primeira etapa certa dá a ficha do curso. Não é certificado de conclusão nem prova sozinha: quem confirma é o Cogno.') : null,
+      !SITE && (r.fichas || []).length ? h('ul', { class: 'cert-lista' }, r.fichas.map(cartaoFicha)) : null,
       caminho.length ? h('h3', { class: 'ev-h3' }, 'A caminho') : null,
       caminho.length ? h('ul', { class: 'cert-caminho' }, caminho.map((c) => h('li', null,
         h('span', { class: 'cert-cadeado', 'aria-hidden': 'true' }, c.estado === 'a_confirmar' ? '⏳' : '🔒'),
@@ -4180,6 +4183,19 @@
       h('div', { class: 'cert-acoes' },
         h('button', { class: 'botao-2', type: 'button', onclick: () => abrirCertificado(c) }, 'Ver e baixar'),
         h('button', { class: 'botao-2', type: 'button', onclick: () => copiarParaColar(c.token, 'Token copiado: ' + c.token) }, 'Copiar token')));
+  }
+
+  /** A ficha do exercício nº 1: o mesmo cartão do certificado, só com o token para copiar. */
+  function cartaoFicha(f) {
+    return h('li', { class: 'cert-ex' },
+      h('div', { class: 'cert-folha' },
+        h('small', { class: 'cert-rotulo' }, 'Ficha do exercício nº 1'),
+        h('b', { class: 'cert-titulo' }, f.titulo),
+        h('span', { class: 'cert-meta' }, 'Etapa ' + f.etapa + ' certa · ' + dataCompleta(f.dia)),
+        h('span', { class: 'cert-quem' }, W.resumo.aluno.nome, ' · ', h('b', null, codigoDoAluno())),
+        h('code', { class: 'cert-ex-token' }, f.token)),
+      h('div', { class: 'cert-acoes' },
+        h('button', { class: 'botao-2', type: 'button', onclick: () => copiarParaColar(f.token, 'Token copiado: ' + f.token) }, 'Copiar token')));
   }
 
   /** O certificado em imagem, A4 deitado (1400x990), para guardar, imprimir e postar. */

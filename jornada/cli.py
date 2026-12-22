@@ -7,11 +7,18 @@
   jornada agora           mostra o que está no ar
   jornada parar [ID...]   para os containers (mantém os dados)
   jornada doutor          confere git, make e Docker
+
+Laboratório assistido (para a máquina, a IA que roda comandos; só imprime o código):
+  jornada certificado maquina ID --email E [--dia AAAA-MM-DD]     o CERT- da máquina na disciplina
+  jornada certificado dupla CERT_ALUNO CERT_MAQUINA               o selo DUPLA- do par
+  jornada certificado ler CODIGO                                  lê um CERT- ou DUPLA- (JSON)
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -19,7 +26,7 @@ import sys
 import webbrowser
 from typing import List, Optional
 
-from . import __version__, ambiente, caminhos, disciplinas, noar
+from . import __version__, ambiente, caminhos, disciplinas, noar, trabalho
 
 PORTA_PADRAO = 4747
 
@@ -54,6 +61,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     par = sub.add_parser("parar", help="para os containers das disciplinas (mantém os dados)")
     par.add_argument("ids", nargs="*", metavar="ID")
     sub.add_parser("doutor", help="confere git, make e Docker")
+    cert = sub.add_parser("certificado", help="emite e lê os códigos do laboratório assistido (CERT- e DUPLA-)")
+    acoes = cert.add_subparsers(dest="acao", metavar="AÇÃO")
+    acoes.required = True
+    maq = acoes.add_parser("maquina", help="o certificado desta máquina numa disciplina (CERT-)")
+    maq.add_argument("disciplina", metavar="ID")
+    maq.add_argument("--dia", help="AAAA-MM-DD, o mesmo do certificado do aluno (padrão: hoje)")
+    maq.add_argument("--email", help="obrigatório: o e-mail da máquina, nunca o do aluno")
+    dupla = acoes.add_parser("dupla", help="o selo do certificado do aluno com o da máquina (DUPLA-)")
+    dupla.add_argument("cert_aluno", metavar="CERT_ALUNO")
+    dupla.add_argument("cert_maquina", metavar="CERT_MAQUINA")
+    ler = acoes.add_parser("ler", help="lê um CERT- ou um DUPLA-, sem gravar nada")
+    ler.add_argument("codigo", metavar="CODIGO")
 
     args = ap.parse_args(argv)
     try:
@@ -69,6 +88,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             return _parar(args.ids)
         if args.comando == "doutor":
             return _doutor()
+        if args.comando == "certificado":
+            return _certificado(args)
         return _abrir(args.porta, args.sem_navegador)
     except KeyboardInterrupt:
         return 130
@@ -283,6 +304,32 @@ def _confirmar_leitura(id_: str) -> bool:
         print("  %s não foi atualizada: leia o aviso acima e rode `jornada atualizar %s` num terminal." % (id_, id_))
         return False
     return input("  Já leu e quer atualizar %s agora? [s/N] " % id_).strip().lower() in ("s", "sim")
+
+
+def _certificado(args: argparse.Namespace) -> int:
+    """Os códigos do laboratório assistido. A saída é só o código (ou o JSON da leitura), para a máquina usar."""
+    cat = disciplinas.carregar_catalogo()
+    try:
+        if args.acao == "maquina":
+            try:
+                d = disciplinas.buscar(cat, args.disciplina)
+            except KeyError:
+                print("jornada: disciplina desconhecida: %s (veja `jornada lista`)" % args.disciplina, file=sys.stderr)
+                return 1
+            print(trabalho.emitir_maquina(d["id"], args.email, args.dia))
+        elif args.acao == "dupla":
+            print(trabalho.token_dupla(args.cert_aluno, args.cert_maquina))
+        else:
+            eh_dupla = re.sub(r"[\s\-_.]", "", args.codigo).upper().startswith("DUPLA")
+            lido = (trabalho.ler_dupla if eh_dupla else trabalho.ler_certificado)(args.codigo)
+            ids = {trabalho.codigo_disciplina(d["id"]): d["id"] for d in cat["disciplinas"]}
+            if lido.get("disciplina") in ids:
+                lido["disciplina_id"] = ids[lido["disciplina"]]
+            print(json.dumps(lido, ensure_ascii=False))
+    except trabalho.Recusa as e:
+        print("jornada: %s" % e.mensagem, file=sys.stderr)
+        return 1
+    return 0
 
 
 def _doutor() -> int:

@@ -935,7 +935,7 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     return {"aluno": al, "posto": posto(_ler().get("titulos") if al else None, lista), "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
             "resiliencia": resiliencia(bs), "pergaminho": pergaminho(bs),
-            "insignias": lista, "certificados": certs}
+            "insignias": lista, "certificados": certs, "fichas": fichas(cat)}
 
 
 # -------------------------------------------------------------------- certificados
@@ -980,9 +980,24 @@ def token_aluno(email: str, titulo: int, faixa: int, dia: str) -> str:
     return _token_cert(email, 2, (titulo << 15) | (faixa << 12), dia)
 
 
+# Laboratorio assistido: as versoes 3 e 4 do CERT- levam a disciplina no campo de 20 bits, como a versao 1.
+# Todo CERT- (e o DUPLA-) e uma FICHA DE REIVINDICACAO, sem segredo: o app e publico e qualquer um calcula um,
+# sem fazer exercicio nenhum. Os 16 bits de conferencia so pegam erro de digitacao. A prova e o registro do Cogno.
+def token_maquina(email: str, disciplina: str, dia: str) -> str:
+    """O CERT- versao 3: o certificado da MAQUINA (a IA) que acompanhou uma disciplina num dia. O codigo de heroi
+    e o dela; nao fala da aprendizagem de ninguem. Quanto ela ajudou nao vai no token."""
+    return _token_cert(email, 3, codigo_disciplina(disciplina), dia)
+
+
+def token_ficha(email: str, disciplina: str, dia: str) -> str:
+    """O CERT- versao 4: a ficha do exercicio numero 1 (a primeira etapa que conta) de uma disciplina. Nao e
+    conclusao (versao 1), titulo (versao 2) nem maquina (versao 3)."""
+    return _token_cert(email, 4, codigo_disciplina(disciplina), dia)
+
+
 def ler_certificado(texto: Any) -> Dict[str, Any]:
     """O token de um certificado, lido de volta: o codigo de heroi e o dia, com a disciplina (versao 1, tipo
-    disciplina) ou o titulo e a faixa de idade (versao 2, tipo titulo)."""
+    disciplina; 3, tipo maquina; 4, tipo ficha) ou o titulo e a faixa de idade (versao 2, tipo titulo)."""
     t = re.sub(r"[\s\-_.]", "", str(texto or "")).upper()
     t = (t[4:] if t.startswith("CERT") else t).translate(str.maketrans("OIL", "011"))
     try:
@@ -998,10 +1013,108 @@ def ler_certificado(texto: Any) -> Dict[str, Any]:
     lido = {"heroi": "LIGA-" + _b32(heroi, 30), "dia": (CERT_EPOCA + dt.timedelta(days=resto & 0x3FFF)).isoformat()}
     if versao == 1:
         return dict(lido, tipo="disciplina", disciplina=campo, mestre=campo == CERT_MESTRE)
+    if versao in (3, 4):
+        return dict(lido, tipo="maquina" if versao == 3 else "ficha", disciplina=campo)
     titulo, faixa = campo >> 15, (campo >> 12) & 7
     if versao != 2 or titulo >= len(TITULOS) or campo & 0xFFF:
         raise Recusa("Este token é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
     return dict(lido, tipo="titulo", titulo=titulo, nome_titulo=TITULOS[titulo], faixa=faixa)
+
+
+# O selo da dupla do laboratorio assistido: UM codigo calculado dos dois certificados, o do aluno e o da maquina,
+# para colar um so. Como o CERT-, e ficha de reivindicacao: diz que par alguem montou, e nao prova que ele existiu.
+_DUPLA = (("versao", 4), ("aluno", 30), ("maquina", 30), ("disciplina", 20), ("versao_aluno", 3), ("dia", 14))
+# a versao do CERT- do aluno, para cada certificado diferente dar um selo diferente
+_VERSAO_DO_ALUNO = {"disciplina": 1, "titulo": 2, "ficha": 4}
+
+
+def token_dupla(cert_aluno: str, cert_maquina: str) -> str:
+    """O DUPLA-: o selo do certificado do aluno (titulo, ficha ou disciplina) com o da maquina. So sai de um par
+    coerente: dois herois, o mesmo dia e, na ficha e na disciplina, a mesma disciplina."""
+    a, m = ler_certificado(cert_aluno), ler_certificado(cert_maquina)
+    if m["tipo"] != "maquina":
+        raise Recusa("O segundo certificado não é um certificado de máquina (CERT- versão 3).")
+    if a["tipo"] == "maquina":
+        raise Recusa("O primeiro certificado é o da máquina; o da dupla começa pelo do aluno.")
+    if a["heroi"] == m["heroi"]:
+        raise Recusa("Aluno e máquina são o mesmo herói: uma dupla precisa de dois.")
+    if a["dia"] != m["dia"]:
+        raise Recusa("Os certificados são de dias diferentes: eles não formam uma dupla.")
+    if a["tipo"] in ("disciplina", "ficha") and a["disciplina"] != m["disciplina"]:
+        raise Recusa("Os certificados são de disciplinas diferentes: eles não formam uma dupla.")
+    b = _Bits()
+    b.por(1, 4)
+    b.por(_de_b32(a["heroi"][5:], 30), 30)
+    b.por(_de_b32(m["heroi"][5:], 30), 30)
+    b.por(m["disciplina"], 20)
+    b.por(_VERSAO_DO_ALUNO[a["tipo"]], 3)
+    b.por((dt.date.fromisoformat(a["dia"]) - CERT_EPOCA).days, 14)
+    return _texto("DUPLA", b)
+
+
+def ler_dupla(texto: Any) -> Dict[str, Any]:
+    """O DUPLA- lido de volta: os dois herois, a disciplina, o tipo do certificado do aluno e o dia."""
+    t = re.sub(r"[\s\-_.]", "", str(texto or "")).upper()
+    t = (t[5:] if t.startswith("DUPLA") else t).translate(str.maketrans("OIL", "011"))
+    bits = sum(tam for _, tam in _DUPLA)
+    try:
+        total = _de_b32(t, bits + 16)
+    except ValueError:
+        raise Recusa("Isso não parece um selo de dupla: ele começa com DUPLA- e tem 24 letras e números depois.")
+    n, crc = total >> 16, total & 0xFFFF
+    if _crc("DUPLA", n, bits) != crc:
+        raise Recusa("Este selo não confere: alguma letra foi trocada ou cortada.")
+    leitor = _Leitor(n, bits)
+    lido = {nome: leitor.tirar(tam) for nome, tam in _DUPLA}
+    tipo_aluno = next((t for t, v in _VERSAO_DO_ALUNO.items() if v == lido["versao_aluno"]), None)
+    if lido["versao"] != 1 or not tipo_aluno:
+        raise Recusa("Este selo é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
+    return {"aluno": "LIGA-" + _b32(lido["aluno"], 30), "maquina": "LIGA-" + _b32(lido["maquina"], 30),
+            "disciplina": lido["disciplina"], "tipo_aluno": tipo_aluno,
+            "dia": (CERT_EPOCA + dt.timedelta(days=lido["dia"])).isoformat()}
+
+
+def emitir_maquina(disciplina: str, email: Optional[str], dia: Optional[str] = None) -> str:
+    """O CERT- versao 3 de uma maquina, para a linha de comando: com o e-mail dela, sempre informado (o do cadastro
+    desta Jornada e o do aluno, e nunca vale aqui), e o dia de hoje (ou o informado, que no selo DUPLA- tem de ser
+    o do certificado do aluno)."""
+    email = normalizar_email(email)
+    if not email:
+        raise Recusa("Falta o e-mail da máquina: use --email. O e-mail do cadastro desta Jornada é o do aluno, "
+                     "e o certificado sairia no nome dele.")
+    if not _EMAIL.match(email) or len(email) > 120:
+        raise Recusa("Este e-mail não parece completo. Exemplo: maquina@email.com")
+    try:
+        quando = _agora().date() if dia is None else dt.date.fromisoformat(dia)
+    except ValueError:
+        raise Recusa("O dia é no formato AAAA-MM-DD. Exemplo: 2027-05-03.")
+    ultimo = CERT_EPOCA + dt.timedelta(days=(1 << 14) - 1)
+    if not CERT_EPOCA <= quando <= ultimo:
+        raise Recusa("O dia do certificado vai de %s a %s." % (CERT_EPOCA.isoformat(), ultimo.isoformat()))
+    return token_maquina(email, disciplina, quando.isoformat())
+
+
+# O piloto do Laboratorio Assistido: so os 4 cursos gratuitos mostram a ficha do exercicio n. 1 na sala
+# Certificados. O token_ficha, os leitores e a linha de comando aceitam qualquer disciplina.
+PILOTO_LABORATORIO = frozenset(("jornada_primeiros_passos", "jornada_sql_do_zero", "jornada_python_do_zero",
+                                "jornada_linux_do_zero"))
+
+
+def fichas(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """A ficha do exercicio numero 1 (CERT- versao 4) de cada curso do piloto em que a primeira etapa que conta
+    ja ficou certa, com o dia em que ficou. Nao pede o Cogno nem o curso instalado, e nao e certificado."""
+    al = aluno()
+    if not al:
+        return []
+    guardadas = _ler()["disciplinas"]
+    saida: List[Dict[str, Any]] = []
+    for d in cat["disciplinas"]:
+        primeira = next((str(e["e"]) for e in (d.get("avaliacao") or {}).get("etapas", []) if not e.get("extra")), None)
+        certo = guardadas.get(d["id"], {}).get("etapas", {}).get(primeira, {}).get("certo_em")
+        if certo and d["id"] in PILOTO_LABORATORIO:
+            saida.append({"disciplina": d["id"], "titulo": d.get("titulo", d["id"]), "etapa": primeira, "dia": certo[:10],
+                          "token": token_ficha(al["email"], d["id"], certo[:10])})
+    return saida
 
 
 def certificados(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> List[Dict[str, Any]]:
