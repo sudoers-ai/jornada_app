@@ -1070,6 +1070,24 @@ def ler_dupla(texto: Any) -> Dict[str, Any]:
             "disciplina": lido["disciplina"], "dia": (CERT_EPOCA + dt.timedelta(days=lido["dia"])).isoformat()}
 
 
+def emitir_maquina(disciplina: str, email: Optional[str] = None, dia: Optional[str] = None) -> str:
+    """O CERT- versao 3 desta maquina, para a linha de comando: com o e-mail do cadastro dela (ou o informado) e
+    o dia de hoje (ou o informado, que no selo DUPLA- tem de ser o do certificado do aluno)."""
+    email = normalizar_email(email or (aluno() or {}).get("email"))
+    if not email:
+        raise Recusa("Falta o e-mail da máquina: faça o cadastro nesta Jornada ou use --email.")
+    if not _EMAIL.match(email) or len(email) > 120:
+        raise Recusa("Este e-mail não parece completo. Exemplo: maquina@email.com")
+    try:
+        quando = _agora().date() if dia is None else dt.date.fromisoformat(dia)
+    except ValueError:
+        raise Recusa("O dia é no formato AAAA-MM-DD. Exemplo: 2027-05-03.")
+    ultimo = CERT_EPOCA + dt.timedelta(days=(1 << 14) - 1)
+    if not CERT_EPOCA <= quando <= ultimo:
+        raise Recusa("O dia do certificado vai de %s a %s." % (CERT_EPOCA.isoformat(), ultimo.isoformat()))
+    return token_maquina(email, disciplina, quando.isoformat())
+
+
 def fichas(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
     """A ficha do exercicio numero 1 (CERT- versao 4) de cada disciplina em que a primeira etapa que conta ja
     ficou certa, com o dia em que ficou. Nao pede o Cogno nem a disciplina instalada, e nao e certificado."""

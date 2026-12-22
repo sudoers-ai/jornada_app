@@ -192,5 +192,60 @@ class FichaDoExercicio(Ambiente):
         self.assertNotIn("fichas", site.exportar_mestre())
 
 
+class LinhaDeComando(Ambiente):
+    def rodar(self, *args):
+        saida, erro = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+            codigo = cli.main(["certificado"] + list(args))
+        return codigo, saida.getvalue().strip(), erro.getvalue().strip()
+
+    def test_a_maquina_emite_o_certificado_e_o_selo(self):
+        trabalho.cadastrar("Máquina de Teste", MAQUINA)
+        maquina = trabalho.token_maquina(MAQUINA, disciplina_teste.ID, QUANDO)
+        self.assertEqual(self.rodar("maquina", disciplina_teste.ID, "--dia", QUANDO), (0, maquina, ""))
+        antes = dt.date.today().isoformat()
+        codigo, tok, _ = self.rodar("maquina", disciplina_teste.ID)
+        self.assertEqual(codigo, 0)
+        self.assertIn(trabalho.ler_certificado(tok)["dia"], (antes, dt.date.today().isoformat()))
+        aluno = trabalho.token_ficha(ALUNO, disciplina_teste.ID, QUANDO)
+        self.assertEqual(self.rodar("dupla", aluno, maquina), (0, trabalho.token_dupla(aluno, maquina), ""))
+
+    def test_com_o_email_na_linha_nao_precisa_de_cadastro(self):
+        self.assertEqual(self.rodar("maquina", disciplina_teste.ID, "--dia", QUANDO, "--email", " " + MAQUINA.upper()),
+                         (0, trabalho.token_maquina(MAQUINA, disciplina_teste.ID, QUANDO), ""))
+        self.assertFalse((caminhos.config() / "trabalho.json").exists())
+
+    def test_recusas_vao_para_o_erro_e_saem_com_1(self):
+        for args, pedaco in ((("maquina", disciplina_teste.ID), "cadastro"),
+                             (("maquina", "nao_existe", "--email", MAQUINA), "disciplina desconhecida"),
+                             (("maquina", disciplina_teste.ID, "--email", "sem-arroba"), "e-mail"),
+                             (("maquina", disciplina_teste.ID, "--email", MAQUINA, "--dia", "03/05/2027"), "AAAA-MM-DD"),
+                             (("maquina", disciplina_teste.ID, "--email", MAQUINA, "--dia", "2025-12-31"), "2026-01-01"),
+                             (("maquina", disciplina_teste.ID, "--email", MAQUINA, "--dia", "2099-01-01"), "2026-01-01"),
+                             (("dupla", "CERT-x", "CERT-y"), "não parece um token"),
+                             (("ler", "DUPLA-x"), "não parece um selo"),
+                             (("ler", "OS-x"), "não parece um token")):
+            with self.subTest(args):
+                codigo, saida, erro = self.rodar(*args)
+                self.assertEqual((codigo, saida), (1, ""))
+                self.assertTrue(erro.startswith("jornada: "), erro)
+                self.assertIn(pedaco, erro)
+
+    def test_ler_confere_qualquer_codigo_sem_gravar_nada(self):
+        d = disciplina_teste.ID
+        v2 = trabalho.token_aluno(ALUNO, 0, 0, QUANDO)
+        maquina = trabalho.token_maquina(MAQUINA, d, QUANDO)
+        for codigo in (v2, maquina, trabalho.token_ficha(ALUNO, d, QUANDO), trabalho.token_certificado(ALUNO, d, QUANDO),
+                       trabalho.token_dupla(v2, maquina)):
+            with self.subTest(codigo):
+                rc, saida, erro = self.rodar("ler", codigo)
+                self.assertEqual((rc, erro), (0, ""))
+                esperado = trabalho.ler_dupla(codigo) if codigo.startswith("DUPLA") else trabalho.ler_certificado(codigo)
+                if "disciplina" in esperado:
+                    esperado["disciplina_id"] = d
+                self.assertEqual(json.loads(saida), esperado)
+        self.assertFalse((caminhos.config() / "trabalho.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
