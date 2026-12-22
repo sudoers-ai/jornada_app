@@ -614,7 +614,7 @@
       // em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
       { t: 'Código do Cogno', s: alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie o certificado e cole' : 'peça no chat e cole', ok: !!comCodigo,
         diz: alvo && alvo.id === PRIMEIROS_PASSOS
-          ? ['Para receber o ', h('b', null, 'código de abertura'), ' (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '), cole o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo. Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.']
+          ? ['Para receber o ', h('b', null, 'código de abertura'), ' (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '), cole o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo. Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. ', ...semCertificado()]
           : ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
@@ -2396,6 +2396,7 @@
     const dlg = $('j-dialogo');
     let passo = comeco || 0;
     let fechouCerto = false;
+    let temCodigo = false;   // o que o cadastro responde
     const nome = h('input', { id: 'j-nome', autocomplete: 'name', maxlength: '80', value: (E.inicio.aluno || {}).nome || '' });
     const email = h('input', { id: 'j-email', type: 'email', autocomplete: 'email', maxlength: '120', value: (E.inicio.aluno || {}).email || '' });
     const erroNome = h('p', { class: 'campo-erro', hidden: true });
@@ -2413,6 +2414,7 @@
       try {
         const r = await api('POST', 'trabalho/cadastro', { nome: nome.value, email: email.value, indicado: indicado.value, brasao: escolhido });
         E.inicio.aluno = r.aluno;
+        temCodigo = !!r.tem_codigo;
         passo++;
         desenhar();
       } catch (e) {
@@ -2443,8 +2445,9 @@
       () => [h('h2', null, 'O código de abertura'),
         h('p', null, 'Cada nível começa com um código que o Cogno manda no chat. Ele libera o nível e traz o prazo.'),
         h('ol', { class: 'lista-passos' },
-          lerRota().id === PRIMEIROS_PASSOS
-            ? h('li', null, 'Cole o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo.')
+          // sem curso aberto, quem ainda não colou nenhum código começa por Primeiros passos
+          (lerRota().id ? lerRota().id === PRIMEIROS_PASSOS : !temCodigo)
+            ? h('li', null, 'Cole o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo. ', ...semCertificado())
             : h('li', null, 'No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
           h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
@@ -2933,7 +2936,7 @@
     if (!p.proximo) return null;
     const alvo = !SITE && !d.emBreve && ehAluno() && d.instalada && comEntrega(d);
     return h('section', { class: 'proximo vitrine' },
-      h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Próximo passo'), h('p', null, p.proximo.texto)),
+      h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Próximo passo'), h('p', null, ...comEntrar(p.proximo.texto))),
       alvo ? h('a', { class: 'botao-2', href: rotaTrabalho(d.id), style: 'text-decoration:none' }, 'Abrir o Meu trabalho ▶') : null);
   }
 
@@ -3067,7 +3070,7 @@
     const r = W.resultado;
     if (r && r.disciplina === d.id && r.tipo === 'etapa') raiz.append(resultado(r));
     raiz.append(h('section', { class: 'proximo', 'aria-label': 'Próximo passo' },
-      h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Próximo passo'), h('p', null, p.proximo.texto)),
+      h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Próximo passo'), h('p', null, ...comEntrar(p.proximo.texto))),
       h('div', { class: 'acoes' }, p.proximo.roteiro ? h('a', { class: 'botao-2', href: rotaDoc(d.id, p.proximo.roteiro), style: 'text-decoration:none' }, 'Ler o roteiro') : null, botaoProximo(d, p))));
     raiz.append(caixaCodigo(d));
     raiz.append(secaoEtapas(d, p));
@@ -3859,6 +3862,10 @@
   const feita = (m) => !!(W.missoes && W.missoes.feitas.includes(m));
   const SITE_LIGA = 'https://a-liga-sudoers-herois-do-6y167n9.gamma.site/';
   const SITE_JORNADA = 'https://sudoers-ai.github.io/';
+  // onde o certificado de aluno é feito: vai ao lado de quem manda colá-lo (Primeiros passos)
+  const linkEntrar = () => fora(SITE_JORNADA + '#/entrar', SITE_JORNADA + '#/entrar');
+  const semCertificado = () => ['Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (', linkEntrar(), ').'];
+  const comEntrar = (texto) => String(texto).split(SITE_JORNADA + '#/entrar').flatMap((p, i) => (i ? [linkEntrar(), p] : [p]));
 
   /** Os Mandamentos do Guardiao, do site da Liga (la estao as historias inteiras).
    *  Cada um pede uma insignia, e as dos 8 sao obrigatorias para se tornar Mestre dos Dados.
@@ -4372,7 +4379,7 @@
     ];
     const exemplos = [
       ['Entrar na Liga', 'Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: CERT-…'],
-      ['Pedir o código de abertura', 'Quero o código de abertura do Júnior de jornada_primeiros_passos.'],
+      ['Pedir o código de abertura', 'Quero o código de abertura do Júnior de jornada_sql_do_zero.'],
       ['Entregar o trabalho', 'Cole a chave que a Jornada copiou em Meu trabalho.'],
       ['Conferir um certificado', 'Este certificado é válido? CERT-…'],
       ['Cumprir uma missão das redes', 'Comentei no episódio 00 com o meu #. O link é…'],

@@ -962,7 +962,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     """Na Jornada instalada, Primeiros passos manda colar o certificado de aluno (pedir por texto não gera o código);
     as outras disciplinas continuam mandando pedir. Devolve os erros da página."""
     import shutil
-    from jornada import servidor
+    from jornada import disciplinas, servidor, trabalho
     pp = "jornada_primeiros_passos"
     casa = tmp / "pp" / "casa"
     antes = {n: os.environ[n] for n in ("JORNADA_HOME", "JORNADA_CONFIG")}
@@ -977,6 +977,9 @@ def codigo_primeiros_passos(nav, foto, tmp):
     erros = []
     pg.on("pageerror", lambda e: erros.append(str(e)))
     passos = pg.locator(".apresentacao .lista-passos li")
+    onde = "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar)."
+    cole = "Cole o seu certificado de aluno no grupo da Liga ou no privado do Oráculo. " + onde
+    peca = "No chat do Cogno, peça o código de abertura da disciplina."
     copie = ["Copie o código. Ele começa assim: OS-3T8H…", "No app, abra Meu trabalho na disciplina e cole no campo Código do Cogno."]
 
     def ate_o_codigo(salvar=False):
@@ -992,19 +995,42 @@ def codigo_primeiros_passos(nav, foto, tmp):
         pg.get_by_role("button", name="Começar ▶").click()
         expect(pg.locator(".apresentacao")).to_be_hidden()
 
-    pg.goto("http://127.0.0.1:%d/?t=%s#/t/%s" % (srv.server_address[1], srv.token, pp))
+    estado = tmp / "pp" / "cfg" / "trabalho.json"
+
+    def da_tela_inicial():
+        """Sem cadastro, o «Entrar na Liga» da tela inicial abre a apresentação sem curso aberto."""
+        pg.evaluate("location.hash = '#/'")
+        pg.reload()
+        pg.get_by_role("button", name="Entrar na Liga (Os escolhidos)").click()
+        ate_o_codigo(salvar=True)
+
+    def sem_cadastro():
+        dados = json.loads(estado.read_text(encoding="utf-8"))
+        del dados["aluno"]
+        estado.write_text(json.dumps(dados), encoding="utf-8")
+
+    pg.goto("http://127.0.0.1:%d/?t=%s#/" % (srv.server_address[1], srv.token))
+    da_tela_inicial()   # nenhum codigo colado: vale o de Primeiros passos
+    expect(passos).to_have_text([cole] + copie)
+    expect(passos.first.locator("a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
+    fechar()
+    sem_cadastro()
+    pg.evaluate("location.hash = '#/t/%s'" % pp)
+    pg.reload()
     pg.get_by_role("button", name="Entrar como aluno").click()
     ate_o_codigo(salvar=True)
-    expect(passos).to_have_text(["Cole o seu certificado de aluno no grupo da Liga ou no privado do Oráculo."] + copie)
+    expect(passos).to_have_text([cole] + copie)
     foto(pg, "pp-apresentacao")
     fechar()
     expect(pg.locator(".proximo p")).to_have_text(
         "Para receber o código de abertura de Primeiros passos na Jornada, cole o seu certificado de aluno no grupo da Liga "
-        "ou no privado do Oráculo. Ele começa com OS-.")
+        "ou no privado do Oráculo. Ele começa com OS-. " + onde)
+    expect(pg.locator(".proximo p a")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
     pg.evaluate("location.hash = '#/'")
     expect(pg.locator(".caminho-caixa .proximo p")).to_have_text(
         "Para receber o código de abertura (começa com OS-), cole o seu certificado de aluno no grupo da Liga ou no privado "
-        "do Oráculo. Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.")
+        "do Oráculo. Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. " + onde)
+    expect(pg.locator(".caminho-caixa .proximo p a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
     expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie o certificado e cole")
     foto(pg, "pp-inicio")
     # a outra disciplina nao muda (no catalogo de teste ela vem primeiro: passa a ser a do caminho da tela inicial)
@@ -1016,8 +1042,15 @@ def codigo_primeiros_passos(nav, foto, tmp):
     expect(pg.locator(".proximo p")).to_contain_text("Peça no chat do Cogno o código de abertura de")
     pg.get_by_role("button", name="Como funciona").click()
     ate_o_codigo()
-    expect(passos).to_have_text(["No chat do Cogno, peça o código de abertura da disciplina."] + copie)
+    expect(passos).to_have_text([peca] + copie)
     fechar()
+    # com algum codigo ja colado, a apresentacao sem curso aberto volta ao texto de sempre
+    d = disciplinas.buscar(disciplinas.carregar_catalogo(), disciplina_teste.ID)
+    trabalho.colar_codigo(d, cogno_teste.Cogno().abertura(EMAIL, disciplina_teste.ID, "iniciante",
+                                                          dt.date.today() + dt.timedelta(days=30)))
+    sem_cadastro()
+    da_tela_inicial()
+    expect(passos).to_have_text([peca] + copie)
     ctx.close()
     srv.shutdown()
     srv.central.fechar_todas()

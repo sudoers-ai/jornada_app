@@ -63,9 +63,40 @@ class CodigoDePrimeirosPassos(Ambiente):
         pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
         self.assertEqual(trabalho.painel(pp, self.raiz, DIA)["proximo"]["texto"],
                          "Para receber o código de abertura de Primeiros passos na Jornada, cole o seu certificado de aluno "
-                         "no grupo da Liga ou no privado do Oráculo. Ele começa com OS-.")
+                         "no grupo da Liga ou no privado do Oráculo. Ele começa com OS-. Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
         self.assertEqual(self.painel()["proximo"]["texto"], "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-."
                                                              % self.d["titulo"])
+
+
+    def recusa_de(self, d, codigo):
+        with self.assertRaises(trabalho.Recusa) as r:
+            trabalho.colar_codigo(d, codigo, self.cat, DIA)
+        return str(r.exception)
+
+    def test_erros_sem_pedir_de_novo(self):
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        cole = "cole de novo o seu certificado de aluno no privado do Oráculo"
+        for d, esperado, outro in ((pp, cole, "peça"), (self.d, "peça", cole)):
+            m = self.recusa_de(d, self.abrir("iniciante", email="bia@email.com", disciplina=d["id"]))
+            self.assertIn(esperado, m)
+            self.assertNotIn(outro, m)
+            usado = self.abrir("iniciante", disciplina=d["id"])
+            trabalho.colar_codigo(d, usado, self.cat, DIA)
+            m = self.recusa_de(d, usado)
+            self.assertIn(esperado, m)
+            self.assertNotIn(outro, m)
+        # o certificado só dá o código do passo a passo: o do Júnior continua como antes
+        self.assertIn("peça o código de novo no chat", self.recusa_de(pp, self.abrir("junior", email="bia@email.com", disciplina=pp["id"])))
+
+    def test_tem_codigo_e_o_exemplo_do_oraculo(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        self.assertFalse(trabalho.tem_codigo())
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        self.assertTrue(trabalho.tem_codigo())
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("Quero o código de abertura do Júnior de jornada_sql_do_zero.", js)
+        self.assertNotIn("abertura do Júnior de jornada_primeiros_passos", js)
 
 
 class OCognoNaoDaANota(unittest.TestCase):

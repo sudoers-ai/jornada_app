@@ -133,6 +133,6 @@ Quem parou antes do Sênior: antes do vencimento, devia 706; no vencimento, o sa
 
 ## Os grupos
 
-O grupo de entrada é aberto a todos e passa pelo Cogno: é lá que você pega os códigos e entrega a sua chave. Em Primeiros passos, cole o seu certificado de aluno no grupo: o Cogno responde com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado.
+O grupo de entrada é aberto a todos e passa pelo Cogno: é lá que você pega os códigos e entrega a sua chave. Em Primeiros passos, cole o seu certificado de aluno no grupo: o Cogno responde com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado. Ainda não tem o certificado? Faça o cadastro em [Entrar na Liga](https://sudoers-ai.github.io/#/entrar).
 
 Os grupos de cada curso são liberados quando o seu padrinho valida você.

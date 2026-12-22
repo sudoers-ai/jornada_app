@@ -534,6 +534,11 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
 
 
 # ------------------------------------------------------------------ acoes
+def tem_codigo() -> bool:
+    """O aluno já colou algum código de abertura, de qualquer disciplina."""
+    return any(x.get("codigos") for x in (_ler().get("disciplinas") or {}).values())
+
+
 def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dict[str, Any]] = None,
                  agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     """O campo Código do Cogno. Sem disciplina (d None), e o campo da pagina da Liga: so o credito da Liga (e o BRASAO-)."""
@@ -546,11 +551,15 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
         al = dados.get("aluno")
         if not al:
             raise Recusa("Faça o seu cadastro antes de colar um código.")
+        # o certificado de aluno só dá o código do passo a passo de Primeiros passos: é o único que se pede colando-o de novo
+        certificado = (info["tipo"] == "abertura" and info["nivel"] == "iniciante"
+                       and info["disciplina"] == codigo_disciplina("jornada_primeiros_passos"))
+        de_novo = "cole de novo o seu certificado de aluno no privado do Oráculo."
         # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
         turma = info["tipo"] == "abertura" and info["email"] == 0
         if not turma and info["email"] != codigo_email(al["email"]):
             raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
-                         "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
+                         "você usa no Cogno. Se for, %s" % (al["email"], de_novo if certificado else "peça o código de novo no chat."))
         # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
         if info["disciplina"] == LIGA_ID:
             mensagem = _somar_liga(dados, info, agora)
@@ -562,7 +571,8 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                          % (outra["titulo"] if outra else "outra disciplina"))
         x = _disc(dados, d["id"])
         if info["numero"] in x["usados"]:
-            raise Recusa("Este código já foi usado. Se você precisa de outro, peça no chat do Cogno.")
+            raise Recusa("Este código já foi usado. Se você precisa de outro, %s"
+                         % (de_novo if certificado else "peça no chat do Cogno."))
         nivel = info["nivel"]
         if info["tipo"] == "abertura":
             antes = x["codigos"].get(nivel)
@@ -880,7 +890,8 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
     if nv["iniciante"]["estado"] == "sem_codigo":
         # em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
         texto = ("Para receber o código de abertura de %s, cole o seu certificado de aluno no grupo da Liga ou no privado "
-                 "do Oráculo. Ele começa com OS-." if d["id"] == "jornada_primeiros_passos"
+                 "do Oráculo. Ele começa com OS-. Ainda não tem o certificado? Faça o cadastro em Entrar na Liga "
+                 "(https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
                  else "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-.")
         return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
                 "texto": texto % d.get("titulo", d["id"])}
