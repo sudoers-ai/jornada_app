@@ -105,6 +105,49 @@ class CodigoDePrimeirosPassos(Ambiente):
         de_curso = self.recusa_de(self.d, trabalho.token_certificado(EMAIL, "jornada_sql_do_zero", "2026-12-17"))
         self.assertEqual(de_curso, "Esse é um certificado, não um código do Cogno. Aqui se cola o código que começa com OS-.")
 
+    def test_outro_email_depois_de_colar_um_codigo(self):
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
+        for trecho in (EMAIL, "não dá mais para trocar", "Refaça o cadastro em Entrar na Liga com esse e-mail", "cole o certificado novo"):
+            self.assertIn(trecho, m)
+        for trecho in ("Como funciona", "Se errou no app"):   # o app recusaria a troca
+            self.assertNotIn(trecho, m)
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.cadastrar("Ana Souza", "bia@email.com")
+
+    def test_certificado_junto_de_um_codigo(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
+        for n, forma in enumerate(("Meu certificado: {c} e o código: {o}", "{o}\n{c}", "{c}\n{o}")):
+            codigo = self.abrir("iniciante")
+            r = trabalho.colar_codigo(self.d, forma.format(c=cert, o=codigo), self.cat, DIA)
+            self.assertEqual(r["tipo"], "abertura", n)
+        credito = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15)
+        self.assertEqual(trabalho.colar_codigo(self.d, "%s %s" % (cert, credito), self.cat, DIA)["tipo"], "credito")
+        # um OS- cortado ao lado do certificado: diz que o código está incompleto, e não fala do certificado
+        self.assertIn("incompleto", self.recusa_de(self.d, "%s %s" % (cert, self.abrir("iniciante")[:-3])))
+
+    def test_certificado_de_curso_numa_frase_nao_e_o_de_aluno(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        de_curso = trabalho.token_certificado(EMAIL, "jornada_sql_do_zero", "2026-12-17")
+        m = self.recusa_de(self.d, "Olha o meu certificado: %s, o do SQL" % de_curso)
+        self.assertEqual(m, "Esse é um certificado, não um código do Cogno. Aqui se cola o código que começa com OS-.")
+
+    def test_certificado_na_pagina_da_liga(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        for cert in (trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17"),
+                     trabalho.token_certificado(EMAIL, "jornada_sql_do_zero", "2026-12-17")):
+            m = self.recusa_de(None, cert)
+            self.assertIn("Aqui se cola o crédito, que começa com CREDITO-.", m)
+            self.assertNotIn("OS-", m)
+
+    def test_so_curso_com_entrega_conta_na_apresentacao(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("E.inicio.disciplinas.filter((d) => d.instalada && comEntrega(d))", js)
+        self.assertIn("!lista.some((d) => d.instalada && comEntrega(d))", js)
+
     def test_textos_do_codigo_de_primeiros_passos(self):
         raiz = Path(__file__).resolve().parent.parent
         como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")

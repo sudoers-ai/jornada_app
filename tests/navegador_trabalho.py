@@ -967,7 +967,8 @@ def codigo_primeiros_passos(nav, foto, tmp):
     casa = tmp / "pp" / "casa"
     antes = {n: os.environ[n] for n in ("JORNADA_HOME", "JORNADA_CONFIG")}
     os.environ.update(JORNADA_HOME=str(casa), JORNADA_CONFIG=str(tmp / "pp" / "cfg"))
-    casa.mkdir(parents=True)   # primeiro, nenhum curso instalado
+    casa.mkdir(parents=True)   # primeiro, nenhum curso com entrega instalado: só um sem entrega, que não conta
+    (casa / "jornada_dados_sql").mkdir()
     srv = servidor.criar(0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     ctx = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
@@ -1019,7 +1020,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
         pg.reload()
 
     pg.goto("http://127.0.0.1:%d/?t=%s#/" % (srv.server_address[1], srv.token))
-    da_tela_inicial()   # nenhum curso instalado: vale Primeiros passos, e a tela inicial diz o mesmo
+    da_tela_inicial()   # nenhum curso com entrega: vale Primeiros passos, e a tela inicial diz o mesmo
     expect(passos).to_have_text([cole_inicio] + copie)
     expect(passos.first.locator("a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
     fechar()

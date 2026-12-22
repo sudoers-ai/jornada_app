@@ -169,21 +169,41 @@ def montar_codigo(tipo: str, valores: Dict[str, int]) -> str:
     return tipo + "-" + _b32((n << 16) | _crc(tipo, n, bits), bits + 16)
 
 
-def ler_codigo(texto: str) -> Dict[str, Any]:
-    """Codigo colado pelo aluno -> campos. Recusa com a mensagem certa para cada engano."""
-    t = re.sub(r"[\s\-_.]", "", str(texto or "").upper())
+def _sem_separadores(texto: str) -> str:
+    return re.sub(r"[\s\-_.]", "", texto.upper())
+
+
+def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[str, Any]:
+    """Codigo colado pelo aluno -> campos. Recusa com a mensagem certa para cada engano; `aqui` diz o que o campo recebe."""
+    maiusculo = str(texto or "").upper()
+    t = _sem_separadores(maiusculo)
+    # o engano de quem está começando: colar aqui o certificado (ou a mensagem inteira do site, que o traz)
+    if not t.startswith("CERT") and "CERT-" not in maiusculo:
+        return _campos_do_codigo(t)
+    # com um codigo junto do certificado, vale o codigo
+    erro = None
+    for achado in re.findall(r"\b(?:OS|CREDITO)-[0-9A-Z]+(?:-[0-9A-Z]+)*", maiusculo):
+        try:
+            return _campos_do_codigo(_sem_separadores(achado))
+        except Recusa as e:
+            erro = e
+    if erro:
+        raise erro
+    cert = re.search(r"\bCERT-?(?:[0-9A-Z]-?){17}", maiusculo)
+    try:
+        lido = ler_certificado(cert.group() if cert else t)
+    except Recusa:
+        lido = None
+    if lido and lido["tipo"] == "titulo" and not lido["titulo"]:
+        raise Recusa("Esse é o seu certificado de aluno: ele vai para o grupo da Liga ou o privado do Oráculo. "
+                     "Aqui se cola %s." % aqui)
+    raise Recusa("Esse é um certificado, não um código do Cogno. Aqui se cola %s." % aqui)
+
+
+def _campos_do_codigo(t: str) -> Dict[str, Any]:
+    """O OS- ou o CREDITO-, ja sem separadores."""
     if t.startswith("LIGA1") or t.startswith("LIGA2"):
         raise Recusa("Isso é uma chave de entrega: ela vai para o chat do Cogno, não para cá.")
-    # o engano de quem está começando: colar aqui o certificado (ou a mensagem inteira do site, que o traz)
-    if t.startswith("CERT") or (not t.startswith(("OS", "CREDITO")) and "CERT-" in str(texto or "").upper()):
-        try:
-            lido = ler_certificado(t) if t.startswith("CERT") else None
-        except Recusa:
-            lido = None
-        if lido and (lido["tipo"] != "titulo" or lido["titulo"]):
-            raise Recusa("Esse é um certificado, não um código do Cogno. Aqui se cola o código que começa com OS-.")
-        raise Recusa("Esse é o seu certificado de aluno: ele vai para o grupo da Liga ou o privado do Oráculo. "
-                     "Aqui se cola o código que começa com OS-.")
     if t.startswith("BONUS"):
         raise Recusa("Este é um código de bônus antigo. Agora o Cogno manda créditos que começam com CREDITO-: "
                      "peça de novo no chat.")
@@ -366,6 +386,11 @@ def escolher_brasao(brasao: Any) -> Dict[str, Any]:
         return dados["aluno"]
 
 
+def _ja_colou(dados: Dict[str, Any]) -> bool:
+    """Depois do primeiro codigo colado, o e-mail do cadastro nao troca mais."""
+    return bool(any(x.get("usados") for x in dados["disciplinas"].values()) or (dados.get("liga") or {}).get("usados"))
+
+
 def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indicado: Any = None,
               brasao: Any = None) -> Dict[str, Any]:
     nome = " ".join(str(nome or "").split())
@@ -385,8 +410,7 @@ def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indica
     with _trava:
         dados = _ler()
         antigo = dados.get("aluno") or {}
-        colados = any(x.get("usados") for x in dados["disciplinas"].values()) or (dados.get("liga") or {}).get("usados")
-        if antigo.get("email") and antigo["email"] != email and colados:
+        if antigo.get("email") and antigo["email"] != email and _ja_colou(dados):
             raise Recusa("Os códigos que você já colou são do e-mail %s. Para trocar o e-mail, fale com o professor: "
                          "os códigos novos precisam ser feitos para o e-mail novo." % antigo["email"], campo="email")
         dados["aluno"] = {"nome": nome, "email": email, "desde": antigo.get("desde") or _iso(agora or _agora())}
@@ -556,7 +580,7 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
     agora = agora or _agora()
     if "BRASAO" in str(texto or "").upper():
         return colar_brasao(texto, agora)
-    info = ler_codigo(texto)
+    info = ler_codigo(texto, "o código que começa com OS-" if d else "o crédito, que começa com CREDITO-")
     with _trava:
         dados = _ler()
         al = dados.get("aluno")
@@ -569,6 +593,10 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
         # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
         turma = info["tipo"] == "abertura" and info["email"] == 0
         if not turma and info["email"] != codigo_email(al["email"]):
+            if certificado and _ja_colou(dados):   # o app não troca mais o e-mail: o conserto é no site
+                raise Recusa("Este código foi feito para outro e-mail. O e-mail do cadastro aqui no app é %s, e não dá mais para "
+                             "trocar, porque você já colou um código com ele. Refaça o cadastro em Entrar na Liga com esse e-mail "
+                             "e cole o certificado novo no grupo da Liga ou no privado do Oráculo." % al["email"])
             if certificado:   # colar o mesmo certificado daria o mesmo e-mail: o conserto é no app ou no site
                 raise Recusa("Este código foi feito para outro e-mail. Compare o e-mail do cadastro aqui no app (%s) com o que "
                              "você usou em Entrar na Liga. Se errou no app, corrija o e-mail no botão «Como funciona», no fim do "

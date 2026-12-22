@@ -586,7 +586,7 @@
     const comCodigo = trabalho.find((x) => x.niveis.some((n) => n.estado !== 'sem_codigo'));
     // sem código nenhum, Primeiros passos vem primeiro: a apresentação diz o mesmo
     const alvo = comCodigo || trabalho.find((x) => x.id === PRIMEIROS_PASSOS) || trabalho[0];
-    const comeco = !lista.some((d) => d.instalada) && lista.find((d) => d.id === PRIMEIROS_PASSOS);
+    const comeco = !lista.some((d) => d.instalada && comEntrega(d)) && lista.find((d) => d.id === PRIMEIROS_PASSOS);
     const irPara = (texto, href) => h('a', { class: 'botao', href, style: 'text-decoration:none' }, texto);
     const verCartoes = () => {
       // o Mapa (visão padrão) não tem o botão de instalar: vá para a visão por perfis, abra a jornada do cartão e role até ele
@@ -2429,11 +2429,11 @@
       }
     };
     // sem curso aberto, quem ainda não colou nenhum código começa por Primeiros passos, se ele estiver instalado
-    // ou se não houver curso nenhum (quem só tem outro curso continua pedindo o código dele)
+    // ou se não houver curso com entrega (quem só tem outro curso com entrega continua pedindo o código dele)
     const dePrimeirosPassos = () => {
       const aberto = lerRota().id;
       if (aberto) return aberto === PRIMEIROS_PASSOS;
-      const instalados = E.inicio.disciplinas.filter((d) => d.instalada);
+      const instalados = E.inicio.disciplinas.filter((d) => d.instalada && comEntrega(d));
       return !temCodigo && (!instalados.length || instalados.some((d) => d.id === PRIMEIROS_PASSOS));
     };
     const corpos = [
