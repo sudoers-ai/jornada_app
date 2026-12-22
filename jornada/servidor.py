@@ -454,7 +454,8 @@ class Tratador(BaseHTTPRequestHandler):
         return None
 
     def _liberar_perguntas(self, d: Dict[str, Any], alvo: str, dados: Dict[str, Any], depois):
-        """Conferir de uma etapa que tem perguntas na história: passou, fica anotado (com ou sem cadastro)."""
+        """Conferir de uma etapa que tem perguntas na história. Com cadastro, quem registra é o Meu trabalho
+        (`depois`); sem cadastro, a etapa certa fica anotada no estado.json."""
         e = str(dados.get("e") or "").strip()
         if alvo != "conferir" or not e or str(dados.get("c") or "").strip():
             return depois
@@ -466,7 +467,8 @@ class Tratador(BaseHTTPRequestHandler):
         def ao_terminar(s):
             extra = depois(s) if depois else None
             if s.codigo == 0:
-                estado.marcar_certa(d["id"], e)
+                if not trabalho.aluno():
+                    estado.marcar_certa(d["id"], e)
                 if extra:
                     extra = dict(extra, perguntas=etapa["roteiro"])
             return extra

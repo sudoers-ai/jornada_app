@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import disciplina_teste  # noqa: E402
-from jornada import caminhos, disciplinas, narrativa, servidor, site, trabalho  # noqa: E402
+from jornada import caminhos, disciplinas, estado, narrativa, servidor, site, trabalho  # noqa: E402
 
 ID = disciplina_teste.ID
 # tudo inventado: nenhum texto daqui vai para um curso
@@ -164,11 +164,22 @@ class Servidor(Ambiente):
         self.assertEqual(self.conferir(e="1", c="j1"), 0)
         self.assertFalse(self.etapa()["liberada"])
 
-    def test_com_cadastro_vale_o_que_o_meu_trabalho_ja_registrou(self):
+    def test_com_cadastro_vale_o_que_o_meu_trabalho_conta(self):
+        self.passa()
+        self.assertEqual(self.conferir(e="1"), 0)                 # sem cadastro: a anotacao da tela abre
+        self.assertTrue(self.etapa()["liberada"])
         trabalho.cadastrar("Pato de Teste", "pato@teste.invalid")
-        self.assertFalse(self.etapa()["liberada"])
+        self.assertFalse(self.etapa()["liberada"])                # o Meu trabalho ainda nao conta a etapa
+        self.assertFalse(trabalho.painel(self.d, self.raiz)["etapas"][0]["certo_em"])
         trabalho.registrar_conferencia(self.d, self.raiz, e="1", certo=True)   # conferido antes de a historia existir
         self.assertTrue(self.etapa()["liberada"])
+
+    def test_com_cadastro_o_conferir_nao_cria_outro_registro(self):
+        trabalho.cadastrar("Pato de Teste", "pato@teste.invalid")
+        self.passa()
+        self.assertEqual(self.conferir(e="1"), 0)
+        self.assertTrue(self.etapa()["liberada"])
+        self.assertNotIn("certas", estado.ler()["disciplinas"].get(ID, {}))
 
     def test_evento_do_fim_leva_o_roteiro_das_perguntas(self):
         trabalho.cadastrar("Pato de Teste", "pato@teste.invalid")

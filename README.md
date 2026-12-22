@@ -235,6 +235,8 @@ repete no arquivo e não muda depois de publicado, porque o aluno responde citan
 `short` ou `medium`. O repositório é público, então o arquivo **nunca tem resposta**: quem confere é o
 Cogno, e a Jornada ignora o arquivo inteiro se achar uma chave como `resposta`, `gabarito`, `correta` ou
 `aceitas`, ou se ele estiver fora do formato. No site, a história aparece e as perguntas não vão.
+As perguntas abrem quando a etapa está feita no Meu trabalho (a mesma conta dos tokens); sem cadastro,
+quando o Conferir da tela passa. Um `make conferir` digitado no terminal não é registrado pelo app.
 
 Se uma mudança exige cuidado de quem já usa, ponha no `README.md` uma seção cujo
 título tenha **"Já usava"**, **"Leia antes"** ou **"Já atualizei"**: ao atualizar, a

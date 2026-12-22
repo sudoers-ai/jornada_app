@@ -95,11 +95,11 @@ def ler(id_: str, raiz: Path) -> Optional[Dict[str, Any]]:
 
 
 def certas(d: Dict[str, Any], raiz: Path) -> Set[str]:
-    """As etapas que o Conferir já aprovou, com cadastro (Meu trabalho) ou sem."""
-    feitas = set(estado.ler()["disciplinas"].get(d["id"], {}).get("certas", []))
+    """As etapas feitas, pela mesma fonte do Meu trabalho e dos tokens (o `certo_em` do trabalho.py).
+    Sem cadastro não há Meu trabalho nem tokens: aí vale o que o Conferir da tela anotou no estado.json."""
     if trabalho.aluno():
-        feitas |= {e["id"] for e in trabalho.painel(d, raiz)["etapas"] if e["certo_em"]}
-    return feitas
+        return {e["id"] for e in trabalho.painel(d, raiz)["etapas"] if e["certo_em"]}
+    return set(estado.ler()["disciplinas"].get(d["id"], {}).get("certas", []))
 
 
 def para_tela(d: Dict[str, Any], raiz: Path,
