@@ -447,6 +447,11 @@ class TextosParaQualquerPessoa(unittest.TestCase):
                      "Abra a sua disciplina e vá em Meu trabalho."):
             self.assertIn(novo, self.app_js)
 
+    def test_atualizar_avisa_que_ficam_os_arquivos_da_pessoa(self):
+        self.assertIn("'Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: ', "
+                      "h('strong', null, n.conflito.join(', '))", self.app_js)
+        self.assertNotIn("o git vai recusar", self.app_js)
+
     def test_disco_do_sql_do_zero_em_mb(self):
         sql = next(d for d in disciplinas.carregar_catalogo()["disciplinas"] if d["id"] == "jornada_sql_do_zero")
         self.assertEqual(sql["disco_gb"], 0.5)

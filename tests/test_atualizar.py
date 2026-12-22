@@ -247,7 +247,8 @@ class Atualizar(Curso):
         codigo, saida = self.rodar()
         self.assertNotEqual(codigo, 0)
         self.assertEqual(self.estado(), antes)
-        self.uma_frase(saida, "Não atualizei, e nada mudou: esta pasta tem commits")
+        self.assertEqual(self.uma_frase(saida, "Não atualizei, e nada mudou:"),
+                         "Não atualizei, e nada mudou: esta pasta tem versões salvas por você que não são do curso.")
         self.assertEqual(self.copias(), [])
 
     def test_sem_internet(self):

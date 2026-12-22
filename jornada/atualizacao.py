@@ -45,7 +45,7 @@ _LINK = "120000"
 
 # o que o aluno le: sempre uma frase so
 ATUALIZADO = "Atualizado: o curso também mudou %s; ficou valendo o que é seu, com uma cópia em %s."
-COM_COMMIT = "Não atualizei, e nada mudou: esta pasta tem commits que não são do curso."
+COM_COMMIT = "Não atualizei, e nada mudou: esta pasta tem versões salvas por você que não são do curso."
 NO_LUGAR = "Não atualizei, e nada mudou: o curso novo precisa do lugar de %s, que é seu; mude o nome e atualize de novo."
 SEM_REDE = "Não atualizei, e nada mudou: não consegui baixar a versão nova."
 FALHOU = "Não consegui atualizar (%s), e deixei tudo como estava antes."
