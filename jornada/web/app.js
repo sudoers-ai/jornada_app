@@ -4894,7 +4894,7 @@
     const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Entre na Liga Sudoers'),
-      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga ou no privado do Oráculo: o Cogno dá as boas-vindas e entrega, no privado, o código de abertura de Primeiros passos, e a sua jornada começa.'));
+      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. O Cogno responde no grupo com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado.'));
     const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(),
       h('p', { class: 'entrar-heroi-link' }, 'Já virou Herói da Liga? ', h('a', { href: '#/heroi' }, 'Pegue o seu Certificado de Herói')), criador());
     $('j-principal').replaceChildren(raiz);
@@ -4979,7 +4979,8 @@
       crianca ? null : h('ol', { class: 'lista-passos entrar-passos' },
         h('li', null, 'Copie a mensagem.'),
         h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
-        h('li', null, 'Cole a mensagem no grupo (ou no privado do Oráculo): o Cogno dá as boas-vindas e entrega, no privado, o código de abertura de Primeiros passos (começa com OS-).'),
+        h('li', null, 'Cole a mensagem no grupo (ou no privado do Oráculo).'),
+        h('li', null, 'O Cogno responde no grupo com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado.'),
         h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
       al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'),
       h('p', { class: 'entrar-mensagem' }, mensagem),
