@@ -78,6 +78,7 @@ navegador e o Cogno precisam bater:
 | `jornada/servidor.py` | o servidor HTTP e as rotas `/api/…` |
 | `jornada/trabalho.py` | Meu trabalho: cadastro, códigos, moedas, chamados, dicas, missões, chave de entrega |
 | `jornada/disciplinas.py` | o catálogo, a instalação (`git clone` em `~/jornada`) e a leitura do `Makefile` |
+| `jornada/atualizacao.py` | o Atualizar (botão e `jornada atualizar`), sem perder o que o aluno preencheu (ver abaixo) |
 | `jornada/sessoes.py` | os terminais (PTY), com os eventos por SSE |
 | `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
 | `jornada/site.py` | o site da Jornada: a vitrine estática, só de leitura, para a internet (ver abaixo) |
@@ -101,7 +102,7 @@ JORNADA_HOME=~/git JORNADA_CONFIG=/tmp/jornada-teste python3 -m jornada --porta 
 
 Para testar a tela inteira em minutos, sem Docker, use a disciplina `jornada_primeiros_passos`: 5 etapas e os 9 chamados se conferem em segundos.
 Para gerar códigos sem o Cogno: `python3 tests/cogno_teste.py abertura --email … --disciplina … --nivel junior --prazo 2027-05-24`.
-Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele roda `git pull` nos clones.
+Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele atualiza os clones de verdade, como um `git pull`.
 
 O GitHub Actions roda os testes em Linux (Python 3.8 e 3.13), Mac (3.9 e 3.13) e o caminho do aluno em
 Linux, Mac e Windows (WSL). Mudanças entram por pull request; o histórico usa merge commits.
@@ -121,6 +122,19 @@ gh workflow run aluno-windows.yml -f ref=macwin
 # a mesma prova no Linux: ALUNO_PATH é uma pasta com atalhos para tudo de /usr/bin, menos o docker
 HOME=$(mktemp -d) CI=true ALUNO_PATH="$SEM_DOCKER" bash tests/aluno_windows/aluno.sh
 ```
+
+## O Atualizar, sem perder o que o aluno preencheu
+
+O botão e o `jornada atualizar` chamam a mesma função, `atualizacao.atualizar`: o resultado e a saída do `git pull --ff-only`, mais isto:
+
+- Arquivo do aluno (mudado, com `git add` ou novo, até em caminho ignorado) que o curso novo também mexe: vai uma cópia conferida para
+  `JORNADA_HOME/copias_dos_seus_arquivos/<pasta>_<data>_<hora>/`, o curso avança e o arquivo do aluno volta por cima. Sem arquivo assim, não há cópia nem frase.
+- Falhou no meio: arquivos, índice e HEAD voltam ao que eram. Morreu no meio: `.git/jornada-atualizar/diario.json` fica, e a próxima execução
+  (o `novidades` do botão ou o terminal) desfaz antes de tudo. O que o aluno salvou depois da morte nunca é sobrescrito.
+- Não atualiza, e nada muda: pasta com commit que não é do curso, ou curso que precisa do lugar de um arquivo do aluno (arquivo onde ele tem pasta, e o contrário).
+- Arquivo que o aluno só apagou volta na versão nova, como no `git pull`; o que ele tirou com `git rm` continua fora.
+- Passo novo no `_aplicar` ou no `_desfazer` ganha um `_etapa("nome")`, e `tests/test_atualizar.py` falha e mata o processo em cada um.
+- Quem roda `git pull` direto no terminal não passa por aqui.
 
 ## Os vídeos do roteiro e a dica de apoio
 

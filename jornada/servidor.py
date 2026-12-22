@@ -21,6 +21,7 @@ import queue
 import re
 import secrets
 import socket
+import sys
 import threading
 import time
 from http import cookies
@@ -497,7 +498,8 @@ class Tratador(BaseHTTPRequestHandler):
         if tipo == "shell":
             return central.abrir([_shell()], pasta, "terminal", "shell", d["id"], cols, linhas)
         if tipo == "atualizar":
-            return central.abrir(["git", "pull", "--ff-only"], pasta, "atualizar", "atualizar", d["id"], cols, linhas)
+            return central.abrir([sys.executable, str(caminhos.RAIZ_APP / "abrir.py"), "atualizar", "--pelo-botao", d["id"]],
+                                 pasta, "atualizar", "atualizar", d["id"], cols, linhas)
         if tipo == "comando":
             alvos = {a["nome"]: a for a in disciplinas.comandos(d)["alvos"]}
             alvo = alvos.get(str(c.get("alvo")))

@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import caminhos, noar, trabalho
+from . import atualizacao, caminhos, noar, trabalho
 
 ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 TAMANHO_MAX_TEXTO = 3 * 1024 * 1024
@@ -199,9 +199,12 @@ def _secoes(md: str) -> Dict[str, str]:
 
 
 def novidades(id_: str) -> Dict[str, Any]:
-    """O que o git pull vai trazer, sem aplicar nada (so `git fetch`)."""
+    """O que o git pull vai trazer, sem aplicar nada (so `git fetch`). Se a atualizacao anterior morreu no meio, desfaz e avisa."""
     raiz = pasta_da(id_)
     vazio: Dict[str, Any] = {"commits": [], "leia": [], "conflito": [], "erro": None}
+    volta = atualizacao.recuperar(raiz)
+    if volta:
+        return dict(vazio, erro=volta[1])
     try:
         r = subprocess.run(["git", "-C", str(raiz), "fetch", "-q"], capture_output=True, text=True, timeout=60,
                            env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
