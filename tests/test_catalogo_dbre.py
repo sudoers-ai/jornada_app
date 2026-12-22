@@ -17,6 +17,12 @@ DBRE = {
     "system_design_banco": (9, 1925),
 }
 
+NOMES = {
+    "database_engineer": "O banco que não pode cair",
+    "database_engineer_banco": "O extrato que sumiu",
+    "system_design_banco": "A transferência que precisa aguentar",
+}
+
 
 class CatalogoDBRE(unittest.TestCase):
     def setUp(self):
@@ -38,13 +44,13 @@ class CatalogoDBRE(unittest.TestCase):
             self.assertEqual(trabalho.etapas_que_contam(self.disc[cid]["avaliacao"]), etapas, cid)
             self.assertEqual(situacao[cid]["tokens"], teto, cid)
 
-    def test_vitrine_sem_nome_sigla_nem_modulo(self):
-        # o nome de jornada, a sigla e o modulo destes cursos ainda nao foram decididos: nada inventado
+    def test_vitrine_com_nome_sem_sigla_nem_modulo(self):
+        # a sigla e o modulo destes cursos ainda nao foram decididos: nada inventado
         for cid in DBRE:
             d = self.disc[cid]
             self.assertTrue(d.get("jornada", {}).get("obstaculo"), cid)
             self.assertTrue(d["jornada"].get("promessa"), cid)
-            self.assertNotIn("nome", d["jornada"], cid)
+            self.assertEqual(d["jornada"].get("nome"), NOMES[cid], cid)
             self.assertNotIn("sigla", d, cid)
             self.assertNotIn("modulo", d, cid)
 

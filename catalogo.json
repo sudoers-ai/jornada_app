@@ -808,6 +808,7 @@
       "titulo": "Database Engineering",
       "resumo": "O banco de produção roda num servidor só, sem backup e sem réplica. Você o transforma num cluster que sobrevive a falhas.",
       "jornada": {
+        "nome": "O banco que não pode cair",
         "obstaculo": "Você recebe o banco de produção da Liga Sudoers, com 18 meses de vendas, rodando num único servidor, sem backup e sem réplica. Se o disco morrer hoje, a empresa acaba.",
         "promessa": "O seu trabalho é transformar esse servidor solitário num cluster que sobrevive a erro humano, a queda de servidor e ao próprio crescimento."
       },
@@ -872,6 +873,7 @@
       "titulo": "Database Engineering — Banco Sudoers",
       "resumo": "Três laboratórios: modelar contas e transferências, recuperar tudo depois de um incidente e governar quem vê o quê.",
       "jornada": {
+        "nome": "O extrato que sumiu",
         "obstaculo": "Apagaram o extrato. Quanto perdemos, em quanto tempo voltamos, e o backup está protegido?",
         "promessa": "Você vai modelar o banco, garantir que nenhuma transferência crie ou some com dinheiro, provar que consegue recuperar tudo depois de um incidente, proteger os dados com criptografia e documentar quem pode ver o quê."
       },
@@ -941,6 +943,7 @@
       "titulo": "System Design — Banco Sudoers",
       "resumo": "Projetar, documentar e defender a arquitetura do produto de transferências. Não precisa de Docker.",
       "jornada": {
+        "nome": "A transferência que precisa aguentar",
         "obstaculo": "O Banco Sudoers vai lançar no app um produto para transferir entre contas, acompanhar saldo e extrato e avisar quem envia e quem recebe.",
         "promessa": "Você vai entender como o negócio funciona, decidir como o sistema se organiza e provar que ele aguenta falhas e crescimento."
       },
