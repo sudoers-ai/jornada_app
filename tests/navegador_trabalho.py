@@ -1044,11 +1044,11 @@ def site_aluno(nav, foto, tmp):
     gerar.click()
     expect(pg.locator(".campo-erro:visible")).to_have_text("Escolha a sua faixa de idade.")
     pg.get_by_label("Sua faixa de idade").select_option(label="25 a 34 anos")
-    # os dois campos opcionais do site: o padrinho (confere o formato LIGA-) e o usuário do GitHub
+    # os dois campos opcionais do site: o padrinho (AFIL- do Cogno, ou o LIGA- antigo) e o usuário do GitHub
     pg.fill("#j-site-padrinho", "nao-e-um-codigo")
     pg.fill("#j-site-github", "@anasouza")
     gerar.click()
-    expect(pg.locator(".campo-erro:visible")).to_contain_text("formato: LIGA-K7Q2M9")
+    expect(pg.locator(".campo-erro:visible")).to_contain_text("formato: AFIL-7K2M-9QXA")
     pg.fill("#j-site-padrinho", "liga-aaaaaa")
     foto(pg, "site-entrar")
     gerar.click()
