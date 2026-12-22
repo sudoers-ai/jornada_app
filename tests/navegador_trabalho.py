@@ -950,6 +950,8 @@ def main(fotos=None):
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)
         erros += codigo_primeiros_passos(nav, foto, tmp)
+        erros += instalar_atualiza_o_inicio(nav, foto, tmp)
+        erros += cabe_na_tela(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -1082,6 +1084,127 @@ def codigo_primeiros_passos(nav, foto, tmp):
     os.environ.update(antes)
     print("ok  Primeiros passos manda colar o certificado; a outra disciplina não mudou")
     return erros
+
+
+def _pagina_da_entrada(nav, tmp, pasta, **viewport):
+    """Um servidor com casa e configuracao proprias em tmp/pasta (Liga de teste instalada) e uma página nova. Devolve
+    (url, casa, contexto, página, erros, desfazer)."""
+    from jornada import servidor
+    casa = tmp / pasta / "casa"
+    antes = {n: os.environ[n] for n in ("JORNADA_HOME", "JORNADA_CONFIG")}
+    os.environ.update(JORNADA_HOME=str(casa), JORNADA_CONFIG=str(tmp / pasta / "cfg"))
+    disciplina_teste.criar(casa)
+    srv = servidor.criar(0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = nav.new_context(reduced_motion="reduce", **viewport)
+    pg = ctx.new_page()
+    pg.set_default_timeout(20000)
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+
+    def desfazer():
+        ctx.close()
+        srv.shutdown()
+        srv.central.fechar_todas()
+        os.environ.update(antes)
+
+    return "http://127.0.0.1:%d/?t=%s" % (srv.server_address[1], srv.token), casa, ctx, pg, erros, desfazer
+
+
+def instalar_atualiza_o_inicio(nav, foto, tmp):
+    """Depois de instalar Primeiros passos pelo botão, a tela inicial avança sem recarregar. Devolve os erros da página."""
+    import subprocess
+    from jornada import trabalho
+    pp = "jornada_primeiros_passos"
+    repo = tmp / "inst" / "repo"
+    repo.mkdir(parents=True)
+    (repo / "README.md").write_text("# Primeiros passos de teste\n", encoding="utf-8")
+    for args in (["init", "-q"], ["add", "README.md"], ["-c", "user.name=Teste", "-c", "user.email=teste@jornada.invalid", "commit", "-qm", "inicio"]):
+        subprocess.run(["git", "-C", str(repo)] + args, check=True)
+    catalogo = Path(os.environ["JORNADA_CATALOGO"])
+    original = catalogo.read_text(encoding="utf-8")
+    cat = json.loads(original)
+    next(d for d in cat["disciplinas"] if d["id"] == pp)["repo"] = str(repo)   # clona daqui, sem rede
+    catalogo.write_text(json.dumps(cat, ensure_ascii=False), encoding="utf-8")
+    url, casa, ctx, pg, erros, desfazer = _pagina_da_entrada(nav, tmp, "inst", viewport={"width": 1440, "height": 900})
+    try:
+        import shutil
+        shutil.rmtree(casa / disciplina_teste.ID)   # aluno sem nenhum curso instalado
+        ctx.add_init_script("localStorage.setItem('jornada.tutorial', '1')")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        pg.goto(url)
+        agora = pg.locator(".caminho-caixa .rotulo-proximo")
+        expect(agora).to_have_text("Agora: Instalar a disciplina")
+        pg.get_by_role("button", name="Ver as disciplinas ▾").click()
+        cartao = pg.locator(".cartao", has=pg.get_by_text(pp, exact=True)).locator("visible=true").first
+        cartao.get_by_role("button", name="Instalar").click()
+        pg.locator(".cartao.instalada", has=pg.get_by_text(pp, exact=True)).first.wait_for()
+        expect(agora).to_have_text("Agora: Código do Cogno")
+        foto(pg, "inicio-depois-de-instalar")
+    finally:
+        desfazer()
+        catalogo.write_text(original, encoding="utf-8")
+    return erros
+
+
+def cabe_na_tela(nav, foto, tmp):
+    """Em telas estreitas a página não passa da largura, antes e depois do cadastro. Devolve os erros da página."""
+    from jornada import trabalho
+    cogno = cogno_teste.Cogno()
+    passou, erros = [], []
+    for largura in (360, 390, 768):
+        url, casa, ctx, pg, erros_da_pagina, desfazer = _pagina_da_entrada(
+            nav, tmp, "w%d" % largura, viewport={"width": largura, "height": 844}, is_mobile=True, has_touch=True)
+
+        def agora_no_ar(rota):   # o nome mais longo que o botão «no ar» mostra
+            resposta = rota.fetch()
+            corpo = resposta.json()
+            corpo.update(docker=True, outros=[], disciplinas=[{"id": "jornada_web_crawling", "titulo": "Web Crawling e Ingestão de Dados",
+                                                               "no_ar": 3, "subindo": 0, "caidos": 0, "aqui": False, "containers": []}])
+            rota.fulfill(response=resposta, json=corpo)
+
+        def medir(onde):
+            pg.wait_for_timeout(350)
+            x = pg.evaluate("w => ({pagina: document.documentElement.scrollWidth, fora: [...document.querySelectorAll('body *')]"
+                            ".filter(e => e.getBoundingClientRect().right > w + 1 && ![...e.children].some(f => f.getBoundingClientRect().right > w + 1))"
+                            ".slice(0, 4).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right))})", largura)
+            if x["pagina"] > largura:
+                passou.append("%d %s: %d %s" % (largura, onde, x["pagina"], x["fora"]))
+
+        def visitar(quando):
+            for rota in ("#/", "#/liga", "#/liga/certificados", "#/moedas", "#/como", "#/t/liga_teste", "#/t/liga_teste/entregar"):
+                pg.evaluate("h => { location.hash = h; }", rota)
+                medir(quando + " " + rota)
+
+        try:
+            ctx.route("**/api/agora", agora_no_ar)
+            pg.goto(url)
+            expect(pg.locator(".apresentacao h2")).to_be_visible()
+            medir("tutorial")
+            pular = pg.get_by_role("button", name="Pular o tutorial")
+            try:
+                pular.click(timeout=4000)
+            except Exception:   # com a página larga demais, o toque não acerta o botão
+                passou.append("%d tutorial: não dá para tocar em «Pular o tutorial»" % largura)
+                pular.evaluate("b => b.click()")
+            expect(pg.locator("#j-noar")).to_contain_text("Web Crawling")
+            visitar("sem cadastro")
+            trabalho.cadastrar("Ana Souza", EMAIL)
+            trabalho.colar_codigo(disciplinas_do_teste(), cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 12345))
+            pg.goto(url.replace("/?", "/?w=1&"))
+            expect(pg.locator("#j-moedas")).to_contain_text("12")
+            visitar("com cadastro")
+            foto(pg, "largura-%d" % largura)
+        finally:
+            desfazer()
+        erros += erros_da_pagina
+    assert not passou, "a página passa da largura:\n" + "\n".join(passou)
+    return erros
+
+
+def disciplinas_do_teste():
+    from jornada import disciplinas
+    return disciplinas.buscar(disciplinas.carregar_catalogo(), disciplina_teste.ID)
 
 
 def site_aluno(nav, foto, tmp):

@@ -348,6 +348,11 @@ details[open] > .comandos-titulo::before { content: "▾"; }
   .bancada { width: auto; max-width: none; min-width: 0; height: 52vh; border-top: 1px solid var(--linha); }
   .roteiro { padding: 20px 18px 60px; }
   .inicio { padding: 22px 16px 50px; }
+  /* o topo quebra em duas linhas em vez de alargar a pagina; o painel «no ar» sobe de baixo, sem cobrir o topo */
+  .topo { flex-wrap: wrap; height: auto; min-height: 50px; padding: 6px 10px; gap: 6px 8px; }
+  .noar { display: inline-block; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
+  .noar::before { display: inline-block; margin-right: 7px; }
+  .noar-painel { top: auto; bottom: 8px; right: 8px; width: min(470px, calc(100vw - 16px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .principal { scroll-behavior: auto; } .md .bloco-acoes { transition: none; }
@@ -1220,9 +1225,9 @@ a.chat-cogno { color: #25D366; }
 .link-discreto { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--tinta-3); font-size: 13px; text-decoration: underline; cursor: pointer; }
 .link-discreto:hover { color: var(--tinta-2); }
 @media (max-width: 480px) {
-  /* no celular, a marca fica so com o logo: o topo do site cabe com o Voltar, sem rolar para o lado */
+  /* no celular, a marca fica so com o logo: o topo cabe com o Voltar, sem rolar para o lado */
   body.site .topo { gap: 8px; padding: 0 10px; }
-  body.site .marca { font-size: 0; gap: 0; }
+  .marca { font-size: 0; gap: 0; }
 }
 @media (max-width: 700px) {
   .entrar .liga-heroi { margin: -20px -16px 16px; padding: 26px 16px 14px; }

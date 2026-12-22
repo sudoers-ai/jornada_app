@@ -5172,6 +5172,7 @@
     if (rota.tela === 'inicio') renderInicio();
     else if (rota.tela === 'trabalho') renderTrabalho(rota);
     else if (rota.tela === 'disciplina' && !E.doc) navegar();     // estava na tela "instalar esta disciplina"
+    carregarResumo();   // o curso recém-instalado entra no caminho da tela inicial sem recarregar a página
   }
 
   // ------------------------------------------------------ cronologia da jornada
