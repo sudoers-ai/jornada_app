@@ -4514,6 +4514,20 @@
   // a mensagem no grupo da Liga, e o Cogno responde com o codigo de abertura de Primeiros passos.
   const ALUNO_SITE = 'aluno_site';   // localStorage: jornada.aluno_site
   const PADRINHO_RE = /^LIGA-[0-9A-HJKMNP-TV-Z]{6}$/;   // o mesmo formato do codigo de heroi (_HEROI do trabalho.py)
+  // O apadrinhamento (dono, 18/12; formato do Cogno, 22/12): o padrinho gera no Cogno um codigo AFIL- so para o afilhado,
+  // de uso unico. O site so confere a forma; quem confere o uso unico e a quem pertence e o Cogno. Sem digito de conferencia.
+  const AFIL_RE = /^AFIL-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
+  /** O codigo do padrinho como o Cogno quer: sem espacos, em maiusculas, I e L viram 1, O vira 0, regravado AFIL-XXXX-XXXX.
+   *  Um codigo de heroi (LIGA-, o jeito antigo) passa como esta. Devolve '' para vazio e null para o que nao tem a forma. */
+  function normalizarPadrinho(texto) {
+    const t = String(texto || '').replace(/\s+/g, '').toUpperCase();
+    if (!t) return '';
+    if (PADRINHO_RE.test(t)) return t;
+    if (!t.startsWith('AFIL')) return null;
+    const corpo = t.replace(/^AFIL/, '').replace(/-/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
+    const afil = corpo.length === 8 ? 'AFIL-' + corpo.slice(0, 4) + '-' + corpo.slice(4) : '';
+    return AFIL_RE.test(afil) ? afil : null;
+  }
   const GITHUB_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;   // usuario do GitHub
   const FAIXAS_IDADE = ['não informada', 'até 12 anos', '13 a 17 anos', '18 a 24 anos', '25 a 34 anos', '35 a 44 anos', '45 a 59 anos', '60 anos ou mais'];
   const CERT_EPOCA = Date.UTC(2026, 0, 1);
@@ -4914,8 +4928,8 @@
       h('small', { class: 'campo-nota' }, 'Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. O e-mail fica só neste navegador; nada é enviado.'));
     const faixa = campo('Sua faixa de idade', h('select', { id: 'j-site-faixa', name: 'faixa' },
       h('option', { value: '' }, 'Escolha'), FAIXAS_IDADE.map((f, i) => (i ? h('option', { value: String(i) }, f) : null))));
-    const padrinho = campo('Código de herói do seu padrinho (opcional)', h('input', { id: 'j-site-padrinho', name: 'padrinho', autocomplete: 'off', maxlength: '11', placeholder: 'LIGA-……' }),
-      h('small', { class: 'campo-nota' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'));
+    const padrinho = campo('Código do seu padrinho (opcional)', h('input', { id: 'j-site-padrinho', name: 'padrinho', autocomplete: 'off', maxlength: '20', placeholder: 'AFIL-XXXX-XXXX' }),
+      h('small', { class: 'campo-nota' }, 'Os grupos de curso são só por indicação. O seu padrinho gera no Cogno um código só para você, que vale uma vez.'));
     const github = campo('Seu usuário do GitHub (opcional)', h('input', { id: 'j-site-github', name: 'github', autocomplete: 'off', maxlength: '39', placeholder: 'fulano' }),
       h('small', { class: 'campo-nota' }, 'Quando você tiver a sua página de Herói (um fork), ela fica em usuario.github.io.'));
     const campos = { nome, email, faixa, padrinho, github };
@@ -4924,9 +4938,9 @@
       ev.preventDefault();
       for (const c of Object.values(campos)) { c.el.classList.remove('ruim'); c.erro.hidden = true; }
       let v = validarAlunoSite(nome.entrada.value, email.entrada.value, Number(faixa.entrada.value));
-      const pad = padrinho.entrada.value.trim().toUpperCase();
+      const pad = normalizarPadrinho(padrinho.entrada.value);
       const gh = github.entrada.value.trim().replace(/^@+/, '');
-      if (!v.erro && pad && !PADRINHO_RE.test(pad)) v = { campo: 'padrinho', erro: 'O código de herói tem este formato: LIGA-K7Q2M9. Confira com o seu padrinho.' };
+      if (!v.erro && pad === null) v = { campo: 'padrinho', erro: 'O código do padrinho tem este formato: AFIL-7K2M-9QXA. Confira com o seu padrinho.' };
       if (!v.erro && gh && !GITHUB_RE.test(gh)) v = { campo: 'github', erro: 'Escreva só o seu usuário do GitHub, sem @ nem endereço. Exemplo: fulano.' };
       if (v.erro) {
         const c = campos[v.campo];
@@ -4981,7 +4995,7 @@
         h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
         h('li', null, 'Cole a mensagem no grupo (ou no privado do Oráculo): o Cogno dá as boas-vindas e entrega, no privado, o código de abertura de Primeiros passos (começa com OS-).'),
         h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
-      al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'),
+      al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de padrinho, que ele gera no Cogno só para você.'),
       h('p', { class: 'entrar-mensagem' }, mensagem),
       h('div', { class: 'acoes' },
         h('button', { class: 'botao', type: 'button', onclick: () => copiarParaColar(mensagem, 'Mensagem copiada.') }, 'Copiar mensagem'),
