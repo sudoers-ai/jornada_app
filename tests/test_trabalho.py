@@ -259,24 +259,13 @@ class CodigoDentroDaMensagem(Ambiente):
         c = self.abrir("iniciante")
         self.assertEqual(self.colar("%s\nRepetindo: %s" % (c, c))["tipo"], "abertura")
 
-    def test_varios_creditos_um_de_cada_vez(self):
-        um = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "trabalho", 60)
-        dois = self.cogno.credito(EMAIL, disciplina_teste.ID, "junior", "trabalho", 40)
-        mensagem = "Entrega conferida! Cole cada código no aplicativo:\n%s\n%s" % (um, dois)
-        m = self.recusa(mensagem)
-        for trecho in ("2 créditos (CREDITO-)", "um de cada vez", "do CREDITO- até o fim dele", "«Colar»"):
-            self.assertIn(trecho, m)
-        self.assertEqual((self.estado().get("creditos", []), self.estado().get("usados", [])), ([], []))
-        for c in (um, dois):
-            self.assertEqual(self.colar(c)["tipo"], "credito")
-
     def test_codigos_diferentes_um_de_cada_vez(self):
         a, b = self.abrir("iniciante"), self.abrir("junior")
         credito = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15)
         insignia = self.cogno.brasao(EMAIL, "regra", 11)
-        for texto in ("%s e %s" % (a, b), "%s %s" % (a, credito), "%s\n%s" % (credito, insignia)):
+        for texto in ("%s e %s" % (a, b), "%s %s" % (a, credito), "%s\n%s" % (a, insignia), "%s %s %s" % (credito, a, insignia)):
             m = self.recusa(texto)
-            self.assertIn("2 códigos diferentes", m)
+            self.assertIn("códigos diferentes", m)
             self.assertIn("um de cada vez", m)
         self.assertEqual((self.estado().get("codigos", {}), trabalho._ler().get("brasoes", [])), ({}, []))
 
@@ -315,6 +304,130 @@ class CodigoDentroDaMensagem(Ambiente):
     def test_texto_sem_codigo_continua_com_a_mensagem_de_sempre(self):
         for texto in ("Boas-vindas à Liga!" + self.SALA, "O código de abertura começa com OS- e o crédito com CREDITO-."):
             self.assertIn("não parece um código", self.recusa(texto))
+
+
+class VariosCreditosNaMesmaMensagem(Ambiente):
+    """O acerto chega com dois CREDITO- (trabalho e pergunta) e o WhatsApp copia a mensagem inteira: entram todos."""
+
+    ENSAIO = "aluno.ensaio@jornada.invalid"
+    ABERTURA = "OS-3FZ0N0N3YS805HG60GA0002YESHJMVR"
+    TRABALHO = "CREDITO-3FZ0N0N3YS800F7QACZD128"
+    PERGUNTA = "CREDITO-3FZ0N0N3YS8402NFHTCETEG"
+    ACERTO = ("Certo, Aluno Ensaio! Cole cada código no aplicativo, em Código do Cogno:\n"
+              "Trabalho, nível Iniciante, 60 tokens de conhecimento: " + TRABALHO + "\n"
+              "Pergunta, 10 tokens de conhecimento: " + PERGUNTA + "\n"
+              "Mandei o material para estudar no seu privado.")
+
+    def setUp(self):
+        super().setUp()
+        trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+        self.pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+
+    def colar(self, texto, d=None):
+        return trabalho.colar_codigo(d or self.d, texto, self.cat, DIA)
+
+    def recusa(self, texto, d=None):
+        with self.assertRaises(trabalho.Recusa) as r:
+            self.colar(texto, d)
+        return r.exception.mensagem
+
+    def saldo(self, d=None):
+        return trabalho.painel(d or self.d, self.raiz, DIA)["saldo"]
+
+    def estado(self):
+        return trabalho._ler()
+
+    def credito(self, classe="trabalho", valor=60, nivel="iniciante", email=None, disciplina=disciplina_teste.ID):
+        return self.cogno.credito(email or self.ENSAIO, disciplina, nivel, classe, valor)
+
+    def test_a_mensagem_real_do_acerto(self):
+        for texto in (self.ACERTO, self.ACERTO.replace("\n", ""), self.ACERTO.replace("\n", " ")):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            self.colar(self.ABERTURA, self.pp)
+            r = self.colar(texto, self.pp)
+            self.assertEqual(r["mensagem"], "Confirmado: trabalho do Iniciante (🪙 60) e pergunta do Iniciante (🪙 10); "
+                             "saldo confirmado de Primeiros passos na Jornada: 🪙 70 tokens de conhecimento.")
+            self.assertEqual((r["tipo"], r["nivel"], self.saldo(self.pp)), ("credito", "iniciante", 70))
+        self.assertIn("já foi usado", self.recusa(self.ACERTO, self.pp))
+        self.assertEqual(self.saldo(self.pp), 70)
+
+    def test_usado_junto_de_um_novo_credita_o_novo(self):
+        um, dois = self.credito(), self.credito("pergunta", 10)
+        self.colar(um)
+        r = self.colar(um + "\n" + dois)
+        self.assertEqual(r["mensagem"], "Confirmado: pergunta do Iniciante (🪙 10); saldo confirmado de %s: 🪙 70 tokens de "
+                         "conhecimento." % self.d["titulo"])
+        self.assertIn("já foi usado", self.recusa(um + "\n" + dois))
+        self.assertEqual(self.saldo(), 70)
+
+    def test_o_trabalho_vale_o_maior_e_a_pergunta_soma(self):
+        r = self.colar(" ".join([self.credito(valor=60), self.credito(valor=40), self.credito("pergunta", 10),
+                                 self.credito("pergunta", 5)]))
+        self.assertIn("trabalho do Iniciante (já estava somado)", r["mensagem"])
+        self.assertEqual(self.saldo(), 75)
+
+    def test_o_que_falha_nao_impede_os_bons_e_a_mensagem_diz_qual(self):
+        outro = self.credito(email="bia@email.com")
+        cortado = self.credito("pergunta", 10)[:-4]
+        alheio = self.credito(disciplina="jornada_dados_ml")
+        for ruim, motivo in ((outro, "de outro e-mail"), (cortado, "incompleto ou com um caractere trocado"),
+                             (alheio, "Machine Learning")):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar(self.credito(valor=60) + "\n" + ruim)
+            self.assertIn(" Não entrou: 2º crédito (final %s), " % ruim[-5:], r["mensagem"])
+            self.assertIn(motivo, r["mensagem"])
+            self.assertEqual(self.saldo(), 60)
+
+    def test_se_nada_entra_a_recusa_e_a_de_sempre_e_nada_e_gravado(self):
+        texto = self.credito(email="bia@email.com") + " " + self.credito("pergunta", 10, email="bia@email.com")
+        self.assertIn("feito para outro e-mail", self.recusa(texto))
+        self.assertEqual(self.estado()["disciplinas"], {})
+
+    def test_uma_gravacao_so_e_dois_cliques_nao_dobram(self):
+        texto = self.credito() + " " + self.credito("pergunta", 10)
+        original, gravacoes = trabalho._gravar, []
+        trabalho._gravar = lambda dados: (gravacoes.append(1), original(dados))
+        self.addCleanup(setattr, trabalho, "_gravar", original)
+        respostas = []
+
+        def clicar():
+            try:
+                respostas.append(self.colar(texto)["tipo"])
+            except trabalho.Recusa:
+                respostas.append("recusa")
+
+        cliques = [threading.Thread(target=clicar) for _ in range(2)]
+        for t in cliques:
+            t.start()
+        for t in cliques:
+            t.join()
+        self.assertEqual((sorted(respostas), len(gravacoes), self.saldo()), (["credito", "recusa"], 1, 70))
+
+    def test_credito_da_liga_junto_de_um_da_disciplina(self):
+        r = self.colar(self.credito() + " " + self.credito("extra", 15, disciplina=None))
+        self.assertIn("crédito da Liga (🪙 15)", r["mensagem"])
+        self.assertIn("🪙 15 na Liga", r["mensagem"])
+        self.assertEqual(self.saldo(), 60)
+
+    def test_creditos_com_a_insignia_e_a_frase(self):
+        frase = "Acertou na segunda tentativa!"
+        insignia = self.cogno.brasao(self.ENSAIO, "regra", 7, frase=frase)
+        for creditos in ([self.credito("pergunta", 5)], [self.credito(), self.credito("pergunta", 5)]):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar("\n".join(creditos + [insignia]))
+            self.assertIn("insígnia Segunda chance", r["mensagem"])
+            self.assertNotIn("BRASAO-", r["mensagem"])
+            self.assertEqual([b.get("frase") for b in self.estado()["brasoes"]], [frase])
+
+    def test_insignia_sem_a_frase_fica_para_depois(self):
+        insignia = self.cogno.brasao(self.ENSAIO, "regra", 7, frase="Acertou na segunda tentativa!")
+        r = self.colar(self.credito("pergunta", 5) + " " + insignia.split(" «")[0])
+        self.assertTrue(r["mensagem"].endswith(" Para a insígnia, cole só o BRASAO-, com a frase entre « »."), r["mensagem"])
+        self.assertEqual((self.saldo(), self.estado().get("brasoes", [])), (5, []))
+        self.assertEqual(self.colar(insignia)["tipo"], "brasao")
 
 
 class OCognoNaoDaANota(unittest.TestCase):
