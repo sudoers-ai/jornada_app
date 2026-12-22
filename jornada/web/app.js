@@ -381,7 +381,7 @@
         ? 'Abra uma disciplina para seguir o roteiro, assistir aos vídeos e rodar os comandos na mesma tela.'
         : 'Cada disciplina é um laboratório que roda na sua máquina. Instale as que for cursar: o roteiro, os vídeos e o terminal ficam na mesma tela.'));
     const caixa = h('div', { class: 'inicio' }, heroi, HEROI ? bannerHeroi(HEROI, { validar: true }) : null,
-      SITE && !HEROI ? destaquePrimeirosPassos() : null, painelAluno(), SITE ? null : h('div', { id: 'j-maquina' }));
+      SITE && !HEROI ? destaquePrimeirosPassos() : null, SITE ? perguntaIA() : null, painelAluno(), SITE ? null : h('div', { id: 'j-maquina' }));
     // as jornadas, em abas proprias: Fundamentos, as de carreira (cada uma com o seu badge) e os outros laboratorios.
     // Uma disciplina pode estar em mais de uma; a que ainda nao tem repositorio aparece em breve.
     const breve = (E.inicio.em_breve || []).map(itemEmBreve);
@@ -648,6 +648,17 @@
           h('a', { class: 'botao-2', href: rotaDoc(PRIMEIROS_PASSOS, ''), style: 'text-decoration:none' }, 'Ver o roteiro'),
           linkWhatsapp('botao-2 whatsapp', '💬 Grupo da Liga no WhatsApp'),
           h('span', { class: 'destaque-pp-tempo' }, [d.tempo && '⏱ ' + d.tempo, d.docker === false && 'sem Docker'].filter(Boolean).join(' · ')))));
+  }
+
+  // O convite «Pergunte à sua IA» (ideia do dono, 22/12): um texto pronto que o visitante cola no ChatGPT, no Gemini ou no Claude.
+  // A IA abre o site, acha o llms.txt e vira a parceira de estudo da Jornada. So no site: a Jornada instalada ja tem o roteiro ao lado.
+  const PERGUNTA_IA = 'Acesse https://sudoers-ai.github.io e me explique o que é a Jornada de Dados da Liga Sudoers: para quem é, quanto custa e por onde começo. Se fizer sentido, conte a história por trás dela. Depois me acompanhe passo a passo, sem me dar as respostas prontas.';
+  function perguntaIA() {
+    return h('section', { class: 'pergunte-ia', 'aria-label': 'Pergunte à sua IA' },
+      h('span', { class: 'destaque-pp-rotulo' }, '🤖 Pergunte à sua IA'),
+      h('p', null, 'Cole este texto no ChatGPT, no Gemini ou no Claude. A IA lê a Jornada e vira a sua parceira de estudo: explica, conta a história e faz junto com você, sem entregar as respostas.'),
+      h('pre', { class: 'pergunte-ia-texto' }, PERGUNTA_IA),
+      h('button', { class: 'botao-2', type: 'button', onclick: () => copiarParaColar(PERGUNTA_IA, 'Copiado. Agora é só colar na sua IA.') }, 'Copiar o texto'));
   }
 
   function painelAluno() {
