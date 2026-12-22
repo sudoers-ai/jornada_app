@@ -35,6 +35,7 @@ from .sessoes import Central, Recusa
 COOKIE = "jornada_t"
 CORPO_MAX = 1024 * 1024
 CODIGO_MAX = 4000   # o campo de código recebe a mensagem inteira do Cogno, copiada do WhatsApp
+CODIGO_GRANDE = "A mensagem é grande demais. Copie só a mensagem do Cogno com os códigos."
 _NOME_PARAM = re.compile(r"^[a-z][a-z0-9_]*$")
 
 CSP_PAGINA = (
@@ -394,7 +395,7 @@ class Tratador(BaseHTTPRequestHandler):
             self._json({"aluno": trabalho.aluno_publico(trabalho.escolher_brasao(self._corpo_json().get("brasao")))})
             return
         if p == ["insignia"] and metodo == "POST":
-            r = trabalho.colar_brasao(str(self._corpo_json().get("codigo", ""))[:CODIGO_MAX])
+            r = trabalho.colar_brasao(self._codigo_colado())
             self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
             return
         if p == ["missao"] and metodo == "POST":
@@ -402,7 +403,7 @@ class Tratador(BaseHTTPRequestHandler):
             return
         if p == ["liga", "codigo"] and metodo == "POST":
             # o campo Código do Cogno da pagina da Liga: o credito das tarefas da Liga, fora das disciplinas
-            r = trabalho.colar_codigo(None, str(self._corpo_json().get("codigo", ""))[:CODIGO_MAX], cat)
+            r = trabalho.colar_codigo(None, self._codigo_colado(), cat)
             self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
             return
         if not p:
@@ -415,7 +416,7 @@ class Tratador(BaseHTTPRequestHandler):
         if resto == [] and metodo == "GET":
             self._json(trabalho.painel(d, raiz))
         elif resto == ["codigo"] and metodo == "POST":
-            r = trabalho.colar_codigo(d, str(self._corpo_json().get("codigo", ""))[:CODIGO_MAX], cat)
+            r = trabalho.colar_codigo(d, self._codigo_colado(), cat)
             self._json(dict(r, painel=trabalho.painel(d, raiz)))
         elif resto == ["chamado"] and metodo == "POST":
             c = self._corpo_json()
@@ -584,6 +585,13 @@ class Tratador(BaseHTTPRequestHandler):
             self.close_connection = True
             raise Erro(413, "corpo grande demais")
         return self.rfile.read(n) if n else b""
+
+    def _codigo_colado(self) -> str:
+        """O texto do campo de código. Grande demais é recusado: cortar calado deixaria códigos de fora."""
+        texto = str(self._corpo_json().get("codigo", ""))
+        if len(texto) > CODIGO_MAX:
+            raise Erro(409, CODIGO_GRANDE)
+        return texto
 
     def _corpo_json(self) -> Dict[str, Any]:
         bruto = self._corpo()

@@ -377,8 +377,11 @@ class VariosCreditosNaMesmaMensagem(Ambiente):
     def test_o_trabalho_vale_o_maior_e_a_pergunta_soma(self):
         r = self.colar(" ".join([self.credito(valor=60), self.credito(valor=40), self.credito("pergunta", 10),
                                  self.credito("pergunta", 5)]))
-        self.assertIn("trabalho do Iniciante (já estava somado)", r["mensagem"])
+        self.assertIn("trabalho do Iniciante (🪙 60)", r["mensagem"])
+        self.assertEqual(r["mensagem"].count("trabalho do Iniciante"), 1)
         self.assertEqual(self.saldo(), 75)
+        r = self.colar(self.credito(valor=50) + " " + self.credito("pergunta", 5))
+        self.assertIn("trabalho do Iniciante (já estava somado)", r["mensagem"])
 
     def test_o_que_falha_nao_impede_os_bons_e_a_mensagem_diz_qual(self):
         outro = self.credito(email="bia@email.com")
@@ -389,9 +392,53 @@ class VariosCreditosNaMesmaMensagem(Ambiente):
             trabalho._arquivo().unlink()
             trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
             r = self.colar(self.credito(valor=60) + "\n" + ruim)
-            self.assertIn(" Não entrou: 2º crédito (final %s), " % ruim[-5:], r["mensagem"])
+            nome = "2º crédito, " if ruim == cortado else "2º crédito (final %s), " % ruim[-5:]
+            self.assertIn(" Não entrou: " + nome, r["mensagem"])
             self.assertIn(motivo, r["mensagem"])
             self.assertEqual((r.get("fica"), self.saldo()), (True, 60))
+
+    def test_nenhum_credito_reconhecivel_some_em_silencio(self):
+        inteiro = self.credito("pergunta", 10)[len("CREDITO-"):]
+        for ruim in ("CREDITO-" + inteiro[:4], "CREDITO-" + inteiro[:1], "CREDITO - " + inteiro[:12], "*CREDITO*-" + inteiro[:12],
+                     "*CREDITO* - " + inteiro[:3]):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar(self.credito(valor=60) + "\nPergunta: " + ruim)
+            self.assertIn(" Não entrou: 2º crédito, incompleto ou com um caractere trocado.", r["mensagem"], ruim)
+            self.assertNotIn("(final", r["mensagem"], ruim)
+            self.assertEqual((r.get("fica"), self.saldo()), (True, 60), ruim)
+            # ao lado de um código de abertura, o aviso de código incompleto
+            r = self.colar(self.abrir("junior", email=self.ENSAIO) + "\n" + ruim)
+            self.assertIn(trabalho.MSG_OUTRO_CORTADO, r["mensagem"], ruim)
+
+    def test_com_espaco_ou_asterisco_o_codigo_inteiro_entra(self):
+        um, dois = self.credito(valor=60), self.credito("pergunta", 10)
+        r = self.colar(um.replace("-", " - ") + "\n" + dois.replace("CREDITO-", "*CREDITO*-"))
+        self.assertNotIn("Não entrou", r["mensagem"])
+        self.assertEqual(self.saldo(), 70)
+
+    def test_texto_que_so_fala_de_credito_nao_vira_falha(self):
+        r = self.colar("Um crédito (CREDITO-) do trabalho: %s\nCole o CREDITO- no app, ou o CREDITO - e pronto. CREDITO-…" % self.credito())
+        self.assertNotIn("incompleto", r["mensagem"])
+        self.assertIsNone(r.get("fica"))
+
+    def test_credito_de_outro_curso_que_ja_entrou_la(self):
+        de_la = self.credito("extra", 15, disciplina="jornada_primeiros_passos")
+        self.colar(de_la, self.pp)
+        r = self.colar(self.credito() + " " + de_la)
+        self.assertIn("um crédito que já estava somado em %s" % self.pp["titulo"], r["mensagem"])
+        self.assertNotIn("Não entrou", r["mensagem"])
+        self.assertEqual((r.get("fica"), self.saldo(), self.saldo(self.pp)), (None, 60, 15))
+        self.assertEqual(self.recusa(de_la), "Este crédito já estava somado em %s." % self.pp["titulo"])
+        self.assertEqual(self.recusa(de_la + " " + self.credito(email="bia@email.com"))[:len("Este código foi feito")], "Este código foi feito")
+
+    def test_parcial_e_total_do_mesmo_nivel_aparecem_como_um_so(self):
+        for valores in ((60, 100), (100, 60)):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar(" ".join(self.credito(valor=v) for v in valores))
+            self.assertTrue(r["mensagem"].startswith("Confirmado: trabalho do Iniciante (🪙 100); saldo"), r["mensagem"])
+            self.assertEqual(self.saldo(), 100)
 
     def test_se_nada_entra_a_recusa_e_a_de_sempre_e_nada_e_gravado(self):
         texto = self.credito(email="bia@email.com") + " " + self.credito("pergunta", 10, email="bia@email.com")
@@ -1301,6 +1348,17 @@ class Http(Ambiente):
                 return sessao.codigo, sessao.historico.decode()
             time.sleep(0.03)
         self.fail("o comando nao terminou")
+
+    def test_texto_grande_demais_e_recusado_e_nada_entra(self):
+        self.assertEqual(self.pedir("POST", "/api/trabalho/cadastro", {"nome": "Ana Souza", "email": EMAIL})[0], 200)
+        credito = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15)
+        grande = credito + " " * (servidor.CODIGO_MAX - len(credito) + 1)
+        for caminho in ("/api/trabalho/%s/codigo" % disciplina_teste.ID, "/api/trabalho/liga/codigo", "/api/trabalho/insignia"):
+            st, r = self.pedir("POST", caminho, {"codigo": grande})
+            self.assertEqual((st, r.get("erro")), (409, "A mensagem é grande demais. Copie só a mensagem do Cogno com os códigos."), caminho)
+        self.assertEqual(trabalho._ler()["disciplinas"], {})
+        st, r = self.pedir("POST", "/api/trabalho/%s/codigo" % disciplina_teste.ID, {"codigo": grande[:-1]})
+        self.assertEqual((st, r["tipo"]), (200, "credito"))
 
     def test_sem_cadastro_nada_muda(self):
         self.assertEqual(self.rodar("conferir", e="1")[0], 2)

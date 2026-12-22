@@ -215,25 +215,30 @@ def _avisar(resposta: Dict[str, Any], aviso: str) -> Dict[str, Any]:
 
 
 def _varrer(texto: str, tipos: Tuple[str, ...]):
-    """Cada código que a mensagem parece trazer, na ordem: (tipo, codigo, recusa ou None, nome grudado no hifen). A busca
-    so acha onde o codigo comeca: quem aceita e o CRC."""
+    """Cada código que a mensagem parece trazer, na ordem: (tipo, codigo, recusa ou None, se conta como outro codigo mesmo
+    cortado). A busca so acha onde o codigo comeca: quem aceita e o CRC."""
     maiusculo = _CERTIFICADO.sub("|", str(texto or "").upper())
-    for inicio in _INICIO.finditer(maiusculo):
+    inicios = list(_INICIO.finditer(maiusculo))
+    for i, inicio in enumerate(inicios):
         tipo = inicio.group(1)
         if tipo not in tipos:
             continue
         campos = {"OS": _ABERTURA, "CREDITO": _CREDITO, "BRASAO": _BRASAO}[tipo]
-        bruto = _corpo_do_codigo(maiusculo, inicio.end(), (sum(tam for _, tam in campos) + 16 + 4) // 5)
+        # o corpo nao passa do começo do CREDITO- ou BRASAO- seguinte: um cortado nao engole o nome do outro
+        ate = next((p.start() for p in inicios[i + 1:] if p.group(1) != "OS"), len(maiusculo))
+        bruto = _corpo_do_codigo(maiusculo[:ate], inicio.end(), (sum(tam for _, tam in campos) + 16 + 4) // 5)
         codigo = tipo + "-" + bruto.translate(str.maketrans("OIL", "011"))
         erro = None
+        # um CREDITO- de verdade comeca com um numero de 2 a 9 (a versao): conta mesmo curto, com espaço ou asterisco
+        credito = tipo == "CREDITO" and bruto[:1] != "" and bruto[0] in "23456789"
         try:
             ler_brasao(codigo) if tipo == "BRASAO" else _campos_do_codigo(tipo + bruto)
         except Recusa as e:
             # palavras soltas depois de um «OS-» nao sao um codigo cortado: um codigo tem varios numeros
-            if e.mensagem == MSG_CORTADO and (len(bruto) < 8 or sum(c.isdigit() for c in bruto) < 2):
+            if e.mensagem == MSG_CORTADO and not credito and (len(bruto) < 8 or sum(c.isdigit() for c in bruto) < 2):
                 continue
             erro = e
-        yield tipo, codigo, erro, len(inicio.group(0)) == len(tipo) + 1
+        yield tipo, codigo, erro, credito or len(inicio.group(0)) == len(tipo) + 1
 
 
 def achar_codigo(texto: str, tipos: Tuple[str, ...] = ("OS", "CREDITO", "BRASAO")) -> Tuple[Optional[str], str]:
@@ -241,13 +246,13 @@ def achar_codigo(texto: str, tipos: Tuple[str, ...] = ("OS", "CREDITO", "BRASAO"
     TIPO-CORPO, ou None se nada ali parece um codigo; e o aviso, se ao lado do bom ha um cortado."""
     validos: Dict[str, str] = {}   # codigo -> tipo; o mesmo codigo repetido conta uma vez
     erro, aviso = None, ""
-    for tipo, codigo, recusa, grudado in _varrer(texto, tipos):
+    for tipo, codigo, recusa, conta in _varrer(texto, tipos):
         if recusa is None:
             validos[codigo] = tipo
             continue
         erro = recusa
-        # ao lado de um bom, so conta como outro codigo o que tem o nome grudado no hifen
-        if recusa.mensagem == MSG_CORTADO and grudado:
+        # ao lado de um bom, so conta como outro codigo o CREDITO- reconhecivel ou o que tem o nome grudado no hifen
+        if recusa.mensagem == MSG_CORTADO and conta:
             aviso = MSG_OUTRO_CORTADO
     if len(validos) > 1:
         raise Recusa(_um_de_cada_vez(list(validos.values())))
@@ -614,6 +619,14 @@ def _titulo_da_disciplina(catalogo: Optional[Dict[str, Any]], numero: int) -> st
     return achada["titulo"] if achada else "outra disciplina"
 
 
+def _ja_somado_em(dados: Dict[str, Any], catalogo: Optional[Dict[str, Any]], info: Dict[str, Any]) -> Optional[str]:
+    """O titulo do curso onde este credito de outra disciplina ja entrou, ou None."""
+    for id_, x in dados.get("disciplinas", {}).items():
+        if codigo_disciplina(id_) == info["disciplina"] and info["numero"] in x.get("usados", []):
+            return _titulo_da_disciplina(catalogo, info["disciplina"])
+    return None
+
+
 def _outra_disciplina(titulo: str) -> Recusa:
     return Recusa("Este código é de %s. Abra o Meu trabalho dessa disciplina e cole o código lá." % titulo)
 
@@ -688,9 +701,10 @@ def _nome_do_brasao(info: Dict[str, Any]) -> str:
 
 
 def _somar_um(dados: Dict[str, Any], al: Dict[str, Any], d: Optional[Dict[str, Any]], catalogo: Optional[Dict[str, Any]],
-              info: Dict[str, Any], agora: dt.datetime) -> Tuple[Optional[str], str]:
-    """Um dos varios creditos, com as mesmas conferencias do credito sozinho: (o que entrou, o motivo curto para a
-    mensagem) ou (None, "") se ja tinha entrado. Quando nao pode entrar, levanta a recusa de sempre, com .curto."""
+              info: Dict[str, Any], agora: dt.datetime) -> Tuple[Any, str]:
+    """Um dos varios creditos, com as mesmas conferencias do credito sozinho: (o que entrou, onde); (None, "") se ja tinha
+    entrado; (titulo, "outro curso") se ja estava somado em outro. O de trabalho devolve (nivel, total de antes): a frase
+    sai no fim, com o total que vale. Quando nao pode entrar, levanta a recusa de sempre, com .curto."""
     def falha(recusa: Recusa, curto: str) -> Recusa:
         recusa.curto = curto
         return recusa
@@ -707,6 +721,9 @@ def _somar_um(dados: Dict[str, Any], al: Dict[str, Any], d: Optional[Dict[str, A
             raise falha(e, "de %s, sem dizer a disciplina" % info["classe"])
         return "crédito da Liga (🪙 %d)" % info["valor"], "liga"
     if d is None or info["disciplina"] != codigo_disciplina(d["id"]):
+        somado = _ja_somado_em(dados, catalogo, info)
+        if somado:
+            return somado, "outro curso"
         titulo = _titulo_da_disciplina(catalogo, info["disciplina"])
         raise falha(_outra_disciplina(titulo), "de %s (cole no Meu trabalho dessa disciplina)" % titulo)
     x = _disc(dados, d["id"])
@@ -719,8 +736,7 @@ def _somar_um(dados: Dict[str, Any], al: Dict[str, Any], d: Optional[Dict[str, A
     x["usados"].append(info["numero"])
     if info["classe"] != "trabalho":
         return "%s do %s (🪙 %d)" % (info["classe"], NOME[nivel], info["valor"]), "disciplina"
-    total = _confirmado(x, nivel)["trabalho"]
-    return ("trabalho do %s (%s)" % (NOME[nivel], "🪙 %d" % total if total > antes else "já estava somado")), "disciplina"
+    return (nivel, antes), "disciplina"
 
 
 def _colar_creditos(d: Optional[Dict[str, Any]], texto: str, achados: List[Tuple[str, str, Optional[Recusa], bool]],
@@ -737,24 +753,35 @@ def _colar_creditos(d: Optional[Dict[str, Any]], texto: str, achados: List[Tuple
         al = dados.get("aluno")
         if not al:
             raise Recusa("Faça o seu cadastro antes de colar um código.")
-        entrou: List[str] = []
+        entrou: List[Any] = []
         onde, falhas, recusas, usados = [], [], [], 0
+        trabalho_antes: Dict[str, int] = {}   # nivel -> o total confirmado antes desta mensagem
+        somados: Dict[str, int] = {}          # curso -> quantos creditos desta mensagem ja estavam somados nele
         nivel, pede_brasao, brasao = None, False, None
         for k, (codigo, recusa) in enumerate(creditos.items(), 1):
             try:
                 if recusa is not None:
                     recusa.curto = ("incompleto ou com um caractere trocado" if recusa.mensagem == MSG_CORTADO
                                     else "de uma versão mais nova do app (atualize a Jornada)")
+                    recusa.cortado = recusa.mensagem == MSG_CORTADO   # o fim de um cortado nao diz qual e
                     raise recusa
                 info = ler_codigo(codigo)
                 item, lugar = _somar_um(dados, al, d, catalogo, info, agora)
             except Recusa as e:
-                falhas.append("%dº crédito (final %s), %s" % (k, codigo[-5:], e.curto))
+                falhas.append("%dº crédito%s, %s" % (k, "" if getattr(e, "cortado", False) else " (final %s)" % codigo[-5:], e.curto))
                 recusas.append(e)
                 continue
             if item is None:
                 usados += 1
                 continue
+            if lugar == "outro curso":
+                somados[item] = somados.get(item, 0) + 1
+                continue
+            if isinstance(item, tuple):   # trabalho: uma frase por nivel, na posicao do primeiro
+                if item[0] in trabalho_antes:
+                    onde.append(lugar)
+                    continue
+                trabalho_antes[item[0]] = item[1]
             entrou.append(item)
             onde.append(lugar)
             if lugar == "disciplina" and nivel is None:
@@ -775,7 +802,8 @@ def _colar_creditos(d: Optional[Dict[str, Any]], texto: str, achados: List[Tuple
                 entrou.append(_nome_do_brasao(info))
         pedido = "para a insígnia, cole só o BRASAO-, com a frase entre « »"
         if not entrou:
-            recusa = recusas[0] if recusas else _ja_usado() if usados else Recusa(MSG_CORTADO)
+            ja = Recusa("Este crédito já estava somado em %s." % next(iter(somados))) if somados else None
+            recusa = recusas[0] if recusas else ja or (_ja_usado() if usados else Recusa(MSG_CORTADO))
             if pede_brasao:
                 raise Recusa("%s %s." % (recusa.mensagem, pedido[0].upper() + pedido[1:]))
             raise recusa
@@ -793,6 +821,13 @@ def _colar_creditos(d: Optional[Dict[str, Any]], texto: str, achados: List[Tuple
         saldo = " de %s: 🪙 %d tokens de conhecimento" % (d.get("titulo", d["id"]), total)
     else:
         saldo = " na Liga: 🪙 %d tokens de conhecimento" % da_liga
+    for i, item in enumerate(entrou):
+        if isinstance(item, tuple):
+            nv, antes = item
+            vale = _confirmado(_disc(dados, d["id"]), nv)["trabalho"]
+            entrou[i] = "trabalho do %s (%s)" % (NOME[nv], "🪙 %d" % vale if vale > antes else "já estava somado")
+    entrou += ["%s que já %s em %s" % ("um crédito" if n == 1 else "%d créditos" % n, "estava somado" if n == 1 else "estavam somados", curso)
+               for curso, n in somados.items()]
     lista = entrou[0] if len(entrou) == 1 else "%s e %s" % (", ".join(entrou[:-1]), entrou[-1])
     mensagem = "Confirmado: %s; saldo confirmado%s." % (lista, saldo)
     if outro_cortado:
@@ -855,6 +890,9 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
             _gravar(dados)
             return _avisar({"tipo": "credito", "liga": True, "nivel": None, "mensagem": mensagem}, aviso)
         if d is None or info["disciplina"] != codigo_disciplina(d["id"]):
+            somado = info["tipo"] == "credito" and _ja_somado_em(dados, catalogo, info)
+            if somado:
+                raise Recusa("Este crédito já estava somado em %s." % somado)
             raise _outra_disciplina(_titulo_da_disciplina(catalogo, info["disciplina"]))
         x = _disc(dados, d["id"])
         if info["numero"] in x["usados"]:
