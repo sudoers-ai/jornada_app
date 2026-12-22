@@ -235,7 +235,9 @@ Cada pergunta tem um `id` no formato curso-etapa-número, o mesmo do gabarito do
 repete no arquivo e não muda depois de publicado, porque o aluno responde citando o id. A história é texto simples; as alternativas vão sem a letra (a tela põe a), b), c)); o `tipo` é `video`,
 `short` ou `medium`. O repositório é público, então o arquivo **nunca tem resposta**: quem confere é o
 Cogno, e a Jornada ignora o arquivo inteiro se achar uma chave como `resposta`, `gabarito`, `correta` ou
-`aceitas`, ou se ele estiver fora do formato. No site, a história aparece e as perguntas não vão.
+`aceitas`, ou se ele estiver fora do formato. Essa barreira olha só os nomes das chaves: uma resposta
+escrita dentro do texto (como «(correta)» numa alternativa) passa, e quem impede é a revisão de quem
+escreve e de quem publica. No site, a história aparece e as perguntas não vão.
 As perguntas abrem quando a etapa está feita no Meu trabalho (a mesma conta dos tokens); sem cadastro,
 quando o Conferir da tela passa. Um `make conferir` digitado no terminal não é registrado pelo app.
 
