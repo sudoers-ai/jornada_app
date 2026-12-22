@@ -56,6 +56,18 @@ class Ambiente(unittest.TestCase):
         return next(x for x in self.painel(agora)["chamados"] if x["id"] == c)
 
 
+class CodigoDePrimeirosPassos(Ambiente):
+    """Em Primeiros passos, pedir por texto não gera o código: a tela manda colar o certificado de aluno."""
+
+    def test_proximo_passo_sem_codigo(self):
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        self.assertEqual(trabalho.painel(pp, self.raiz, DIA)["proximo"]["texto"],
+                         "Para receber o código de abertura de Primeiros passos na Jornada, cole o seu certificado de aluno "
+                         "no grupo da Liga ou no privado do Oráculo. Ele começa com OS-.")
+        self.assertEqual(self.painel()["proximo"]["texto"], "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-."
+                                                             % self.d["titulo"])
+
+
 class OCognoNaoDaANota(unittest.TestCase):
     """O Cogno so confere e confirma moedas: nenhum texto diz que ele da a nota ou responde com ela."""
 

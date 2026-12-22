@@ -948,6 +948,7 @@ def main(fotos=None):
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)
+        erros += codigo_primeiros_passos(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -955,6 +956,74 @@ def main(fotos=None):
         print("ERROS NA PAGINA:", erros)
         return 1
     return 0
+
+
+def codigo_primeiros_passos(nav, foto, tmp):
+    """Na Jornada instalada, Primeiros passos manda colar o certificado de aluno (pedir por texto não gera o código);
+    as outras disciplinas continuam mandando pedir. Devolve os erros da página."""
+    import shutil
+    from jornada import servidor
+    pp = "jornada_primeiros_passos"
+    casa = tmp / "pp" / "casa"
+    antes = {n: os.environ[n] for n in ("JORNADA_HOME", "JORNADA_CONFIG")}
+    os.environ.update(JORNADA_HOME=str(casa), JORNADA_CONFIG=str(tmp / "pp" / "cfg"))
+    disciplina_teste.criar(casa).rename(casa / pp)   # primeiro, só Primeiros passos instalada
+    srv = servidor.criar(0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    ctx.add_init_script("localStorage.setItem('jornada.tutorial', '1')")
+    pg = ctx.new_page()
+    pg.set_default_timeout(20000)
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    passos = pg.locator(".apresentacao .lista-passos li")
+    copie = ["Copie o código. Ele começa assim: OS-3T8H…", "No app, abra Meu trabalho na disciplina e cole no campo Código do Cogno."]
+
+    def ate_o_codigo(salvar=False):
+        pg.get_by_role("button", name="Próximo ▶").click()
+        if salvar:
+            pg.fill("#j-nome", "Ana Souza")
+            pg.fill("#j-email", EMAIL)
+        pg.get_by_role("button", name="Salvar e continuar ▶").click()
+        expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
+
+    def fechar():
+        pg.get_by_role("button", name="Próximo ▶").click()
+        pg.get_by_role("button", name="Começar ▶").click()
+        expect(pg.locator(".apresentacao")).to_be_hidden()
+
+    pg.goto("http://127.0.0.1:%d/?t=%s#/t/%s" % (srv.server_address[1], srv.token, pp))
+    pg.get_by_role("button", name="Entrar como aluno").click()
+    ate_o_codigo(salvar=True)
+    expect(passos).to_have_text(["Cole o seu certificado de aluno no grupo da Liga ou no privado do Oráculo."] + copie)
+    foto(pg, "pp-apresentacao")
+    fechar()
+    expect(pg.locator(".proximo p")).to_have_text(
+        "Para receber o código de abertura de Primeiros passos na Jornada, cole o seu certificado de aluno no grupo da Liga "
+        "ou no privado do Oráculo. Ele começa com OS-.")
+    pg.evaluate("location.hash = '#/'")
+    expect(pg.locator(".caminho-caixa .proximo p")).to_have_text(
+        "Para receber o código de abertura (começa com OS-), cole o seu certificado de aluno no grupo da Liga ou no privado "
+        "do Oráculo. Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.")
+    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie o certificado e cole")
+    foto(pg, "pp-inicio")
+    # a outra disciplina nao muda (no catalogo de teste ela vem primeiro: passa a ser a do caminho da tela inicial)
+    disciplina_teste.criar(casa)
+    pg.reload()
+    expect(pg.locator(".caminho-caixa .proximo p")).to_contain_text("peça o código de abertura da disciplina (começa com OS-)")
+    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("peça no chat e cole")
+    pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
+    expect(pg.locator(".proximo p")).to_contain_text("Peça no chat do Cogno o código de abertura de")
+    pg.get_by_role("button", name="Como funciona").click()
+    ate_o_codigo()
+    expect(passos).to_have_text(["No chat do Cogno, peça o código de abertura da disciplina."] + copie)
+    fechar()
+    ctx.close()
+    srv.shutdown()
+    srv.central.fechar_todas()
+    os.environ.update(antes)
+    print("ok  Primeiros passos manda colar o certificado; a outra disciplina não mudou")
+    return erros
 
 
 def site_aluno(nav, foto, tmp):
@@ -1027,7 +1096,7 @@ def site_aluno(nav, foto, tmp):
     expect(pg).to_have_url(re.compile("#/entrar$"))
     expect(pg.locator(".entrar h1")).to_have_text("Entre na Liga Sudoers")
     expect(pg.locator(".entrar .abre")).to_have_text("Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. "
-                                                    "O Cogno responde no grupo com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado.")
+                                                    "No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
     expect(pg.locator(".entrar .campo-nota").first).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
                                                                  "O e-mail fica só neste navegador; nada é enviado.")
     # a faixa e obrigatoria, de 1 a 7: a 0 (nao informada) nao aparece
@@ -1067,7 +1136,7 @@ def site_aluno(nav, foto, tmp):
                                                   "nome_titulo": "Recruta", "faixa": 4, "dia": hoje.isoformat()}
     expect(pg.locator(".entrar-passos li")).to_have_text(["Copie a mensagem.", "Entre no grupo da Liga no WhatsApp.",
                                                           "Cole a mensagem no grupo (ou no privado do Oráculo).",
-                                                          "O Cogno responde no grupo com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado.",
+                                                          "No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.",
                                                           "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
     pg.get_by_role("button", name="Copiar mensagem").click()
     mensagem = ("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token

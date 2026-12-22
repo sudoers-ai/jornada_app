@@ -878,8 +878,12 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
              chamados: List[Dict[str, Any]]) -> Dict[str, Any]:
     nv = {n["nivel"]: n for n in niveis}
     if nv["iniciante"]["estado"] == "sem_codigo":
+        # em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
+        texto = ("Para receber o código de abertura de %s, cole o seu certificado de aluno no grupo da Liga ou no privado "
+                 "do Oráculo. Ele começa com OS-." if d["id"] == "jornada_primeiros_passos"
+                 else "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-.")
         return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
-                "texto": "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-." % d.get("titulo", d["id"])}
+                "texto": texto % d.get("titulo", d["id"])}
     pendente = next((e for e in etapas if not e["extra"] and not e["certo_em"]), None)
     if pendente:
         return {"acao": "etapa", "id": pendente["id"], "rotulo": "Conferir a etapa %s" % pendente["id"],

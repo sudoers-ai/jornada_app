@@ -611,8 +611,11 @@
       { t: 'Instalar a disciplina', s: 'as que dizem "com entrega"', ok: trabalho.length > 0,
         diz: 'Na lista abaixo, escolha uma disciplina e instale. As que contam tokens de conhecimento têm a etiqueta "com entrega".',
         acao: () => h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Ver as disciplinas ▾') },
-      { t: 'Código do Cogno', s: 'peça no chat e cole', ok: !!comCodigo,
-        diz: ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.'],
+      // em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
+      { t: 'Código do Cogno', s: alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie o certificado e cole' : 'peça no chat e cole', ok: !!comCodigo,
+        diz: alvo && alvo.id === PRIMEIROS_PASSOS
+          ? ['Para receber o ', h('b', null, 'código de abertura'), ' (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '), cole o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo. Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.']
+          : ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
         diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende tokens, que o Cogno confirma quando você entrega a chave.',
@@ -2440,7 +2443,9 @@
       () => [h('h2', null, 'O código de abertura'),
         h('p', null, 'Cada nível começa com um código que o Cogno manda no chat. Ele libera o nível e traz o prazo.'),
         h('ol', { class: 'lista-passos' },
-          h('li', null, 'No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
+          lerRota().id === PRIMEIROS_PASSOS
+            ? h('li', null, 'Cole o seu certificado de aluno no ', grupoLiga(), ' ou no privado do Oráculo.')
+            : h('li', null, 'No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
           h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
         botoes(voltar(), seguir('Próximo ▶'))],
@@ -3834,6 +3839,7 @@
   const GRUPO_WHATSAPP = 'https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf';
   // o chat do Cogno e esse grupo: e la que o aluno pega os codigos de abertura e entrega a chave
   const chatCogno = () => h('a', { class: 'chat-cogno', href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener' }, 'chat do Cogno');
+  const grupoLiga = () => h('a', { class: 'chat-cogno', href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener' }, 'grupo da Liga');
   const comChat = (texto) => String(texto).split('chat do Cogno').flatMap((p, i) => (i ? [chatCogno(), p] : [p]));
   const linkWhatsapp = (classe, texto) => h('a', { class: classe, href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, texto);
   const REDES = {
@@ -4894,7 +4900,7 @@
     const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Entre na Liga Sudoers'),
-      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. O Cogno responde no grupo com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado.'));
+      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, envie o certificado no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.'));
     const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(),
       h('p', { class: 'entrar-heroi-link' }, 'Já virou Herói da Liga? ', h('a', { href: '#/heroi' }, 'Pegue o seu Certificado de Herói')), criador());
     $('j-principal').replaceChildren(raiz);
@@ -4980,7 +4986,7 @@
         h('li', null, 'Copie a mensagem.'),
         h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
         h('li', null, 'Cole a mensagem no grupo (ou no privado do Oráculo).'),
-        h('li', null, 'O Cogno responde no grupo com um link. Toque nele e envie a mensagem pronta: o código de abertura (começa com OS-) chega no seu privado.'),
+        h('li', null, 'No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.'),
         h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
       al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'),
       h('p', { class: 'entrar-mensagem' }, mensagem),
