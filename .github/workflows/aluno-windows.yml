@@ -1,0 +1,64 @@
+# Prova, sem Docker, o que roda na maquina do aluno no Windows (WSL): um curso
+# de cada familia de imagens e os cursos sem Docker inteiros
+# (tests/aluno_windows/aluno.sh). Separado do testes.yml para nao atrasar o CI
+# de todo dia: roda a pedido e quando mudam a prova ou o catalogo.json.
+name: aluno no Windows sem Docker
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Ramo a provar nos cursos que o tem (ex.: macwin). Vazio = o ramo padrao de cada curso."
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - catalogo.json
+      - tests/aluno_windows/**
+      - .github/actions/ubuntu-wsl/**
+      - .github/workflows/aluno-windows.yml
+  push:
+    branches: [main]
+    paths:
+      - catalogo.json
+      - tests/aluno_windows/**
+      - .github/actions/ubuntu-wsl/**
+      - .github/workflows/aluno-windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aluno-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: aluno no Windows (WSL), um curso por familia
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/ubuntu-wsl
+      - name: Ubuntu com o usuario do aluno (nao root)
+        shell: pwsh
+        run: |
+          # sai do /tmp: o Ubuntu o limpa ao reiniciar
+          wsl.exe -d Ubuntu-24.04 --user root --cd "~" --exec bash -c "apt-get install -y -qq curl ca-certificates >/dev/null && useradd -m -s /bin/bash aluno && echo 'aluno ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/aluno && printf '\n[user]\ndefault=aluno\n' >> /etc/wsl.conf && mv /tmp/origem /opt/origem && chown -R aluno: /opt/origem"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          wsl.exe --terminate Ubuntu-24.04
+          $quem = "$(wsl.exe -d Ubuntu-24.04 --exec id -un)".Trim()
+          if ($quem -ne "aluno") { Write-Host "o Ubuntu entrou como '$quem', nao como aluno"; exit 1 }
+      - name: Instala como o aluno (Windows PowerShell)
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File install.ps1 -Repo /opt/origem
+          exit $LASTEXITCODE
+      - name: O que o aluno roda no Ubuntu, sem Docker
+        shell: pwsh
+        env:
+          ALUNO_REF: ${{ inputs.ref }}
+        run: |
+          wsl.exe -d Ubuntu-24.04 --cd "$PWD" --exec env CI=true ALUNO_JA_INSTALADO=1 "ALUNO_REF=$env:ALUNO_REF" bash tests/aluno_windows/aluno.sh
+          exit $LASTEXITCODE
