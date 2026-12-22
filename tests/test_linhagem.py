@@ -259,6 +259,12 @@ class Cartao(unittest.TestCase):
         self.assertNotIn("precisa já ser Guardião", APP_JS)
         self.assertIn("como Aspirante (de Iniciante em diante)", APP_JS)
 
+    def test_como_funciona_diz_que_nao_ha_gabarito(self):
+        como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
+        tokens = como.split("## Os tokens de conhecimento e as insígnias")[1].split("### ")[0]
+        self.assertIn("Não existe gabarito à disposição: as respostas ficam guardadas e não vêm com os cursos.", tokens)
+        self.assertIn("nunca com a resposta pronta.", tokens)
+
     def test_certificado_e_cartao_de_curso_usam_o_posto(self):
         self.assertNotIn("'Aspirante da Liga Sudoers", APP_JS)
         self.assertEqual(APP_JS.count("postoDe(r) + ' da Liga Sudoers"), 2)   # o cartao do curso e o certificado

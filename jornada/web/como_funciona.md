@@ -41,6 +41,8 @@ Os tokens de conhecimento não são dinheiro: medem o conhecimento que você con
 
 Em cada chamado, a 1ª dica é grátis. A 2ª e a 3ª custam tokens daquele chamado, e o app sempre mostra o preço antes de você abrir.
 
+Não existe gabarito à disposição: as respostas ficam guardadas e não vêm com os cursos. Os tokens vêm só do que você resolve e o Cogno confere. Travou? Cada etapa tem um «Se deu errado», o `make conferir` diz o que falta, e na Recepção os colegas ajudam e o Cogno, marcado como Oráculo, responde com uma dica enigmática, nunca com a resposta pronta.
+
 As insígnias ficam na sua carteira de Aspirante, em grupos:
 
 ### Missões da Liga
