@@ -28,8 +28,12 @@ function Parar([string]$texto) {
 if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
     Parar "Falta o WSL2. Abra o PowerShell como administrador, rode  wsl --install  , reinicie o computador e rode este script de novo."
 }
-$distros = @(& wsl.exe --list --quiet 2>$null | ForEach-Object { ($_ -replace "`0", "").Trim() } |
-    Where-Object { $_ -and $_ -notlike "docker-desktop*" })
+# Sem o WSL, ou sem nenhuma distribuicao, o wsl.exe responde com um texto de ajuda no lugar
+# da lista. Nome de distribuicao nao tem espaco, entao o texto nao passa por distribuicao.
+$lista = @(& wsl.exe --list --quiet 2>$null)
+if ($LASTEXITCODE -ne 0) { $lista = @() }
+$distros = @($lista | ForEach-Object { ($_ -replace "`0", "").Trim() } |
+    Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9._-]*$' -and $_ -notlike "docker-desktop*" })
 if ($distros.Count -eq 0) {
     Parar "Falta o Ubuntu no WSL. Abra o PowerShell como administrador, rode  wsl --install -d Ubuntu  , reinicie o computador, crie o usuario do Ubuntu e rode este script de novo."
 }
