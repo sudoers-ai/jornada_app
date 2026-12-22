@@ -450,6 +450,7 @@ class TextosParaQualquerPessoa(unittest.TestCase):
     def test_atualizar_avisa_que_ficam_os_arquivos_da_pessoa(self):
         self.assertIn("'Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: ', "
                       "h('strong', null, n.conflito.join(', '))", self.app_js)
+        self.assertIn("n.voltam.length ? h('p', null, 'Estes arquivos do curso, que você apagou, voltam: ', h('strong', null, n.voltam.join(', ')))", self.app_js)
         self.assertNotIn("o git vai recusar", self.app_js)
 
     def test_disco_do_sql_do_zero_em_mb(self):

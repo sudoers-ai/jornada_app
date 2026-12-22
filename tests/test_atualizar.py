@@ -48,24 +48,54 @@ def dubla(nome):
                 open(topo + "/.git/index.lock", "w").close()
                 os.kill(os.getpid(), signal.SIGKILL)
 atualizacao._etapa = dubla
-if o_que == "outro_disco":  # o .git noutro disco, sem troca de nome nem segundo nome: tudo por copia
-    renomear, trocar = os.rename, os.replace
-    def rename(a, b):
-        raise OSError(errno.EXDEV, "Invalid cross-device link")
-    def replace(a, b):
-        if os.path.basename(str(a)).isdigit():
-            rename(a, b)
-        trocar(a, b)
-    def link(a, b):
+if o_que == "faz":  # outro programa mexe na pasta no meio: [[etapa, vez, codigo], ...]
+    import json
+    falta, abertos = json.loads(sys.argv[6]), {}
+    topo = sys.argv[5]
+    def por(nome, texto, troca=False):
+        c = os.path.join(topo, nome)
+        os.makedirs(os.path.dirname(c), exist_ok=True)
+        with open(c + "~" if troca else c, "w", encoding="utf-8") as f:
+            f.write(texto)
+        if troca:
+            os.replace(c + "~", c)
+    def dubla(nome):
+        for x in falta:
+            if x[0] == nome:
+                x[1] -= 1
+                if x[1] == 0:
+                    exec(x[2])
+    atualizacao._etapa = dubla
+if sys.argv[-1] == "mac":  # um disco em que maiuscula e minuscula dao no mesmo, visto pelo Python
+    import builtins
+    topo, listar = sys.argv[5], os.listdir
+    def real(c):
+        if not isinstance(c, (str, os.PathLike)) or not str(c).startswith(topo + "/") or "/.git" in str(c):
+            return c
+        atual = topo
+        for parte in str(c)[len(topo) + 1:].split("/"):
+            nomes = listar(atual) if os.path.isdir(atual) else []
+            atual += "/" + (parte if parte in nomes else next((n for n in nomes if n.lower() == parte.lower()), parte))
+        return atual
+    def um(f):
+        return lambda c, *a, **k: f(real(c), *a, **k)
+    def dois(f):
+        return lambda a, b, **k: f(real(a), real(b), **k)
+    for nome in ("lstat", "stat", "unlink", "readlink", "mkdir", "rmdir", "listdir"):
+        setattr(os, nome, um(getattr(os, nome)))
+    for nome in ("rename", "replace", "link"):
+        setattr(os, nome, dois(getattr(os, nome)))
+    builtins.open = um(open)
+if o_que == "sem_link":  # um disco sem segundo nome para o mesmo arquivo (pendrive)
+    def link(a, b, **k):
         raise OSError(errno.EPERM, "Operation not permitted")
-    os.rename, os.replace, os.link = rename, replace, link
+    os.link = link
     o_que = "cheio"
 sys.exit(cli.main(["atualizar", sys.argv[4]]))
 ''' % str(APP)
 
 ANTES_DE_MEXER = [("diario", 1), ("copiar", 1), ("copiar", 2), ("copiado", 1)]
-MEXENDO = [("guardar", 1), ("guardar", 2), ("guardar", 4), ("indice", 1), ("juntar", 1), ("juntado", 1),
-           ("devolver", 1), ("devolver", 2), ("devolver", 3), ("preparados", 1), ("conferir", 1)]
+MEXENDO = [("guardar", 1), ("guardar", 2), ("juntar", 1), ("juntado", 1), ("preparados", 1), ("conferir", 1)]
 
 CADERNO = {"cells": [{"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": []}],
            "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
@@ -130,6 +160,20 @@ class Curso(unittest.TestCase):
         r = subprocess.run([sys.executable, "-c", DUBLE, etapa, str(vez), o_que, ID, str(self.pasta)], stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=str(self.raiz), timeout=60)
         return r.returncode, r.stdout.decode("utf-8")
+
+    def rodar_mexendo(self, *eventos, mac=False):
+        """A atualizacao, com outro programa agindo em cada (etapa, vez, codigo)."""
+        r = subprocess.run([sys.executable, "-c", DUBLE, "nenhuma", "1", "faz", ID, str(self.pasta), json.dumps(eventos)] + ["mac"] * mac,
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=str(self.raiz), timeout=60)
+        saida = r.stdout.decode("utf-8")
+        self.assertNotIn("Traceback", saida)
+        return r.returncode, saida
+
+    def versoes(self, nome):
+        """Tudo que o aluno acha com este nome: na pasta do curso e nas copias."""
+        base, ext = os.path.splitext(nome)
+        achados = [self.pasta / nome] + [c for pasta in self.copias() for c in sorted(pasta.glob("%s*%s" % (base, ext)))]
+        return [c.read_text(encoding="utf-8") for c in achados if c.is_file()]
 
     def estado(self):
         """Tudo que nao pode mudar: arquivos (conteudo, permissao, links, pastas), indice e HEAD."""
@@ -320,24 +364,29 @@ class Atualizar(Curso):
 
     def test_arquivo_no_lugar_de_pasta_e_pasta_no_lugar_de_arquivo(self):
         # os dois sao ignorados pelo git: o git pull os apagaria sem avisar
-        for nome, no_curso in (("run.log", "run.log/x.txt"), ("saida/meu.csv", "saida")):
+        for nome, no_curso, frase in (
+                ("run.log", "run.log/x.txt", "do lugar de run.log, que é seu; mude o nome e atualize de novo."),
+                ("saida/meu.csv", "saida", "do lugar da pasta saida, onde há arquivos seus; mude o nome da pasta e atualize de novo.")):
             with self.subTest(nome=nome):
                 self.escrever(nome, "meu\n")
                 self.publicar({no_curso: "x\n"})
                 antes = self.estado()
                 codigo, saida = self.rodar()
                 self.assertNotEqual(codigo, 0)
-                self.uma_frase(saida, "Não atualizei, e nada mudou: o curso novo precisa do lugar de %s," % nome)
+                self.uma_frase(saida, "Não atualizei, e nada mudou: o curso novo precisa " + frase)
                 self.assertEqual(self.estado(), antes)
-                (self.pasta / nome).unlink()
+                sair = nome.split("/")[0]
+                (self.pasta / sair).rename(self.pasta / "outro nome")  # o que a frase manda fazer resolve
                 self.assertEqual(self.rodar()[0], 0)
+                self.assertEqual(self.ler("outro nome" + nome[len(sair):]), "meu\n")
+                (shutil.rmtree if (self.pasta / "outro nome").is_dir() else os.unlink)(str(self.pasta / "outro nome"))
 
     def test_curso_troca_arquivo_por_pasta(self):
         self.escrever("resolucao.py", "meu\n")
         self.publicar({"resolucao.py": "# v2\n"}, tirar=["intocado.txt", "velho/some.py", "velho/muda.py"])
         self.publicar({"intocado.txt/x.txt": "x\n", "velho": "agora arquivo\n"})
         antes = self.estado()
-        for etapa in ("juntado", "devolver"):
+        for etapa in ("juntado", "preparados"):
             codigo, saida = self.rodar_com(etapa, 1, "cheio")
             self.assertEqual(self.estado(), antes, saida)
         codigo, saida = self.rodar()
@@ -351,7 +400,7 @@ class Atualizar(Curso):
         self.escrever("resolucao.py", b"print('meu')\r\n")
         self.publicar({"README.md": "# Curso v2\n", "resolucao.py": "# v2\n"})
         antes = self.estado()
-        self.assertNotEqual(self.rodar_com("devolver", 1, "cheio")[0], 0)
+        self.assertNotEqual(self.rodar_com("juntado", 1, "cheio")[0], 0)
         self.assertEqual(self.estado(), antes)
         codigo, saida = self.rodar()
         self.assertEqual(codigo, 0, saida)
@@ -423,16 +472,35 @@ class DiscoCheio(Curso):
         self.assertEqual(self.rodar()[0], 0)
         self.conferir_cenario_atualizado()
 
-    def test_git_noutro_disco(self):
+    def test_disco_sem_segundo_nome(self):
         antes = self.cenario()
-        for etapa, vez in (("guardar", 3), ("devolver", 2), ("conferir", 1)):
-            codigo, saida = self.rodar_com(etapa, vez, "outro_disco")
+        for etapa, vez in (("guardar", 2), ("juntado", 1), ("conferir", 1)):
+            codigo, saida = self.rodar_com(etapa, vez, "sem_link")
             self.assertEqual(codigo, 1, saida)
             self.assertEqual(self.estado(), antes)
             self.sem_restos()
-        codigo, saida = self.rodar_com("nenhuma", 1, "outro_disco")
+        codigo, saida = self.rodar_com("nenhuma", 1, "sem_link")
         self.assertEqual(codigo, 0, saida)
         self.conferir_cenario_atualizado()
+
+    @unittest.skipUnless(os.path.isdir("/dev/shm") and os.stat("/dev/shm").st_dev != os.stat(tempfile.gettempdir()).st_dev, "so ha um disco")
+    def test_git_noutro_disco(self):
+        longe = tempfile.TemporaryDirectory(dir="/dev/shm")
+        self.addCleanup(longe.cleanup)
+        shutil.rmtree(str(self.pasta))
+        subprocess.run(["git", "clone", "-q", "--separate-git-dir", longe.name + "/git", str(self.origem), str(self.pasta)], check=True, capture_output=True)
+        antes = self.cenario()
+        for o_que in ("cheio", "morre"):
+            for etapa, vez in (("guardar", 2), ("juntado", 1), ("conferir", 1)):
+                self.assertNotEqual(self.rodar_com(etapa, vez, o_que)[0], 0)
+                disciplinas.novidades(ID)
+                self.assertEqual(self.estado(), antes)
+        shutil.rmtree(str(self.casa / COPIAS))
+        codigo, saida = self.rodar()
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual((self.ler("resolucao.py"), self.ler("anotações.md"), self.ler("README.md")), ("print('meu')\n", "minhas\n", "# Curso v2\n"))
+        self.assertFalse((self.pasta / ".jornada-atualizar").exists())
+        self.copia()
 
     def test_o_git_nao_consegue_escrever(self):
         # de verdade: com o limite de tamanho, o git morre ao escrever o arquivo grande, com outros ja trocados
@@ -463,15 +531,27 @@ class DiscoCheio(Curso):
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "o root escreve em tudo")
     def test_arquivo_travado(self):
         antes = self.cenario()
-        os.chmod(str(self.pasta / "respostas"), 0o555)
+        self.publicar({"velho/muda.py": "b = 9\n"})
+        self.git(self.pasta, "fetch", "-q")
+        antes["head"] = self.git(self.pasta, "rev-parse", "HEAD")
+        os.chmod(str(self.pasta / "velho"), 0o555)
+        try:
+            codigo, saida = self.rodar()
+        finally:
+            os.chmod(str(self.pasta / "velho"), 0o775)
+        self.assertEqual(codigo, 1, saida)
+        self.uma_frase(saida, "Não consegui atualizar (o git não conseguiu trazer a versão nova), e deixei tudo como estava antes.")
+        self.assertEqual(self.estado(), antes)
+
+    def test_pasta_so_de_leitura_com_arquivo_do_aluno(self):
+        self.cenario()
+        os.chmod(str(self.pasta / "respostas"), 0o555)  # o dele nao sai do lugar: nada a escrever ali
         try:
             codigo, saida = self.rodar()
         finally:
             os.chmod(str(self.pasta / "respostas"), 0o775)
-        self.assertEqual(codigo, 1, saida)
-        self.uma_frase(saida, "Não consegui atualizar (etapa 1 ação.txt está aberto em outro programa ou sem permissão), e deixei")
-        self.assertEqual({k: v for k, v in self.estado().items() if k != "arquivos"}, {k: v for k, v in antes.items() if k != "arquivos"})
-        self.assertEqual(self.ler("resolucao.py"), "print('meu')\n")
+        self.assertEqual(codigo, 0, saida)
+        self.conferir_cenario_atualizado()
 
 
 class Interrompida(Curso):
@@ -510,10 +590,12 @@ class Interrompida(Curso):
         self.assertIn("eu a desfiz", disciplinas.novidades(ID)["erro"])
         self.assertEqual(self.estado(), antes)
         self.sem_restos()
+        # um arquivo cortado pode ser do git ou de um aluno que apagou o fim: na duvida, fica na copia
+        self.assertEqual((self.copia() / "README.md").read_text(encoding="utf-8"), "# Curso v")
 
     def test_morte_ao_desfazer(self):
         antes = self.cenario()
-        for etapa, vez in [("desfazer", v) for v in range(1, 8)] + [("desfazer_git", 1), ("desfazer_indice", 1), ("desfeito", 1)]:
+        for etapa, vez in [("desfazer", v) for v in range(1, 6)] + [("desfazer_git", 1), ("desfazer_indice", 1), ("desfeito", 1)]:
             with self.subTest(etapa=etapa, vez=vez):
                 self.rodar_com("juntado", 1, "morre")
                 codigo, saida = self.rodar_com(etapa, vez, "morre")
@@ -533,7 +615,7 @@ class Interrompida(Curso):
     def test_janela_fechada(self):
         antes = self.cenario()
         codigo, saida = self.rodar_com("guardar", 2, "sinal")
-        self.assertEqual(codigo, 1, saida)
+        self.assertEqual(codigo, 130, saida)
         self.uma_frase(saida, "Não consegui atualizar (foi interrompido), e deixei tudo como estava antes.")
         self.assertEqual(self.estado(), antes)
         self.sem_restos()
@@ -559,8 +641,467 @@ class Interrompida(Curso):
         self.assertEqual(self.estado(), antes)
 
 
+class SalvoNoMeio(Curso):
+    """Um programa (o Jupyter, um editor) salva o arquivo com a atualizacao no meio: fica o mais novo, e nenhuma versao some."""
+    NOVO = "print('salvo no meio')\n"
+
+    def setUp(self):
+        super().setUp()
+        self.vez, self.v1 = 1, self.git(self.pasta, "rev-parse", "HEAD").strip().decode()
+
+    def preparar(self):
+        """A pasta na primeira versao, com um arquivo preenchido; o curso, numa versao que ela ainda nao tem."""
+        self.vez += 1
+        self.publicar({"README.md": "# Curso v%d\n" % self.vez, "resolucao.py": "# preencha melhor %d\n" % self.vez})
+        self.git(self.pasta, "reset", "-q", "--hard", self.v1)
+        shutil.rmtree(str(self.casa / COPIAS), ignore_errors=True)
+        self.escrever("resolucao.py", "print('meu')\n")
+        return self.estado()
+
+    def conferir(self, antes, saida=""):
+        """O que foi salvo no meio esta na pasta, o de antes na copia, e o resto todo na versao velha ou todo na nova."""
+        self.assertEqual(self.ler("resolucao.py"), self.NOVO, saida)
+        self.assertIn("print('meu')\n", self.versoes("resolucao.py"))
+        self.sem_restos()
+        agora = self.estado()
+        if agora["head"] != antes["head"]:
+            self.na_versao_nova()
+            self.assertEqual((self.ler("README.md"), agora["status"]), ("# Curso v%d\n" % self.vez, b" M resolucao.py\n"))
+        else:
+            antes["arquivos"].pop("resolucao.py"), agora["arquivos"].pop("resolucao.py")
+            self.assertEqual(agora, antes)
+
+    def test_salvar_entre_copiar_e_guardar(self):
+        for troca in (False, True):  # escreve no mesmo arquivo, ou grava outro e troca, como o Jupyter
+            with self.subTest(troca=troca):
+                antes = self.preparar()
+                codigo, saida = self.rodar_mexendo(["copiado", 1, "por('resolucao.py', %r, %r)" % (self.NOVO, troca)])
+                self.conferir(antes)
+                self.assertEqual(codigo, 0, saida)
+                self.na_versao_nova()
+                self.assertEqual(self.uma_frase(saida, "Atualizado"), "Atualizado: o curso também mudou resolucao.py; ficou valendo o que você salvou por "
+                                                                      "último, e a versão de quando comecei está em %s." % self.copia())
+
+    def test_salvar_em_qualquer_etapa(self):
+        for troca in (False, True):
+            for etapa in ("copiado", "guardar", "juntar", "juntado", "preparados", "conferir", "fim"):
+                with self.subTest(etapa=etapa, troca=troca):
+                    antes = self.preparar()
+                    codigo, saida = self.rodar_mexendo([etapa, 1, "por('resolucao.py', %r, %r)" % (self.NOVO, troca)])
+                    self.conferir(antes)
+                    self.assertEqual(codigo, 0, saida)
+
+    def test_salvar_enquanto_o_git_troca_os_arquivos(self):
+        # um filtro num arquivo do curso salva o do aluno bem no meio do git, depois de ele ter conferido a pasta
+        self.publicar({".gitattributes": "a.txt filter=salva\n", "a.txt": "a\n"})
+        self.assertEqual(self.rodar()[0], 0)
+        self.v1 = self.git(self.pasta, "rev-parse", "HEAD").strip().decode()
+        self.publicar({"a.txt": "a novo\n"})
+        antes = self.preparar()
+        self.git(self.pasta, "config", "filter.salva.smudge", "printf \"%s\" > '%s'; cat" % (self.NOVO.replace("\n", "\\n"), self.pasta / "resolucao.py"))
+        codigo, saida = self.rodar()
+        self.conferir(antes, saida)
+        self.assertEqual(self.ler("a.txt"), "a novo\n")
+
+    def test_salvar_no_instante_da_copia(self):
+        antes = self.preparar()
+        codigo, saida = self.rodar_mexendo(["copiar", 1, "por('resolucao.py', %r)" % self.NOVO])
+        self.assertEqual((codigo, self.ler("resolucao.py")), (1, self.NOVO), saida)
+        self.assertEqual(self.uma_frase(saida, "Não atualizei"), "Não atualizei: houve mudança em resolucao.py durante a atualização, e a mais nova ficou "
+                                                                  "valendo; o resto está como antes, e você pode atualizar de novo.")
+        self.assertEqual((self.estado()["head"], self.copias()), (antes["head"], []))
+        self.sem_restos()
+
+    def test_salvar_e_a_atualizacao_falhar(self):
+        for falha in ("juntar", "juntado", "conferir"):
+            with self.subTest(falha=falha):
+                antes = self.preparar()
+                codigo, saida = self.rodar_mexendo(["copiado", 1, "por('resolucao.py', %r)" % self.NOVO],
+                                                   [falha, 1, "raise OSError(errno.ENOSPC, 'cheio')"])
+                self.assertEqual(codigo, 1, saida)
+                self.conferir(antes)
+                self.assertEqual(self.uma_frase(saida, "Não consegui"), "Não consegui atualizar (faltou espaço no disco); houve mudança em resolucao.py nesse "
+                                 "meio-tempo, e a mais nova ficou valendo; o resto está como antes; o que não ficou na pasta do curso está em %s." % self.copia())
+
+    def test_salvar_e_o_processo_morrer(self):
+        for salva, morre in (("copiado", "guardar"), ("copiado", "juntar"), ("juntar", "juntado"), ("juntado", "conferir"), ("copiado", "fim")):
+            with self.subTest(salva=salva, morre=morre):
+                antes = self.preparar()
+                self.rodar_mexendo([salva, 1, "por('resolucao.py', %r)" % self.NOVO], [morre, 1, "os.kill(os.getpid(), signal.SIGKILL)"])
+                disciplinas.novidades(ID)
+                self.conferir(antes)
+
+    def test_programa_que_segue_com_o_arquivo_aberto(self):
+        abre = ["copiado", 1, "abertos['f'] = open(topo + '/resolucao.py', 'r+')"]
+        escreve = "abertos['f'].truncate(0); abertos['f'].write(%r); abertos['f'].flush()" % self.NOVO
+        for etapa in ("juntar", "juntado", "conferir", "fim"):
+            for depois in ("", "raise OSError(errno.ENOSPC, 'cheio')", "os.kill(os.getpid(), signal.SIGKILL)"):
+                with self.subTest(etapa=etapa, depois=depois):
+                    antes = self.preparar()
+                    codigo, saida = self.rodar_mexendo(abre, [etapa, 1, escreve + ("; " + depois if depois and etapa != "fim" else "")])
+                    disciplinas.novidades(ID)
+                    self.conferir(antes, saida)
+
+    def test_o_arquivo_do_aluno_nao_sai_do_lugar(self):
+        # nem por um instante, nem se o processo morrer: o programa que o tem aberto segue no mesmo arquivo
+        for etapa in ("juntar", "juntado", "conferir"):
+            self.preparar()
+            era = os.stat(str(self.pasta / "resolucao.py"))
+            self.assertEqual(self.rodar_com(etapa, 1, "morre")[0], -signal.SIGKILL)
+            self.assertEqual(self.ler("resolucao.py"), "print('meu')\n")
+            disciplinas.novidades(ID)
+            self.assertEqual(self.rodar()[0], 0)
+            e = os.stat(str(self.pasta / "resolucao.py"))
+            self.assertEqual((e.st_ino, e.st_mtime_ns, e.st_mode), (era.st_ino, era.st_mtime_ns, era.st_mode))
+
+    def test_arquivo_do_curso_aberto_noutro_programa(self):
+        # o aluno nao mudou o README, mas ele esta aberto: o que o programa gravar no que saiu tambem conta
+        for etapa in ("juntado", "conferir", "limpar"):
+            with self.subTest(etapa=etapa):
+                self.preparar()
+                codigo, saida = self.rodar_mexendo(["juntar", 1, "abertos['f'] = open(topo + '/README.md', 'a')"],
+                                                   [etapa, 1, "abertos['f'].write('minha nota\\n'); abertos['f'].flush()"])
+                self.assertIn("# Curso v1\nminha nota\n", self.versoes("README.md"), saida)
+                self.assertEqual(self.ler("resolucao.py"), "print('meu')\n")
+                self.assertIn("Não atualizei: houve mudança em README.md" if codigo else "Atualizado: ", saida)
+                self.sem_restos()
+
+    def test_arquivo_vira_pasta_no_meio(self):
+        faz = "os.unlink(topo + '/resolucao.py'); por('resolucao.py/dentro.txt', 'minha pasta\\n')"
+        for etapa in ("copiado", "juntado"):
+            with self.subTest(etapa=etapa):
+                self.preparar()
+                saida = self.rodar_mexendo([etapa, 1, faz])[1]
+                self.assertEqual(self.ler("resolucao.py/dentro.txt"), "minha pasta\n", saida)
+                self.assertEqual((self.copia() / "resolucao.py").read_text(encoding="utf-8"), "print('meu')\n")
+                self.sem_restos()
+                self.assertFalse((self.pasta / ".git" / "jornada-atualizar").exists())
+                shutil.rmtree(str(self.pasta / "resolucao.py"))
+
+
+class EscondidoDoGit(Curso):
+    """O git diz que nada mudou, mas os bytes sao outros: e do aluno."""
+
+    def setUp(self):
+        super().setUp()
+        self.publicar({".gitattributes": "*.ipynb filter=limpa\n", "notebooks/01.ipynb": "celula 1\n"})
+        self.git(self.pasta, "config", "filter.limpa.clean", "sed /^saida:/d")  # o que o nbstripout faz com as saidas
+        self.git(self.pasta, "config", "filter.limpa.smudge", "cat")
+        self.assertEqual(self.rodar()[0], 0)
+        self.publicar({"notebooks/01.ipynb": "celula nova\n", "resolucao.py": "# v2\n"})
+
+    def conferir(self, nome, texto):
+        antes = self.estado()
+        codigo, saida = self.rodar_com("juntado", 1, "cheio")
+        self.assertEqual((codigo, self.estado()), (1, antes), saida)
+        codigo, saida = self.rodar()
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.ler(nome), texto)
+        self.assertEqual((self.copia() / nome).read_text(encoding="utf-8"), texto)
+        self.assertIn(nome, self.uma_frase(saida, "Atualizado:"))
+        self.na_versao_nova()
+
+    def test_notebook_so_com_saidas_novas(self):
+        self.escrever("notebooks/01.ipynb", "celula 1\nsaida: 42\n")
+        self.assertEqual(self.git(self.pasta, "diff", "--name-only"), b"")
+        self.conferir("notebooks/01.ipynb", "celula 1\nsaida: 42\n")
+
+    def test_com_git_add_o_indice_tambem_cala(self):
+        self.escrever("notebooks/01.ipynb", "celula 1\nsaida: 42\n")
+        self.git(self.pasta, "add", "notebooks/01.ipynb")
+        self.assertEqual(self.git(self.pasta, "diff-files", "--name-only"), b"")
+        self.conferir("notebooks/01.ipynb", "celula 1\nsaida: 42\n")
+
+    def test_assume_unchanged(self):
+        self.escrever("resolucao.py", "print('meu')\n")
+        self.git(self.pasta, "update-index", "--assume-unchanged", "resolucao.py")
+        self.conferir("resolucao.py", "print('meu')\n")
+
+    def test_filtro_sem_mudanca_do_aluno(self):
+        codigo, saida = self.rodar()
+        self.assertEqual((codigo, self.copias()), (0, []), saida)
+        self.assertEqual(self.ler("notebooks/01.ipynb"), "celula nova\n")
+
+
+class CasosDaRevisao(Curso):
+    def test_ignorado_criado_logo_antes_do_git(self):
+        self.publicar({"saida/novo.csv": "do curso\n"})
+        codigo, saida = self.rodar_mexendo(["juntar", 1, "por('saida/novo.csv', 'meu\\n')"])
+        self.assertEqual(self.ler("saida/novo.csv"), "meu\n")
+        self.assertEqual(codigo, 1, saida)
+        self.assertEqual(self.uma_frase(saida, "Não consegui"), "Não consegui atualizar (o git não conseguiu trazer a versão nova); houve mudança em "
+                                                                 "saida/novo.csv nesse meio-tempo, e a mais nova ficou valendo; o resto está como antes.")
+
+    def test_so_as_maiusculas_mudaram(self):
+        self.publicar({"readme.md": "# Curso v2\n", "Velho/some.py": "a = 1\n", "Velho/muda.py": "b = 2\n"}, tirar=["README.md", "velho/some.py", "velho/muda.py"])
+        antes = self.estado()
+        for etapa in ("juntar", "juntado", "conferir"):  # falhou: o arquivo intacto continua la, com o nome antigo
+            codigo, saida = self.rodar_mexendo([etapa, 1, "raise OSError(errno.ENOSPC, 'cheio')"], mac=True)
+            self.uma_frase(saida, "Não consegui atualizar (faltou espaço no disco), e deixei tudo como estava antes.")
+            self.assertEqual(self.estado(), antes, etapa)
+        for nome in ("README.md", "velho/some.py"):
+            texto = self.ler(nome)
+            self.escrever(nome, "meu\n")
+            antes_dele = self.estado()
+            codigo, saida = self.rodar_mexendo(mac=True)
+            self.assertEqual((codigo, self.estado()), (1, antes_dele), saida)
+            self.uma_frase(saida, "Não atualizei, e nada mudou: o curso novo precisa do lugar de %s, que é seu; mude o nome e atualize de novo." % nome)
+            self.escrever(nome, texto)
+        self.escrever("README.md", "meu\n")
+        (self.pasta / "README.md").rename(self.pasta / "meu README.md")  # o que a frase manda fazer resolve
+        codigo, saida = self.rodar_mexendo(mac=True)
+        self.assertEqual(codigo, 0, saida)
+        self.na_versao_nova()
+        self.assertEqual((self.ler("readme.md"), self.ler("Velho/muda.py"), self.ler("meu README.md")), ("# Curso v2\n", "b = 2\n", "meu\n"))
+        self.assertEqual(self.copias(), [])
+
+    def test_arquivo_do_aluno_que_so_difere_nas_maiusculas(self):
+        self.escrever("notas.md", "minhas\n")
+        self.publicar({"Notas.md": "do curso\n"})
+        antes = self.estado()
+        codigo, saida = self.rodar_mexendo(mac=True)
+        self.assertEqual((codigo, self.estado()), (1, antes), saida)
+        self.assertIn("precisa do lugar de notas.md, que é seu", saida)
+
+    def commit_depois_da_morte(self, etapa):
+        self.cenario()
+        self.assertEqual(self.rodar_com(etapa, 1, "morre")[0], -signal.SIGKILL)
+        self.escrever("README.md", "# do aluno, depois\n")
+        self.git(self.pasta, "add", "README.md")
+        self.git(self.pasta, "commit", "-qm", "depois da morte")
+        cabeca, chegou = self.git(self.pasta, "rev-parse", "HEAD"), (self.pasta / "novo.txt").exists()
+        self.assertEqual(disciplinas.novidades(ID)["erro"], "A atualização anterior parou no meio, e esta pasta já está em outra versão: deixei o que há "
+                                                            "nela como está, e uma cópia dos seus arquivos está em %s." % self.copia())
+        # o commit e o curso que ha nele ficam; os arquivos do aluno e o git add dele voltam
+        self.assertEqual((self.git(self.pasta, "rev-parse", "HEAD"), self.ler("README.md")), (cabeca, "# do aluno, depois\n"))
+        self.assertEqual((self.pasta / "novo.txt").exists(), chegou)
+        self.assertEqual((self.pasta / "velho" / "some.py").exists(), not chegou)
+        self.assertEqual((self.ler("resolucao.py"), self.ler("respostas/etapa 1 ação.txt"), self.ler("anotações.md")),
+                         ("print('meu')\n", "resposta: 43\n", "minhas\n"))
+        self.assertEqual(self.git(self.pasta, "show", ":respostas/etapa 1 ação.txt"), b"resposta: 42\n")
+        self.sem_restos()
+
+    def test_commit_depois_da_morte_antes_do_git(self):
+        self.commit_depois_da_morte("juntar")
+
+    def test_commit_depois_da_morte_depois_do_git(self):
+        self.commit_depois_da_morte("juntado")
+
+    def test_commit_depois_da_morte_ja_no_fim(self):
+        self.commit_depois_da_morte("conferir")
+
+    def test_outro_ramo_depois_da_morte(self):
+        self.publicar({"README.md": "# Curso v2\n"})
+        self.rodar_com("juntado", 1, "morre")
+        self.git(self.pasta, "checkout", "-q", "-b", "meu-ramo")
+        cabeca = self.git(self.pasta, "rev-parse", "HEAD")
+        self.assertEqual(disciplinas.novidades(ID)["erro"], "A atualização anterior parou no meio, e esta pasta já está em outra versão: "
+                                                            "deixei o que há nela como está.")
+        self.assertEqual((self.git(self.pasta, "rev-parse", "HEAD"), self.ler("README.md")), (cabeca, "# Curso v2\n"))
+
+    def test_nao_fica_preso(self):
+        # o curso troca arquivo por pasta (e o contrario), a atualizacao morre, e o aluno salva algo ali
+        self.publicar({"resolucao.py": "# v2\n"}, tirar=["intocado.txt", "velho/some.py", "velho/muda.py"])
+        self.publicar({"intocado.txt/a/x.txt": "x\n", "velho": "agora arquivo\n"})
+        for meu in (False, True):
+            with self.subTest(meu=meu):
+                if meu:
+                    self.escrever("resolucao.py", "meu\n")
+                self.assertEqual(self.rodar_com("juntado", 1, "morre")[0], -signal.SIGKILL)
+                self.escrever("intocado.txt/a/resposta.txt", "minha\n")
+                self.escrever("velho", "meu no lugar da pasta\n")
+                frase = disciplinas.novidades(ID)["erro"]
+                self.assertEqual(frase, "A atualização anterior parou no meio, e eu a desfiz: o que você mudou depois ficou como está"
+                                 + (", e a versão de antes está em %s." % self.copia() if meu else "."))
+                self.assertEqual((self.ler("intocado.txt/a/resposta.txt"), self.ler("velho")), ("minha\n", "meu no lugar da pasta\n"))
+                self.assertFalse((self.pasta / "intocado.txt" / "a" / "x.txt").exists())
+                self.assertIsNone(disciplinas.novidades(ID)["erro"])  # acabou: nao pergunta de novo
+                self.sem_restos()
+                shutil.rmtree(str(self.pasta / "intocado.txt"))
+                (self.pasta / "velho").unlink()
+                self.git(self.pasta, "checkout", "-q", "--", ".")
+
+    def test_trava_de_outro_programa_nao_e_apagada(self):
+        self.publicar({"README.md": "# Curso v2\n", "resolucao.py": "# v2\n"})
+        self.escrever("resolucao.py", "meu\n")
+        antes = self.estado()
+        trava = self.pasta / ".git" / "index.lock"
+        codigo, saida = self.rodar_mexendo(["juntar", 1, "por('.git/index.lock', '')"])
+        self.assertTrue(trava.exists())
+        self.assertEqual(codigo, 1, saida)
+        self.uma_frase(saida, "Não consegui atualizar (o git não conseguiu trazer a versão nova), e deixei tudo como estava antes.")
+        trava.unlink()
+        self.assertEqual(self.estado(), antes)
+        # com o git ja na versao nova, o indice so pode voltar depois que o outro programa soltar
+        codigo, saida = self.rodar_mexendo(["juntado", 1, "por('.git/index.lock', '')"])
+        self.assertTrue(trava.exists())
+        self.assertEqual(self.ler("resolucao.py"), "meu\n")
+        self.uma_frase(saida, "A atualização parou no meio, e ainda não consegui desfazer (outro programa está usando o git desta pasta): "
+                              "seus arquivos estão guardados em %s; feche" % self.copia())
+        trava.unlink()
+        self.assertIn("eu a desfiz", disciplinas.novidades(ID)["erro"])
+        self.assertEqual(self.estado(), antes)
+
+    def test_trava_de_um_programa_vivo_depois_da_morte(self):
+        self.publicar({"README.md": "# Curso v2\n"})
+        self.rodar_com("juntar", 1, "morre")
+        trava, fim = self.pasta / ".git" / "index.lock", threading.Event()
+
+        def outro_git():
+            while not fim.is_set():
+                with open(str(trava), "a") as f:
+                    f.write("x")
+                time.sleep(0.05)
+        x = threading.Thread(target=outro_git)
+        x.start()
+        try:
+            time.sleep(0.1)
+            disciplinas.novidades(ID)
+        finally:
+            fim.set()
+            x.join()
+        self.assertTrue(trava.stat().st_size > 20)  # o mesmo arquivo do comeco ao fim
+        self.assertEqual(self.ler("README.md"), "# Curso v1\n")
+
+    def reescrever(self):
+        self.git(self.origem, "commit", "-q", "--amend", "-m", "outro historico")
+        self.publicar({"README.md": "# Curso v2\n"})
+
+    def test_o_curso_reescreveu_o_historico(self):
+        self.escrever("resolucao.py", "meu\n")
+        antes = self.estado()
+        self.reescrever()
+        codigo, saida = self.rodar()
+        self.assertEqual((codigo, self.estado()), (1, antes))
+        self.assertEqual(self.uma_frase(saida, "Não atualizei"), "Não atualizei, e nada mudou: o curso foi publicado de novo com outro histórico; mude o "
+                                                                  "nome desta pasta, que continua com o que é seu, e instale o curso de novo.")
+        # sem o registro do git, nao da para saber de quem sao os commits: a frase vale nos dois casos
+        shutil.rmtree(str(self.pasta / ".git" / "logs" / "refs" / "remotes"))
+        self.assertIn("Não atualizei, e nada mudou: esta pasta tem versões salvas que o curso novo não tem.", self.rodar()[1])
+
+    def test_arquivo_apagado_que_o_aluno_trouxe_de_volta_depois_da_morte(self):
+        (self.pasta / "resolucao.py").unlink()
+        self.publicar({"resolucao.py": "# v2\n"})
+        self.rodar_com("juntar", 1, "morre")
+        self.git(self.pasta, "checkout", "--", "resolucao.py")
+        self.assertIn("o que você mudou depois ficou como está.", disciplinas.novidades(ID)["erro"])
+        self.assertEqual(self.ler("resolucao.py"), "# preencha\n")
+
+    def test_edicao_depois_da_morte_sem_copia(self):
+        self.publicar({"README.md": "# Curso v2\n"})
+        self.rodar_com("juntado", 1, "morre")
+        self.escrever("README.md", "# rabisquei\n")
+        self.assertEqual(disciplinas.novidades(ID)["erro"], "A atualização anterior parou no meio, e eu a desfiz: o que você mudou depois ficou como está.")
+        self.assertEqual(self.ler("README.md"), "# rabisquei\n")
+
+    def test_desfeita_sem_nada_do_aluno(self):
+        self.publicar({"README.md": "# Curso v2\n"})
+        antes = self.estado()
+        self.rodar_com("juntado", 1, "morre")
+        self.assertEqual(disciplinas.novidades(ID)["erro"], "A atualização anterior parou no meio, e eu a desfiz: está tudo como antes dela.")
+        self.assertEqual(self.estado(), antes)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "o root escreve em tudo")
+    def test_ainda_nao_deu_para_desfazer(self):
+        for meu in (False, True):
+            self.publicar({"velho/some.py": "a = 2 # %s\n" % meu, "resolucao.py": "# %s\n" % meu})
+            if meu:
+                self.escrever("resolucao.py", "meu\n")
+            antes = self.estado()
+            self.rodar_com("juntado", 1, "morre")
+            os.chmod(str(self.pasta / "velho"), 0o555)
+            frase = disciplinas.novidades(ID)["erro"]
+            os.chmod(str(self.pasta / "velho"), 0o775)
+            self.assertEqual(frase, "A atualização parou no meio, e ainda não consegui desfazer (some.py está aberto em outro programa ou sem permissão): "
+                             + ("seus arquivos estão guardados em %s; " % self.copia() if meu else "")
+                             + "feche os programas que usam a pasta do curso e atualize de novo.")
+            self.assertIn("eu a desfiz", disciplinas.novidades(ID)["erro"])
+            self.assertEqual(self.estado(), antes)
+
+    def test_permissao_volta_ao_desfazer(self):
+        os.chmod(str(self.origem / "intocado.txt"), 0o755)
+        self.publicar({"README.md": "# Curso v2\n"})
+        antes = self.estado()
+        self.assertEqual(self.rodar_com("juntado", 1, "cheio")[0], 1)
+        self.assertEqual(self.estado(), antes)
+
+    def test_ctrl_c_para_todas(self):
+        self.publicar({"README.md": "# Curso v2\n"})
+        outra = self.casa / "jornada_dados"
+        subprocess.run(["git", "clone", "-q", str(self.origem), str(outra)], check=True, capture_output=True)
+        self.git(outra, "reset", "-q", "--hard", "HEAD~1")
+        codigo = subprocess.run([sys.executable, "-c", DUBLE.replace('"atualizar", sys.argv[4]', '"atualizar", sys.argv[4], "jornada_dados"'),
+                                 "guardar", "1", "sinal", ID, str(self.pasta)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=60).returncode
+        self.assertEqual(codigo, 130)
+        self.assertEqual((outra / "README.md").read_text(encoding="utf-8"), "# Curso v1\n")
+
+    def test_curso_com_ponto_git_dentro(self):
+        self.escrever("resolucao.py", "meu\n")
+        blob = self.git(self.origem, "rev-parse", "HEAD:README.md").strip()
+        r = subprocess.run(["git", "-C", str(self.origem), "mktree"], input=b"100644 blob " + blob + b"\tHEAD\n", capture_output=True, check=True)
+        lista = self.git(self.origem, "ls-tree", "HEAD") + b"040000 tree " + r.stdout.strip() + b"\t.git\n"
+        arvore = subprocess.run(["git", "-C", str(self.origem), "mktree"], input=lista, capture_output=True, check=True).stdout.strip().decode()
+        self.git(self.origem, "update-ref", "HEAD", self.git(self.origem, "commit-tree", arvore, "-p", "HEAD", "-m", "x").strip().decode())
+        antes = self.estado()
+        codigo, saida = self.rodar()
+        self.assertEqual((codigo, self.estado()), (1, antes), saida)
+        self.uma_frase(saida, "Não consegui atualizar (o curso traz um caminho inválido), e deixei tudo como estava antes.")
+
+    def test_ramo_apagado_no_github(self):
+        self.git(self.origem, "branch", "aula")
+        self.git(self.pasta, "fetch", "-q")
+        self.git(self.pasta, "checkout", "-q", "aula")
+        self.git(self.origem, "branch", "-D", "aula")
+        codigo, saida = self.rodar()
+        self.assertEqual(codigo, 1, saida)
+        self.assertEqual(self.uma_frase(saida, "Não atualizei"), "Não atualizei, e nada mudou: o ramo aula não existe mais no GitHub; passe para um ramo que "
+                                                                  "exista lá e atualize de novo.")
+        self.assertEqual(disciplinas.novidades(ID)["erro"], "Esta pasta está num branch que não existe no GitHub.")
+        self.git(self.pasta, "checkout", "-q", "main")
+        self.assertEqual(self.rodar()[0], 0)
+
+    def test_git_add_no_lugar_do_curso(self):
+        self.escrever("intocado.txt", "meu\n")
+        self.git(self.pasta, "add", "intocado.txt")
+        (self.pasta / "intocado.txt").unlink()
+        self.git(self.origem, "rm", "-q", "intocado.txt")
+        self.publicar({"intocado.txt/x.txt": "x\n"})
+        antes = self.estado()
+        codigo, saida = self.rodar()
+        self.assertEqual((codigo, self.estado()), (1, antes), saida)
+        self.uma_frase(saida, "Não atualizei, e nada mudou: o curso novo precisa do lugar de intocado.txt, que está no seu git add; tire com "
+                              "«git reset -- intocado.txt» e atualize de novo.")
+        self.git(self.pasta, "reset", "-q", "--", "intocado.txt")
+        self.assertEqual(self.rodar()[0], 0)
+        self.na_versao_nova()
+
+    def test_o_dialogo_separa_o_que_so_foi_apagado(self):
+        self.publicar({"resolucao.py": "# v2\n", "respostas/etapa 1 ação.txt": "sua resposta:\n", "README.md": "# Curso v2\n", "intocado.txt": "outro\n"},
+                      tirar=["velho/some.py", "velho/muda.py"])
+        self.escrever("resolucao.py", "meu\n")
+        self.escrever("velho/muda.py", "meu\n")
+        (self.pasta / "respostas" / "etapa 1 ação.txt").unlink()
+        (self.pasta / "velho" / "some.py").unlink()  # o curso tambem apagou: nao volta
+        self.git(self.pasta, "rm", "-q", "intocado.txt")  # tirou do git: continua fora
+        n = disciplinas.novidades(ID)
+        self.assertEqual((n["conflito"], n["voltam"], n["erro"]), (["resolucao.py", "velho/muda.py"], ["respostas/etapa 1 ação.txt"], None))
+        codigo, saida = self.rodar()  # e o que acontece
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual((self.ler("resolucao.py"), self.ler("velho/muda.py"), self.ler("respostas/etapa 1 ação.txt")), ("meu\n", "meu\n", "sua resposta:\n"))
+        self.assertFalse((self.pasta / "intocado.txt").exists() or (self.pasta / "velho" / "some.py").exists())
+
+
 class PeloBotao(Curso):
     def test_o_botao_usa_a_mesma_funcao(self):
+        self.pelo_botao()
+
+    def test_com_a_pasta_das_disciplinas_em_caminho_relativo(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(str(self.raiz))
+        os.environ["JORNADA_HOME"] = "casa"
+        self.pelo_botao()
+
+    def pelo_botao(self):
         self.cenario()
         srv = servidor.criar(0)  # porta livre, escolhida pelo sistema
         threading.Thread(target=srv.serve_forever, daemon=True).start()

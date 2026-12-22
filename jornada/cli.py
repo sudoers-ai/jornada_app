@@ -205,8 +205,10 @@ def _atualizar(ids: List[str]) -> int:
     falhas = 0
     if not ids and (caminhos.RAIZ_APP / ".git").is_dir():
         print("\n  jornada (o aplicativo e o catálogo)")
-        if atualizacao.atualizar(caminhos.RAIZ_APP, "jornada_app") != 0:
-            falhas += 1
+        codigo = atualizacao.atualizar(caminhos.RAIZ_APP, "jornada_app")
+        if codigo == atualizacao.INTERROMPIDA:
+            return codigo
+        falhas += codigo != 0
     for id_ in alvos:
         try:
             pasta = disciplinas.pasta_da(disciplinas.buscar(cat, id_)["id"])
@@ -228,8 +230,10 @@ def _atualizar(ids: List[str]) -> int:
         if not _confirmar_leitura(id_):
             falhas += 1
             continue
-        if atualizacao.atualizar(pasta) != 0:
-            falhas += 1
+        codigo = atualizacao.atualizar(pasta)
+        if codigo == atualizacao.INTERROMPIDA:
+            return codigo  # Ctrl+C vale para todas, nao so para esta
+        falhas += codigo != 0
     return 1 if falhas else 0
 
 

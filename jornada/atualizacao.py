@@ -1,15 +1,23 @@
 """Atualiza uma pasta do git (um curso ou o proprio app) sem perder o que o aluno preencheu.
 
-E o "git pull --ff-only" de sempre, com tres cuidados. O arquivo do aluno que o curso novo tambem mexe e copiado
-para uma pasta visivel, sai do caminho e volta por cima depois. Antes de mexer em qualquer coisa, um diario diz como
-tudo estava; se algo falha, tudo volta. Se o processo morre, a proxima execucao le o diario e desfaz.
+E o "git pull --ff-only" de sempre, com estes cuidados. O arquivo do aluno que o curso novo tambem mexe ganha uma copia
+numa pasta visivel e NUNCA SAI DO LUGAR: o git recebe um commit de passagem, igual ao curso novo menos nesses caminhos, e
+por isso nem olha para eles; depois o indice e o HEAD vao para o curso novo. Quem salva no meio, ou segue com o arquivo
+aberto, salva no arquivo de verdade. Antes de mexer em qualquer coisa, um diario diz como tudo estava; se algo falha, tudo
+volta. Se o processo morre, a proxima execucao le o diario e desfaz.
 
   .git/jornada-atualizar/diario.json   so existe durante uma atualizacao (ou depois de uma interrompida)
+  .git/jornada-atualizar/fim.json      o mesmo diario, quando so falta limpar: dali em diante nada mais se desfaz
   .git/jornada-atualizar/indice        o indice do git como estava
-  .git/jornada-atualizar/N             o arquivo N da lista do diario, como estava
+  .git/jornada-atualizar/N             o guardado: um segundo nome para o arquivo N da lista do diario, que o git vai trocar
+  .git/jornada-atualizar/N.sK          o que saiu do lugar do arquivo N para ele voltar
 
-Os arquivos vao e voltam por troca de nome: devolver nao gasta disco e mantem permissao e data. So biblioteca padrao,
-e tudo importado aqui em cima: ao atualizar o proprio app, estes arquivos mudam com o processo no ar.
+Duas regras valem para tudo que pode ser do aluno:
+- nada e apagado nem coberto no lugar: sai por troca de nome, e so entao se confere o que saiu;
+- um guardado so e apagado se for igual, byte a byte, ao que esta na pasta ou ao que o curso traz. O que nao for vai para
+  a pasta das copias (ver _limpar).
+
+So biblioteca padrao, e tudo importado aqui em cima: ao atualizar o proprio app, estes arquivos mudam com o processo no ar.
 """
 from __future__ import annotations
 
@@ -17,6 +25,8 @@ import errno
 import hashlib
 import json
 import os
+import re
+import shlex
 import shutil
 import signal
 import stat
@@ -25,7 +35,7 @@ import sys
 import time
 import unicodedata
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from . import caminhos
 
@@ -39,26 +49,60 @@ except ImportError:
     msvcrt = None  # type: ignore[assignment]
 
 PASTA_COPIAS = "copias_dos_seus_arquivos"
+INTERROMPIDA = 130  # o codigo de saida de quem parou com Ctrl+C
 _VAZIOS = ("e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813")
 _SUBMODULO = "160000"
 _LINK = "120000"
+_COPIANDO = ".jornada-copiando.tmp"  # uma copia pela metade tem este nome; com o nome certo, esta inteira
 
 # o que o aluno le: sempre uma frase so
 ATUALIZADO = "Atualizado: o curso também mudou %s; ficou valendo o que é seu, com uma cópia em %s."
+ATUALIZADO_MUDOU = "Atualizado: o curso também mudou %s; ficou valendo o que você salvou por último, e a versão de quando comecei está em %s."
 COM_COMMIT = "Não atualizei, e nada mudou: esta pasta tem versões salvas por você que não são do curso."
+COM_VERSOES = "Não atualizei, e nada mudou: esta pasta tem versões salvas que o curso novo não tem."
+REESCRITO = ("Não atualizei, e nada mudou: o curso foi publicado de novo com outro histórico; mude o nome desta pasta, "
+             "que continua com o que é seu, e instale o curso de novo.")
 NO_LUGAR = "Não atualizei, e nada mudou: o curso novo precisa do lugar de %s, que é seu; mude o nome e atualize de novo."
+NA_PASTA = ("Não atualizei, e nada mudou: o curso novo precisa do lugar da pasta %s, onde há arquivos seus; "
+            "mude o nome da pasta e atualize de novo.")
+NO_GIT_ADD = ("Não atualizei, e nada mudou: o curso novo precisa do lugar de %s, que está no seu git add; "
+              "tire com «git reset -- %s» e atualize de novo.")
+RAMO_SUMIU = "Não atualizei, e nada mudou: o ramo %s não existe mais no GitHub; passe para um ramo que exista lá e atualize de novo."
 SEM_REDE = "Não atualizei, e nada mudou: não consegui baixar a versão nova."
 FALHOU = "Não consegui atualizar (%s), e deixei tudo como estava antes."
+MUDOU = ("Não atualizei: houve mudança em %s durante a atualização, e a mais nova ficou valendo; "
+         "o resto está como antes, e você pode atualizar de novo.")
+FALHOU_MUDOU = ("Não consegui atualizar (%s); houve mudança em %s nesse meio-tempo, e a mais nova ficou valendo; "
+                "o resto está como antes.")
+FALHOU_SEGUIU = "Não consegui atualizar (%s), e esta pasta mudou de versão no meio: deixei o que há nela como está."
+SOBRA = "; o que não ficou na pasta do curso está em %s."  # no fim de outra frase, no lugar do ponto
 DESFIZ = "A atualização anterior parou no meio, e eu a desfiz: está tudo como antes dela."
 DESFIZ_COPIA = "A atualização anterior parou no meio, e eu a desfiz: seus arquivos estão como antes, com uma cópia em %s."
-DESFIZ_MUDOU = "A atualização anterior parou no meio, e eu a desfiz: o que você mudou depois ficou como está, e a versão de antes está em %s."
+DESFIZ_MUDOU = "A atualização anterior parou no meio, e eu a desfiz: o que você mudou depois ficou como está."
+DESFIZ_MUDOU_COPIA = "A atualização anterior parou no meio, e eu a desfiz: o que você mudou depois ficou como está, e a versão de antes está em %s."
+SEGUIU = "A atualização anterior parou no meio, e esta pasta já está em outra versão: deixei o que há nela como está."
+SEGUIU_COPIA = ("A atualização anterior parou no meio, e esta pasta já está em outra versão: deixei o que há nela como está, "
+                "e uma cópia dos seus arquivos está em %s.")
+TERMINOU = "A atualização anterior parou quando já ia terminar, e o que mudou durante ela está em %s."
 PRESO = ("A atualização parou no meio, e ainda não consegui desfazer (%s): seus arquivos estão guardados em %s; "
          "feche os programas que usam a pasta do curso e atualize de novo.")
+PRESO_SEM_COPIA = ("A atualização parou no meio, e ainda não consegui desfazer (%s): "
+                   "feche os programas que usam a pasta do curso e atualize de novo.")
 OCUPADA = "Não atualizei, e nada mudou: já há uma atualização desta pasta em andamento."
 
 
 class _Falha(Exception):
     """Nao deu para atualizar; a mensagem e o motivo, para a tela."""
+
+
+class _Mudou(_Falha):
+    """Um arquivo mudou com a atualizacao no meio. Nao se tenta juntar: desfaz, e fica o que foi salvo por ultimo.
+
+    So acontece com um arquivo que era do curso ao comecar, ou no instante da copia: o do aluno pode mudar a vontade."""
+
+    def __init__(self, p: str):
+        super().__init__("%s mudou durante a atualização" % p)
+        self.p = p
 
 
 class _NaoAtualiza(Exception):
@@ -79,7 +123,11 @@ class _Repo:
         self.comum = os.path.join(self.topo, self._linha("rev-parse", "--git-common-dir"))
         self.area = os.path.join(self.git, "jornada-atualizar")
         self.diario = os.path.join(self.area, "diario.json")
+        self.fim = os.path.join(self.area, "fim.json")
         self.indice = os.path.join(self.git, "index")
+        # os guardados precisam estar no disco da pasta: so assim o arquivo sai e volta por troca de nome
+        outro_disco = os.lstat(self.git).st_dev != os.lstat(self.topo).st_dev
+        self.guarda = os.path.join(self.topo, ".jornada-atualizar") if outro_disco else self.area
 
     def rodar(self, *args: str, entrada: bytes = b"", mostrar: bool = False, indice: Optional[str] = None) -> "subprocess.CompletedProcess[bytes]":
         """Roda o git longe do Ctrl+C e da janela fechada: quem decide parar e este processo, entre um passo e outro.
@@ -134,11 +182,11 @@ class _Repo:
                 saida[os.fsdecode(nome)] = (modo, id_) if lado == "0" else ("conflito", id_)
         return saida
 
-    def por_no_indice(self, entradas: Dict[str, Optional[Tuple[str, str]]], zero: str) -> None:
+    def por_no_indice(self, entradas: Dict[str, Optional[Tuple[str, str]]], zero: str, indice: Optional[str] = None) -> None:
         """Troca (ou tira, com None) entradas do indice, sem tocar nos arquivos."""
         if entradas:
             linhas = [("%s %s\t" % (e or ("0", zero))).encode("ascii") + os.fsencode(p) + b"\0" for p, e in entradas.items()]
-            self.ler("update-index", "-z", "--index-info", entrada=b"".join(linhas))
+            self.ler("update-index", "-z", "--index-info", entrada=b"".join(linhas), indice=indice)
 
     def mudados(self) -> set:
         """O que o aluno mudou nos arquivos do curso, com ou sem git add."""
@@ -148,8 +196,15 @@ class _Repo:
             saida |= {os.fsdecode(n) for n in lista.split(b"\0") if n}
         return saida
 
+    def ramo(self) -> str:
+        """O ramo em que a pasta esta (refs/heads/...); vazio se nenhum."""
+        return os.fsdecode(self.rodar("symbolic-ref", "-q", "HEAD").stdout).strip()
+
     def caminho(self, p: str) -> str:
         return os.path.join(self.topo, *p.split("/"))
+
+    def guardado(self, n: int) -> str:
+        return os.path.join(self.guarda, str(n))
 
 
 def _travar(repo: _Repo, espera: float) -> bool:
@@ -223,7 +278,7 @@ def _apagar(caminho: str) -> None:
 
 
 def _copiar(origem: str, destino: str, antes: Dict[str, str]) -> None:
-    """Copia e confere, lendo de volta. O destino nao pode existir."""
+    """Copia e confere, lendo de volta. So ganha o nome certo depois de conferida. O destino nao pode existir."""
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     if antes["t"] == "link":
         alvo = os.readlink(origem)
@@ -236,16 +291,49 @@ def _copiar(origem: str, destino: str, antes: Dict[str, str]) -> None:
         with open(destino, "xb") as g:  # Windows sem permissao para criar link: guarda para onde ele aponta
             g.write(os.fsencode(alvo))
         return
-    with open(origem, "rb") as f, open(destino, "xb") as g:
-        shutil.copyfileobj(f, g, 1 << 20)
-        g.flush()
-        os.fsync(g.fileno())
+    tmp = os.path.join(os.path.dirname(destino), _COPIANDO)
+    _apagar(tmp)
     try:
-        shutil.copystat(origem, destino)
-    except OSError:
-        pass  # a data e a permissao; o conteudo e o que se confere
-    if _retrato(destino) != antes:
-        raise _Falha("%s mudou durante a cópia" % os.path.basename(origem))
+        with open(origem, "rb") as f, open(tmp, "xb") as g:
+            shutil.copyfileobj(f, g, 1 << 20)
+            g.flush()
+            os.fsync(g.fileno())
+        try:
+            shutil.copystat(origem, tmp)
+        except OSError:
+            pass  # a data e a permissao; o conteudo e o que se confere
+        if _retrato(tmp) != antes:
+            raise _Mudou(os.path.basename(origem))
+        _por(tmp, destino)
+    except BaseException:
+        _apagar(tmp)
+        raise
+
+
+def _por(origem: str, destino: str) -> None:
+    """Troca de nome sem nunca cobrir: se apareceu algo no destino, FileExistsError, e a origem fica onde esta."""
+    if os.name != "nt" and stat.S_ISREG(os.lstat(origem).st_mode):
+        try:
+            os.link(origem, destino)  # o unico jeito de o sistema recusar em vez de cobrir
+        except FileExistsError:
+            raise
+        except OSError:
+            pass  # este disco nao tem segundo nome
+        else:
+            _apagar(origem)
+            return
+    if os.path.lexists(destino):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), destino)
+    _teimar(os.rename, origem, destino)
+
+
+def _mesmo(a: str, b: str) -> bool:
+    """Dois nomes do mesmo arquivo: apagar um deles nao perde nada."""
+    try:
+        x, y = os.lstat(a), os.lstat(b)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return x.st_ino != 0 and (x.st_dev, x.st_ino) == (y.st_dev, y.st_ino)
 
 
 def _tirar_pastas_vazias(pastas: List[str]) -> None:
@@ -265,11 +353,107 @@ def _gravar_diario(repo: _Repo, d: Dict[str, Any]) -> None:
     os.replace(tmp, repo.diario)
 
 
-def _fechar_diario(repo: _Repo) -> None:
-    """Daqui em diante nao ha mais o que desfazer."""
-    _apagar(repo.diario)
+def _fechar(repo: _Repo, d: Dict[str, Any]) -> bool:
+    """Daqui em diante nao ha mais o que desfazer: so limpar. Devolve True se algo teve de ir para a pasta das copias.
+
+    Se a limpeza parar no meio, o fim.json fica e a proxima execucao a termina.
+    """
+    if os.path.exists(repo.diario):
+        os.replace(repo.diario, repo.fim)
     _etapa("fim")
-    shutil.rmtree(repo.area, ignore_errors=True)
+    try:
+        return _limpar(repo, d)
+    except (OSError, _Falha):
+        return False
+
+
+def _limpar(repo: _Repo, d: Dict[str, Any]) -> bool:
+    """Apaga os guardados, um a um, so os que tem outro igual; o que nao tiver vai para a pasta das copias.
+
+    Aqui so ha arquivo que era do curso, sem mudanca: o do aluno nao sai do lugar. O que difere, alguem escreveu no meio.
+    """
+    resgatou = False
+    arvores: List[Any] = []
+    for nome in sorted(os.listdir(repo.guarda)) if os.path.isdir(repo.guarda) else []:
+        m = re.match(r"(\d+)(\.s\d+)?$", nome)
+        if not m:
+            continue
+        _etapa("limpar")
+        i, guardado = d["itens"][int(m.group(1))], os.path.join(repo.guarda, nome)
+        lugar, tem = repo.caminho(i["p"]), _retrato(guardado)
+        if not tem or tem["t"] not in ("arquivo", "link"):  # trocaram o arquivo por uma pasta: nao da para comparar
+            if tem:
+                _resgatar(repo, d, guardado, i["p"])
+                resgatou = True
+            continue
+        sobra = _mesmo(guardado, lugar) or tem in (i["antes"], _no_lugar(repo, i))  # antes: era o do curso, sem mudanca
+        if not sobra and m.group(2) and tem["t"] == "arquivo":
+            sobra = os.lstat(guardado).st_size == 0  # o git parou antes de escrever
+        if not sobra:
+            arvores = arvores or [(c, repo.arvore(c)) for c in (d["novo"], d["velho"])]
+            sobra = any(_igual_ao_curso(repo, c, a.get(i["p"]), i["p"], guardado) for c, a in arvores)
+        if sobra:
+            _apagar(guardado)
+        else:
+            _resgatar(repo, d, guardado, i["p"])
+            resgatou = True
+    _limpar_area(repo)
+    return resgatou
+
+
+def _limpar_area(repo: _Repo) -> None:
+    """Tira so o que e nosso. Guardado que sobrar segura a pasta: ela nao e apagada com algo dentro."""
+    if repo.guarda != repo.area and os.path.isdir(repo.guarda):
+        _apagar(os.path.join(repo.guarda, ".gitignore"))
+        _apagar(os.path.join(repo.guarda, _COPIANDO))
+        _tirar_pastas_vazias([repo.guarda])
+    for nome in (_COPIANDO, "indice", "passagem", "passagem.lock", "diario.json.tmp", "fim.json"):
+        _apagar(os.path.join(repo.area, nome))
+    _tirar_pastas_vazias([repo.area])
+
+
+def _resgatar(repo: _Repo, d: Dict[str, Any], origem: str, p: str) -> None:
+    """Poe na pasta das copias, ao lado do que ja houver com o mesmo nome."""
+    for _ in range(2):
+        if not d["copia"]:
+            d["copia"] = _pasta_da_copia(repo, d["nome"])
+        destino = os.path.join(d["copia"], *p.split("/"))
+        try:
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            break
+        except (FileExistsError, NotADirectoryError):
+            d["copia"] = None  # ha um arquivo no lugar de uma pasta: vai para outra copia
+    (base, ext), vez, livre = os.path.splitext(destino), 1, destino
+    while os.path.lexists(livre):
+        vez += 1
+        livre = "%s_%d%s" % (base, vez, ext)
+    try:
+        _por(origem, livre)
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+        tem = _retrato(origem)
+        if not tem or tem["t"] not in ("arquivo", "link"):
+            raise
+        _copiar(origem, livre, tem)
+        if _retrato(origem) != tem:
+            raise _Mudou(p)
+        _apagar(origem)
+
+
+def _pasta_da_copia(repo: _Repo, nome: str) -> str:
+    """Um nome livre para a copia de agora, ao lado dos cursos. So cria a pasta de fora."""
+    base = caminhos.pasta() / PASTA_COPIAS
+    topo = Path(repo.topo).resolve()
+    if topo == base or topo in base.parents:
+        base = topo.parent / PASTA_COPIAS  # fora do repositorio: o git nao pode ve-la
+    base.mkdir(parents=True, exist_ok=True)
+    marca = str(base / ("%s_%s" % (nome, time.strftime("%Y-%m-%d_%Hh%Mm%S"))))
+    vez, livre = 1, marca
+    while os.path.lexists(livre):
+        vez += 1
+        livre = "%s_%d" % (marca, vez)
+    return livre
 
 
 # --------------------------------------------------------------- o que e do aluno
@@ -278,15 +462,66 @@ def _pais(p: str) -> List[str]:
     return ["/".join(partes[:i]) for i in range(1, len(partes))]
 
 
-def _mesmo_arquivo_do_curso(repo: _Repo, p: str, velha: Dict[str, Any]) -> bool:
-    """Mac e Windows: o curso so trocou maiusculas do nome, e o que esta no disco e o arquivo antigo dele."""
-    pasta, nome = os.path.split(repo.caminho(p))
-    igual = lambda x: unicodedata.normalize("NFC", x)  # noqa: E731
-    nomes = [igual(n) for n in os.listdir(pasta)]
-    if igual(nome) in nomes:
+def _nome_no_disco(repo: _Repo, p: str) -> str:
+    """O caminho como esta escrito no disco. So difere de p no Mac e no Windows, onde maiuscula e minuscula dao no mesmo."""
+    pasta, partes = repo.topo, []
+    for parte in p.split("/"):
+        nomes = os.listdir(pasta)
+        if parte not in nomes and not any(_nfc(n) == _nfc(parte) for n in nomes):
+            parte = next((n for n in nomes if _nfc(n).lower() == _nfc(parte).lower()), parte)
+        partes.append(parte)
+        pasta = os.path.join(pasta, parte)
+    return "/".join(partes)
+
+
+def _nfc(nome: str) -> str:
+    return unicodedata.normalize("NFC", nome)
+
+
+def _no_lugar(repo: _Repo, i: Dict[str, Any]) -> Optional[Dict[str, str]]:
+    """O que ha agora no caminho do item. Nunca segue um link no meio do caminho: ali, o tipo e "barrado"."""
+    for q in _pais(i["p"]):
+        tipo = _tipo(repo.caminho(q))
+        if tipo is None:
+            return None
+        if tipo != "pasta":
+            return {"t": "barrado"}
+    agora = _retrato(repo.caminho(i["p"]))
+    if agora and i.get("par") and _nome_no_disco(repo, i["p"]) != i["p"]:
+        return None  # e o outro nome do par
+    return agora
+
+
+def _igual_ao_curso(repo: _Repo, commit: str, entrada: Optional[Tuple[str, str]], p: str, caminho: str) -> bool:
+    """O arquivo e, byte a byte, o que o git poria no disco para este commit? So o fim de linha pode ser outro.
+
+    O "git diff" nao basta: com um filtro (nbstripout) ou um assume-unchanged, ele cala sobre o que o aluno mudou.
+    """
+    agora = _tipo_e_bytes(caminho) if entrada else None
+    if agora is None or entrada is None:
         return False
-    prefixo = p[: -len(p.rsplit("/", 1)[-1])]
-    return any(n.lower() == igual(nome).lower() and prefixo + n in velha for n in nomes)
+    tipo, tem = agora
+    if tipo == "link":
+        return entrada[0] == _LINK and repo.ler("cat-file", "blob", entrada[1]) == tem
+    if hashlib.new("sha1" if len(entrada[1]) == 40 else "sha256", b"blob %d\0" % len(tem) + tem).hexdigest() == entrada[1]:
+        return True
+    if entrada[0] == _LINK:
+        return False
+    no_disco = repo.ler("cat-file", "--filters", commit + ":" + p)
+    return no_disco == tem or no_disco.replace(b"\r\n", b"\n") == tem.replace(b"\r\n", b"\n")
+
+
+def _tipo_e_bytes(caminho: str) -> Optional[Tuple[str, bytes]]:
+    try:
+        modo = os.lstat(caminho).st_mode
+        if stat.S_ISLNK(modo):
+            return "link", os.fsencode(os.readlink(caminho))
+        if stat.S_ISREG(modo):
+            with open(caminho, "rb") as f:
+                return "arquivo", f.read()
+    except (FileNotFoundError, NotADirectoryError):
+        pass
+    return None
 
 
 def _planejar(repo: _Repo, velho: str, novo: str) -> Dict[str, Any]:
@@ -296,25 +531,29 @@ def _planejar(repo: _Repo, velho: str, novo: str) -> Dict[str, Any]:
     # so a data ou o fim de linha mudou (um editor salvou de novo): o conteudo e o do curso, mas o git recusaria
     regravados = {os.fsdecode(n) for n in repo.ler("diff-files", "--name-only", "-z").split(b"\0") if n}
     itens: List[Dict[str, Any]] = []
-    limpar: Dict[str, Any] = {}     # entradas do indice que o git recusaria
-    preparados: Dict[str, Any] = {}  # e o que o aluno tinha nelas (git add, git rm), para devolver
+    preparados: Dict[str, Any] = {}  # o que o aluno tem no indice (git add, git rm)
     pastas_novas = set()
     pastas_do_curso = {q for p in nova for q in _pais(p)}
+    pastas_velhas = {q for p in velha for q in _pais(p)}
+    pares: Set[str] = set()
     for p in sorted(p for p in set(velha) | set(nova) if velha.get(p) != nova.get(p)):
-        if ".." in p.split("/"):
+        if any(x == ".." or x.lower() == ".git" for x in p.split("/")):
             raise _Falha("o curso traz um caminho inválido")
         if _SUBMODULO in (velha.get(p, ("",))[0], nova.get(p, ("",))[0]):
             continue
         antes: Optional[Dict[str, str]] = None
-        for q in _pais(p):
+        pais = _pais(p)
+        for k, q in enumerate(pais):
             no_pai = _tipo(repo.caminho(q))
             if no_pai is None:
                 pastas_novas.add(q)
             elif no_pai != "pasta":
                 if q not in velha or q in mudados:
                     raise _NaoAtualiza(NO_LUGAR % q)
-                pastas_novas.add(q)  # era arquivo do curso e vira pasta
+                pastas_novas.update(pais[k:])  # era arquivo do curso e vira pasta
                 break
+            elif q not in pastas_velhas and _nome_no_disco(repo, q) != q:
+                pastas_novas.add(q)  # o curso so trocou maiusculas da pasta
         else:
             antes = _retrato(repo.caminho(p))
         if antes and antes["t"] == "outro":
@@ -322,24 +561,38 @@ def _planejar(repo: _Repo, velho: str, novo: str) -> Dict[str, Any]:
         if antes and antes["t"] == "pasta":
             _conferir_pasta(repo, p, velha, mudados)
             antes = None
-        if antes and p not in velha and p not in indice and _mesmo_arquivo_do_curso(repo, p, velha):
-            antes = None
+        if antes and p not in velha and p not in indice:
+            real = _nome_no_disco(repo, p)
+            if real != p:  # o que esta no disco tem outro nome, que aqui da no mesmo lugar
+                if real not in velha or real in mudados or indice.get(real) != velha[real] or \
+                        not _igual_ao_curso(repo, velho, velha[real], real, repo.caminho(real)):
+                    raise _NaoAtualiza(NO_LUGAR % real)
+                if real in nova:
+                    raise _Falha("o curso traz dois arquivos que neste computador têm o mesmo nome, %s e %s" % (real, p))
+                pares |= {p, real}  # o curso so trocou maiusculas do nome
+                antes = None
         mexeu_indice = indice.get(p) != velha.get(p)
         if p in velha:
             # so apagou o arquivo, sem git rm: nao ha o que guardar, e o curso novo o traz de volta, como sempre
-            meu = mexeu_indice or (p in mudados and antes is not None)
+            meu = mexeu_indice or (antes is not None and (p in mudados or not _igual_ao_curso(repo, velho, velha[p], p, repo.caminho(p))))
         else:
             meu = antes is not None or mexeu_indice
-        if meu and p not in nova and (p in pastas_do_curso or any(q in nova for q in _pais(p))):
-            raise _NaoAtualiza(NO_LUGAR % p)
-        if mexeu_indice:
-            limpar[p] = velha.get(p)
-            # git add -N: o indice so anota o nome, com conteudo vazio; nao e uma versao do aluno
-            if p in velha or p not in indice or indice[p][1] not in _VAZIOS:
-                preparados[p] = indice.get(p)
-        itens.append({"p": p, "antes": antes, "meu": meu, "sai": meu or p in regravados})
-    return {"velho": velho, "novo": novo, "itens": itens, "pastas_novas": sorted(pastas_novas),
-            "limpar": limpar, "preparados": preparados, "copia": None}
+        if meu and p not in nova:
+            vira_arquivo = [q for q in _pais(p) if q in nova]
+            if antes and vira_arquivo:
+                raise _NaoAtualiza(NA_PASTA % vira_arquivo[0])
+            if antes and p in pastas_do_curso:
+                raise _NaoAtualiza(NO_LUGAR % p)
+            if p in indice and (vira_arquivo or p in pastas_do_curso):
+                raise _NaoAtualiza(NO_GIT_ADD % (p, shlex.quote(p)))
+        # git add -N: o indice so anota o nome, com conteudo vazio; nao e uma versao do aluno
+        if mexeu_indice and (p in velha or p not in indice or indice[p][1] not in _VAZIOS):
+            preparados[p] = indice.get(p)
+        itens.append({"p": p, "antes": antes, "meu": meu, "regravado": p in regravados and antes is not None and not meu})
+    for i in itens:
+        i["par"] = i["p"] in pares
+    return {"velho": velho, "novo": novo, "ramo": repo.ramo(), "itens": itens, "pastas_novas": sorted(pastas_novas),
+            "preparados": preparados, "copia": None, "passo": None}
 
 
 def _tipo(caminho: str) -> Optional[str]:
@@ -358,202 +611,198 @@ def _conferir_pasta(repo: _Repo, p: str, velha: Dict[str, Any], mudados: set) ->
         for n in arquivos + [x for x in pastas if os.path.islink(os.path.join(atual, x))]:
             r = os.path.relpath(os.path.join(atual, n), repo.topo).replace(os.sep, "/")
             if r not in velha or r in mudados:
-                raise _NaoAtualiza(NO_LUGAR % r)
+                raise _NaoAtualiza(NA_PASTA % p)
 
 
 # ------------------------------------------------------------------ atualizar
 def _guardar(repo: _Repo, d: Dict[str, Any], nome: str) -> None:
     """A copia visivel, conferida, e o diario. Ate o fim daqui, nada do aluno nem do curso foi tocado."""
-    shutil.rmtree(repo.area, ignore_errors=True)  # sobra de uma que ja terminou: sem diario, nada ali faz falta
+    _limpar_area(repo)
+    if os.path.lexists(repo.area) or os.path.lexists(repo.guarda):
+        raise _Falha("há arquivos guardados de outra atualização em %s" % (repo.guarda if os.path.lexists(repo.guarda) else repo.area))
     os.makedirs(repo.area)
     meus = [i for i in d["itens"] if i["meu"] and i["antes"]]
-    d["fase"] = "copiando"
+    d["fase"], d["nome"] = "copiando", nome
     if meus:
-        base = caminhos.pasta() / PASTA_COPIAS
-        topo = Path(repo.topo).resolve()
-        if topo == base or topo in base.parents:
-            base = topo.parent / PASTA_COPIAS  # fora do repositorio: o git nao pode ve-la
-        base.mkdir(parents=True, exist_ok=True)
-        marca = str(base / ("%s_%s" % (nome, time.strftime("%Y-%m-%d_%Hh%Mm%S"))))
-        vez, d["copia"] = 1, marca
-        while os.path.lexists(d["copia"]):
-            vez += 1
-            d["copia"] = "%s_%d" % (marca, vez)
+        d["copia"] = _pasta_da_copia(repo, nome)
     _etapa("diario")
     _gravar_diario(repo, d)
     for i in meus:
         _etapa("copiar")
-        _copiar(repo.caminho(i["p"]), os.path.join(d["copia"], *i["p"].split("/")), i["antes"])
+        try:
+            _copiar(repo.caminho(i["p"]), os.path.join(d["copia"], *i["p"].split("/")), i["antes"])
+        except (_Mudou, FileNotFoundError):
+            raise _Mudou(i["p"])
     _etapa("copiado")
+    if repo.guarda != repo.area:
+        os.mkdir(repo.guarda)
+        with open(os.path.join(repo.guarda, ".gitignore"), "w", encoding="ascii") as f:
+            f.write("*\n")
     d["tem_indice"] = os.path.exists(repo.indice)
     if d["tem_indice"]:
-        _copiar(repo.indice, os.path.join(repo.area, "indice"), _retrato(repo.indice) or {})
+        try:
+            _copiar(repo.indice, os.path.join(repo.area, "indice"), _retrato(repo.indice) or {})
+        except _Mudou:
+            raise _Falha("outro programa está usando o git desta pasta")
     d["fase"] = "mexendo"
     _gravar_diario(repo, d)
 
 
 def _aplicar(repo: _Repo, d: Dict[str, Any], parar: List[int]) -> None:
-    """Tira do caminho, avanca e devolve. Qualquer excecao aqui leva ao _desfazer."""
+    """Avanca o curso em volta dos arquivos do aluno. Qualquer excecao aqui leva ao _desfazer."""
     for n, i in enumerate(d["itens"]):
-        if not i["antes"]:
+        if not i["antes"] or i["meu"]:
             continue
         _etapa("guardar")
-        origem, guardado = repo.caminho(i["p"]), os.path.join(repo.area, str(n))
-        if i["sai"]:
+        # fica no lugar ate o git troca-lo; um segundo nome para o mesmo arquivo basta para voltar
+        try:
+            if i["antes"]["t"] == "link":
+                raise OSError(errno.EPERM, "link")
+            os.link(repo.caminho(i["p"]), repo.guardado(n))
+        except OSError:
             try:
-                _teimar(os.rename, origem, guardado)
-            except OSError as e:
-                if e.errno != errno.EXDEV:
-                    raise
-                _copiar(origem, guardado, i["antes"])
-                _apagar(origem)
-        else:
-            # o do curso fica no lugar ate o git troca-lo; um segundo nome para o mesmo arquivo basta para voltar
-            try:
-                if i["antes"]["t"] == "link":
-                    raise OSError(errno.EPERM, "link")
-                os.link(origem, guardado)
-            except OSError:
-                _copiar(origem, guardado, i["antes"])
-    _etapa("indice")
-    repo.por_no_indice(d["limpar"], "0" * len(d["velho"]))
+                _copiar(repo.caminho(i["p"]), repo.guardado(n), i["antes"])
+            except (_Mudou, FileNotFoundError):
+                raise _Mudou(i["p"])
+    velha, nova = repo.arvore(d["velho"]), repo.arvore(d["novo"])
+    regravados = [i["p"] for i in d["itens"] if i["regravado"]]
+    if regravados:  # o git recusaria so pelo tamanho ou pela data: que ele olhe de novo
+        _etapa("regravar")
+        repo.ler("update-index", "-z", "--stdin", entrada=b"".join(os.fsencode(p) + b"\0" for p in regravados))
+        indice = repo.no_indice()
+        for p in regravados:
+            if indice.get(p) != velha[p]:
+                raise _Mudou(p)  # salvo agora mesmo
+    meus = [i["p"] for i in d["itens"] if i["meu"]]
+    if meus:
+        d["passo"] = _commit_de_passagem(repo, d, meus, velha)
+        _gravar_diario(repo, d)
     _etapa("juntar")
     if parar:
         raise _Falha("foi interrompido")
-    codigo = repo.rodar("merge", "--ff-only", d["novo"], mostrar=True).returncode
+    codigo = repo.rodar("merge", "--ff-only", "--no-overwrite-ignore", d["passo"] or d["novo"], mostrar=True).returncode
+    d["git_morreu"] = codigo < 0
     _etapa("juntado")
-    if codigo != 0 or repo.commit("HEAD") != d["novo"]:
+    if codigo != 0 or repo.commit("HEAD") != (d["passo"] or d["novo"]):
         raise _Falha("o git não conseguiu trazer a versão nova")
-    velha, nova = repo.arvore(d["velho"]), repo.arvore(d["novo"])
-    for n, i in enumerate(d["itens"]):
-        if not i["meu"]:
-            continue
-        _etapa("devolver")
-        destino, agora = repo.caminho(i["p"]), _retrato(repo.caminho(i["p"]))
-        if agora and not _do_curso(repo, d, i["p"], agora, velha, nova):
-            continue  # um programa salvou de novo neste meio-tempo: vale o mais novo, e o de antes esta na copia
-        if i["antes"]:
-            os.makedirs(os.path.dirname(destino), exist_ok=True)
-            _mover_de_volta(repo, d, n, i)
-        elif agora and d["preparados"].get(i["p"], "") is None:
-            _apagar(destino)  # o aluno tinha tirado do git (git rm)
-    _etapa("preparados")
-    repo.por_no_indice(d["preparados"], "0" * len(d["velho"]))
+    if meus:
+        repo.por_no_indice({p: d["preparados"][p] if p in d["preparados"] else nova.get(p) for p in meus}, "0" * len(d["velho"]))
+        _etapa("preparados")
+        repo.ler("update-ref", "-m", "jornada: atualizacao", "HEAD", d["novo"], d["passo"])
     _etapa("conferir")
+    for n, i in enumerate(d["itens"]):
+        if i["antes"] and not i["meu"] and _retrato(repo.guardado(n)) != i["antes"]:
+            raise _Mudou(i["p"])  # um programa tinha este aberto, e escreveu no que o git tirou
 
 
-def _mover_de_volta(repo: _Repo, d: Dict[str, Any], n: int, i: Dict[str, Any]) -> None:
-    """Poe no lugar o arquivo como era: o guardado; na falta dele, a copia visivel; e o do curso, tambem do git."""
-    destino, guardado = repo.caminho(i["p"]), os.path.join(repo.area, str(n))
-    if _retrato(guardado) == i["antes"]:
-        try:
-            _teimar(os.replace, guardado, destino)
-            return
-        except OSError as e:
-            if e.errno != errno.EXDEV:
-                raise
-        fonte = guardado
-    else:
-        fonte = os.path.join(d["copia"], *i["p"].split("/")) if d["copia"] and i["meu"] else ""
-    tmp = _provisorio(repo, n, i)
-    _apagar(tmp)
-    if fonte and _retrato(fonte) == i["antes"]:
-        _copiar(fonte, tmp, i["antes"])
-    elif not i["meu"]:
-        with open(tmp, "xb") as g:
-            g.write(repo.ler("cat-file", "--filters", d["velho"] + ":" + i["p"]))
-    else:
-        raise _Falha("não achei a cópia de " + i["p"])
-    _teimar(os.replace, tmp, destino)
+def _commit_de_passagem(repo: _Repo, d: Dict[str, Any], meus: List[str], velha: Dict[str, Any]) -> str:
+    """O curso novo, menos nos caminhos do aluno, que ficam como no commit de hoje: ali o git nao tem o que trocar."""
+    indice = os.path.join(repo.area, "passagem")
+    try:
+        repo.ler("read-tree", d["novo"], indice=indice)
+        repo.por_no_indice({p: velha.get(p) for p in meus}, "0" * len(d["velho"]), indice)
+        arvore = repo.ler("write-tree", indice=indice).decode("ascii").strip()
+    finally:
+        _apagar(indice)
+    quem = ("-c", "user.name=jornada", "-c", "user.email=jornada@localhost", "-c", "commit.gpgsign=false")
+    return repo.ler(*quem, "commit-tree", arvore, "-p", d["velho"], "-m", "jornada: atualizacao em andamento").decode("ascii").strip()
 
 
-def _provisorio(repo: _Repo, n: int, i: Dict[str, Any]) -> str:
-    return os.path.join(os.path.dirname(repo.caminho(i["p"])), ".jornada-%d.tmp" % n)
+def _tirar_chegada(repo: _Repo, d: Dict[str, Any], n: int, i: Dict[str, Any], velha: Dict[str, Any], nova: Dict[str, Any], cortado: bool) -> bool:
+    """Tira do lugar o que veio do curso. False: o que esta ali e do aluno, e ficou.
 
-
-def _do_curso(repo: _Repo, d: Dict[str, Any], p: str, agora: Dict[str, str], velha: Dict[str, Any], nova: Dict[str, Any]) -> bool:
-    """O que esta no disco e do curso (versao velha ou nova, inteira ou cortada no meio pelo git)?
-
-    O que nao for e trabalho do aluno, e nunca se escreve por cima dele.
+    Confere antes e de novo depois de tirar, porque alguem pode ter salvado entre uma coisa e outra. Com cortado, vale
+    tambem o arquivo que o git deixou pela metade; esse nao da para distinguir de um que o aluno encurtou, e o _limpar decide.
     """
-    if agora["t"] not in ("arquivo", "link"):
+    def julgar(caminho: str) -> str:
+        # sem nada antes, so a versao nova chegou aqui; a velha, se estiver, foi o aluno que trouxe de volta
+        if any(_igual_ao_curso(repo, c, a.get(i["p"]), i["p"], caminho) for c, a in ((d["novo"], nova), (d["velho"], velha if i["antes"] else {}))):
+            return "curso"
+        if i["antes"] and _retrato(caminho) == i["antes"]:
+            return "igual"
+        tem = _tipo_e_bytes(caminho) if cortado and i["p"] in nova else None
+        if tem and tem[0] == "arquivo" and (not tem[1] or repo.ler("cat-file", "--filters", d["novo"] + ":" + i["p"]).startswith(tem[1])):
+            return "cortado"
+        return ""
+
+    lugar, vez = repo.caminho(i["p"]), 1
+    if not julgar(lugar):
         return False
-    caminho = repo.caminho(p)
-    if agora["t"] == "link":
-        tem = os.fsencode(os.readlink(caminho))
-    else:
-        with open(caminho, "rb") as f:
-            tem = f.read()
-    for commit, arvore in ((d["novo"], nova), (d["velho"], velha)):
-        if p not in arvore or (agora["t"] == "link" and arvore[p][0] != _LINK):
-            continue
-        texto = repo.ler("cat-file", "blob", arvore[p][1])
-        if agora["t"] == "link":
-            if texto == tem:
-                return True
-            continue
-        no_disco = texto if arvore[p][0] == _LINK else repo.ler("cat-file", "--filters", commit + ":" + p)
-        if no_disco.startswith(tem) or _sem_cr(texto).startswith(_sem_cr(tem)):
-            return True
-    return False
-
-
-def _sem_cr(b: bytes) -> bytes:
-    return b.replace(b"\r\n", b"\n").rstrip(b"\r")
+    while os.path.lexists(repo.guardado(n) + ".s%d" % vez):
+        vez += 1
+    fora = repo.guardado(n) + ".s%d" % vez
+    _teimar(os.rename, lugar, fora)
+    _etapa("tirado")
+    o_que = julgar(fora)
+    if not o_que:
+        try:
+            _por(fora, lugar)
+        except FileExistsError:
+            pass  # salvaram de novo: os dois ficam, este vai para a pasta das copias
+        return False
+    if o_que == "curso":
+        _apagar(fora)  # ja: com o disco cheio, desfazer precisa deste espaco
+    return True
 
 
 # ------------------------------------------------------------------- desfazer
-def _desfazer(repo: _Repo, d: Dict[str, Any]) -> bool:
-    """Volta arquivos, indice e HEAD ao que eram. Pode rodar de novo se parar no meio.
+def _desfazer(repo: _Repo, d: Dict[str, Any], morte: bool) -> Tuple[List[str], bool]:
+    """Volta arquivos, indice e HEAD ao que eram. Pode rodar de novo se parar no meio. No arquivo do aluno, nao toca.
 
-    Devolve True se algum arquivo tinha trabalho mais novo do aluno e por isso ficou como esta.
+    Devolve o que mudou com a atualizacao no meio e por isso ficou como esta, e se a pasta ja esta em outra versao (o
+    aluno fez um commit ou trocou de ramo): ai o que ha nela e dele, e so volta o que falta.
     """
+    ficou: List[str] = []
     if d["fase"] == "copiando":
-        _descartar_copia(repo, d)
-        _fechar_diario(repo)
-        return False
-    _tirar_travas_velhas(repo)
+        return ficou, False
+    if morte or d.get("git_morreu"):
+        _tirar_travas_velhas(repo)
+    cabeca = repo.commit("HEAD")
+    chegou = [c for c in (d["novo"], d["passo"]) if c]
+    seguiu = cabeca not in [d["velho"]] + chegou or repo.ramo() != d["ramo"]
     velha, nova = repo.arvore(d["velho"]), repo.arvore(d["novo"])
-    ficou, erros = False, []
-    voltar = []
-    for n, i in enumerate(d["itens"]):  # primeiro sai o que chegou: libera disco e abre lugar
+    atual = repo.arvore(cabeca) if seguiu and cabeca else {}
+    erros: List[Exception] = []
+    for n, i in enumerate(d["itens"] if not seguiu else []):  # primeiro sai o que chegou: libera disco e abre lugar
         try:
-            _apagar(_provisorio(repo, n, i))
-            agora = _retrato(repo.caminho(i["p"]))
-            if agora == i["antes"] or (agora and agora["t"] == "pasta" and not i["antes"]):
+            agora = _no_lugar(repo, i)
+            if i["meu"] or not agora or agora["t"] == "pasta" or _mesmo(repo.guardado(n), repo.caminho(i["p"])):
                 continue
-            if agora and agora["t"] == "pasta":
-                voltar.append((n, i))
-                continue
-            if agora and not _do_curso(repo, d, i["p"], agora, velha, nova):
-                ficou = True
-                continue
-            if i["antes"]:
-                voltar.append((n, i))
-            else:
-                _etapa("desfazer")
-                _apagar(repo.caminho(i["p"]))
+            if i["antes"] and not os.path.lexists(repo.guardado(n)):
+                continue  # nao foi trocado, ou ja voltou
+            _etapa("desfazer")
+            if agora["t"] == "barrado" or not _tirar_chegada(repo, d, n, i, velha, nova, cabeca == d["velho"]):
+                ficou.append(i["p"])
         except (OSError, _Falha) as e:
             erros.append(e)
-    _tirar_pastas_vazias([repo.caminho(p) for p in d["pastas_novas"]])
-    for n, i in voltar:
+    if not seguiu:
+        _tirar_pastas_vazias([repo.caminho(p) for p in d["pastas_novas"]])
+    for n, i in enumerate(d["itens"]):
         try:
-            _etapa("desfazer")
-            os.makedirs(os.path.dirname(repo.caminho(i["p"])), exist_ok=True)
-            _mover_de_volta(repo, d, n, i)
+            if not i["antes"] or (seguiu and atual.get(i["p"]) != velha.get(i["p"])):
+                continue
+            guardado, lugar = repo.guardado(n), repo.caminho(i["p"])
+            if not i["meu"] and os.path.lexists(guardado) and _no_lugar(repo, i) is None:
+                _etapa("desfazer")
+                os.makedirs(os.path.dirname(lugar), exist_ok=True)
+                try:
+                    _por(guardado, lugar)
+                except FileExistsError:
+                    pass  # apareceu algo ali agora mesmo: e do aluno
+            if _no_lugar(repo, i) != i["antes"]:
+                ficou.append(i["p"])
         except (OSError, _Falha) as e:
             erros.append(e)
     if erros:
         raise erros[0]
     _etapa("desfazer_git")
-    cabeca = repo.commit("HEAD")
-    if cabeca in (d["velho"], d["novo"]):  # outro commit: o aluno seguiu a vida depois; o git fica como ele deixou
-        if cabeca == d["novo"]:
-            repo.ler("update-ref", "-m", "jornada: atualizacao desfeita", "HEAD", d["velho"], d["novo"])
+    if not seguiu:
+        if cabeca in chegou:
+            repo.ler("update-ref", "-m", "jornada: atualizacao desfeita", "HEAD", d["velho"], str(cabeca))
         _etapa("desfazer_indice")
         _voltar_indice(repo, d, velha, nova)
     _etapa("desfeito")
-    return ficou
+    return sorted(set(ficou)), seguiu
 
 
 def _voltar_indice(repo: _Repo, d: Dict[str, Any], velha: Dict[str, Any], nova: Dict[str, Any]) -> None:
@@ -568,6 +817,10 @@ def _voltar_indice(repo: _Repo, d: Dict[str, Any], velha: Dict[str, Any], nova: 
         esta = repo.no_indice()
     except _Falha:
         esta = {}
+    if os.path.exists(repo.indice + ".lock"):
+        if era == esta:
+            return  # outro programa esta com o indice, e ele ja e o de antes
+        raise _Falha("outro programa está usando o git desta pasta")
     chegou = {i["p"] for i in d["itens"]}
     diferente = {p for p in set(era) | set(esta) if era.get(p) != esta.get(p)}
     nosso = {p for p in diferente if p in chegou and esta.get(p) in (None, velha.get(p), nova.get(p))}
@@ -578,22 +831,35 @@ def _voltar_indice(repo: _Repo, d: Dict[str, Any], velha: Dict[str, Any], nova: 
 
 
 def _tirar_travas_velhas(repo: _Repo) -> None:
-    """O git morto no meio deixa *.lock, e ai nenhum git roda mais. Antes do diario nao havia index.lock: este e nosso."""
-    inicio = os.stat(repo.diario).st_mtime
-    ramo = repo.rodar("symbolic-ref", "-q", "HEAD").stdout.decode("utf-8", "replace").strip()
+    """O nosso git, morto no meio, deixa *.lock, e ai nenhum git roda mais.
+
+    So se chama depois de uma morte: git que falha e termina tira a propria trava, e a que houver e de outro programa. A de
+    um programa vivo some ou muda logo; por isso so sai a que e daquela hora e fica parada.
+    """
+    inicio, ramo = os.stat(repo.diario).st_mtime, repo.ramo()
+    achadas = {}
     for trava in [os.path.join(repo.git, n + ".lock") for n in ("index", "HEAD", "ORIG_HEAD")] + \
                  ([os.path.join(repo.comum, *ramo.split("/")) + ".lock"] if ramo else []):
-        try:
-            if inicio - 2 <= os.stat(trava).st_mtime <= inicio + 600:
-                _apagar(trava)
-        except FileNotFoundError:
-            pass
-    if os.path.exists(repo.indice + ".lock"):
-        raise _Falha("outro programa está usando o git desta pasta")
+        st = _marca(trava)
+        if st and inicio - 2 <= st[1] <= inicio + 600:
+            achadas[trava] = st
+    if achadas:
+        time.sleep(2)
+    for trava, st in achadas.items():
+        if _marca(trava) == st:
+            _apagar(trava)
+
+
+def _marca(caminho: str) -> Optional[Tuple[int, float, int]]:
+    try:
+        st = os.stat(caminho)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    return st.st_ino, st.st_mtime, st.st_size
 
 
 def _descartar_copia(repo: _Repo, d: Dict[str, Any]) -> None:
-    """Tira a copia que ficou sem uso, arquivo por arquivo, so com o original inteiro no lugar."""
+    """Tira a copia que ficou sem uso, arquivo por arquivo, so se ela e o que esta no lugar forem iguais."""
     if not d["copia"]:
         return
     pastas = [d["copia"]]
@@ -602,7 +868,8 @@ def _descartar_copia(repo: _Repo, d: Dict[str, Any]) -> None:
             copia = os.path.join(d["copia"], *i["p"].split("/"))
             pastas += [os.path.join(d["copia"], *q.split("/")) for q in _pais(i["p"])]
             try:
-                if _retrato(repo.caminho(i["p"])) == i["antes"]:
+                _apagar(os.path.join(os.path.dirname(copia), _COPIANDO))
+                if _retrato(copia) == i["antes"] == _no_lugar(repo, i):
                     _apagar(copia)
             except OSError:
                 pass
@@ -611,31 +878,55 @@ def _descartar_copia(repo: _Repo, d: Dict[str, Any]) -> None:
 
 def _recuperar(repo: _Repo) -> Optional[Tuple[bool, str]]:
     """Com a trava na mao: desfaz a atualizacao que morreu no meio, se houver."""
+    acabou = os.path.exists(repo.fim)
     try:
-        with open(repo.diario, encoding="ascii") as f:
+        with open(repo.fim if acabou else repo.diario, encoding="ascii") as f:
             d = json.load(f)
     except FileNotFoundError:
         return None
     except (OSError, ValueError) as e:
         return False, PRESO % (_motivo(e), repo.area)
+    if acabou:  # morreu ao limpar
+        try:
+            return (True, TERMINOU % d["copia"]) if _limpar(repo, d) else None
+        except (OSError, _Falha) as e:
+            return False, FALHOU % _motivo(e)
     try:
-        if d["fase"] == "copiando":
-            _desfazer(repo, d)
-            return None  # morreu antes de mexer em qualquer coisa
-        ficou = _desfazer(repo, d)
-        _fechar_diario(repo)
+        if d["fase"] == "copiando":  # morreu antes de mexer em qualquer coisa
+            _descartar_copia(repo, d)
+            _fechar(repo, d)
+            return None
+        ficou, seguiu = _desfazer(repo, d, True)
+        tinha_copia = d["copia"]
+        resgatou = _fechar(repo, d)
     except (OSError, _Falha) as e:
-        return False, PRESO % (_motivo(e), d.get("copia") or repo.area)
-    if not d["copia"]:
-        return True, DESFIZ
-    return True, (DESFIZ_MUDOU if ficou else DESFIZ_COPIA) % d["copia"]
+        return False, _preso(d, e)
+    if seguiu:
+        frase = SEGUIU_COPIA % d["copia"] if d["copia"] else SEGUIU
+    elif ficou:
+        frase = DESFIZ_MUDOU_COPIA % d["copia"] if d["copia"] else DESFIZ_MUDOU
+    elif tinha_copia:
+        frase = DESFIZ_COPIA % tinha_copia
+    else:
+        frase = DESFIZ
+    if resgatou and d["copia"] not in frase:
+        frase = _com_sobra(frase, d["copia"])
+    return True, frase
+
+
+def _preso(d: Dict[str, Any], e: Exception) -> str:
+    return PRESO % (_motivo(e), d["copia"]) if d.get("copia") else PRESO_SEM_COPIA % _motivo(e)
+
+
+def _com_sobra(frase: str, copia: str) -> str:
+    return frase[:-1] + SOBRA % copia
 
 
 def recuperar(pasta: Path) -> Optional[Tuple[bool, str]]:
     """Desfaz uma atualizacao interrompida nesta pasta. None: nao havia; senao, (deu certo?, a frase para a tela)."""
     try:
         repo = _Repo(pasta)
-        if not os.path.exists(repo.diario) or not _travar(repo, 0):
+        if not (os.path.exists(repo.diario) or os.path.exists(repo.fim)) or not _travar(repo, 0):
             return None  # nada pendente, ou ha uma em andamento agora
     except (OSError, _Falha):
         return None
@@ -651,19 +942,24 @@ def _motivo(e: Exception) -> str:
         if e.errno in (errno.ENOSPC, errno.EDQUOT):
             return "faltou espaço no disco"
         if isinstance(e, PermissionError):
-            return "%s está aberto em outro programa ou sem permissão" % os.path.basename(str(e.filename or "um arquivo"))
+            nomes = [os.path.basename(str(x)) for x in (e.filename, e.filename2) if x]
+            nomes = [x for x in nomes if not re.match(r"\d+(\.s\d+)?$", x)] or ["um arquivo"]  # o guardado so tem numero
+            return "%s está aberto em outro programa ou sem permissão" % nomes[0]
         return "o computador respondeu: %s" % (e.strerror or e)
     return str(e)
 
 
-def _nomes(itens: List[Dict[str, Any]]) -> str:
-    nomes = [i["p"] for i in itens[:3]] + (["mais %d" % (len(itens) - 3)] if len(itens) > 3 else [])
+def _nomes(todos: List[str]) -> str:
+    nomes = todos[:3] + (["mais %d" % (len(todos) - 3)] if len(todos) > 3 else [])
     return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
 
 
 def _dizer(frase: str) -> None:
     try:
-        print("\n  " + frase, flush=True)
+        try:
+            print("\n  " + frase, flush=True)
+        except UnicodeEncodeError:  # nome de arquivo que esta janela nao sabe escrever
+            print("\n  " + frase.encode("ascii", "replace").decode("ascii"), flush=True)
     except (OSError, ValueError):
         pass  # a janela fechou: o trabalho nao para por isso
 
@@ -706,12 +1002,14 @@ def _atualizar(repo: _Repo, nome: str) -> int:
         if repo.ler("status", "--porcelain", "-z"):
             _dizer(SEM_REDE)
         return 1
+    if _ramo_sumiu(repo):
+        raise _NaoAtualiza(RAMO_SUMIU % repo.ramo().replace("refs/heads/", "", 1))
     velho, novo = repo.commit("HEAD"), repo.commit("@{u}")
     if not velho or not novo:
         raise _Falha("não achei a versão nova")
     base = repo.rodar("merge-base", velho, novo).stdout.decode("ascii").strip()
     if base != velho and base != novo:
-        raise _NaoAtualiza(COM_COMMIT)
+        raise _NaoAtualiza(_por_que_nao_avanca(repo, velho))
     conflito = any(modo == "conflito" for modo, _ in repo.no_indice().values())
     if base == novo or conflito or os.path.exists(os.path.join(repo.git, "MERGE_HEAD")):
         # nada novo, ou um merge do aluno no meio: o git so avisa, sem tocar em nada
@@ -725,37 +1023,73 @@ def _atualizar(repo: _Repo, nome: str) -> int:
         try:
             _guardar(repo, d, nome)
             _aplicar(repo, d, parar)
-            _fechar_diario(repo)
+            os.replace(repo.diario, repo.fim)  # atualizado: se nem isto der, desfaz
         except (OSError, _Falha) as e:
-            return _voltar_atras(repo, d, e)
+            codigo = _voltar_atras(repo, d, e)
+            return INTERROMPIDA if parar else codigo
+        resgatou = _fechar(repo, d)
     finally:
         for s, antigo in antigos:
             signal.signal(s, antigo)
     meus = [i for i in d["itens"] if i["meu"] and i["antes"]]
     if meus:
-        _dizer(ATUALIZADO % (_nomes(meus), d["copia"]))
+        salvou = any(_no_lugar(repo, i) != i["antes"] for i in meus)
+        _dizer((ATUALIZADO_MUDOU if salvou else ATUALIZADO) % (_nomes([i["p"] for i in meus]), d["copia"]))
+    elif resgatou:
+        _dizer(_com_sobra("Atualizado.", d["copia"]))
     return 0
+
+
+def _por_que_nao_avanca(repo: _Repo, velho: str) -> str:
+    """A pasta tem commits que o curso novo nao tem: sao do aluno, ou o curso e que trocou os dele?"""
+    remoto = repo.rodar("rev-parse", "--symbolic-full-name", "@{u}").stdout.decode("utf-8", "replace").strip()
+    r = repo.rodar("merge-base", "--fork-point", remoto, velho)  # olha tambem por onde o curso ja passou
+    if r.returncode != 0:
+        return COM_VERSOES  # o git nao lembra: vale a frase que e verdade nos dois casos
+    return REESCRITO if r.stdout.decode("ascii").strip() == velho else COM_COMMIT
+
+
+def _ramo_sumiu(repo: _Repo) -> bool:
+    """O fetch que acabou de rodar nao trouxe o ramo desta pasta. O git guarda a versao antiga dele e cala."""
+    try:
+        with open(os.path.join(repo.git, "FETCH_HEAD"), "rb") as f:
+            return all(b"\tnot-for-merge\t" in linha for linha in f)
+    except OSError:
+        return False
+
+
+def ramo_sumiu(pasta: Path) -> bool:
+    try:
+        return _ramo_sumiu(_Repo(pasta))
+    except (OSError, _Falha):
+        return False
 
 
 def _voltar_atras(repo: _Repo, d: Dict[str, Any], e: Exception) -> int:
     motivo = _motivo(e)
-    if not os.path.exists(repo.diario):
-        shutil.rmtree(repo.area, ignore_errors=True)
+    if not os.path.exists(repo.diario):  # nem o diario coube: nada foi tocado
+        try:
+            _limpar_area(repo)
+        except OSError:
+            pass
         if d["copia"]:
             _tirar_pastas_vazias([os.path.dirname(d["copia"])])
         _dizer(FALHOU % motivo)
         return 1
     try:
-        if _desfazer(repo, d):
-            _fechar_diario(repo)
-            _dizer(DESFIZ_MUDOU % d["copia"] if d["copia"] else FALHOU % motivo)
-            return 1
-        if d["fase"] != "copiando":
-            _descartar_copia(repo, d)
-            _fechar_diario(repo)
-        _dizer(FALHOU % motivo)
+        ficou, seguiu = _desfazer(repo, d, False)
+        _descartar_copia(repo, d)
+        _fechar(repo, d)
     except (OSError, _Falha) as e2:
-        _dizer(PRESO % (_motivo(e2), d["copia"] or repo.area))
+        _dizer(_preso(d, e2))
+        return 1
+    if seguiu:
+        frase = FALHOU_SEGUIU % motivo
+    elif isinstance(e, _Mudou):
+        frase = MUDOU % _nomes(sorted(set(ficou) | {e.p}))
+    else:
+        frase = FALHOU_MUDOU % (motivo, _nomes(ficou)) if ficou else FALHOU % motivo
+    _dizer(_com_sobra(frase, d["copia"]) if d["copia"] and os.path.lexists(d["copia"]) else frase)
     return 1
 
 

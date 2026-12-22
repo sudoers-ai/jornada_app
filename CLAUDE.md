@@ -128,12 +128,25 @@ HOME=$(mktemp -d) CI=true ALUNO_PATH="$SEM_DOCKER" bash tests/aluno_windows/alun
 O botão e o `jornada atualizar` chamam a mesma função, `atualizacao.atualizar`: o resultado e a saída do `git pull --ff-only`, mais isto:
 
 - Arquivo do aluno (mudado, com `git add` ou novo, até em caminho ignorado) que o curso novo também mexe: vai uma cópia conferida para
-  `JORNADA_HOME/copias_dos_seus_arquivos/<pasta>_<data>_<hora>/`, o curso avança e o arquivo do aluno volta por cima. Sem arquivo assim, não há cópia nem frase.
+  `JORNADA_HOME/copias_dos_seus_arquivos/<pasta>_<data>_<hora>/`, e o arquivo **não sai do lugar**. O git avança até um commit de passagem (o curso novo,
+  menos nesses caminhos) e nem olha para eles; depois o índice e o HEAD vão para o curso novo. Quem salva no meio salva no arquivo de verdade.
+  Sem arquivo assim, não há cópia, commit de passagem nem frase.
+- O que é do aluno se decide pelos **bytes**, não só pelo `git diff`: um filtro (nbstripout) ou um `assume-unchanged` faz o git calar sobre o que ele mudou.
+- O que era do curso ganha um segundo nome em `.git/jornada-atualizar/` (ou `.jornada-atualizar/` na pasta, se o `.git` mora noutro disco) antes de o git
+  trocar. **Nada é apagado nem coberto no lugar**: sai por troca de nome, e só então se confere. Um guardado só é apagado se for igual, byte a byte,
+  ao que está na pasta ou ao que o curso traz; na dúvida, vai para a pasta das cópias (`_limpar`, o único lugar que apaga guardados).
+- Um arquivo que era do curso mudou com a atualização no meio: não se tenta juntar. Desfaz, fica a versão mais nova, e a frase diz isso.
 - Falhou no meio: arquivos, índice e HEAD voltam ao que eram. Morreu no meio: `.git/jornada-atualizar/diario.json` fica, e a próxima execução
-  (o `novidades` do botão ou o terminal) desfaz antes de tudo. O que o aluno salvou depois da morte nunca é sobrescrito.
-- Não atualiza, e nada muda: pasta com commit que não é do curso, ou curso que precisa do lugar de um arquivo do aluno (arquivo onde ele tem pasta, e o contrário).
-- Arquivo que o aluno só apagou volta na versão nova, como no `git pull`; o que ele tirou com `git rm` continua fora.
+  (o `novidades` do botão ou o terminal) desfaz antes de tudo. O que o aluno salvou depois da morte nunca é sobrescrito; se ele fez um commit ou
+  trocou de ramo, o que há na pasta fica como está. Com `fim.json` no lugar do diário, só falta limpar.
+- Não atualiza, e nada muda: pasta com commit que o curso novo não tem (do aluno, ou porque o curso reescreveu o histórico), ramo apagado no GitHub,
+  ou curso que precisa do lugar de um arquivo do aluno (arquivo onde ele tem pasta, e o contrário; no Mac, nome que só muda maiúsculas).
+- Arquivo que o aluno só apagou volta na versão nova, como no `git pull` (o diálogo do botão o lista à parte, em `voltam`); o que ele tirou com
+  `git rm` continua fora.
+- `*.lock` do git só é removido depois de uma morte: numa falha viva, a trava é de outro programa.
 - Passo novo no `_aplicar` ou no `_desfazer` ganha um `_etapa("nome")`, e `tests/test_atualizar.py` falha e mata o processo em cada um.
+- Limite conhecido, igual ao do `git pull`: arquivo que ainda era igual ao do curso, salvo pela primeira vez (por troca de arquivo, como o Jupyter faz)
+  enquanto o git troca os arquivos, é coberto por ele. O já preenchido não corre esse risco.
 - Quem roda `git pull` direto no terminal não passa por aqui.
 
 ## Os vídeos do roteiro e a dica de apoio
