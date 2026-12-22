@@ -1088,9 +1088,15 @@ def emitir_maquina(disciplina: str, email: Optional[str] = None, dia: Optional[s
     return token_maquina(email, disciplina, quando.isoformat())
 
 
+# O piloto do Laboratorio Assistido: so os 4 cursos gratuitos mostram a ficha do exercicio n. 1 na sala
+# Certificados. O token_ficha, os leitores e a linha de comando aceitam qualquer disciplina.
+PILOTO_LABORATORIO = frozenset(("jornada_primeiros_passos", "jornada_sql_do_zero", "jornada_python_do_zero",
+                                "jornada_linux_do_zero"))
+
+
 def fichas(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """A ficha do exercicio numero 1 (CERT- versao 4) de cada disciplina em que a primeira etapa que conta ja
-    ficou certa, com o dia em que ficou. Nao pede o Cogno nem a disciplina instalada, e nao e certificado."""
+    """A ficha do exercicio numero 1 (CERT- versao 4) de cada curso do piloto em que a primeira etapa que conta
+    ja ficou certa, com o dia em que ficou. Nao pede o Cogno nem o curso instalado, e nao e certificado."""
     al = aluno()
     if not al:
         return []
@@ -1099,7 +1105,7 @@ def fichas(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
     for d in cat["disciplinas"]:
         primeira = next((str(e["e"]) for e in (d.get("avaliacao") or {}).get("etapas", []) if not e.get("extra")), None)
         certo = guardadas.get(d["id"], {}).get("etapas", {}).get(primeira, {}).get("certo_em")
-        if certo:
+        if certo and d["id"] in PILOTO_LABORATORIO:
             saida.append({"disciplina": d["id"], "titulo": d.get("titulo", d["id"]), "etapa": primeira, "dia": certo[:10],
                           "token": token_ficha(al["email"], d["id"], certo[:10])})
     return saida

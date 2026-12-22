@@ -4157,7 +4157,7 @@
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
         : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave ao Cogno: o certificado aparece aqui.'),
       !SITE && (r.fichas || []).length ? h('h3', { class: 'ev-h3' }, 'Fichas do exercício nº 1') : null,
-      !SITE && (r.fichas || []).length ? h('p', null, 'A primeira etapa certa de uma disciplina dá a ficha dela. Não é certificado de conclusão nem prova sozinha: quem confirma é o Cogno.') : null,
+      !SITE && (r.fichas || []).length ? h('p', null, 'Em Primeiros passos, SQL do zero, Python do zero e Linux do zero, a primeira etapa certa dá a ficha do curso. Não é certificado de conclusão nem prova sozinha: quem confirma é o Cogno.') : null,
       !SITE && (r.fichas || []).length ? h('ul', { class: 'cert-lista' }, r.fichas.map(cartaoFicha)) : null,
       caminho.length ? h('h3', { class: 'ev-h3' }, 'A caminho') : null,
       caminho.length ? h('ul', { class: 'cert-caminho' }, caminho.map((c) => h('li', null,

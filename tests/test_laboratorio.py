@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cogno_teste  # noqa: E402
 import disciplina_teste  # noqa: E402
-from jornada import caminhos, cli, trabalho  # noqa: E402
+from jornada import caminhos, cli, disciplinas, trabalho  # noqa: E402
 from test_trabalho import DIA, Ambiente  # noqa: E402
 
 ALUNO = "aluno.teste@jornada.invalid"
@@ -152,11 +152,15 @@ class Dupla(unittest.TestCase):
 
 
 class FichaDoExercicio(Ambiente):
+    def setUp(self):
+        super().setUp()
+        self.pp = disciplinas.buscar(self.cat, PP)   # um curso do piloto, que é quem dá ficha na sala
+
     def resumo(self):
         return trabalho.resumo(self.cat, lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada", DIA)
 
-    def conferir(self, e, certo=True):
-        trabalho.registrar_conferencia(self.d, self.raiz, e=e, certo=certo, agora=DIA)
+    def conferir(self, e, certo=True, d=None):
+        trabalho.registrar_conferencia(d or self.pp, self.raiz, e=e, certo=certo, agora=DIA)
 
     def test_a_ficha_sai_quando_a_etapa_1_fica_certa(self):
         self.assertEqual(self.resumo()["fichas"], [])
@@ -167,14 +171,26 @@ class FichaDoExercicio(Ambiente):
         self.conferir("1")   # sem código de abertura: a etapa certa já vale a ficha
         r = self.resumo()
         dia = DIA.date().isoformat()
-        self.assertEqual(r["fichas"], [{"disciplina": disciplina_teste.ID, "titulo": self.d["titulo"], "etapa": "1",
-                                        "dia": dia, "token": trabalho.token_ficha(ALUNO, disciplina_teste.ID, dia)}])
+        self.assertEqual(r["fichas"], [{"disciplina": PP, "titulo": self.pp["titulo"], "etapa": "1", "dia": dia,
+                                        "token": trabalho.token_ficha(ALUNO, PP, dia)}])
         self.assertEqual([c["estado"] for c in r["certificados"]], ["andamento"])   # a ficha não é certificado
         # a disciplina tirada da máquina continua com a ficha
         self.assertEqual(trabalho.resumo(self.cat, lambda i: self.raiz / "nada", DIA)["fichas"], r["fichas"])
 
+    def test_so_os_cursos_do_piloto_dao_ficha(self):
+        trabalho.cadastrar("Aluno de Teste", ALUNO)
+        fora = (self.d, disciplinas.buscar(self.cat, "jornada_dados"))
+        for d in fora:
+            self.conferir("1", d=d)
+        r = self.resumo()
+        self.assertEqual(r["fichas"], [])
+        self.assertEqual([c["disciplina"] for c in r["certificados"]], [d["id"] for d in fora])   # a sala como estava
+        for i in GRATUITOS:
+            self.conferir("1", d=disciplinas.buscar(self.cat, i))
+        self.assertEqual([f["disciplina"] for f in self.resumo()["fichas"]], list(GRATUITOS))
+
     def test_vale_a_primeira_etapa_que_conta(self):
-        self.d["avaliacao"]["etapas"][0]["extra"] = True
+        self.pp["avaliacao"]["etapas"][0]["extra"] = True
         trabalho.cadastrar("Aluno de Teste", ALUNO)
         self.conferir("1")
         self.assertEqual(self.resumo()["fichas"], [])
@@ -185,6 +201,7 @@ class FichaDoExercicio(Ambiente):
         from jornada import site
         trabalho.cadastrar("Aluno de Teste", ALUNO)
         self.conferir("1")
+        self.assertEqual(len(self.resumo()["fichas"]), 1)
         saida = Path(self._tmp.name) / "site"
         site.gerar(saida, Path(os.environ["JORNADA_HOME"]))
         r = json.loads((saida / "dados" / "trabalho.json").read_text(encoding="utf-8"))
