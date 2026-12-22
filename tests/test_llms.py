@@ -41,6 +41,19 @@ class ResumoParaIAs(unittest.TestCase):
         self.assertIn('<noscript>', html)
         self.assertIn('href="llms.txt"', html)
 
+    def test_mapa_do_site_e_robots(self):
+        xml = site._sitemap()
+        self.assertIn("<loc>https://sudoers-ai.github.io/</loc>", xml)
+        self.assertIn("<loc>https://sudoers-ai.github.io/llms.txt</loc>", xml)
+        fonte = Path(site.__file__).read_text(encoding="utf-8")
+        self.assertIn('Sitemap: " + llms.SITE + "sitemap.xml', fonte)
+
+    def test_convite_pergunte_a_sua_ia_no_site(self):
+        js = (Path(site.__file__).parent / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("Pergunte à sua IA", js)
+        self.assertIn("Acesse https://sudoers-ai.github.io e me explique o que é a Jornada de Dados da Liga Sudoers", js)
+        self.assertIn("sem me dar as respostas prontas", js)
+
 
 if __name__ == "__main__":
     unittest.main()

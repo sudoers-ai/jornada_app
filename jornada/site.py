@@ -327,6 +327,11 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
     saida.mkdir(parents=True)
     _pagina(saida, heroi)
     (saida / "llms.txt").write_text(llms.texto(cat), encoding="utf-8")
+    if not heroi:
+        # o mapa do site e o robots.txt, para as buscas (e as IAs que buscam nelas) acharem a pagina e o resumo; a pagina de um
+        # Heroi (fork) mora noutro endereco e nao leva, para nao apontar as buscas para o endereco errado
+        (saida / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: " + llms.SITE + "sitemap.xml\n", encoding="utf-8")
+        (saida / "sitemap.xml").write_text(_sitemap(), encoding="utf-8")
     dados = saida / "dados"
     # o capitulo 5 e A Linhagem ficam SEMPRE fechados no site publico, ligado o interruptor ou nao, tenha quem gera o titulo que
     # tiver: o site nao sabe quem e o visitante. O dados/linhagem.json nunca e gravado aqui.
@@ -385,6 +390,13 @@ def _gerar(saida: Path, fontes: Path, mestre: Dict[str, Any] = None, heroi: Dict
         proibidos.append(trabalho.codigo_heroi(al["email"]))   # o codigo do cadastro de mentira
     _conferir(saida, proibidos)
     return conta
+
+
+def _sitemap() -> str:
+    hoje = dt.date.today().isoformat()
+    urls = "".join(f"  <url><loc>{u}</loc><lastmod>{hoje}</lastmod></url>\n" for u in (llms.SITE, llms.SITE + "llms.txt"))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + urls + "</urlset>\n")
 
 
 def _conferir(saida: Path, proibidos: List[str]) -> None:
