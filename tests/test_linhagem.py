@@ -264,6 +264,8 @@ class Cartao(unittest.TestCase):
         tokens = como.split("## Os tokens de conhecimento e as insígnias")[1].split("### ")[0]
         self.assertIn("Não existe gabarito à disposição: as respostas ficam guardadas e não vêm com os cursos.", tokens)
         self.assertIn("nunca com a resposta pronta.", tokens)
+        self.assertIn("Travou? Cada curso tem uma parte para quando algo dá errado, o `make conferir` diz o que falta,", tokens)
+        self.assertNotIn("Se deu errado", como)
 
     def test_certificado_e_cartao_de_curso_usam_o_posto(self):
         self.assertNotIn("'Aspirante da Liga Sudoers", APP_JS)
