@@ -388,6 +388,8 @@ O `cenarios/README.md` de cada um explica o contrato em detalhe.
 }
 ```
 
+`disco_gb` menor que 1 aparece no cartão em MB (0.5 vira «~500 MB de disco»).
+
 `"repo": null` mostra "Em breve". Uma etapa pode ter `insignia` (o id de uma das `INSIGNIAS`): a insígnia
 acende quando a etapa é conferida. É assim que a etapa 1 de Primeiros passos, instalar a Jornada na própria
 máquina com os próprios comandos, dá a Base própria.

@@ -609,7 +609,7 @@
         acao: () => { const d = portoes.find((p, i) => !(doPortao[i] && doPortao[i].niveis[0].feitos >= doPortao[i].niveis[0].total)) || portoes[0];
           return itens.some((x) => x.id === d.id) ? irPara('Abrir ' + d.titulo + ' ▶', rotaTrabalho(d.id)) : h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Instalar ' + d.titulo + ' ▾'); } } : null,
       { t: 'Instalar a disciplina', s: 'as que dizem "com entrega"', ok: trabalho.length > 0,
-        diz: 'Na lista abaixo, instale a disciplina do seu módulo. As que contam tokens de conhecimento têm a etiqueta "com entrega".',
+        diz: 'Na lista abaixo, escolha uma disciplina e instale. As que contam tokens de conhecimento têm a etiqueta "com entrega".',
         acao: () => h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Ver as disciplinas ▾') },
       { t: 'Código do Cogno', s: 'peça no chat e cole', ok: !!comCodigo,
         diz: ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.'],
@@ -786,7 +786,7 @@
       etiquetaTokens(d),
       d.tempo && h('span', { class: 'etiqueta' }, d.tempo),
       d.ram_gb && h('span', { class: 'etiqueta' + (apertado ? ' alerta' : ''), title: apertado ? 'Sua máquina tem ' + livre + ' GB livres agora' : null }, '~' + d.ram_gb + ' GB de RAM'),
-      d.disco_gb && h('span', { class: 'etiqueta' }, '~' + d.disco_gb + ' GB de disco'),
+      d.disco_gb && h('span', { class: 'etiqueta' }, '~' + (d.disco_gb < 1 ? d.disco_gb * 1000 + ' MB' : gb(d.disco_gb)) + ' de disco'),
       d.docker === false && h('span', { class: 'etiqueta' }, 'sem Docker'),
       ehAluno() && comEntrega(d) && h('span', { class: 'etiqueta' }, 'com entrega'),
       trilhaCheia(d.id) && h('span', { class: 'etiqueta trilha-cheia' }, '🏁 trilha 100%'),
@@ -3363,7 +3363,7 @@
         h('span', { class: 'titulo-item' }, x.titulo, h('span', { class: 'sub-item' }, x.niveis.filter((n) => n.moedas || n.a_confirmar).map((n) => n.nome + ' ' + fmt(n.moedas) + (n.a_confirmar ? ' (+' + fmt(n.a_confirmar) + ' a confirmar)' : '')).join(' · ') || 'nada ainda')),
         h('span', { class: 'valor' }, moeda(x.saldo)),
         h('span', { class: 'acoes-item' }, h('a', { class: 'botao-2', href: rotaTrabalho(x.id), style: 'text-decoration:none' }, 'Meu trabalho')))), liga)
-        : h('p', { class: 'vazio-nivel' }, 'Instale a disciplina do seu módulo para começar.'),
+        : h('p', { class: 'vazio-nivel' }, 'Instale uma disciplina para começar.'),
       (r.em_breve_mestre && r.em_breve_mestre.length) ? h('section', { class: 'em-breve-mestre' },
         h('h2', null, 'Cursos em construção'),
         h('p', { class: 'em-breve-mestre-nota' }, 'Contados como concluídos pelo Mestre. Ainda não estão no ar.'),
@@ -3401,7 +3401,7 @@
         h('p', null, 'Assista ao episódio 00, se quiser, e siga: em um minuto, este tutorial mostra como a sua jornada funciona.')]],
       ['Cada disciplina é uma missão', () => [
         caixas(['Escolha', 'na tela inicial'], ['Instalar', 'baixa para a sua máquina', true], ['Abrir', 'e começar']),
-        h('p', null, 'Na tela inicial, escolha a disciplina e clique em ', h('b', null, 'Instalar'), '. Ela é um repositório git que roda na sua máquina, com Docker. Depois é só clicar em ', h('b', null, 'Abrir'), '.')]],
+        h('p', null, 'Na tela inicial, escolha a disciplina e clique em ', h('b', null, 'Instalar'), '. Ela é um repositório git que roda na sua máquina; a maioria usa Docker. Depois é só clicar em ', h('b', null, 'Abrir'), '.')]],
       ['O roteiro e o terminal, lado a lado', () => [
         h('div', { class: 'esquema tela-esquema' }, h('div', null, h('b', null, 'Roteiro'), h('small', null, 'o que fazer, passo a passo')),
           h('div', { class: 'destaque' }, h('b', null, 'Bancada'), h('small', null, 'vídeo · Comandos · terminal'))),
@@ -4440,7 +4440,7 @@
       ehAluno() ? creditosDaLiga() : null,
       h('div', { class: 'proximo' },
         h('div', { class: 'cresce' }, h('span', { class: 'rotulo-proximo' }, 'Pronto para começar?'),
-          h('p', null, ehAluno() ? 'Abra a disciplina do seu módulo e vá em Meu trabalho.' : 'Escolha uma disciplina. Se você é da Liga Sudoers (Os escolhidos), entre para entregar o trabalho pelo app.')),
+          h('p', null, ehAluno() ? 'Abra a sua disciplina e vá em Meu trabalho.' : 'Escolha uma disciplina. Se você é da Liga Sudoers (Os escolhidos), entre para entregar o trabalho pelo app.')),
         ehAluno() ? h('a', { class: 'botao', href: '#/', style: 'text-decoration:none' }, 'Escolher a disciplina ▶')
           : h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => { location.hash = '#/'; }) }, 'Entrar na Liga (Os escolhidos) ▶')));
   }
