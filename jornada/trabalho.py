@@ -1074,12 +1074,14 @@ def ler_dupla(texto: Any) -> Dict[str, Any]:
             "dia": (CERT_EPOCA + dt.timedelta(days=lido["dia"])).isoformat()}
 
 
-def emitir_maquina(disciplina: str, email: Optional[str] = None, dia: Optional[str] = None) -> str:
-    """O CERT- versao 3 desta maquina, para a linha de comando: com o e-mail do cadastro dela (ou o informado) e
-    o dia de hoje (ou o informado, que no selo DUPLA- tem de ser o do certificado do aluno)."""
-    email = normalizar_email(email or (aluno() or {}).get("email"))
+def emitir_maquina(disciplina: str, email: Optional[str], dia: Optional[str] = None) -> str:
+    """O CERT- versao 3 de uma maquina, para a linha de comando: com o e-mail dela, sempre informado (o do cadastro
+    desta Jornada e o do aluno, e nunca vale aqui), e o dia de hoje (ou o informado, que no selo DUPLA- tem de ser
+    o do certificado do aluno)."""
+    email = normalizar_email(email)
     if not email:
-        raise Recusa("Falta o e-mail da máquina: faça o cadastro nesta Jornada ou use --email.")
+        raise Recusa("Falta o e-mail da máquina: use --email. O e-mail do cadastro desta Jornada é o do aluno, "
+                     "e o certificado sairia no nome dele.")
     if not _EMAIL.match(email) or len(email) > 120:
         raise Recusa("Este e-mail não parece completo. Exemplo: maquina@email.com")
     try:

@@ -9,7 +9,7 @@
   jornada doutor          confere git, make e Docker
 
 Laboratório assistido (para a máquina, a IA que roda comandos; só imprime o código):
-  jornada certificado maquina ID [--dia AAAA-MM-DD] [--email E]   o CERT- da máquina na disciplina
+  jornada certificado maquina ID --email E [--dia AAAA-MM-DD]     o CERT- da máquina na disciplina
   jornada certificado dupla CERT_ALUNO CERT_MAQUINA               o selo DUPLA- do par
   jornada certificado ler CODIGO                                  lê um CERT- ou DUPLA- (JSON)
 """
@@ -67,7 +67,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     maq = acoes.add_parser("maquina", help="o certificado desta máquina numa disciplina (CERT-)")
     maq.add_argument("disciplina", metavar="ID")
     maq.add_argument("--dia", help="AAAA-MM-DD, o mesmo do certificado do aluno (padrão: hoje)")
-    maq.add_argument("--email", help="o e-mail da máquina (padrão: o do cadastro desta Jornada)")
+    maq.add_argument("--email", help="obrigatório: o e-mail da máquina, nunca o do aluno")
     dupla = acoes.add_parser("dupla", help="o selo do certificado do aluno com o da máquina (DUPLA-)")
     dupla.add_argument("cert_aluno", metavar="CERT_ALUNO")
     dupla.add_argument("cert_maquina", metavar="CERT_MAQUINA")

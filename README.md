@@ -116,7 +116,7 @@ jornada atualizar
 jornada agora        # o que está no ar
 jornada parar        # para tudo da Jornada (mantém os dados)
 jornada doutor
-jornada certificado maquina ID                 # laboratório assistido: o CERT- da máquina na disciplina
+jornada certificado maquina ID --email E       # laboratório assistido: o CERT- da máquina na disciplina
 jornada certificado dupla CERT_ALUNO CERT_MAQUINA   # o selo DUPLA- do par
 jornada certificado ler CODIGO                 # lê um CERT- ou DUPLA-, sem gravar nada
 ```
@@ -171,8 +171,9 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   disciplina naquele dia. O **selo da dupla** (`DUPLA-`) junta o certificado do aluno (título, ficha ou
   disciplina) ao da máquina: dois heróis diferentes, o mesmo dia e, na ficha e na disciplina, a mesma disciplina.
   O selo guarda qual dos três certificados do aluno entrou, então cada um dá um selo diferente.
-  A máquina emite os dela pela linha de comando (`jornada certificado …`), com o e-mail do cadastro dela ou
-  `--email`, e o dia de hoje ou `--dia`.
+  A máquina emite os dela pela linha de comando (`jornada certificado …`), com o e-mail dela em `--email`
+  (obrigatório: na máquina do aluno, o cadastro é o dele, e o certificado sairia no nome dele) e o dia de hoje
+  ou `--dia`.
 * nenhum `CERT-` nem `DUPLA-` é prova sozinho: o app é público e não há segredo, então qualquer um calcula um.
   Os dígitos de conferência só pegam erro de digitação. Quem confirma é o Cogno, pelo registro dele.
 * o título de **Mestre dos Dados**, que só o Cogno entrega (quando o coordenador confirma as insígnias dos

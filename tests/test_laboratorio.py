@@ -217,15 +217,23 @@ class LinhaDeComando(Ambiente):
         return codigo, saida.getvalue().strip(), erro.getvalue().strip()
 
     def test_a_maquina_emite_o_certificado_e_o_selo(self):
-        trabalho.cadastrar("Máquina de Teste", MAQUINA)
         maquina = trabalho.token_maquina(MAQUINA, disciplina_teste.ID, QUANDO)
-        self.assertEqual(self.rodar("maquina", disciplina_teste.ID, "--dia", QUANDO), (0, maquina, ""))
+        self.assertEqual(self.rodar("maquina", disciplina_teste.ID, "--email", MAQUINA, "--dia", QUANDO), (0, maquina, ""))
         antes = dt.date.today().isoformat()
-        codigo, tok, _ = self.rodar("maquina", disciplina_teste.ID)
+        codigo, tok, _ = self.rodar("maquina", disciplina_teste.ID, "--email", MAQUINA)
         self.assertEqual(codigo, 0)
         self.assertIn(trabalho.ler_certificado(tok)["dia"], (antes, dt.date.today().isoformat()))
         aluno = trabalho.token_ficha(ALUNO, disciplina_teste.ID, QUANDO)
         self.assertEqual(self.rodar("dupla", aluno, maquina), (0, trabalho.token_dupla(aluno, maquina), ""))
+
+    def test_sem_email_o_certificado_nao_sai_no_nome_do_cadastro(self):
+        trabalho.cadastrar("Aluno de Teste", ALUNO)   # na máquina do aluno, o cadastro é o dele
+        for extra in ((), ("--email", ""), ("--email", "  ")):
+            with self.subTest(extra):
+                codigo, saida, erro = self.rodar("maquina", disciplina_teste.ID, "--dia", QUANDO, *extra)
+                self.assertEqual((codigo, saida), (1, ""))
+                self.assertEqual(erro, "jornada: Falta o e-mail da máquina: use --email. O e-mail do cadastro desta "
+                                       "Jornada é o do aluno, e o certificado sairia no nome dele.")
 
     def test_com_o_email_na_linha_nao_precisa_de_cadastro(self):
         self.assertEqual(self.rodar("maquina", disciplina_teste.ID, "--dia", QUANDO, "--email", " " + MAQUINA.upper()),
@@ -233,7 +241,7 @@ class LinhaDeComando(Ambiente):
         self.assertFalse((caminhos.config() / "trabalho.json").exists())
 
     def test_recusas_vao_para_o_erro_e_saem_com_1(self):
-        for args, pedaco in ((("maquina", disciplina_teste.ID), "cadastro"),
+        for args, pedaco in ((("maquina", disciplina_teste.ID), "--email"),
                              (("maquina", "nao_existe", "--email", MAQUINA), "disciplina desconhecida"),
                              (("maquina", disciplina_teste.ID, "--email", "sem-arroba"), "e-mail"),
                              (("maquina", disciplina_teste.ID, "--email", MAQUINA, "--dia", "03/05/2027"), "AAAA-MM-DD"),
