@@ -1,0 +1,155 @@
+"""Laboratório assistido: o CERT- da máquina (versão 3), a ficha do exercício nº 1 (versão 4) e o selo DUPLA-.
+
+Os e-mails são inventados. Cada código do app é refeito e relido pelo Cogno de teste, que não usa o código do app.
+"""
+import contextlib
+import datetime as dt
+import io
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import cogno_teste  # noqa: E402
+import disciplina_teste  # noqa: E402
+from jornada import caminhos, cli, trabalho  # noqa: E402
+from test_trabalho import DIA, Ambiente  # noqa: E402
+
+ALUNO = "aluno.teste@jornada.invalid"
+MAQUINA = "maquina.teste@jornada.invalid"
+OUTRO = "outro.aluno@jornada.invalid"
+QUANDO = "2027-05-03"
+GRATUITOS = ("jornada_primeiros_passos", "jornada_sql_do_zero", "jornada_python_do_zero", "jornada_linux_do_zero")
+PP = GRATUITOS[0]
+
+
+def trocas(codigo):
+    """O código com cada letra do corpo trocada, uma de cada vez."""
+    inicio = codigo.index("-") + 1
+    for i in range(inicio, len(codigo)):
+        if codigo[i] != "-":
+            yield codigo[:i] + ("A" if codigo[i] != "A" else "B") + codigo[i + 1:]
+
+
+class MaquinaEFicha(unittest.TestCase):
+    def test_ida_e_volta(self):
+        for tipo, fazer, cogno in (("maquina", trabalho.token_maquina, cogno_teste.certificado_maquina),
+                                   ("ficha", trabalho.token_ficha, cogno_teste.certificado_ficha)):
+            for d in GRATUITOS:
+                with self.subTest((tipo, d)):
+                    tok = fazer(ALUNO, d, QUANDO)
+                    self.assertEqual(tok, cogno(ALUNO, d, QUANDO))
+                    self.assertRegex(tok, r"^CERT-[0-9A-Z]{6}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}$")
+                    heroi = trabalho.codigo_heroi(ALUNO)
+                    lido = {"tipo": tipo, "heroi": heroi, "disciplina": trabalho.codigo_disciplina(d), "dia": QUANDO}
+                    self.assertEqual(trabalho.ler_certificado(tok), lido)
+                    self.assertEqual(trabalho.ler_certificado(" " + tok.lower().replace("-", " ")), lido)
+                    self.assertEqual(cogno_teste.ler_certificado(tok, GRATUITOS),
+                                     {"tipo": tipo, "heroi": heroi, "disciplina": d, "dia": QUANDO})
+
+    def test_cada_versao_e_um_codigo_diferente(self):
+        toks = {trabalho.token_certificado(ALUNO, PP, QUANDO), trabalho.token_maquina(ALUNO, PP, QUANDO),
+                trabalho.token_ficha(ALUNO, PP, QUANDO)}
+        self.assertEqual(len(toks), 3)
+
+    def test_uma_letra_trocada_nao_confere(self):
+        for tok in (trabalho.token_maquina(MAQUINA, PP, QUANDO), trabalho.token_ficha(ALUNO, PP, QUANDO)):
+            for trocado in trocas(tok):
+                with self.subTest(trocado):
+                    with self.assertRaises(trabalho.Recusa):
+                        trabalho.ler_certificado(trocado)
+                    with self.assertRaises(ValueError):
+                        cogno_teste.ler_certificado(trocado)
+
+    def test_versoes_5_a_7_sao_de_um_app_mais_novo(self):
+        for v in (5, 6, 7):
+            tok = trabalho._token_cert(ALUNO, v, trabalho.codigo_disciplina(PP), QUANDO)
+            with self.subTest(v):
+                with self.assertRaises(trabalho.Recusa) as e:
+                    trabalho.ler_certificado(tok)
+                self.assertEqual(e.exception.mensagem,
+                                 "Este token é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
+                with self.assertRaises(ValueError):
+                    cogno_teste.ler_certificado(tok)
+
+
+class Dupla(unittest.TestCase):
+    def setUp(self):
+        self.maquina = trabalho.token_maquina(MAQUINA, PP, QUANDO)
+        self.alunos = {"titulo": trabalho.token_aluno(ALUNO, 0, 0, QUANDO),
+                       "ficha": trabalho.token_ficha(ALUNO, PP, QUANDO),
+                       "disciplina": trabalho.token_certificado(ALUNO, PP, QUANDO)}
+
+    def test_ida_e_volta(self):
+        lido = {"aluno": trabalho.codigo_heroi(ALUNO), "maquina": trabalho.codigo_heroi(MAQUINA),
+                "disciplina": trabalho.codigo_disciplina(PP), "dia": QUANDO}
+        for tipo, aluno in self.alunos.items():
+            with self.subTest(tipo):
+                selo = trabalho.token_dupla(aluno, self.maquina)
+                self.assertRegex(selo, r"^DUPLA-[0-9A-HJKMNP-TV-Z]{24}$")
+                self.assertEqual(selo, cogno_teste.selo_dupla(aluno, self.maquina))
+                self.assertEqual(trabalho.ler_dupla(selo), lido)
+                corpo = selo[6:].lower().replace("0", "o").replace("1", "l")
+                self.assertEqual(trabalho.ler_dupla(" dupla - " + corpo), lido)
+                self.assertEqual(cogno_teste.ler_dupla(selo, GRATUITOS), dict(lido, disciplina=PP))
+
+    def test_o_mesmo_par_do_prototipo_da_o_mesmo_selo(self):
+        selo = trabalho.token_dupla("CERT-MB3ZZ9-8000-02RC-Z0M", "CERT-7JHB8B-E7XJ-G2R9-Z5C")
+        self.assertEqual(selo, "DUPLA-38P7ZYJF52PGQ3YS805GGWGG")
+
+    def test_uma_letra_trocada_nao_confere(self):
+        for trocado in trocas(trabalho.token_dupla(self.alunos["ficha"], self.maquina)):
+            with self.subTest(trocado):
+                with self.assertRaises(trabalho.Recusa):
+                    trabalho.ler_dupla(trocado)
+                with self.assertRaises(ValueError):
+                    cogno_teste.ler_dupla(trocado)
+
+    def recusa(self, aluno, maquina, pedaco):
+        with self.assertRaises(trabalho.Recusa) as e:
+            trabalho.token_dupla(aluno, maquina)
+        self.assertIn(pedaco, e.exception.mensagem)
+
+    def test_so_sai_de_um_par_coerente(self):
+        v2 = self.alunos["titulo"]
+        self.recusa(v2, trabalho.token_maquina(ALUNO, PP, QUANDO), "mesmo herói")
+        self.recusa(v2, trabalho.token_maquina(MAQUINA, PP, "2027-05-04"), "dias diferentes")
+        outra = trabalho.token_maquina(MAQUINA, GRATUITOS[1], QUANDO)
+        self.recusa(self.alunos["ficha"], outra, "disciplinas diferentes")
+        self.recusa(self.alunos["disciplina"], outra, "disciplinas diferentes")
+        self.recusa(trabalho.token_certificado(ALUNO, trabalho.MESTRE_ID, QUANDO), self.maquina, "disciplinas diferentes")
+        self.recusa(v2, self.alunos["ficha"], "não é um certificado de máquina")
+        self.recusa(self.maquina, v2, "não é um certificado de máquina")
+        self.recusa(self.maquina, trabalho.token_maquina(OUTRO, PP, QUANDO), "começa pelo do aluno")
+        self.recusa("CERT-nada", self.maquina, "Isso não parece um token de certificado")
+        self.recusa(trocas(v2).__next__(), self.maquina, "não confere")
+
+    def test_selo_de_um_app_mais_novo(self):
+        campos = [1, trabalho._de_b32(trabalho.codigo_heroi(ALUNO)[5:], 30),
+                  trabalho._de_b32(trabalho.codigo_heroi(MAQUINA)[5:], 30), trabalho.codigo_disciplina(PP), 0, 500]
+        tamanhos = (4, 30, 30, 20, 3, 14)
+        for nome, i, valor in (("versao", 0, 2), ("reservado", 4, 1)):
+            trocados = list(campos)
+            trocados[i] = valor
+            selo = cogno_teste._codigo("DUPLA", list(zip(trocados, tamanhos)))
+            with self.subTest(nome):
+                with self.assertRaises(trabalho.Recusa) as e:
+                    trabalho.ler_dupla(selo)
+                self.assertIn("versão mais nova", e.exception.mensagem)
+                with self.assertRaises(ValueError):
+                    cogno_teste.ler_dupla(selo)
+
+    def test_nao_e_selo(self):
+        for texto in ("", "DUPLA-123", self.maquina, "DUPLA-" + "U" * 24):
+            with self.subTest(texto):
+                with self.assertRaises(trabalho.Recusa) as e:
+                    trabalho.ler_dupla(texto)
+                self.assertIn("não parece um selo de dupla", e.exception.mensagem)
+
+
+if __name__ == "__main__":
+    unittest.main()

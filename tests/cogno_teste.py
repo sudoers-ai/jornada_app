@@ -11,7 +11,7 @@ Também serve para experimentar o app antes de o Cogno existir:
     python3 tests/cogno_teste.py credito --email ana@email.com --disciplina jornada_primeiros_passos --nivel junior --classe pergunta --valor 20
     python3 tests/cogno_teste.py credito --email ana@email.com --nivel iniciante --classe extra --valor 15   # da Liga
     python3 tests/cogno_teste.py ler "LIGA2-..."
-    python3 tests/cogno_teste.py certificado "CERT-..." --disciplina jornada_primeiros_passos
+    python3 tests/cogno_teste.py certificado "CERT-..." --disciplina jornada_primeiros_passos   # ou "DUPLA-..."
 """
 import argparse
 import datetime as dt
@@ -94,9 +94,24 @@ def certificado_titulo(email, titulo, faixa, dia):
     """O CERT- versao 2: o certificado de aluno (titulo 0, Recruta, que sai do cadastro no site da Jornada) ou um
     titulo da Liga, que so o Cogno sobe. faixa: a faixa de idade do cadastro, de 0 (nao informada) a 7."""
     assert 0 <= titulo < len(TITULOS) and 0 <= faixa < 8, (titulo, faixa)
+    # o campo de 20 bits: titulo(5) | faixa(3) | reservado(12, zero)
+    return _certificado(email, 2, (titulo << 15) | (faixa << 12), dia)
+
+
+def certificado_maquina(email, disciplina, dia):
+    """O CERT- versao 3: a maquina que acompanhou uma disciplina (laboratorio assistido)."""
+    return _certificado(email, 3, disciplina_id(disciplina), dia)
+
+
+def certificado_ficha(email, disciplina, dia):
+    """O CERT- versao 4: a ficha do exercicio numero 1 de uma disciplina."""
+    return _certificado(email, 4, disciplina_id(disciplina), dia)
+
+
+def _certificado(email, versao, campo, dia):
     heroi = email_id(email)
-    # versao(3) | titulo(5) | faixa(3) | reservado(12, zero) | dia(14)
-    resto = (2 << 34) | (titulo << 29) | (faixa << 26) | (dt.date.fromisoformat(dia) - EPOCA).days
+    # versao(3) | campo(20) | dia(14)
+    resto = (versao << 34) | (campo << 14) | (dt.date.fromisoformat(dia) - EPOCA).days
     total = ((resto << 16) | _crc("CERT", (heroi << 37) | resto, 67)) << 2
     corpo = "".join(ALFABETO[(total >> 5 * (10 - i)) & 31] for i in range(11))
     return "CERT-%s-%s-%s-%s" % (_b32(heroi, 30), corpo[:4], corpo[4:8], corpo[8:])
@@ -104,7 +119,9 @@ def certificado_titulo(email, titulo, faixa, dia):
 
 def ler_certificado(token, disciplinas=()):
     """O token do certificado: o codigo de heroi, a disciplina (o id, se estiver na lista) e o dia em que
-    a trilha fechou; na versao 2, o titulo e a faixa de idade. Levanta ValueError se estiver cortado ou trocado."""
+    a trilha fechou; na versao 2, o titulo e a faixa de idade; nas versoes 3 (maquina) e 4 (ficha), o tipo e a
+    disciplina. Levanta ValueError se estiver cortado ou trocado. Nao ha segredo: o token e uma ficha de
+    reivindicacao, e quem prova e o registro do Cogno."""
     t = re.sub(r"[\s-]", "", token).upper()
     if not t.startswith("CERT"):
         raise ValueError("não é um token de certificado")
@@ -130,11 +147,56 @@ def ler_certificado(token, disciplinas=()):
             raise ValueError("versão")
         return {"tipo": "titulo", "heroi": "LIGA-" + _b32(heroi, 30), "titulo": titulo, "nome_titulo": TITULOS[titulo],
                 "faixa": faixa, "dia": dia}
+    ids = {disciplina_id(d): d for d in disciplinas}
+    if versao in (3, 4):
+        return {"tipo": "maquina" if versao == 3 else "ficha", "heroi": "LIGA-" + _b32(heroi, 30),
+                "disciplina": ids.get(cod, cod), "dia": dia}
     if versao != 1:
         raise ValueError("versão")
-    ids = {disciplina_id(d): d for d in disciplinas}
     ids[0xFFFFF] = "mestre_dos_dados"  # o titulo de Mestre dos Dados (o BRASAO- regra 25)
     return {"heroi": "LIGA-" + _b32(heroi, 30), "disciplina": ids.get(cod, cod), "dia": dia}
+
+
+def selo_dupla(cert_aluno, cert_maquina):
+    """O DUPLA-: versao(4) | aluno(30) | maquina(30) | disciplina(20) | reservado(3, zero) | dia(14). O selo so
+    sai de um par coerente; ValueError se nao for."""
+    a, m = ler_certificado(cert_aluno), ler_certificado(cert_maquina)
+    if m.get("tipo") != "maquina" or a.get("tipo") == "maquina":
+        raise ValueError("par")
+    if a["heroi"] == m["heroi"] or a["dia"] != m["dia"] or (a.get("tipo") != "titulo" and a["disciplina"] != m["disciplina"]):
+        raise ValueError("par")
+    heroi = [sum(ALFABETO.index(ch) << 5 * (5 - i) for i, ch in enumerate(x["heroi"][5:])) for x in (a, m)]
+    dia = (dt.date.fromisoformat(a["dia"]) - EPOCA).days
+    return _codigo("DUPLA", [(1, 4), (heroi[0], 30), (heroi[1], 30), (m["disciplina"], 20), (0, 3), (dia, 14)])
+
+
+def ler_dupla(selo, disciplinas=()):
+    """O DUPLA- de volta: os dois herois, a disciplina e o dia. Levanta ValueError se estiver cortado ou trocado."""
+    t = re.sub(r"[\s-]", "", selo).upper()
+    if not t.startswith("DUPLA"):
+        raise ValueError("não é um selo de dupla")
+    t = t[5:].translate(str.maketrans("OIL", "011"))
+    if len(t) != 24:
+        raise ValueError("tamanho")
+    total = 0
+    for ch in t:
+        total = total * 32 + ALFABETO.index(ch)
+    if total & 7:
+        raise ValueError("sobra")
+    total >>= 3
+    n, crc = total >> 16, total & 0xFFFF
+    if _crc("DUPLA", n, 101) != crc:
+        raise ValueError("conferência")
+    campos, resto = [], 101
+    for tam in (4, 30, 30, 20, 3, 14):
+        resto -= tam
+        campos.append((n >> resto) & ((1 << tam) - 1))
+    versao, aluno, maquina, cod, reservado, dia = campos
+    if versao != 1 or reservado:
+        raise ValueError("versão")
+    ids = {disciplina_id(d): d for d in disciplinas}
+    return {"aluno": "LIGA-" + _b32(aluno, 30), "maquina": "LIGA-" + _b32(maquina, 30),
+            "disciplina": ids.get(cod, cod), "dia": (EPOCA + dt.timedelta(days=dia)).isoformat()}
 
 
 def conferencia(etapas):
@@ -303,7 +365,7 @@ def main(argv=None):
     p.add_argument("--frase", default="", help="a mensagem do Cogno, que vai entre « »")
     p = sub.add_parser("ler")
     p.add_argument("chave")
-    p = sub.add_parser("certificado", help="confere o token de um certificado")
+    p = sub.add_parser("certificado", help="confere o token de um certificado (CERT-) ou um selo de dupla (DUPLA-)")
     p.add_argument("token")
     p.add_argument("--disciplina", action="append", default=[], help="ids para achar a disciplina pelo número")
     a = ap.parse_args(argv)
@@ -315,7 +377,8 @@ def main(argv=None):
     elif a.cmd == "brasao":
         print(c.brasao(a.email, a.tipo, a.valor, a.disciplina, a.nivel, a.frase))
     elif a.cmd == "certificado":
-        print(json.dumps(ler_certificado(a.token, a.disciplina), ensure_ascii=False, indent=1))
+        ler = ler_dupla if a.token.strip().upper().startswith("DUPLA") else ler_certificado
+        print(json.dumps(ler(a.token, a.disciplina), ensure_ascii=False, indent=1))
     else:
         print(json.dumps(ler_chave(a.chave), ensure_ascii=False, indent=1))
     return 0

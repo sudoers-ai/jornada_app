@@ -1018,13 +1018,13 @@ class CertificadoDeAluno(unittest.TestCase):
                          {"heroi": "LIGA-F5VBE7", "disciplina": "jornada_primeiros_passos", "dia": "2026-12-17"})
 
     def test_reservado_titulo_ou_versao_que_nao_conhece(self):
-        """Reservado diferente de 0, titulo fora da lista ou versao de 3 a 7: e de uma versao mais nova."""
+        """Reservado diferente de 0, titulo fora da lista ou versao de 5 a 7: e de uma versao mais nova."""
         dia = "2026-12-17"
         casos = {"reservado 1": trabalho._token_cert(EMAIL, 2, 1, dia),
                  "reservado alto": trabalho._token_cert(EMAIL, 2, (4 << 12) | 0x800, dia),
                  "titulo 7": trabalho._token_cert(EMAIL, 2, 7 << 15, dia),
                  "titulo 31": trabalho._token_cert(EMAIL, 2, 31 << 15, dia)}
-        casos.update(("versao %d" % v, trabalho._token_cert(EMAIL, v, 0, dia)) for v in range(3, 8))
+        casos.update(("versao %d" % v, trabalho._token_cert(EMAIL, v, 0, dia)) for v in range(5, 8))
         for nome, tok in casos.items():
             with self.subTest(nome):
                 with self.assertRaises(trabalho.Recusa) as e:
