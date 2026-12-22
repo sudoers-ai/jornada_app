@@ -632,6 +632,15 @@ def main(fotos=None):
         assert re.match(r"^CERT-[0-9A-Z]{6}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}$", token) and token[5:11] == heroi[5:], token
         assert cogno_teste.ler_certificado(token, [disciplina_teste.ID])["disciplina"] == disciplina_teste.ID
         expect(pg.locator(".cert")).to_contain_text(heroi)
+        # a ficha do exercicio n. 1, na mesma sala: a etapa 1 certa, o token para copiar
+        expect(pg.locator(".cert-ex")).to_have_count(1)
+        expect(pg.locator(".cert-ex")).to_contain_text("Etapa 1 certa")
+        ficha = pg.locator(".cert-ex-token").inner_text()
+        lida = cogno_teste.ler_certificado(ficha, [disciplina_teste.ID])
+        assert (lida["tipo"], lida["heroi"], lida["disciplina"]) == ("ficha", heroi, disciplina_teste.ID), lida
+        pg.locator(".cert-ex").get_by_role("button", name="Copiar token").click()
+        expect(pg.locator("body")).to_contain_text("Token copiado: " + ficha)
+        foto(pg, "ficha")
         pg.get_by_role("button", name="Ver e baixar").click()
         expect(pg.locator(".certificado-imagem")).to_be_visible()
         expect(pg.get_by_role("link", name="Baixar o certificado")).to_have_attribute("href", re.compile("^data:image/png"))

@@ -164,7 +164,7 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
 * no **laboratório assistido** (uma IA ajuda o aluno, que faz os passos com a própria mão), há mais três
   códigos. A **ficha do exercício nº 1** (`CERT-`, versão 4) leva o código de herói, a disciplina e o dia da
-  primeira etapa que conta. O **certificado da máquina** (`CERT-`, versão 3) diz que aquela IA acompanhou a
+  primeira etapa que conta: aparece para copiar na sala Certificados assim que essa etapa fica certa. O **certificado da máquina** (`CERT-`, versão 3) diz que aquela IA acompanhou a
   disciplina naquele dia. O **selo da dupla** (`DUPLA-`) junta o certificado do aluno (título, ficha ou
   disciplina) ao da máquina: dois heróis diferentes, o mesmo dia e, na ficha e na disciplina, a mesma disciplina.
 * nenhum `CERT-` nem `DUPLA-` é prova sozinho: o app é público e não há segredo, então qualquer um calcula um.

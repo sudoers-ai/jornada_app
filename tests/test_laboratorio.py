@@ -151,5 +151,46 @@ class Dupla(unittest.TestCase):
                 self.assertIn("não parece um selo de dupla", e.exception.mensagem)
 
 
+class FichaDoExercicio(Ambiente):
+    def resumo(self):
+        return trabalho.resumo(self.cat, lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada", DIA)
+
+    def conferir(self, e, certo=True):
+        trabalho.registrar_conferencia(self.d, self.raiz, e=e, certo=certo, agora=DIA)
+
+    def test_a_ficha_sai_quando_a_etapa_1_fica_certa(self):
+        self.assertEqual(self.resumo()["fichas"], [])
+        trabalho.cadastrar("Aluno de Teste", ALUNO)
+        self.conferir("1", certo=False)
+        self.conferir("2")
+        self.assertEqual(self.resumo()["fichas"], [])
+        self.conferir("1")   # sem código de abertura: a etapa certa já vale a ficha
+        r = self.resumo()
+        dia = DIA.date().isoformat()
+        self.assertEqual(r["fichas"], [{"disciplina": disciplina_teste.ID, "titulo": self.d["titulo"], "etapa": "1",
+                                        "dia": dia, "token": trabalho.token_ficha(ALUNO, disciplina_teste.ID, dia)}])
+        self.assertEqual([c["estado"] for c in r["certificados"]], ["andamento"])   # a ficha não é certificado
+        # a disciplina tirada da máquina continua com a ficha
+        self.assertEqual(trabalho.resumo(self.cat, lambda i: self.raiz / "nada", DIA)["fichas"], r["fichas"])
+
+    def test_vale_a_primeira_etapa_que_conta(self):
+        self.d["avaliacao"]["etapas"][0]["extra"] = True
+        trabalho.cadastrar("Aluno de Teste", ALUNO)
+        self.conferir("1")
+        self.assertEqual(self.resumo()["fichas"], [])
+        self.conferir("2")
+        self.assertEqual([f["etapa"] for f in self.resumo()["fichas"]], ["2"])
+
+    def test_o_site_nao_publica_a_ficha(self):
+        from jornada import site
+        trabalho.cadastrar("Aluno de Teste", ALUNO)
+        self.conferir("1")
+        saida = Path(self._tmp.name) / "site"
+        site.gerar(saida, Path(os.environ["JORNADA_HOME"]))
+        r = json.loads((saida / "dados" / "trabalho.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["fichas"], [])
+        self.assertNotIn("fichas", site.exportar_mestre())
+
+
 if __name__ == "__main__":
     unittest.main()

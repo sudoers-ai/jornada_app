@@ -935,7 +935,7 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     return {"aluno": al, "posto": posto(_ler().get("titulos") if al else None, lista), "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
             "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
             "resiliencia": resiliencia(bs), "pergaminho": pergaminho(bs),
-            "insignias": lista, "certificados": certs}
+            "insignias": lista, "certificados": certs, "fichas": fichas(cat)}
 
 
 # -------------------------------------------------------------------- certificados
@@ -1068,6 +1068,23 @@ def ler_dupla(texto: Any) -> Dict[str, Any]:
         raise Recusa("Este selo é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar).")
     return {"aluno": "LIGA-" + _b32(lido["aluno"], 30), "maquina": "LIGA-" + _b32(lido["maquina"], 30),
             "disciplina": lido["disciplina"], "dia": (CERT_EPOCA + dt.timedelta(days=lido["dia"])).isoformat()}
+
+
+def fichas(cat: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """A ficha do exercicio numero 1 (CERT- versao 4) de cada disciplina em que a primeira etapa que conta ja
+    ficou certa, com o dia em que ficou. Nao pede o Cogno nem a disciplina instalada, e nao e certificado."""
+    al = aluno()
+    if not al:
+        return []
+    guardadas = _ler()["disciplinas"]
+    saida: List[Dict[str, Any]] = []
+    for d in cat["disciplinas"]:
+        primeira = next((str(e["e"]) for e in (d.get("avaliacao") or {}).get("etapas", []) if not e.get("extra")), None)
+        certo = guardadas.get(d["id"], {}).get("etapas", {}).get(primeira, {}).get("certo_em")
+        if certo:
+            saida.append({"disciplina": d["id"], "titulo": d.get("titulo", d["id"]), "etapa": primeira, "dia": certo[:10],
+                          "token": token_ficha(al["email"], d["id"], certo[:10])})
+    return saida
 
 
 def certificados(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> List[Dict[str, Any]]:
