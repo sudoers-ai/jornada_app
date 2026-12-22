@@ -34,6 +34,7 @@ from .sessoes import Central, Recusa
 
 COOKIE = "jornada_t"
 CORPO_MAX = 1024 * 1024
+CODIGO_MAX = 4000   # o campo de código recebe a mensagem inteira do Cogno, copiada do WhatsApp
 _NOME_PARAM = re.compile(r"^[a-z][a-z0-9_]*$")
 
 CSP_PAGINA = (
@@ -393,7 +394,7 @@ class Tratador(BaseHTTPRequestHandler):
             self._json({"aluno": trabalho.aluno_publico(trabalho.escolher_brasao(self._corpo_json().get("brasao")))})
             return
         if p == ["insignia"] and metodo == "POST":
-            r = trabalho.colar_brasao(str(self._corpo_json().get("codigo", ""))[:600])
+            r = trabalho.colar_brasao(str(self._corpo_json().get("codigo", ""))[:CODIGO_MAX])
             self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
             return
         if p == ["missao"] and metodo == "POST":
@@ -401,7 +402,7 @@ class Tratador(BaseHTTPRequestHandler):
             return
         if p == ["liga", "codigo"] and metodo == "POST":
             # o campo Código do Cogno da pagina da Liga: o credito das tarefas da Liga, fora das disciplinas
-            r = trabalho.colar_codigo(None, str(self._corpo_json().get("codigo", ""))[:600], cat)
+            r = trabalho.colar_codigo(None, str(self._corpo_json().get("codigo", ""))[:CODIGO_MAX], cat)
             self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
             return
         if not p:
@@ -414,7 +415,7 @@ class Tratador(BaseHTTPRequestHandler):
         if resto == [] and metodo == "GET":
             self._json(trabalho.painel(d, raiz))
         elif resto == ["codigo"] and metodo == "POST":
-            r = trabalho.colar_codigo(d, str(self._corpo_json().get("codigo", ""))[:400], cat)
+            r = trabalho.colar_codigo(d, str(self._corpo_json().get("codigo", ""))[:CODIGO_MAX], cat)
             self._json(dict(r, painel=trabalho.painel(d, raiz)))
         elif resto == ["chamado"] and metodo == "POST":
             c = self._corpo_json()

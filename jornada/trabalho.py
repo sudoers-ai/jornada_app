@@ -169,8 +169,68 @@ def montar_codigo(tipo: str, valores: Dict[str, int]) -> str:
     return tipo + "-" + _b32((n << 16) | _crc(tipo, n, bits), bits + 16)
 
 
+# os tracos que um teclado ou o WhatsApp poem no lugar do hifen, e o que pode vir no meio de um codigo sem ser dele:
+# espacos, quebras de linha, a marcacao de negrito, italico, riscado e codigo, e os caracteres invisiveis do copiar
+_HIFENS = "-" + "".join(map(chr, (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212)))
+_SEPARADOR = "[%s]" % ("\\s_.*~`" + re.escape(_HIFENS + "".join(map(chr, (0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2060, 0xFEFF)))))
+# onde um codigo comeca: o nome e o hifen, grudados ou nao no texto de antes
+_INICIO = re.compile("(OS|CREDITO|BRASAO)%s*?[%s]" % (_SEPARADOR, re.escape(_HIFENS)))
+
+
 def _sem_separadores(texto: str) -> str:
-    return re.sub(r"[\s\-_.]", "", texto.upper())
+    return re.sub(_SEPARADOR, "", texto.upper())
+
+
+def _corpo_do_codigo(texto: str, inicio: int, tamanho: int) -> str:
+    """As letras e numeros que vem depois do hifen, ate o tamanho do codigo, pulando os separadores."""
+    corpo = ""
+    for ch in texto[inicio:]:
+        if len(corpo) == tamanho:
+            break
+        if ch in _ALFABETO or ch in "OIL":
+            corpo += ch
+        elif not re.match(_SEPARADOR, ch):
+            break
+    return corpo
+
+
+def _um_de_cada_vez(tipos: List[str]) -> str:
+    if set(tipos) == {"CREDITO"}:
+        inicio, de = "Esta mensagem tem %d créditos (CREDITO-)." % len(tipos), "do CREDITO- até o fim dele"
+    else:
+        inicio = "Há %d códigos diferentes no que você colou." % len(tipos)
+        de = "do começo (OS-, CREDITO- ou BRASAO-) até o fim dele"
+    frase = " No BRASAO-, leve junto a frase entre « »." if "BRASAO" in tipos else ""
+    return inicio + " Cole um de cada vez: copie só um código, %s, cole aqui e clique em «Colar». Depois repita com os outros.%s" % (de, frase)
+
+
+def achar_codigo(texto: str, tipos: Tuple[str, ...] = ("OS", "CREDITO", "BRASAO")) -> Optional[str]:
+    """O unico codigo valido dentro de um texto qualquer (no WhatsApp, copiar leva a mensagem inteira), como
+    TIPO-CORPO; None se nada ali parece um codigo. A busca so acha onde ele comeca: quem aceita e o CRC, como antes."""
+    maiusculo = str(texto or "").upper()
+    validos: Dict[str, str] = {}   # codigo -> tipo; o mesmo codigo repetido conta uma vez
+    erro = None
+    for inicio in _INICIO.finditer(maiusculo):
+        tipo = inicio.group(1)
+        if tipo not in tipos:
+            continue
+        campos = {"OS": _ABERTURA, "CREDITO": _CREDITO, "BRASAO": _BRASAO}[tipo]
+        bruto = _corpo_do_codigo(maiusculo, inicio.end(), (sum(tam for _, tam in campos) + 16 + 4) // 5)
+        codigo = tipo + "-" + bruto.translate(str.maketrans("OIL", "011"))
+        try:
+            ler_brasao(codigo) if tipo == "BRASAO" else _campos_do_codigo(tipo + bruto)
+            validos[codigo] = tipo
+        except Recusa as e:
+            # palavras soltas depois de um «OS-» nao sao um codigo cortado: um codigo tem varios numeros
+            if e.mensagem != MSG_CORTADO or (len(bruto) >= 8 and sum(c.isdigit() for c in bruto) >= 2):
+                erro = e
+    if len(validos) > 1:
+        raise Recusa(_um_de_cada_vez(list(validos.values())))
+    if validos:
+        return next(iter(validos))
+    if erro:
+        raise erro
+    return None
 
 
 def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[str, Any]:
@@ -180,15 +240,6 @@ def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[
     # o engano de quem está começando: colar aqui o certificado (ou a mensagem inteira do site, que o traz)
     if not t.startswith("CERT") and "CERT-" not in maiusculo:
         return _campos_do_codigo(t)
-    # com um codigo junto do certificado, vale o codigo
-    erro = None
-    for achado in re.findall(r"\b(?:OS|CREDITO)-[0-9A-Z]+(?:-[0-9A-Z]+)*", maiusculo):
-        try:
-            return _campos_do_codigo(_sem_separadores(achado))
-        except Recusa as e:
-            erro = e
-    if erro:
-        raise erro
     cert = re.search(r"\bCERT-?(?:[0-9A-Z]-?){17}", maiusculo)
     try:
         lido = ler_certificado(cert.group() if cert else t)
@@ -507,7 +558,7 @@ def ler_brasao(texto: str) -> Dict[str, Any]:
         raise Recusa("Isso não parece um código de insígnia: ele começa com BRASAO-. Copie de novo do Cogno.")
     bits = sum(tam for _, tam in _BRASAO)
     tam = (bits + 16 + 4) // 5
-    corpo = re.sub(r"[\s\-_.]", "", bruto[achou + 6:].split("«")[0]).upper()
+    corpo = _sem_separadores(bruto[achou + 6:].split("«")[0])
     corpo = re.match(r"[0-9A-Z]*", corpo).group(0)[:tam].translate(str.maketrans("OIL", "011"))
     try:
         total = _de_b32(corpo, bits + 16)
@@ -520,17 +571,19 @@ def ler_brasao(texto: str) -> Dict[str, Any]:
     v: Dict[str, Any] = {nome: ler.tirar(t) for nome, t in _BRASAO}
     if v["versao"] != 1:
         raise Recusa("Este código é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar) e cole de novo.")
-    achada = re.search(r"«([^»]{1,300})»", bruto)
-    frase = " ".join(unicodedata.normalize("NFC", achada.group(1)).split()) if achada else ""
-    v["frase_ok"] = bool(v["frase"]) and conferencia_frase(frase) == v["frase"]
-    v["texto_frase"] = frase if v["frase_ok"] else ""
+    # a mensagem pode ter outras « » alem da do codigo: vale a que confere
+    frases = (" ".join(unicodedata.normalize("NFC", f).split()) for f in re.findall(r"«([^»]{1,300})»", bruto))
+    frase = next((f for f in frases if v["frase"] and conferencia_frase(f) == v["frase"]), "")
+    v["frase_ok"] = bool(frase)
+    v["texto_frase"] = frase
     return v
 
 
 def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     """Guarda o que o Cogno entregou. Insignia, pontos e borda valem mesmo se a frase nao conferir."""
     agora = agora or _agora()
-    info = ler_brasao(texto)
+    codigo = achar_codigo(texto, ("BRASAO",))
+    info = ler_brasao(" ".join([codigo] + re.findall(r"«[^»]{1,300}»", str(texto))) if codigo else texto)
     with _trava:
         dados = _ler()
         al = dados.get("aluno")
@@ -578,9 +631,10 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                  agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     """O campo Código do Cogno. Sem disciplina (d None), e o campo da pagina da Liga: so o credito da Liga (e o BRASAO-)."""
     agora = agora or _agora()
-    if "BRASAO" in str(texto or "").upper():
+    codigo = achar_codigo(texto)
+    if codigo.startswith("BRASAO") if codigo else "BRASAO" in str(texto or "").upper():
         return colar_brasao(texto, agora)
-    info = ler_codigo(texto, "o código que começa com OS-" if d else "o crédito, que começa com CREDITO-")
+    info = ler_codigo(codigo or texto, "o código que começa com OS-" if d else "o crédito, que começa com CREDITO-")
     with _trava:
         dados = _ler()
         al = dados.get("aluno")
