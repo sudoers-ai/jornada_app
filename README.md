@@ -218,6 +218,34 @@ Não é preciso mudar nada nos repositórios. A Jornada lê o que já existe:
 | `make conferir` que sai com erro | resultado com pendências (**!**), não falha |
 | `<!-- rodar: oltp -->` antes do bloco | botão que cola no lugar certo: o alvo com esse nome, `psql-oltp`, ou o nó (`replica1` abre `make psql n=replica1`; `bash-replica1`, `make bash n=replica1`) |
 | bloco `bash` / `sql` | botão "no terminal" / "no psql" |
+| `narrativa.json` na raiz (opcional) | a história no alto do roteiro da etapa e, depois do Conferir, as perguntas |
+
+O `narrativa.json` liga cada etapa que conta (as de `avaliacao`, no `catalogo.json`) a uma história:
+
+```json
+{"disciplina": "jornada_dados_exemplo", "titulo": "Nome da história",
+ "etapas": {"1": {"titulo": "Capítulo", "historia": "Um parágrafo.\n\nOutro parágrafo.",
+                  "perguntas": [{"id": "EX-E1-Q1", "texto": "A pergunta?", "alternativas": ["uma", "outra"]},
+                                {"id": "EX-E1-Q2", "texto": "Quantos? (um número)"}],
+                  "materiais": [{"tipo": "short", "url": "https://…", "titulo": "O vídeo"}],
+                  "variacoes": {"leitura": "…", "conceito": "…", "sequencia": "…", "avancado": "…"}}}}
+```
+
+Cada pergunta tem um `id` no formato curso-etapa-número, o mesmo do gabarito do Cogno: é obrigatório, não se
+repete no arquivo e não muda depois de publicado, porque o aluno responde citando o id. A história é texto simples; as alternativas vão sem a letra (a tela põe a), b), c)); o `tipo` é `video`,
+`short` ou `medium`. O repositório é público, então o arquivo **nunca tem resposta**: quem confere é o
+Cogno, e a Jornada ignora o arquivo inteiro se achar uma chave como `resposta`, `gabarito`, `correta` ou
+`aceitas`, ou se ele estiver fora do formato. Essa barreira olha só os nomes das chaves: uma resposta
+escrita dentro do texto (como «(correta)» numa alternativa) passa, e quem impede é a revisão de quem
+escreve e de quem publica. No site, a história aparece e as perguntas não vão.
+As perguntas abrem quando a etapa está feita no Meu trabalho (a mesma conta dos tokens); sem cadastro,
+quando o Conferir da tela passa. Um `make conferir` digitado no terminal não é registrado pelo app.
+
+As `variacoes` são pedaços da história conforme a dificuldade do aluno; só essas quatro chaves, todas
+opcionais. Na etapa feita, a Jornada pergunta «Como foi esta etapa para você?»: `leitura` (travei para entender
+o que estava pedido), `conceito` (travei na ideia), `sequencia` (errei a ordem ou um detalhe) e `avancado`
+(fiz rápido). Ela mostra o pedaço, guarda a escolha na máquina do aluno (`estado.json`) e junta os pedaços
+em **Meu trabalho**, em «A sua história». No site nada disso aparece.
 
 Se uma mudança exige cuidado de quem já usa, ponha no `README.md` uma seção cujo
 título tenha **"Já usava"**, **"Leia antes"** ou **"Já atualizei"**: ao atualizar, a

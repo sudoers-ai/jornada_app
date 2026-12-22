@@ -948,6 +948,7 @@ def main(fotos=None):
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)
+        erros += historia_da_etapa(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -1485,6 +1486,170 @@ def site_heroi_cert(nav, foto, tmp):
     ctx.close()
     srv.shutdown()
     print("ok  o Certificado de Herói leu o BRASAO- válido e recusou o inválido")
+    return erros
+
+
+# tudo inventado: nenhum texto daqui vai para um curso
+NARRATIVA = {"disciplina": disciplina_teste.ID, "titulo": "O farol de mentira", "etapas": {
+    "1": {"titulo": "Capítulo de teste: a lanterna",
+          "historia": "Era uma vez um farol que só existe neste teste.\n\nNele morava um pato que contava navios.",
+          "perguntas": [{"id": "LT-E1-Q1", "texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato", "um faroleiro"]},
+                        {"id": "LT-E1-Q2", "texto": "Quantas janelas tem o farol de mentira? (responda com um número)"}],
+          "materiais": [{"tipo": "short", "url": "https://example.com/farol", "titulo": "O farol por dentro"}],
+          "variacoes": {"leitura": "O pato releu a placa do farol, devagar, até entender o que ela pedia.",
+                        "conceito": "O pato apagou a lanterna e acendeu de novo, até entender de onde vinha a luz.",
+                        "avancado": "O pato já estava no alto do farol, procurando o que fazer depois."}},
+    "2": {"titulo": "Capítulo de teste: a escada", "historia": "A escada do farol sobe em caracol.",
+          "perguntas": [{"id": "LT-E2-Q1", "texto": "Que forma tem a escada? (uma palavra)"}],
+          "variacoes": {"conceito": "Degrau por degrau, o pato percebeu que a escada era um caracol."}}}}
+FRASE_SEM_HISTORIA = "A sua história começa quando você terminar a primeira etapa e contar como foi."
+
+
+def historia_da_etapa(nav, foto, tmp):
+    """O narrativa.json: a história no alto do roteiro, as perguntas e as variações quando o Conferir passa,
+    «A sua história» em Meu trabalho e o site sem nada disso."""
+    from functools import partial
+
+    from jornada import servidor, site, trabalho
+    base = tmp / "historia"
+    antes = {k: os.environ[k] for k in ("JORNADA_HOME", "JORNADA_CONFIG")}
+    os.environ["JORNADA_HOME"] = str(base / "casa")
+    os.environ["JORNADA_CONFIG"] = str(base / "cfg")
+    raiz = disciplina_teste.criar(base / "casa")
+    (raiz / "narrativa.json").write_text(json.dumps(NARRATIVA, ensure_ascii=False), encoding="utf-8")
+    dois = raiz / "trilha" / "2" / "README.md"   # como nos cursos: o roteiro termina no «➡️ Continue em»
+    dois.write_text(dois.read_text(encoding="utf-8") + "\n## ➡️ Continue em [Etapa 3](../3/README.md)\n", encoding="utf-8")
+    srv = servidor.criar(0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    ctx.add_init_script("localStorage.setItem('jornada.tutorial', '1')")
+    pg = ctx.new_page()
+    pg.set_default_timeout(20000)
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    url = "http://127.0.0.1:%d/" % srv.server_address[1]
+    pg.goto(url + "?t=" + srv.token)
+    roteiro = url + "#/d/%s/trilha/%%s/README.md" % disciplina_teste.ID
+    meu_trabalho = url + "#/t/" + disciplina_teste.ID
+    sua = pg.locator(".sua-historia")
+
+    # quem ainda nao fez nada: a seção convida a começar (o cadastro sai depois: o resto começa sem ele)
+    trabalho.cadastrar("Pato de Teste", "pato@teste.invalid")
+    pg.goto(meu_trabalho)
+    pg.reload()
+    expect(sua.locator("h2")).to_have_text("📜 A sua história")
+    expect(sua).to_contain_text(FRASE_SEM_HISTORIA)
+    (base / "cfg" / "trabalho.json").unlink()
+    pg.goto(roteiro % "1")
+    pg.reload()
+    historia, perguntas = pg.locator(".historia-etapa"), pg.locator(".perguntas-etapa")
+    expect(historia).to_contain_text("Capítulo de teste: a lanterna")
+    expect(historia).to_contain_text("um pato que contava navios")
+    expect(historia.get_by_role("link", name="O farol por dentro ↗")).to_have_attribute("href", "https://example.com/farol")
+    expect(pg.locator(".md > :nth-child(2)")).to_have_class("historia-etapa")   # logo depois do título
+    expect(perguntas).to_contain_text("quando o Conferir da etapa passar")
+    expect(pg.locator("body")).not_to_contain_text("Quem morava no farol?")
+    variacao = pg.locator(".variacao-etapa")
+    expect(variacao).to_have_count(0)
+
+    def conferir(e):   # como o botão conferir da aba Comandos: a página fica sabendo pelos eventos
+        pg.evaluate("""async ([d, e]) => { await fetch('/api/sessoes', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({tipo: 'comando', disciplina: d, alvo: 'conferir', parametros: {e}})}); }""", [disciplina_teste.ID, e])
+
+    conferir("1")
+    expect(pg.locator("#j-telas-saida")).to_contain_text("conferência terminou")
+    expect(perguntas).to_contain_text("quando o Conferir da etapa passar")
+    (raiz / "feito").mkdir()
+    (raiz / "feito" / "1").write_text("ok")
+    conferir("1")
+    expect(perguntas).to_contain_text("Quem morava no farol?")   # na hora, sem recarregar
+    expect(perguntas).to_contain_text("um faroleiro")
+    expect(perguntas.locator("ol > li").first).to_contain_text("(LT-E1-Q1) Quem morava no farol?")
+    expect(perguntas).to_contain_text("Responda ao Cogno, no privado, citando o id de cada pergunta")
+    expect(pg.locator("#j-recados")).to_contain_text("Perguntas da etapa 1 liberadas no roteiro.")
+
+    # como foi a etapa: quatro respostas, nesta ordem, e o pedaço da escolhida
+    expect(variacao).to_contain_text("Como foi esta etapa para você?")
+    expect(variacao.get_by_role("button")).to_have_text([
+        "Travei para entender o que estava pedido", "Travei na ideia da etapa",
+        "Entendi, mas errei a ordem ou um detalhe", "Fiz rápido, sem travar"])
+    variacao.get_by_role("button", name="Entendi, mas errei a ordem ou um detalhe").click()
+    expect(variacao).to_contain_text("Esta etapa não tem um pedaço para essa resposta.")
+    expect(variacao).not_to_contain_text("Um pedaço da história para você")
+    expect(variacao).not_to_contain_text("Como foi esta etapa")
+    variacao.get_by_role("button", name="Mudar a resposta").click()
+    variacao.get_by_role("button", name="Travei na ideia da etapa").click()
+    expect(variacao).to_contain_text("📜 Um pedaço da história para você")
+    expect(variacao).to_contain_text("até entender de onde vinha a luz")
+    pg.reload()   # ao voltar, o pedaço já escolhido, sem perguntar de novo
+    expect(variacao).to_contain_text("até entender de onde vinha a luz")
+    expect(variacao).not_to_contain_text("Como foi esta etapa")
+    expect(variacao.get_by_role("button")).to_have_text(["Mudar a resposta"])
+    pg.set_viewport_size({"width": 1440, "height": 1900})
+    pg.evaluate("document.getElementById('j-recados').replaceChildren(); document.getElementById('j-principal').scrollTop = 0")
+    foto(pg, "historia-e-perguntas")
+    pg.set_viewport_size({"width": 1440, "height": 900})
+
+    # etapa sem narrativa: a página fica como sempre foi
+    pg.goto(roteiro % "3")
+    expect(pg.locator(".md h1")).to_contain_text("Etapa 3")
+    expect(historia).to_have_count(0)
+    expect(perguntas).to_have_count(0)
+    expect(variacao).to_have_count(0)
+
+    # pelo Meu trabalho: o resultado do Conferir leva às perguntas
+    trabalho.cadastrar("Pato de Teste", "pato@teste.invalid")
+    (raiz / "feito" / "2").write_text("ok")
+    pg.goto(meu_trabalho)
+    pg.reload()
+    # o pedaço que ele já tinha continua dele depois do cadastro; a etapa sem escolha não aparece
+    expect(sua.locator("article h3")).to_have_text(["Capítulo de teste: a lanterna"])
+    expect(sua).to_contain_text("até entender de onde vinha a luz")
+    expect(sua).not_to_contain_text(FRASE_SEM_HISTORIA)
+    pg.locator(".item", has_text="A primeira consulta").get_by_role("button", name="Conferir").click()
+    pg.get_by_role("link", name="Ver as perguntas desta etapa ▶").click()
+    expect(perguntas).to_contain_text("Que forma tem a escada?")
+    expect(perguntas).to_be_in_viewport()
+    expect(pg.locator(".depois-da-etapa + h2")).to_contain_text("Continue em")   # antes de seguir adiante
+    variacao.get_by_role("button", name="Travei na ideia da etapa").click()
+    expect(variacao).to_contain_text("a escada era um caracol")
+    pg.goto(meu_trabalho)
+    expect(sua.locator("article h3")).to_have_text(["Capítulo de teste: a lanterna", "Capítulo de teste: a escada"])
+    pg.set_viewport_size({"width": 1440, "height": 1900})
+    sua.scroll_into_view_if_needed()
+    foto(pg, "a-sua-historia")
+    ctx.close()
+    srv.shutdown()
+
+    # no site: a história aparece, as perguntas não (nem nos dados publicados)
+    saida = base / "site"
+    site.gerar(saida, base / "casa")
+    os.environ.update(antes)
+
+    class Quieto(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), partial(Quieto, directory=str(saida)))
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+    ctx = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.set_default_timeout(20000)
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    pg.goto("http://127.0.0.1:%d/#/d/%s/trilha/1/README.md" % (web.server_address[1], disciplina_teste.ID))
+    expect(pg.locator(".historia-etapa")).to_contain_text("um pato que contava navios")
+    expect(pg.locator(".perguntas-etapa")).to_contain_text("aparecem na Jornada instalada na sua máquina")
+    expect(pg.locator("body")).not_to_contain_text("Quem morava no farol?")
+    publicado = (saida / "dados" / "narrativa" / (disciplina_teste.ID + ".json")).read_text(encoding="utf-8")
+    assert "Quem morava" not in publicado and "O pato apagou" not in publicado, publicado
+    expect(pg.locator(".variacao-etapa")).to_have_count(0)
+    pg.goto("http://127.0.0.1:%d/#/t/%s" % (web.server_address[1], disciplina_teste.ID))
+    expect(pg.locator(".trabalho.vitrine")).to_be_visible()
+    expect(pg.locator(".sua-historia")).to_have_count(0)
+    expect(pg.locator("body")).not_to_contain_text("A sua história")
+    ctx.close()
+    web.shutdown()
+    print("ok  a história da etapa, as perguntas e as variações depois do Conferir, e o site sem nada disso")
     return erros
 
 

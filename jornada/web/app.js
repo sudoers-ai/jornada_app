@@ -62,6 +62,7 @@
     const [base, consulta = ''] = caminho.split('?');
     const p = base.split('/').map(decodeURIComponent);
     if (p.length === 1) return 'dados/' + p[0] + '.json';
+    if (p[0] === 'disciplinas' && p[2] === 'narrativa') return 'dados/narrativa/' + encodeURIComponent(p[1]) + '.json';
     if (p[0] === 'disciplinas' && p[2] === 'doc') return 'dados/doc/' + encodeURIComponent(p[1]) + '/' + segmentos(new URLSearchParams(consulta).get('c') || 'README.md') + '.json';
     return null;
   }
@@ -1048,10 +1049,13 @@
 
     const ehRoteiro = doc.tipo === 'markdown' || doc.tipo === 'notebook';
     // o short da etapa (videos.json), logo abaixo do titulo do roteiro dela; sem o arquivo, a pagina abre igual
-    const apoio = ehRoteiro ? blocoVideosEtapa(await carregarVideos(), d.id, ctx.caminho) : null;
+    const [cursos, etapa] = ehRoteiro ? await Promise.all([carregarVideos(), carregarNarrativa(d, ctx.caminho)]) : [null, null];
     const depois = lerRota();
     if (depois.id !== rota.id || (depois.caminho || inicioDe(d)) !== caminho) return;   // o aluno saiu enquanto os videos chegavam
-    if (apoio) { const t1 = r.raiz.querySelector('h1'); if (t1) t1.after(apoio); else r.raiz.prepend(apoio); }
+    const noTopo = (el) => { if (!el) return; const t1 = r.raiz.querySelector('h1'); if (t1) t1.after(el); else r.raiz.prepend(el); };
+    noTopo(ehRoteiro ? blocoVideosEtapa(cursos, d.id, ctx.caminho) : null);
+    noTopo(etapa && blocoHistoria(etapa));   // por ultimo: a historia fica logo abaixo do titulo, antes dos shorts
+    porPerguntas(r.raiz, etapa && blocoDepois(d, etapa));
     E.doc = { id: d.id, caminho: ctx.caminho, raiz: r.raiz, videos: r.videos, sumario: r.sumario, tipo: doc.tipo };
     const pe = ehRoteiro ? h('div', { class: 'roteiro-pe', id: 'j-pe' }) : null;
     // no inicio do roteiro, a trilha da disciplina vem antes do README (a mesma do cartao/obstaculo)
@@ -1358,6 +1362,118 @@
     $('j-video').replaceChildren();
     $('j-video').hidden = true;
     ajustarTerminal();
+  }
+
+  // ----------------------------------------------------- a historia da etapa (narrativa.json da disciplina)
+  // Opcional, na raiz do repositorio da disciplina: a historia de cada etapa, as perguntas (so o texto) e os materiais.
+  // O servidor le e confere o arquivo, e as perguntas so vem depois que o Conferir da etapa passa. O app nao confere
+  // resposta: quem confere e o Cogno. No site vem de dados/narrativa/<id>.json, sem as perguntas.
+  async function carregarNarrativa(d, caminho) {
+    if (!comEntrega(d) || (SITE && !d.narrativa)) return null;
+    try {
+      const n = await api('GET', 'disciplinas/' + encodeURIComponent(d.id) + '/narrativa');
+      const etapa = n.etapas.find((x) => x.roteiro === caminho);
+      return etapa ? { ...etapa, narrativa: n.titulo } : null;
+    } catch { return null; }
+  }
+
+  const TIPO_MATERIAL = { video: '🎬 Vídeo: ', short: '🎬 Short: ', medium: '📰 Artigo: ' };
+
+  const paragrafos = (texto) => texto.split(/\n\s*\n/).filter(Boolean).map((t) => h('p', null, t));
+
+  function blocoHistoria(n) {
+    if (!n.historia && !n.materiais.length) return null;
+    return h('section', { class: 'historia-etapa' },
+      h('p', { class: 'historia-rotulo' }, '📜 ' + (n.narrativa || 'A história desta etapa')),
+      n.titulo ? h('p', { class: 'historia-titulo' }, n.titulo) : null,
+      paragrafos(n.historia),
+      n.materiais.map((m) => h('p', { class: 'artigo-apoio' }, TIPO_MATERIAL[m.tipo],
+        h('a', { href: m.url, target: '_blank', rel: 'noopener noreferrer' }, m.titulo + ' ↗'))));
+  }
+
+  function blocoPerguntas(n) {
+    if (!n.total) return null;
+    if (!n.liberada) return h('section', { class: 'perguntas-etapa fechada' },
+      h('p', null, SITE ? '🔒 As perguntas desta etapa aparecem na Jornada instalada na sua máquina, quando o Conferir da etapa passa.'
+        : '🔒 As perguntas desta etapa aparecem aqui quando o Conferir da etapa passar.'));
+    return h('section', { class: 'perguntas-etapa' },
+      h('p', { class: 'historia-rotulo' }, 'Perguntas da etapa ' + n.e),
+      h('ol', null, n.perguntas.map((q) => h('li', null, h('span', { class: 'pergunta-id' }, '(' + q.id + ') '), q.texto,
+        q.alternativas.length ? h('ol', { type: 'a' }, q.alternativas.map((a) => h('li', null, a))) : null))),
+      h('p', { class: 'perguntas-aviso' }, 'Responda ao Cogno, no privado, citando o id de cada pergunta (o código entre parênteses), e mande junto o pacote do laboratório. A Jornada não confere as respostas.'));
+  }
+
+  // as respostas de «Como foi esta etapa para você?», nesta ordem: a chave do narrativa.json e o que o aluno lê
+  const VARIACOES = [['leitura', 'Travei para entender o que estava pedido'], ['conceito', 'Travei na ideia da etapa'],
+    ['sequencia', 'Entendi, mas errei a ordem ou um detalhe'], ['avancado', 'Fiz rápido, sem travar']];
+
+  /** Na etapa feita que tem variações: pergunta uma vez como foi e mostra o pedaço da história para aquela resposta. */
+  function blocoVariacao(d, n) {
+    if (SITE || !n.liberada || !n.tem_variacoes) return null;
+    const caixa = h('section', { class: 'variacao-etapa' });
+    let escolha = n.variacao;
+    let pedaco = n.pedaco;
+    const perguntar = () => caixa.replaceChildren(h('p', { class: 'historia-titulo' }, 'Como foi esta etapa para você?'),
+      h('div', { class: 'variacao-opcoes' }, VARIACOES.map(([chave, rotulo]) =>
+        h('button', { class: 'botao-2', type: 'button', onclick: () => guardar(chave) }, rotulo))));
+    const mostrar = () => caixa.replaceChildren(...[
+      pedaco ? h('p', { class: 'historia-rotulo' }, '📜 Um pedaço da história para você') : null,
+      ...(pedaco ? paragrafos(pedaco) : [h('p', null, 'Esta etapa não tem um pedaço para essa resposta.')]),
+      h('button', { class: 'variacao-mudar', type: 'button', onclick: perguntar }, 'Mudar a resposta')].filter(Boolean));
+    async function guardar(chave) {
+      try {
+        const r = await api('POST', 'disciplinas/' + encodeURIComponent(d.id) + '/narrativa', { e: n.e, variacao: chave });
+        const nova = r.etapas.find((x) => x.e === n.e);
+        escolha = nova.variacao;
+        pedaco = nova.pedaco;
+        mostrar();
+      } catch (e) { recado(e.message, true); }
+    }
+    if (escolha) mostrar(); else perguntar();
+    return caixa;
+  }
+
+  /** O que vem depois da etapa feita: como foi (as variações) e as perguntas. */
+  function blocoDepois(d, n) {
+    if (!n.total && !(n.tem_variacoes && !SITE)) return null;
+    return h('div', { class: 'depois-da-etapa' + (n.liberada ? '' : ' fechada'), id: 'perguntas-da-etapa' },
+      blocoVariacao(d, n), blocoPerguntas(n));
+  }
+
+  /** Em Meu trabalho: os pedaços que este aluno recebeu, na ordem das etapas. */
+  function secaoSuaHistoria(d) {
+    const caixa = h('section', { class: 'secao-trabalho sua-historia', hidden: true });
+    const pintar = (n) => {
+      caixa.hidden = !n.etapas.some((x) => x.tem_variacoes);   // sem variações nesta disciplina, nada aparece
+      if (caixa.hidden) return;
+      const pedacos = n.etapas.filter((x) => x.pedaco);
+      caixa.replaceChildren(h('header', null, h('h2', null, '📜 A sua história')),
+        ...(pedacos.length ? pedacos.map((x) => h('article', null, h('h3', null, x.nome), paragrafos(x.pedaco)))
+          : [h('p', { class: 'vazio-nivel' }, 'A sua história começa quando você terminar a primeira etapa e contar como foi.')]));
+    };
+    // o Meu trabalho se redesenha sozinho: pinta com o que ja veio, para a secao nao piscar, e busca de novo
+    const antes = W.historias.get(d.id);
+    if (antes) pintar(antes);
+    api('GET', 'disciplinas/' + encodeURIComponent(d.id) + '/narrativa').then((n) => { W.historias.set(d.id, n); pintar(n); }).catch(() => {});
+    return caixa;
+  }
+
+  /** Antes do «➡️ Continue em» do fim do roteiro, para o aluno não passar direto por elas. */
+  function porPerguntas(raiz, bloco) {
+    if (!bloco) return;
+    const seguir = [...raiz.children].filter((el) => el.textContent.includes('➡️') && el.querySelector('a.interno')).pop();
+    if (seguir) seguir.before(bloco); else raiz.append(bloco);
+  }
+
+  /** Um make conferir passou com o roteiro aberto: se era o desta etapa, as perguntas aparecem na hora. */
+  async function liberarPerguntas(id) {
+    const doc = E.doc;
+    if (!doc || doc.id !== id || !doc.raiz.querySelector('.depois-da-etapa.fechada')) return;
+    const etapa = await carregarNarrativa(disciplina(id), doc.caminho);
+    const fechado = doc.raiz.querySelector('.depois-da-etapa.fechada');
+    if (E.doc !== doc || !fechado || !etapa || !etapa.liberada) return;
+    fechado.replaceWith(blocoDepois(disciplina(id), etapa));
+    if (etapa.total) recado('Perguntas da etapa ' + etapa.e + ' liberadas no roteiro.');
   }
 
   // -------------------------------------------------------------- comandos
@@ -1771,6 +1887,7 @@
       if (info.codigo === 0) recado((d ? d.titulo : 'Disciplina') + ' instalada.');
       else recado('Não consegui baixar ' + (d ? d.titulo : 'a disciplina') + '. O motivo está no terminal.', true);
     }
+    if (info.tipo === 'comando' && info.codigo === 0 && /^make conferir\b/.test(info.titulo)) liberarPerguntas(info.disciplina);
     if (info.tipo === 'parar' && info.codigo === 0) recado((disciplina(info.disciplina) || { titulo: 'Disciplina' }).titulo + ' parada. Os dados continuam guardados.');
     if (info.tipo !== 'shell') { recarregarInicio(); atualizarNoAr(); }
   }
@@ -2040,7 +2157,7 @@
   // ---------------------------------------------------------- meu trabalho
   // Para o aluno do MBA: cadastro, codigos do Cogno, etapas, chamados com
   // relogio e dicas, e a chave de entrega. Quem nao se cadastra nao ve nada disto.
-  const W = { resumo: null, painel: null, recebido: 0, resultado: null, rodando: new Set(), ganhou: false };
+  const W = { resumo: null, painel: null, recebido: 0, resultado: null, rodando: new Set(), ganhou: false, historias: new Map() };
   const fmt = (n) => Number(n || 0).toLocaleString('pt-BR');
   const moeda = (n) => h('span', { class: 'm' }, TOKEN_ICONE + ' ' + fmt(n));
   const dataBR = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
@@ -2649,7 +2766,8 @@
     if (r.certo) {
       return h('div', { class: 'resultado ok', role: 'status' }, h('span', { class: 'icone-resultado' }, '✅'),
         h('div', { class: 'cresce' }, h('p', null, h('b', null, nome + (r.tipo === 'etapa' ? (r.primeira ? ' certa!' : ' continua certa.') : (r.primeira ? ' resolvido!' : ' continua resolvido.'))), r.primeira && r.moedas ? [' Rendeu ', moeda(r.moedas), ', a confirmar: entregue a chave ao Cogno.'] : ''),
-          r.mensagem ? h('p', null, r.mensagem) : null));
+          r.mensagem ? h('p', null, r.mensagem) : null,
+          r.perguntas ? h('p', null, h('a', { href: rotaDoc(r.disciplina, r.perguntas, 'perguntas-da-etapa') }, 'Ver as perguntas desta etapa ▶')) : null));
     }
     return h('div', { class: 'resultado erro', role: 'status' }, h('span', { class: 'icone-resultado' }, '❌'),
       h('div', { class: 'cresce' }, h('p', null, /^ainda n[aã]o/i.test(r.mensagem || '') ? '' : h('b', null, 'Ainda não. '), r.mensagem || 'Veja em Saída dos comandos, ao lado, o que falta.'),
@@ -3066,6 +3184,7 @@
       h('div', { class: 'acoes' }, p.proximo.roteiro ? h('a', { class: 'botao-2', href: rotaDoc(d.id, p.proximo.roteiro), style: 'text-decoration:none' }, 'Ler o roteiro') : null, botaoProximo(d, p))));
     raiz.append(caixaCodigo(d));
     raiz.append(secaoEtapas(d, p));
+    raiz.append(secaoSuaHistoria(d));
     for (const n of ['junior', 'pleno', 'senior']) raiz.append(secaoNivel(d, p, n));
     raiz.append(secaoCreditos(d, p));
     raiz.append(h('footer', { class: 'rodape-trabalho' },

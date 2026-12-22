@@ -53,6 +53,27 @@ def atualizar(id_: str, mudanca: Dict[str, Any]) -> Dict[str, Any]:
         return d
 
 
+def marcar_certa(id_: str, etapa: str) -> None:
+    """A etapa que o Conferir aprovou para quem não tem cadastro: é o que abre as perguntas da história dela."""
+    with _trava:
+        dados = ler()
+        _incluir(dados["disciplinas"].setdefault(id_, {}).setdefault("certas", []), etapa)
+        _gravar(dados)
+
+
+def escolher_variacao(id_: str, etapa: str, variacao: str) -> None:
+    """Como foi a etapa para o aluno: é o pedaço da história dele. Fica aqui com ou sem cadastro, para não
+    sumir quando ele se cadastra."""
+    with _trava:
+        dados = ler()
+        dados["disciplinas"].setdefault(id_, {}).setdefault("variacoes", {})[etapa] = variacao
+        _gravar(dados)
+
+
+def escolhas(id_: str) -> Dict[str, str]:
+    return ler()["disciplinas"].get(id_, {}).get("variacoes") or {}
+
+
 def _incluir(lista, valor: str) -> None:
     valor = valor[:500]
     if valor not in lista:

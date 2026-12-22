@@ -29,7 +29,7 @@ from socketserver import TCPServer
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import __version__, ambiente, caminhos, disciplinas, estado, noar, trabalho, videos
+from . import __version__, ambiente, caminhos, disciplinas, estado, narrativa, noar, trabalho, videos
 from .sessoes import Central, Recusa
 
 COOKIE = "jornada_t"
@@ -357,8 +357,17 @@ class Tratador(BaseHTTPRequestHandler):
                 self._json({"aviso": noar.avisos(cat, d, central.subindo())})
             elif p[2] == "comandos":
                 self._json(disciplinas.comandos(d))
+            elif p[2] == "narrativa":
+                self._json(narrativa.para_tela(d, disciplinas.pasta_da(d["id"]), narrativa.certas))
             else:
                 raise Erro(404, "nao encontrado")
+        elif len(p) == 3 and p[0] == "disciplinas" and p[2] == "narrativa" and metodo == "POST":
+            d = self._disciplina(p[1])
+            raiz = disciplinas.pasta_da(d["id"])
+            c = self._corpo_json()
+            if not narrativa.escolher(d, raiz, str(c.get("e", "")), str(c.get("variacao", ""))):
+                raise Erro(409, "Não deu para guardar a sua resposta. Recarregue a página e tente de novo.")
+            self._json(narrativa.para_tela(d, raiz, narrativa.certas))
         elif len(p) == 2 and p[0] == "progresso" and metodo == "PUT":
             d = self._disciplina(p[1], precisa_instalada=False)
             self._json(estado.atualizar(d["id"], self._corpo_json()))
@@ -451,6 +460,28 @@ class Tratador(BaseHTTPRequestHandler):
             raise Erro(409, "Peça a dica pela tela do chamado: lá você vê quanto ela custa antes de abrir.", trabalho_dica=c)
         return None
 
+    def _liberar_perguntas(self, d: Dict[str, Any], alvo: str, dados: Dict[str, Any], depois):
+        """Conferir de uma etapa que tem perguntas ou variações na história. Com cadastro, quem registra é o Meu
+        trabalho (`depois`); sem cadastro, a etapa certa fica anotada no estado.json."""
+        e = str(dados.get("e") or "").strip()
+        if alvo != "conferir" or not e or str(dados.get("c") or "").strip():
+            return depois
+        etapas = narrativa.para_tela(d, disciplinas.pasta_da(d["id"]), narrativa.certas)["etapas"]
+        etapa = next((x for x in etapas if x["e"] == e and (x["total"] or x["tem_variacoes"])), None)
+        if etapa is None:
+            return depois
+
+        def ao_terminar(s):
+            extra = depois(s) if depois else None
+            if s.codigo == 0:
+                if not trabalho.aluno():
+                    estado.marcar_certa(d["id"], e)
+                if extra and etapa["total"]:
+                    extra = dict(extra, perguntas=etapa["roteiro"])
+            return extra
+
+        return ao_terminar
+
     def _disciplina(self, id_: str, precisa_instalada: bool = True) -> Dict[str, Any]:
         try:
             d = disciplinas.buscar(self.server.catalogo, id_)
@@ -525,7 +556,7 @@ class Tratador(BaseHTTPRequestHandler):
             for x in alvo["parametros"]:
                 if x["obrigatorio"] and not str(dados.get(x["nome"], "")).strip():
                     raise Erro(400, "falta informar %s (ex.: make %s %s=...)" % (x["nome"], alvo["nome"], x["nome"]))
-            ao_terminar = self._acompanhar(d, alvo["nome"], dados)
+            ao_terminar = self._liberar_perguntas(d, alvo["nome"], dados, self._acompanhar(d, alvo["nome"], dados))
             s = central.abrir(argv, pasta, " ".join(argv), "comando", d["id"], cols, linhas, ao_terminar=ao_terminar,
                               interativo=bool(alvo.get("interativo")))
             s.sobe = bool(alvo.get("sobe"))
