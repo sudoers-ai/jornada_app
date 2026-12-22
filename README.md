@@ -123,7 +123,7 @@ jornada doutor
 Os escolhidos da Liga Sudoers (alunos e mentorandos) clicam em **Entrar na Liga (Os escolhidos)**, na tela inicial, e cadastra o nome
 e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabalho**:
 
-* o **código de abertura** (`OS-…`), que o Cogno manda no chat, libera um nível
+* o **código de abertura** (`OS-…`), que o Cogno manda no chat (o de Primeiros passos chega no privado), libera um nível
   (Iniciante, Júnior, Pleno, Sênior) e traz o prazo;
 * **Conferir** roda `make conferir e=N` e registra a etapa certa, com a data;
 * os **chamados** (`c=j1` a `c=s3`) têm relógio, 3 dicas (a 1ª grátis) e valem
@@ -131,7 +131,7 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * o que o aluno resolve aparece como **a confirmar**;
 * **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
   que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp,
-  onde ele também pega os códigos de abertura. O Cogno confere a chave;
+  onde ele também pega os códigos de abertura (o de Primeiros passos chega no privado dele). O Cogno confere a chave;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma os tokens de conhecimento do nível;
   perguntas certas no chat rendem créditos extras, que somam;
 * o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da

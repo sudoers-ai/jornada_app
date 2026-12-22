@@ -62,8 +62,9 @@ class CodigoDePrimeirosPassos(Ambiente):
     def test_proximo_passo_sem_codigo(self):
         pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
         self.assertEqual(trabalho.painel(pp, self.raiz, DIA)["proximo"]["texto"],
-                         "Para receber o código de abertura de Primeiros passos na Jornada, cole o seu certificado de aluno "
-                         "no grupo da Liga ou no privado do Oráculo. Ele começa com OS-. Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
+                         "Em Primeiros passos na Jornada, cole o seu certificado de aluno no grupo da Liga ou no privado do "
+                         "Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado. "
+                         "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
         self.assertEqual(self.painel()["proximo"]["texto"], "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-."
                                                              % self.d["titulo"])
 
@@ -77,10 +78,14 @@ class CodigoDePrimeirosPassos(Ambiente):
         pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
         trabalho.cadastrar("Ana Souza", EMAIL)
         cole = "cole de novo o seu certificado de aluno no privado do Oráculo"
+        # outro e-mail: colar o mesmo certificado não resolve; é conferir o e-mail no app e no site
+        m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
+        for trecho in (EMAIL, "Entrar na Liga", "Se errou no app, corrija o e-mail", "«Como funciona»",
+                       "Se errou no site, refaça o cadastro", "cole o certificado novo"):
+            self.assertIn(trecho, m)
+        self.assertNotIn(cole, m)
+        self.assertIn("peça o código de novo no chat", self.recusa_de(self.d, self.abrir("iniciante", email="bia@email.com")))
         for d, esperado, outro in ((pp, cole, "peça"), (self.d, "peça", cole)):
-            m = self.recusa_de(d, self.abrir("iniciante", email="bia@email.com", disciplina=d["id"]))
-            self.assertIn(esperado, m)
-            self.assertNotIn(outro, m)
             usado = self.abrir("iniciante", disciplina=d["id"])
             trabalho.colar_codigo(d, usado, self.cat, DIA)
             m = self.recusa_de(d, usado)
@@ -88,6 +93,28 @@ class CodigoDePrimeirosPassos(Ambiente):
             self.assertNotIn(outro, m)
         # o certificado só dá o código do passo a passo: o do Júnior continua como antes
         self.assertIn("peça o código de novo no chat", self.recusa_de(pp, self.abrir("junior", email="bia@email.com", disciplina=pp["id"])))
+
+    def test_certificado_no_campo_do_codigo(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
+        esperado = ("Esse é o seu certificado de aluno: ele vai para o grupo da Liga ou o privado do Oráculo. "
+                    "Aqui se cola o código que começa com OS-.")
+        mensagem = "Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: %s\nPadrinho: nenhum"
+        for colado in (cert, cert.lower(), mensagem % cert):
+            self.assertEqual(self.recusa_de(self.d, colado), esperado)
+        de_curso = self.recusa_de(self.d, trabalho.token_certificado(EMAIL, "jornada_sql_do_zero", "2026-12-17"))
+        self.assertEqual(de_curso, "Esse é um certificado, não um código do Cogno. Aqui se cola o código que começa com OS-.")
+
+    def test_textos_do_codigo_de_primeiros_passos(self):
+        raiz = Path(__file__).resolve().parent.parent
+        como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
+        self.assertNotIn("](", como)   # a página #/como não interpreta link em Markdown
+        self.assertIn("no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.", como)
+        self.assertIn("Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).", como)
+        self.assertIn("o código de abertura de Primeiros passos chega no seu privado", trabalho.MSG_CORTADO)
+        self.assertIn("só o código de abertura de Primeiros passos chega no seu privado",
+                      (caminhos.WEB / "app.js").read_text(encoding="utf-8"))
+        self.assertEqual((raiz / "README.md").read_text(encoding="utf-8").count("o de Primeiros passos chega no privado"), 2)
 
     def test_tem_codigo_e_o_exemplo_do_oraculo(self):
         trabalho.cadastrar("Ana Souza", EMAIL)

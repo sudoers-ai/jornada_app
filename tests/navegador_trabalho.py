@@ -967,7 +967,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     casa = tmp / "pp" / "casa"
     antes = {n: os.environ[n] for n in ("JORNADA_HOME", "JORNADA_CONFIG")}
     os.environ.update(JORNADA_HOME=str(casa), JORNADA_CONFIG=str(tmp / "pp" / "cfg"))
-    disciplina_teste.criar(casa).rename(casa / pp)   # primeiro, só Primeiros passos instalada
+    casa.mkdir(parents=True)   # primeiro, nenhum curso instalado
     srv = servidor.criar(0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     ctx = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
@@ -978,7 +978,10 @@ def codigo_primeiros_passos(nav, foto, tmp):
     pg.on("pageerror", lambda e: erros.append(str(e)))
     passos = pg.locator(".apresentacao .lista-passos li")
     onde = "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar)."
-    cole = "Cole o seu certificado de aluno no grupo da Liga ou no privado do Oráculo. " + onde
+    chega = ("No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
+    no_oraculo = "o seu certificado de aluno no grupo da Liga ou no privado do Oráculo. "
+    cole = "Cole " + no_oraculo + chega + " " + onde                    # com Primeiros passos aberto
+    cole_inicio = "Em Primeiros passos, cole " + no_oraculo + chega + " " + onde   # sem curso aberto
     peca = "No chat do Cogno, peça o código de abertura da disciplina."
     copie = ["Copie o código. Ele começa assim: OS-3T8H…", "No app, abra Meu trabalho na disciplina e cole no campo Código do Cogno."]
 
@@ -1009,10 +1012,28 @@ def codigo_primeiros_passos(nav, foto, tmp):
         del dados["aluno"]
         estado.write_text(json.dumps(dados), encoding="utf-8")
 
+    caminho = pg.locator(".caminho-caixa .proximo p")
+
+    def na_tela_inicial():
+        pg.evaluate("location.hash = '#/'")
+        pg.reload()
+
     pg.goto("http://127.0.0.1:%d/?t=%s#/" % (srv.server_address[1], srv.token))
-    da_tela_inicial()   # nenhum codigo colado: vale o de Primeiros passos
-    expect(passos).to_have_text([cole] + copie)
+    da_tela_inicial()   # nenhum curso instalado: vale Primeiros passos, e a tela inicial diz o mesmo
+    expect(passos).to_have_text([cole_inicio] + copie)
     expect(passos.first.locator("a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
+    fechar()
+    expect(caminho).to_contain_text("Comece por Primeiros passos na Jornada.")
+    sem_cadastro()
+    disciplina_teste.criar(casa)   # só a outra disciplina instalada: nada de certificado
+    da_tela_inicial()
+    expect(passos).to_have_text([peca] + copie)
+    fechar()
+    expect(caminho).to_contain_text("peça o código de abertura da disciplina (começa com OS-)")
+    sem_cadastro()
+    (casa / disciplina_teste.ID).rename(casa / pp)   # agora, só Primeiros passos
+    da_tela_inicial()
+    expect(passos).to_have_text([cole_inicio] + copie)
     fechar()
     sem_cadastro()
     pg.evaluate("location.hash = '#/t/%s'" % pp)
@@ -1023,23 +1044,25 @@ def codigo_primeiros_passos(nav, foto, tmp):
     foto(pg, "pp-apresentacao")
     fechar()
     expect(pg.locator(".proximo p")).to_have_text(
-        "Para receber o código de abertura de Primeiros passos na Jornada, cole o seu certificado de aluno no grupo da Liga "
-        "ou no privado do Oráculo. Ele começa com OS-. " + onde)
+        "Em Primeiros passos na Jornada, cole " + no_oraculo + chega + " " + onde)
     expect(pg.locator(".proximo p a")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
-    pg.evaluate("location.hash = '#/'")
-    expect(pg.locator(".caminho-caixa .proximo p")).to_have_text(
-        "Para receber o código de abertura (começa com OS-), cole o seu certificado de aluno no grupo da Liga ou no privado "
-        "do Oráculo. Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. " + onde)
-    expect(pg.locator(".caminho-caixa .proximo p a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
+    expect(pg.locator(".situacao-linha")).to_have_text(
+        "Para começar, cole " + no_oraculo + "Depois cole o código de abertura (começa com OS-) no campo Código do Cogno.")
+    na_tela_inicial()
+    expect(caminho).to_have_text(
+        "Cole " + no_oraculo + chega + " Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, "
+        "mas ainda não valem tokens. " + onde)
+    expect(caminho.locator("a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
     expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie o certificado e cole")
     foto(pg, "pp-inicio")
-    # a outra disciplina nao muda (no catalogo de teste ela vem primeiro: passa a ser a do caminho da tela inicial)
+    # as duas instaladas: a tela inicial continua em Primeiros passos, mesmo com a outra primeiro no catalogo
     disciplina_teste.criar(casa)
-    pg.reload()
-    expect(pg.locator(".caminho-caixa .proximo p")).to_contain_text("peça o código de abertura da disciplina (começa com OS-)")
-    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("peça no chat e cole")
+    na_tela_inicial()
+    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie o certificado e cole")
+    # a outra disciplina nao muda
     pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
     expect(pg.locator(".proximo p")).to_contain_text("Peça no chat do Cogno o código de abertura de")
+    expect(pg.locator(".situacao-linha")).to_contain_text("Ele vem no chat do Cogno.")
     pg.get_by_role("button", name="Como funciona").click()
     ate_o_codigo()
     expect(passos).to_have_text([peca] + copie)

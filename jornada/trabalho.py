@@ -84,7 +84,8 @@ _BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tip
 TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
 VALOR_HEROI = (1 << 14) - 1   # 16383: o valor reservado do tipo decisao para o codigo de Heroi da Liga
 MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
-MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
+MSG_CORTADO = ("O código está incompleto ou tem um caractere trocado. Copie de novo, inteiro, do chat do Cogno (o código de "
+               "abertura de Primeiros passos chega no seu privado) e cole aqui.")
 # A Liga, fora das disciplinas: contrato com o Cogno. Um CREDITO- com disciplina 0 e classe extra e o credito de uma
 # tarefa da Liga (o nivel e ignorado): soma no saldo total sem entrar em nenhuma disciplina. So a classe extra vale; trabalho,
 # pergunta e o codigo de abertura (OS-) sao sempre de uma disciplina. Nenhuma disciplina do catalogo pode ter
@@ -173,6 +174,16 @@ def ler_codigo(texto: str) -> Dict[str, Any]:
     t = re.sub(r"[\s\-_.]", "", str(texto or "").upper())
     if t.startswith("LIGA1") or t.startswith("LIGA2"):
         raise Recusa("Isso é uma chave de entrega: ela vai para o chat do Cogno, não para cá.")
+    # o engano de quem está começando: colar aqui o certificado (ou a mensagem inteira do site, que o traz)
+    if t.startswith("CERT") or (not t.startswith(("OS", "CREDITO")) and "CERT-" in str(texto or "").upper()):
+        try:
+            lido = ler_certificado(t) if t.startswith("CERT") else None
+        except Recusa:
+            lido = None
+        if lido and (lido["tipo"] != "titulo" or lido["titulo"]):
+            raise Recusa("Esse é um certificado, não um código do Cogno. Aqui se cola o código que começa com OS-.")
+        raise Recusa("Esse é o seu certificado de aluno: ele vai para o grupo da Liga ou o privado do Oráculo. "
+                     "Aqui se cola o código que começa com OS-.")
     if t.startswith("BONUS"):
         raise Recusa("Este é um código de bônus antigo. Agora o Cogno manda créditos que começam com CREDITO-: "
                      "peça de novo no chat.")
@@ -551,15 +562,20 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
         al = dados.get("aluno")
         if not al:
             raise Recusa("Faça o seu cadastro antes de colar um código.")
-        # o certificado de aluno só dá o código do passo a passo de Primeiros passos: é o único que se pede colando-o de novo
+        # o código do passo a passo de Primeiros passos sai do certificado de aluno, e não de um pedido por texto
         certificado = (info["tipo"] == "abertura" and info["nivel"] == "iniciante"
                        and info["disciplina"] == codigo_disciplina("jornada_primeiros_passos"))
         de_novo = "cole de novo o seu certificado de aluno no privado do Oráculo."
         # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
         turma = info["tipo"] == "abertura" and info["email"] == 0
         if not turma and info["email"] != codigo_email(al["email"]):
+            if certificado:   # colar o mesmo certificado daria o mesmo e-mail: o conserto é no app ou no site
+                raise Recusa("Este código foi feito para outro e-mail. Compare o e-mail do cadastro aqui no app (%s) com o que "
+                             "você usou em Entrar na Liga. Se errou no app, corrija o e-mail no botão «Como funciona», no fim do "
+                             "Meu trabalho. Se errou no site, refaça o cadastro em Entrar na Liga com o e-mail certo e cole o "
+                             "certificado novo no grupo da Liga ou no privado do Oráculo." % al["email"])
             raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
-                         "você usa no Cogno. Se for, %s" % (al["email"], de_novo if certificado else "peça o código de novo no chat."))
+                         "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
         # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
         if info["disciplina"] == LIGA_ID:
             mensagem = _somar_liga(dados, info, agora)
@@ -889,9 +905,10 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
     nv = {n["nivel"]: n for n in niveis}
     if nv["iniciante"]["estado"] == "sem_codigo":
         # em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
-        texto = ("Para receber o código de abertura de %s, cole o seu certificado de aluno no grupo da Liga ou no privado "
-                 "do Oráculo. Ele começa com OS-. Ainda não tem o certificado? Faça o cadastro em Entrar na Liga "
-                 "(https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
+        texto = ("Em %s, cole o seu certificado de aluno no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno "
+                 "responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, "
+                 "o código de abertura (começa com OS-) chega no seu privado. Ainda não tem o certificado? Faça o cadastro em "
+                 "Entrar na Liga (https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
                  else "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-.")
         return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
                 "texto": texto % d.get("titulo", d["id"])}
