@@ -269,7 +269,7 @@ def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[
 def _campos_do_codigo(t: str) -> Dict[str, Any]:
     """O OS- ou o CREDITO-, ja sem separadores."""
     if t.startswith("LIGA1") or t.startswith("LIGA2"):
-        raise Recusa("Isso é uma chave de entrega: ela vai para o chat do Cogno, não para cá.")
+        raise Recusa("Isso é uma chave de entrega: ela vai para o grupo da Liga, não para cá.")
     if t.startswith("BONUS"):
         raise Recusa("Este é um código de bônus antigo. Agora o Cogno manda créditos que começam com CREDITO-: "
                      "peça de novo no chat.")

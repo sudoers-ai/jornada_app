@@ -148,6 +148,10 @@ class CodigoDePrimeirosPassos(Ambiente):
         self.assertIn("E.inicio.disciplinas.filter((d) => d.instalada && comEntrega(d))", js)
         self.assertIn("!lista.some((d) => d.instalada && comEntrega(d))", js)
 
+    def test_a_chave_de_entrega_vai_para_o_grupo_e_nao_para_o_privado(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("recado('Chave copiada. Agora cole no grupo da Liga.')", js)
+        self.assertIn("h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.')", js)
     def test_textos_do_codigo_de_primeiros_passos(self):
         raiz = Path(__file__).resolve().parent.parent
         como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
@@ -403,7 +407,7 @@ class Codigos(Ambiente):
         self.recusa(trocado, "incompleto")
         self.recusa("ola", "não parece um código")
         self.recusa("LIGA1-abc.123", "chave de entrega")
-        self.recusa("LIGA2-ABCDE-FGHJK", "chave de entrega")
+        self.recusa("LIGA2-ABCDE-FGHJK", "Isso é uma chave de entrega: ela vai para o grupo da Liga, não para cá.")
         self.recusa("BONUS-2PPTA033YS9GY0876CN45G", "bônus antigo")
         self.recusa(self.cogno.credito("bia@email.com", disciplina_teste.ID, "junior", "extra", 10), "outro e-mail")
         self.colar(c)

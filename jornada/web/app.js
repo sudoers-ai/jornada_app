@@ -3328,7 +3328,7 @@
     copiar.addEventListener('click', () => {
       navigator.clipboard.writeText(caixa.value).then(() => {
         copiar.textContent = 'Copiada ✓';
-        recado('Chave copiada. Agora cole no chat do Cogno.');
+        recado('Chave copiada. Agora cole no grupo da Liga.');
         setTimeout(() => { copiar.textContent = 'Copiar a chave'; }, 2500);
       }, () => { caixa.select(); recado('Não consegui copiar sozinho: a chave está selecionada, use Ctrl+C.', true); });
     });
@@ -3342,7 +3342,7 @@
         h('span', null, n.feitos + ' de ' + n.total)))),
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
-        h('li', null, 'Cole no grupo do Cogno.'),
+        h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.'),
         h('li', null, 'O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: os tokens entram no saldo.')),
       caixa, depois,
       caixaCodigo(d),
