@@ -31,10 +31,11 @@ from . import __version__, caminhos, disciplinas, llms, trabalho, videos
 ETAPA1 = ("jornada_primeiros_passos", "trilha/01_sua_maquina/README.md")
 # o que o site mostra de cada disciplina: os roteiros, as imagens e os arquivos de texto que eles citam
 PADROES = ["*.md", "*.ipynb", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp", "*.py", "*.sql", "*.sh",
-           "*.yml", "*.yaml", "*.toml", "*.dbml", "*.txt", "Makefile", "Dockerfile"]
+           "*.yml", "*.yaml", "*.toml", "*.dbml", "*.txt", "*.csv", "*.json", "*.js", "*.cypher", "*.drawio",
+           "Makefile", "Dockerfile", "liga.versao", "inputrc"]
 ROTEIRO = re.compile(r"\.(md|ipynb)$", re.I)
 IMAGEM = re.compile(r"\.(png|jpe?g|gif|svg|webp)$", re.I)
-TEXTO = re.compile(r"(\.(py|sql|sh|ya?ml|toml|dbml|txt)|(^|/)(Makefile|Dockerfile))$", re.I)
+TEXTO = re.compile(r"(\.(py|sql|sh|ya?ml|toml|dbml|txt|csv|json|js|cypher|drawio)|(^|/)(Makefile|Dockerfile|liga\.versao|inputrc))$", re.I)
 # o que vai para a pagina do cadastro: sem o e-mail
 PUBLICO = ("nome", "brasao", "desde")
 # com --mestre, o site sai de um arquivo so com o que ja e publico; o cadastro da conta e este, de mentira
