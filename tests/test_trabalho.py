@@ -152,6 +152,15 @@ class CodigoDePrimeirosPassos(Ambiente):
         js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
         self.assertIn("recado('Chave copiada. Agora cole no grupo da Liga.')", js)
         self.assertIn("h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.')", js)
+    def test_entregar_a_chave_e_sempre_no_grupo_da_liga(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        py = Path(trabalho.__file__).read_text(encoding="utf-8")
+        for velho in ("chave ao Cogno", "chave no chat do Cogno", "entrega no chat do Cogno", "grupo do Cogno"):
+            self.assertNotIn(velho, js)
+            self.assertNotIn(velho, py)
+        self.assertIn("gera a chave que você entrega no ', grupoLiga(), '.'", js)
+        self.assertIn("entregue a chave no ', grupoLiga(), ': o Cogno manda o código de abertura do ' + nv.nome + '.'", js)
+
     def test_textos_do_codigo_de_primeiros_passos(self):
         raiz = Path(__file__).resolve().parent.parent
         como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
@@ -599,7 +608,7 @@ class Caminho(Ambiente):
             self.conferir(DIA, e=e)
         p = self.painel()["proximo"]
         self.assertEqual((p["acao"], p["nivel"]), ("entregar", "junior"))
-        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no chat do Cogno: ele confere e responde com o "
+        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no grupo da Liga: o Cogno confere e responde com o "
                                      "código de abertura do Júnior.")
         trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)
         self.assertEqual(self.painel()["proximo"]["rotulo"], "Abrir o chamado j1")

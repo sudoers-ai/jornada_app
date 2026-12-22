@@ -1025,7 +1025,7 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
             continue
         if nv[n]["estado"] == "sem_codigo":
             return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
-                    "texto": "Você terminou o %s. Entregue a chave no chat do Cogno: ele confere e responde com o "
+                    "texto": "Você terminou o %s. Entregue a chave no grupo da Liga: o Cogno confere e responde com o "
                              "código de abertura do %s." % (anterior, NOME[n])}
         c = next((c for c in itens if c["estado"] in ("aberto", "pausado")), None) or next(c for c in itens if not c["resolvido_em"])
         continuar = c["estado"] in ("aberto", "pausado")
@@ -1033,8 +1033,8 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
                 "texto": "%s pediu: %s" % (c["de"] or "A Liga", c["titulo"])}
     if not chamados:
         return {"acao": "entregar", "rotulo": "Entregar o passo a passo",
-                "texto": "Você terminou o passo a passo. Entregue a chave no chat do Cogno. Os chamados desta disciplina chegam em breve."}
-    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no chat do Cogno."}
+                "texto": "Você terminou o passo a passo. Entregue a chave no grupo da Liga. Os chamados desta disciplina chegam em breve."}
+    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no grupo da Liga."}
 
 
 def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
