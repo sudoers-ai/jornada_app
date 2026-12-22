@@ -79,6 +79,7 @@ navegador e o Cogno precisam bater:
 | `jornada/trabalho.py` | Meu trabalho: cadastro, códigos, moedas, chamados, dicas, missões, chave de entrega |
 | `jornada/disciplinas.py` | o catálogo, a instalação (`git clone` em `~/jornada`) e a leitura do `Makefile` |
 | `jornada/sessoes.py` | os terminais (PTY), com os eventos por SSE |
+| `jornada/narrativa.py` | o `narrativa.json` das disciplinas: história, perguntas (só o texto) e materiais por etapa |
 | `jornada/noar.py` | o que está no ar (containers de cada disciplina) |
 | `jornada/site.py` | o site da Jornada: a vitrine estática, só de leitura, para a internet (ver abaixo) |
 | `jornada/caminhos.py` | `JORNADA_HOME` (disciplinas), `JORNADA_CONFIG` (estado do aluno), `JORNADA_CATALOGO` |
@@ -317,6 +318,7 @@ especial: ela lê o que o repositório já tem. Mas, para funcionar bem, ele pre
 | descrição que diz que **apaga** algo | pedido de confirmação |
 | receita com `docker compose up` | aviso antes de subir a segunda disciplina |
 | `<!-- rodar: oltp -->` antes de um bloco | botão que cola o bloco no lugar certo |
+| `narrativa.json` na raiz (opcional) | a história no roteiro da etapa; as perguntas depois do Conferir. **Nunca com resposta** (formato no README) |
 | seção do README com "Já usava", "Leia antes" ou "Já atualizei" | aviso que o aluno precisa ler ao atualizar |
 
 ### O mínimo

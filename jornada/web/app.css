@@ -517,6 +517,14 @@ details[open] > .comandos-titulo::before { content: "▾"; }
 .video-cartao-pe .titulo { flex: 1; min-width: 0; }
 .videos-etapa { margin: 0 0 22px; }
 .videos-etapa-titulo { margin: 0 0 6px; font: 650 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
+/* a historia da etapa (narrativa.json) e as perguntas que o Conferir abre */
+.historia-etapa, .perguntas-etapa { margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--linha); border-left: 3px solid var(--ouro); border-radius: var(--raio); background: var(--papel-2); }
+.perguntas-etapa { margin-top: 22px; border-left-color: var(--destaque); }
+.perguntas-etapa.fechada { border-left-color: var(--linha); color: var(--tinta-2); }
+.historia-etapa > :last-child, .perguntas-etapa > :last-child { margin-bottom: 0; }
+.historia-rotulo { margin: 0 0 6px; font: 650 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
+.historia-titulo { margin: 0 0 8px; font: 700 1.05rem var(--mono); color: var(--ouro); }
+.perguntas-aviso { font-size: 14px; color: var(--tinta-2); }
 .insignia-em-breve { color: var(--ouro); font-weight: 600; }
 .artigo-apoio { margin: 6px 0 0; font-size: 14px; }
 .dica-apoio .noar-nota { margin: 0 0 10px; }
