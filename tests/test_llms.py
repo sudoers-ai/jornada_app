@@ -48,6 +48,17 @@ class ResumoParaIAs(unittest.TestCase):
         fonte = Path(site.__file__).read_text(encoding="utf-8")
         self.assertIn('Sitemap: " + llms.SITE + "sitemap.xml', fonte)
 
+    def test_confirmacao_do_google_so_na_pagina_principal(self):
+        with tempfile.TemporaryDirectory() as t:
+            site._pagina(Path(t))
+            principal = (Path(t) / "index.html").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as t:
+            site._pagina(Path(t), {"nome": "Heroi de Teste"})
+            fork = (Path(t) / "index.html").read_text(encoding="utf-8")
+        tag = '<meta name="google-site-verification" content="mBVWGrmwqSYGhZSVXlG_TUb5K_a68Od9-BW5WJBMDKc">'
+        self.assertIn(tag, principal)
+        self.assertNotIn("google-site-verification", fork)
+
     def test_convite_pergunte_a_sua_ia_no_site(self):
         js = (Path(site.__file__).parent / "web" / "app.js").read_text(encoding="utf-8")
         self.assertIn("Pergunte à sua IA", js)
