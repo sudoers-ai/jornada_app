@@ -72,16 +72,7 @@ jobs:
           $saida = python abrir.py 2>&1 | Out-String
           if ($LASTEXITCODE -ne 1 -or $saida -notmatch "WSL2") { Write-Host $saida; exit 1 }
           exit 0
-      - uses: Vampire/setup-wsl@v6
-        with: { distribution: Ubuntu-24.04, wsl-version: 2 }
-      - name: Copia o repositorio para dentro do Ubuntu
-        shell: pwsh
-        run: |
-          git checkout -q -B teste
-          git bundle create jornada.bundle teste
-          wsl.exe -d Ubuntu-24.04 --cd "$PWD" --exec cp jornada.bundle /tmp/jornada.bundle
-          wsl.exe -d Ubuntu-24.04 --cd "~" --exec bash -c "apt-get update -qq && apt-get install -y -qq git sudo >/dev/null && git clone -q -b teste /tmp/jornada.bundle /tmp/origem"
-          exit $LASTEXITCODE
+      - uses: ./.github/actions/ubuntu-wsl
       - name: Ubuntu sem usuario (root), explica o que fazer
         shell: pwsh
         run: |
