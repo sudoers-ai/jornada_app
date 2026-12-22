@@ -361,6 +361,13 @@ class Tratador(BaseHTTPRequestHandler):
                 self._json(narrativa.para_tela(d, disciplinas.pasta_da(d["id"]), narrativa.certas))
             else:
                 raise Erro(404, "nao encontrado")
+        elif len(p) == 3 and p[0] == "disciplinas" and p[2] == "narrativa" and metodo == "POST":
+            d = self._disciplina(p[1])
+            raiz = disciplinas.pasta_da(d["id"])
+            c = self._corpo_json()
+            if not narrativa.escolher(d, raiz, str(c.get("e", "")), str(c.get("variacao", ""))):
+                raise Erro(409, "Não deu para guardar a sua resposta. Recarregue a página e tente de novo.")
+            self._json(narrativa.para_tela(d, raiz, narrativa.certas))
         elif len(p) == 2 and p[0] == "progresso" and metodo == "PUT":
             d = self._disciplina(p[1], precisa_instalada=False)
             self._json(estado.atualizar(d["id"], self._corpo_json()))
@@ -454,13 +461,13 @@ class Tratador(BaseHTTPRequestHandler):
         return None
 
     def _liberar_perguntas(self, d: Dict[str, Any], alvo: str, dados: Dict[str, Any], depois):
-        """Conferir de uma etapa que tem perguntas na história. Com cadastro, quem registra é o Meu trabalho
-        (`depois`); sem cadastro, a etapa certa fica anotada no estado.json."""
+        """Conferir de uma etapa que tem perguntas ou variações na história. Com cadastro, quem registra é o Meu
+        trabalho (`depois`); sem cadastro, a etapa certa fica anotada no estado.json."""
         e = str(dados.get("e") or "").strip()
         if alvo != "conferir" or not e or str(dados.get("c") or "").strip():
             return depois
-        etapas = narrativa.para_tela(d, disciplinas.pasta_da(d["id"]))["etapas"]
-        etapa = next((x for x in etapas if x["e"] == e and x["total"]), None)
+        etapas = narrativa.para_tela(d, disciplinas.pasta_da(d["id"]), narrativa.certas)["etapas"]
+        etapa = next((x for x in etapas if x["e"] == e and (x["total"] or x["tem_variacoes"])), None)
         if etapa is None:
             return depois
 
@@ -469,7 +476,7 @@ class Tratador(BaseHTTPRequestHandler):
             if s.codigo == 0:
                 if not trabalho.aluno():
                     estado.marcar_certa(d["id"], e)
-                if extra:
+                if extra and etapa["total"]:
                     extra = dict(extra, perguntas=etapa["roteiro"])
             return extra
 

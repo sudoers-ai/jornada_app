@@ -227,7 +227,8 @@ O `narrativa.json` liga cada etapa que conta (as de `avaliacao`, no `catalogo.js
  "etapas": {"1": {"titulo": "Capítulo", "historia": "Um parágrafo.\n\nOutro parágrafo.",
                   "perguntas": [{"id": "EX-E1-Q1", "texto": "A pergunta?", "alternativas": ["uma", "outra"]},
                                 {"id": "EX-E1-Q2", "texto": "Quantos? (um número)"}],
-                  "materiais": [{"tipo": "short", "url": "https://…", "titulo": "O vídeo"}]}}}
+                  "materiais": [{"tipo": "short", "url": "https://…", "titulo": "O vídeo"}],
+                  "variacoes": {"leitura": "…", "conceito": "…", "sequencia": "…", "avancado": "…"}}}}
 ```
 
 Cada pergunta tem um `id` no formato curso-etapa-número, o mesmo do gabarito do Cogno: é obrigatório, não se
@@ -237,6 +238,12 @@ Cogno, e a Jornada ignora o arquivo inteiro se achar uma chave como `resposta`, 
 `aceitas`, ou se ele estiver fora do formato. No site, a história aparece e as perguntas não vão.
 As perguntas abrem quando a etapa está feita no Meu trabalho (a mesma conta dos tokens); sem cadastro,
 quando o Conferir da tela passa. Um `make conferir` digitado no terminal não é registrado pelo app.
+
+As `variacoes` são pedaços da história conforme a dificuldade do aluno; só essas quatro chaves, todas
+opcionais. Na etapa feita, a Jornada pergunta «Como foi esta etapa para você?»: `leitura` (travei para entender
+o que estava pedido), `conceito` (travei na ideia), `sequencia` (errei a ordem ou um detalhe) e `avancado`
+(fiz rápido). Ela mostra o pedaço, guarda a escolha na máquina do aluno (`estado.json`) e junta os pedaços
+em **Meu trabalho**, em «A sua história». No site nada disso aparece.
 
 Se uma mudança exige cuidado de quem já usa, ponha no `README.md` uma seção cujo
 título tenha **"Já usava"**, **"Leia antes"** ou **"Já atualizei"**: ao atualizar, a

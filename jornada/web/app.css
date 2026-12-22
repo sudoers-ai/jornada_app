@@ -524,6 +524,14 @@ details[open] > .comandos-titulo::before { content: "▾"; }
 .historia-etapa > :last-child, .perguntas-etapa > :last-child { margin-bottom: 0; }
 .historia-rotulo { margin: 0 0 6px; font: 650 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
 .historia-titulo { margin: 0 0 8px; font: 700 1.05rem var(--mono); color: var(--ouro); }
+.variacao-etapa { margin: 22px 0; padding: 14px 18px; border: 1px solid var(--linha); border-left: 3px solid var(--ouro); border-radius: var(--raio); background: var(--papel-2); }
+.variacao-etapa > :last-child { margin-bottom: 0; }
+.variacao-opcoes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.variacao-mudar { padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; color: var(--destaque); text-decoration: underline; cursor: pointer; }
+.sua-historia[hidden] { display: none; }
+.sua-historia article { margin: 0 0 14px; padding-left: 14px; border-left: 3px solid var(--ouro); }
+.sua-historia h3 { margin: 0 0 4px; font: 700 1rem var(--mono); color: var(--ouro); }
+.sua-historia article p { margin: 0 0 6px; }
 .pergunta-id { font: 13px var(--mono); color: var(--tinta-2); }
 .perguntas-aviso { font-size: 14px; color: var(--tinta-2); }
 .insignia-em-breve { color: var(--ouro); font-weight: 600; }

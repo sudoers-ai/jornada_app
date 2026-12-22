@@ -20,8 +20,10 @@ FICTICIO = {"disciplina": ID, "titulo": "O farol de mentira", "etapas": {
     "1": {"titulo": "A lanterna", "historia": "Era uma vez um farol.\n\nNele morava um pato.",
           "perguntas": [{"id": "LT-E1-Q1", "texto": "Quem morava no farol?", "alternativas": ["um pato", "um gato"]},
                         {"id": "LT-E1-Q2", "texto": "Quantas janelas tem o farol? (um número)"}],
-          "materiais": [{"tipo": "video", "url": "https://example.com/v", "titulo": "O farol por dentro"}]},
-    "2": {"titulo": "A escada", "historia": "A escada tem degraus."}}}
+          "materiais": [{"tipo": "video", "url": "https://example.com/v", "titulo": "O farol por dentro"}],
+          "variacoes": {"leitura": "O pato releu a placa.", "conceito": "O pato entendeu a luz."}},
+    "2": {"titulo": "A escada", "historia": "A escada tem degraus."},
+    "3": {"variacoes": {"avancado": "O pato subiu voando."}}}}
 
 
 class Ambiente(unittest.TestCase):
@@ -74,6 +76,20 @@ class Leitor(Ambiente):
             self.assertIsNone(narrativa.ler(ID, self.raiz), str(caso)[:80])
         (self.raiz / "narrativa.json").write_bytes(b"\xff\xfe\x00")
         self.assertIsNone(narrativa.ler(ID, self.raiz))
+
+    def test_variacoes(self):
+        def arquivo(v):
+            return {"disciplina": ID, "etapas": {"1": {"variacoes": v}}}
+        quatro = {"leitura": " a ", "conceito": "b", "sequencia": "c", "avancado": "d"}
+        for bom, lido in ((quatro, dict(quatro, leitura="a")), ({"avancado": "d"}, {"avancado": "d"}), ({}, {}), (None, {})):
+            self.gravar(arquivo(bom))
+            self.assertEqual(narrativa.ler(ID, self.raiz)["etapas"]["1"]["variacoes"], lido, bom)
+        casos = [{"outra": "x"}, {"leitura": "a", "Leitura": "b"}, {"leitura": ""}, {"leitura": "  "}, {"leitura": None},
+                 {"leitura": 3}, {"leitura": ["a"]}, {"leitura": "a", "gabarito": "b"}, {"leitura": {"resposta": "a"}},
+                 ["a"], "a", {"leitura": "x" * narrativa.TAMANHO_MAX}]
+        for caso in casos:
+            self.gravar(arquivo(caso))
+            self.assertIsNone(narrativa.ler(ID, self.raiz), str(caso)[:80])
 
     def test_id_obrigatorio_e_unico_no_arquivo(self):
         def arquivo(*etapas):
@@ -158,6 +174,53 @@ class Servidor(Ambiente):
         self.assertEqual(len(um["perguntas"]), 2)
         self.assertFalse(self.etapa("2")["liberada"])
 
+    def escolher(self, e, variacao):
+        return self.pedir("POST", "/api/disciplinas/%s/narrativa" % ID, {"e": e, "variacao": variacao})[0]
+
+    def guardadas(self):
+        return estado.ler()["disciplinas"].get(ID, {}).get("variacoes")
+
+    def test_escolha_so_na_etapa_feita_e_fica_guardada(self):
+        um = self.etapa()
+        self.assertEqual((um["tem_variacoes"], um["variacoes"], um["variacao"], um["pedaco"]), (True, {}, "", ""))
+        self.assertEqual(self.escolher("1", "leitura"), 409)   # ainda nao esta feita
+        self.passa()
+        self.assertEqual(self.conferir(e="1"), 0)
+        self.assertEqual(sorted(self.etapa()["variacoes"]), ["conceito", "leitura"])
+        self.assertEqual(self.escolher("1", "outra"), 409)
+        self.assertEqual(self.escolher("9", "leitura"), 409)
+        self.assertIsNone(self.guardadas())
+        self.assertEqual(self.escolher("1", "leitura"), 200)
+        um = self.etapa()
+        self.assertEqual((um["variacao"], um["pedaco"]), ("leitura", "O pato releu a placa."))
+        self.assertEqual(self.escolher("1", "sequencia"), 200)   # muda a resposta; o arquivo nao tem esse pedaco
+        um = self.etapa()
+        self.assertEqual((um["variacao"], um["pedaco"]), ("sequencia", ""))
+        self.assertEqual(self.guardadas(), {"1": "sequencia"})
+
+    def test_etapa_sem_variacoes_nao_aceita_escolha(self):
+        self.passa("2")
+        self.assertEqual(self.conferir(e="2"), 0)   # sem perguntas nem variacoes: nem anota
+        self.assertNotIn("certas", estado.ler()["disciplinas"].get(ID, {}))
+        self.assertEqual(self.escolher("2", "leitura"), 409)
+
+    def test_etapa_so_com_variacoes_tambem_abre(self):
+        self.passa("3")
+        self.assertEqual(self.conferir(e="3"), 0)
+        self.assertEqual(self.escolher("3", "avancado"), 200)
+        self.assertEqual(self.etapa("3")["pedaco"], "O pato subiu voando.")
+
+    def test_o_pedaco_nao_some_com_o_cadastro(self):
+        self.passa()
+        self.assertEqual(self.conferir(e="1"), 0)
+        self.assertEqual(self.escolher("1", "conceito"), 200)
+        trabalho.cadastrar("Pato de Teste", "pato@teste.invalid")
+        um = self.etapa()
+        # a etapa volta a fechar (o Meu trabalho ainda nao a conta), mas o pedaco que ele recebeu continua dele
+        self.assertEqual((um["liberada"], um["variacoes"], um["pedaco"]), (False, {}, "O pato entendeu a luz."))
+        self.assertEqual(um["nome"], "A lanterna")
+        self.assertEqual(self.etapa("3")["nome"], "A tabela de treino")   # sem titulo na historia, o da etapa
+
     def test_chamado_nao_libera_a_etapa(self):
         (self.raiz / "solucao").mkdir()
         (self.raiz / "solucao" / "j1").write_text("ok", encoding="utf-8")
@@ -197,6 +260,7 @@ class Site(Ambiente):
     def gerar(self):
         trabalho.cadastrar("Pato de Teste", "pato@teste.invalid")
         trabalho.registrar_conferencia(self.d, self.raiz, e="1", certo=True)
+        estado.escolher_variacao(ID, "1", "leitura")
         saida = self.tmp / "site"
         site.gerar(saida, self.tmp / "casa")
         inicio = json.loads((saida / "dados" / "inicio.json").read_text(encoding="utf-8"))
@@ -210,7 +274,9 @@ class Site(Ambiente):
         self.assertIn("Era uma vez um farol", texto)
         self.assertNotIn("Quem morava", texto)
         self.assertEqual(list(saida.rglob("narrativa.json*")), [])
-        self.assertEqual([x["liberada"] for x in json.loads(texto)["etapas"]], [False, False])
+        self.assertNotIn("O pato", texto)   # nem as variacoes, nem a escolha de quem gerou o site
+        etapas = json.loads(texto)["etapas"]
+        self.assertEqual([(x["liberada"], x["tem_variacoes"], x["variacao"]) for x in etapas], [(False, False, "")] * 3)
 
     def test_arquivo_com_resposta_nao_vai_para_o_site(self):
         self.gravar(dict(FICTICIO, gabarito="um pato"))
