@@ -211,7 +211,9 @@ python3 -m unittest discover -s tests
 ```
 
 O GitHub Actions roda os testes em Linux, Mac e Windows (WSL), e também
-`tests/navegador.py`, que faz o caminho do aluno num Chrome.
+`tests/navegador.py`, que faz o caminho do aluno num Chrome. Quando o
+`catalogo.json` muda, ele também confere, no Windows e sem Docker, um curso de
+cada família (veja o [CLAUDE.md](./CLAUDE.md)).
 
 Bibliotecas incluídas em `jornada/web/vendor`, com as suas licenças: marked,
 DOMPurify e xterm.js. O servidor usa só a biblioteca padrão do Python.

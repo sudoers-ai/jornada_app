@@ -106,6 +106,22 @@ Numa Jornada de teste apontada para `~/git`, não clique em **Atualizar**: ele r
 O GitHub Actions roda os testes em Linux (Python 3.8 e 3.13), Mac (3.9 e 3.13) e o caminho do aluno em
 Linux, Mac e Windows (WSL). Mudanças entram por pull request; o histórico usa merge commits.
 
+O `aluno-windows.yml` prova, no Ubuntu do WSL e **sem Docker**, o que roda na máquina do aluno
+(`tests/aluno_windows/aluno.sh`): a instalação pelo `install.ps1`, o clone, `make ajuda`, os cursos sem Docker
+(`docker: false` no catálogo) e um curso de cada família de imagens (governança, DS com Python, Spark, DataOps e
+Linux do Zero), com o que cada comando diz sem Docker e os scripts em volta de um `docker` de mentira. O
+laboratório em si não é provado, e nenhuma solução entra aqui. Curso sem Docker novo no catálogo precisa de um
+roteiro no `aluno.sh`, ou a prova reprova. Ele roda a pedido e quando mudam a prova ou o `catalogo.json`; o
+passo que liga o Ubuntu é o mesmo do `testes.yml` (`.github/actions/ubuntu-wsl`). O `ref` prova um ramo dos
+cursos antes de ser mesclado:
+
+```bash
+gh workflow run aluno-windows.yml -f ref=macwin
+
+# a mesma prova no Linux: ALUNO_PATH é uma pasta com atalhos para tudo de /usr/bin, menos o docker
+HOME=$(mktemp -d) CI=true ALUNO_PATH="$SEM_DOCKER" bash tests/aluno_windows/aluno.sh
+```
+
 ## Os vídeos do roteiro e a dica de apoio
 
 O `videos.json` (ao lado do `catalogo.json`) é lido pelo app (`GET /api/videos`) e pelo site (`dados/videos.json`, copiado pelo gerador): o mesmo
