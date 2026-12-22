@@ -104,12 +104,15 @@
     return dados;
   }
 
-  function recado(texto, erro) {
-    const el = h('div', { class: 'recado' + (erro ? ' erro' : ''), role: erro ? 'alert' : 'status' }, texto);
+  /** fica: o aviso que o aluno precisa ler (algo do que colou nao entrou); sai no Fechar ou quando ele cola outro codigo. */
+  function recado(texto, erro, fica) {
+    const el = h('div', { class: 'recado' + (erro ? ' erro' : '') + (fica ? ' fica' : ''), role: erro ? 'alert' : 'status' }, texto,
+      fica ? h('button', { class: 'recado-fechar', type: 'button', onclick: () => el.remove() }, 'Fechar') : null);
     $('j-recados').append(el);
-    while ($('j-recados').children.length > 3) $('j-recados').firstElementChild.remove();
-    setTimeout(() => el.remove(), erro ? 9000 : 4500);
+    while ($('j-recados').children.length > 3 && $('j-recados').querySelector('.recado:not(.fica)')) $('j-recados').querySelector('.recado:not(.fica)').remove();
+    if (!fica) setTimeout(() => el.remove(), erro ? 9000 : 4500);
   }
+  const fecharAvisosQueFicam = () => $('j-recados').querySelectorAll('.recado.fica').forEach((el) => el.remove());
 
   function servidorFora(fora, semSessao) {
     if (SITE) return;
@@ -2574,7 +2577,7 @@
   function situacao(p) {
     const nv = p.niveis.find((n) => n.nivel === p.atual);
     if (!nv) return h('p', { class: 'situacao-linha' }, p.disciplina === PRIMEIROS_PASSOS
-      ? 'Para começar, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. Depois cole o código de abertura (começa com OS-) no campo Código do Cogno.'
+      ? ['Para começar, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. Depois cole o código de abertura (começa com OS-) no campo Código do Cogno. ', ...semCertificado()]
       : comChat('Para começar, cole o código de abertura do passo a passo. Ele vem no chat do Cogno.'));
     const atrasado = nv.faltam < 0 && nv.estado !== 'feito';
     const prazo = nv.faltam > 1 ? ' (faltam ' + nv.faltam + ' dias)' : nv.faltam === 1 ? ' (falta 1 dia)' : nv.faltam === 0 ? ' (é hoje)' : '';
@@ -2689,12 +2692,13 @@
     const colar = async () => {
       erro.hidden = true;
       if (!entrada.value.trim()) { entrada.focus(); return; }
+      fecharAvisosQueFicam();
       try {
         if (!d) {
           const r = await api('POST', 'trabalho/liga/codigo', { codigo: entrada.value });
           W.digitado[guardado] = '';
           W.resumo = r.resumo;
-          recado(r.mensagem);
+          recado(r.mensagem, false, r.fica);
           pintarMoedas();
           if (r.tipo === 'brasao') { renderLiga(); return; }
           const velho = document.querySelector('.creditos-liga');
@@ -2708,7 +2712,7 @@
         novoPainel(r.painel);
         W.ganhou = r.tipo === 'credito' && !r.liga;
         W.digitado[guardado] = '';
-        recado(r.mensagem);
+        recado(r.mensagem, false, r.fica);
         carregarResumo();
         desenharTrabalho();
       } catch (e) {
@@ -3343,7 +3347,7 @@
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
         h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.'),
-        h('li', null, 'O Cogno faz uma pergunta. Para responder, segure a mensagem dele, toque em ', h('b', null, 'Responder'), ' e mande só a letra.'),
+        h('li', null, 'O Cogno pode fazer uma pergunta. Se fizer, segure a mensagem dele, toque em ', h('b', null, 'Responder'), ' e mande só a letra.'),
         h('li', null, 'O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: os tokens entram no saldo.')),
       caixa, depois,
       caixaCodigo(d),
@@ -3652,10 +3656,11 @@
   function caixaBrasao(depois) {
     const campo = h('textarea', { class: 'campo-brasao', rows: '2', placeholder: 'BRASAO-…  «mensagem do Cogno»', 'aria-label': 'Resposta do Cogno com o código BRASAO-' });
     return h('div', { class: 'caixa-brasao' }, campo, h('button', { class: 'botao', type: 'button', onclick: async () => {
+      fecharAvisosQueFicam();
       try {
         const x = await api('POST', 'trabalho/insignia', { codigo: campo.value });
         W.resumo = x.resumo; if (E.inicio) E.inicio.aluno = x.resumo.aluno;
-        recado(x.mensagem);
+        recado(x.mensagem, false, x.fica);
         if (depois) depois();
         pintarMoedas();
         if (location.hash.startsWith('#/liga')) renderLiga();
@@ -4387,7 +4392,7 @@
     const fazer = [
       ['🔓', 'Manda o código de abertura', 'De cada nível de cada disciplina (começa com OS-). Sem ele, as etapas ficam guardadas, mas não valem tokens.'],
       ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma os tokens do trabalho.'],
-      ['❓', 'Faz a pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
+      ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
       ['🪙', 'Entrega tokens de conhecimento, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
       ['📜', 'Confere certificados e missões', 'Os certificados pelo código único de cada um, e as missões das redes pelo seu # de herói.'],
     ];

@@ -360,7 +360,7 @@ def main(fotos=None):
         print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["total"]))
         # o credito se cola ali mesmo, na tela de Entregar
         expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
-        expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno faz uma pergunta. Para responder, segure a mensagem dele, toque em Responder e mande só a letra.")
+        expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno pode fazer uma pergunta. Se fizer, segure a mensagem dele, toque em Responder e mande só a letra.")
         expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no "
                                                               "campo Código do Cogno, aqui embaixo: os tokens entram no saldo.")
         for cred in avaliado["creditos"]:
@@ -1049,7 +1049,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
         "Em Primeiros passos na Jornada, cole " + no_oraculo + chega + " " + onde)
     expect(pg.locator(".proximo p a")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
     expect(pg.locator(".situacao-linha")).to_have_text(
-        "Para começar, cole " + no_oraculo + "Depois cole o código de abertura (começa com OS-) no campo Código do Cogno.")
+        "Para começar, cole " + no_oraculo + "Depois cole o código de abertura (começa com OS-) no campo Código do Cogno. " + onde)
     na_tela_inicial()
     expect(caminho).to_have_text(
         "Cole " + no_oraculo + chega + " Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, "

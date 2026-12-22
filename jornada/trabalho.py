@@ -209,6 +209,8 @@ MSG_OUTRO_CORTADO = "Há outro código incompleto nesta mensagem. Copie de novo 
 def _avisar(resposta: Dict[str, Any], aviso: str) -> Dict[str, Any]:
     if aviso and not resposta["mensagem"].endswith(aviso):
         resposta["mensagem"] += " " + aviso
+    if aviso:
+        resposta["fica"] = True   # algo nao entrou: a pagina nao apaga este aviso sozinha
     return resposta
 
 
@@ -799,9 +801,13 @@ def _colar_creditos(d: Optional[Dict[str, Any]], texto: str, achados: List[Tuple
         mensagem += " Não entrou: %s%s." % ("; ".join(falhas), "; " + pedido if pede_brasao else "")
     elif pede_brasao:
         mensagem += " %s." % (pedido[0].upper() + pedido[1:])
-    if not onde:
-        return {"tipo": "brasao", "brasao": brasao, "nivel": None, "mensagem": mensagem}
-    return {"tipo": "credito", "liga": "disciplina" not in onde, "nivel": nivel, "mensagem": mensagem}
+    if onde:
+        resposta = {"tipo": "credito", "liga": "disciplina" not in onde, "nivel": nivel, "mensagem": mensagem}
+    else:
+        resposta = {"tipo": "brasao", "brasao": brasao, "nivel": None, "mensagem": mensagem}
+    if falhas or pede_brasao:
+        resposta["fica"] = True
+    return resposta
 def tem_codigo() -> bool:
     """O aluno já colou algum código de abertura, de qualquer disciplina."""
     return any(x.get("codigos") for x in (_ler().get("disciplinas") or {}).values())

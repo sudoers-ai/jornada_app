@@ -171,12 +171,25 @@ class CodigoDePrimeirosPassos(Ambiente):
 
     def test_responder_a_pergunta_do_cogno_antes_do_credito(self):
         js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
-        passo = ("h('li', null, 'O Cogno faz uma pergunta. Para responder, segure a mensagem dele, toque em ', "
+        passo = ("h('li', null, 'O Cogno pode fazer uma pergunta. Se fizer, segure a mensagem dele, toque em ', "
                  "h('b', null, 'Responder'), ' e mande só a letra.'),")
+        self.assertNotIn("O Cogno faz uma pergunta. Para responder", js)
+        self.assertIn("['❓', 'Pode fazer uma pergunta',", js)
         self.assertIn(passo, js)
         self.assertLess(js.index("e não no privado do Oráculo."), js.index(passo))
         self.assertLess(js.index(passo), js.index("O Cogno confere e responde com um crédito (CREDITO-)."))
         self.assertIn("Vem um crédito extra, que soma. Para responder, segure a mensagem dele, toque em Responder e mande só a letra.", js)
+
+    def test_o_aviso_do_que_nao_entrou_fica_na_tela(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("if (!fica) setTimeout(() => el.remove(), erro ? 9000 : 4500);", js)
+        self.assertEqual(js.count("fecharAvisosQueFicam();"), 2)                 # o campo de código e o de insígnia
+        self.assertEqual(js.count("recado(r.mensagem, false, r.fica);"), 2)      # a disciplina e a página da Liga
+        self.assertIn("recado(x.mensagem, false, x.fica);", js)
+
+    def test_a_linha_de_situacao_aponta_para_entrar_na_liga(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("no campo Código do Cogno. ', ...semCertificado()]", js)
 
     def test_textos_do_codigo_de_primeiros_passos(self):
         raiz = Path(__file__).resolve().parent.parent
@@ -284,7 +297,7 @@ class CodigoDentroDaMensagem(Ambiente):
         for forma in ("{bom}\n{ruim}", "{ruim}\n{bom}", "Seu código é {bom} (prazo) e o crédito {ruim}."):
             bom = self.abrir("iniciante")
             r = self.colar(forma.format(bom=bom, ruim=credito()[:-4]))
-            self.assertEqual((r["tipo"], r["mensagem"].endswith(" " + aviso)), ("abertura", True), forma)
+            self.assertEqual((r["tipo"], r["mensagem"].endswith(" " + aviso), r.get("fica")), ("abertura", True, True), forma)
         r = self.colar("%s e %s" % (self.abrir("junior")[:-5], credito()))
         self.assertEqual((r["tipo"], r["mensagem"].endswith(" " + aviso)), ("credito", True))
         r = self.colar("Insígnia: %s\nCrédito: %s" % (self.cogno.brasao(EMAIL, "regra", 11), credito()[:-4]))
@@ -348,7 +361,7 @@ class VariosCreditosNaMesmaMensagem(Ambiente):
             r = self.colar(texto, self.pp)
             self.assertEqual(r["mensagem"], "Confirmado: trabalho do Iniciante (🪙 60) e pergunta do Iniciante (🪙 10); "
                              "saldo confirmado de Primeiros passos na Jornada: 🪙 70 tokens de conhecimento.")
-            self.assertEqual((r["tipo"], r["nivel"], self.saldo(self.pp)), ("credito", "iniciante", 70))
+            self.assertEqual((r["tipo"], r["nivel"], r.get("fica"), self.saldo(self.pp)), ("credito", "iniciante", None, 70))
         self.assertIn("já foi usado", self.recusa(self.ACERTO, self.pp))
         self.assertEqual(self.saldo(self.pp), 70)
 
@@ -378,7 +391,7 @@ class VariosCreditosNaMesmaMensagem(Ambiente):
             r = self.colar(self.credito(valor=60) + "\n" + ruim)
             self.assertIn(" Não entrou: 2º crédito (final %s), " % ruim[-5:], r["mensagem"])
             self.assertIn(motivo, r["mensagem"])
-            self.assertEqual(self.saldo(), 60)
+            self.assertEqual((r.get("fica"), self.saldo()), (True, 60))
 
     def test_se_nada_entra_a_recusa_e_a_de_sempre_e_nada_e_gravado(self):
         texto = self.credito(email="bia@email.com") + " " + self.credito("pergunta", 10, email="bia@email.com")
@@ -426,7 +439,7 @@ class VariosCreditosNaMesmaMensagem(Ambiente):
         insignia = self.cogno.brasao(self.ENSAIO, "regra", 7, frase="Acertou na segunda tentativa!")
         r = self.colar(self.credito("pergunta", 5) + " " + insignia.split(" «")[0])
         self.assertTrue(r["mensagem"].endswith(" Para a insígnia, cole só o BRASAO-, com a frase entre « »."), r["mensagem"])
-        self.assertEqual((self.saldo(), self.estado().get("brasoes", [])), (5, []))
+        self.assertEqual((r.get("fica"), self.saldo(), self.estado().get("brasoes", [])), (True, 5, []))
         self.assertEqual(self.colar(insignia)["tipo"], "brasao")
 
 
