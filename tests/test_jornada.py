@@ -431,5 +431,27 @@ class NoAr(Base):
             self.assertFalse(disciplinas.interativo(r), r)
 
 
+class TextosParaQualquerPessoa(unittest.TestCase):
+    """A Jornada serve a qualquer pessoa, com ou sem MBA e com ou sem Docker."""
+
+    def setUp(self):
+        self.app_js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+
+    def test_tutorial_nao_diz_que_toda_disciplina_usa_docker(self):
+        self.assertIn("roda na sua máquina; a maioria usa Docker.", self.app_js)
+        self.assertNotIn("roda na sua máquina, com Docker", self.app_js)
+
+    def test_sem_disciplina_do_seu_modulo(self):
+        self.assertNotIn("disciplina do seu módulo", self.app_js)
+        for novo in ("Na lista abaixo, escolha uma disciplina e instale.", "Instale uma disciplina para começar.",
+                     "Abra a sua disciplina e vá em Meu trabalho."):
+            self.assertIn(novo, self.app_js)
+
+    def test_disco_do_sql_do_zero_em_mb(self):
+        sql = next(d for d in disciplinas.carregar_catalogo()["disciplinas"] if d["id"] == "jornada_sql_do_zero")
+        self.assertEqual(sql["disco_gb"], 0.5)
+        self.assertIn("(d.disco_gb < 1 ? d.disco_gb * 1000 + ' MB' : gb(d.disco_gb)) + ' de disco'", self.app_js)
+
+
 if __name__ == "__main__":
     unittest.main()
