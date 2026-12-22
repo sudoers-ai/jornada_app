@@ -138,15 +138,18 @@ O botão e o `jornada atualizar` chamam a mesma função, `atualizacao.atualizar
 - Um arquivo que era do curso mudou com a atualização no meio: não se tenta juntar. Desfaz, fica a versão mais nova, e a frase diz isso.
 - Falhou no meio: arquivos, índice e HEAD voltam ao que eram. Morreu no meio: `.git/jornada-atualizar/diario.json` fica, e a próxima execução
   (o `novidades` do botão ou o terminal) desfaz antes de tudo. O que o aluno salvou depois da morte nunca é sobrescrito; se ele fez um commit ou
-  trocou de ramo, o que há na pasta fica como está. Com `fim.json` no lugar do diário, só falta limpar.
+  trocou de ramo, o que há na pasta fica como está (e o ramo do curso, se parou no commit de passagem, volta à versão velha). Com `fim.json` no lugar do diário, só falta limpar.
 - Não atualiza, e nada muda: pasta com commit que o curso novo não tem (do aluno, ou porque o curso reescreveu o histórico), ramo apagado no GitHub,
   ou curso que precisa do lugar de um arquivo do aluno (arquivo onde ele tem pasta, e o contrário; no Mac, nome que só muda maiúsculas).
 - Arquivo que o aluno só apagou volta na versão nova, como no `git pull` (o diálogo do botão o lista à parte, em `voltam`); o que ele tirou com
-  `git rm` continua fora.
+  `git rm` continua fora. O que ele tirou com `git mv` ou `git rm` e no curso novo virou pasta (ou o contrário) não conta como dele: o curso novo chega inteiro.
+- Depois de atualizado, nada mais vira falha: arquivo que não dá para ler no fim não muda o código 0, e o que foi para as cópias é sempre dito.
+- A página nova pode falar com um servidor aberto desde antes de atualizar o app: ele não manda `voltam`, e o botão dele ainda roda o `git pull`.
 - `*.lock` do git só é removido depois de uma morte: numa falha viva, a trava é de outro programa.
 - Passo novo no `_aplicar` ou no `_desfazer` ganha um `_etapa("nome")`, e `tests/test_atualizar.py` falha e mata o processo em cada um.
-- Limite conhecido, igual ao do `git pull`: arquivo que ainda era igual ao do curso, salvo pela primeira vez (por troca de arquivo, como o Jupyter faz)
-  enquanto o git troca os arquivos, é coberto por ele. O já preenchido não corre esse risco.
+- Limite conhecido, igual ao do `git pull`: arquivo que ainda era igual ao do curso, salvo pela primeira vez enquanto o git troca os arquivos, é coberto
+  por ele, se o programa grava outro arquivo e troca o nome (alguns editores). Quem grava no próprio arquivo, como o Jupyter, não perde, e o já
+  preenchido não corre esse risco. Por isso o diálogo do botão pede para salvar e fechar os arquivos do curso antes.
 - Quem roda `git pull` direto no terminal não passa por aqui.
 
 ## Os vídeos do roteiro e a dica de apoio

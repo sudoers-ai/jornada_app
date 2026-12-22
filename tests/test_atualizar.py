@@ -1054,11 +1054,20 @@ class CasosDaRevisao(Curso):
         self.git(self.origem, "branch", "-D", "aula")
         codigo, saida = self.rodar()
         self.assertEqual(codigo, 1, saida)
-        self.assertEqual(self.uma_frase(saida, "Não atualizei"), "Não atualizei, e nada mudou: o ramo aula não existe mais no GitHub; passe para um ramo que "
-                                                                  "exista lá e atualize de novo.")
+        self.assertEqual(self.uma_frase(saida, "Não atualizei"), "Não atualizei, e nada mudou: esta pasta segue a versão «aula», que não existe mais no GitHub; "
+                                                                  "mude o nome da pasta, que continua com o que é seu, e instale de novo.")
         self.assertEqual(disciplinas.novidades(ID)["erro"], "Esta pasta está num branch que não existe no GitHub.")
-        self.git(self.pasta, "checkout", "-q", "main")
+        self.escrever("resolucao.py", "meu\n")
+        self.pasta.rename(self.casa / "outro nome")  # o que a frase manda fazer resolve
+        catalogo = self.raiz / "catalogo.json"
+        catalogo.write_text(json.dumps({"disciplinas": [{"id": ID, "titulo": "SQL", "repo": str(self.origem), "trilha": "t"}],
+                                        "trilhas": [{"id": "t", "titulo": "T"}]}), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(APP / "abrir.py"), "instalar", ID], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, env=dict(os.environ, JORNADA_CATALOGO=str(catalogo)), timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout)
         self.assertEqual(self.rodar()[0], 0)
+        self.na_versao_nova()
+        self.assertEqual((self.casa / "outro nome" / "resolucao.py").read_text(encoding="utf-8"), "meu\n")
 
     def test_git_add_no_lugar_do_curso(self):
         self.escrever("intocado.txt", "meu\n")
@@ -1069,11 +1078,96 @@ class CasosDaRevisao(Curso):
         antes = self.estado()
         codigo, saida = self.rodar()
         self.assertEqual((codigo, self.estado()), (1, antes), saida)
-        self.uma_frase(saida, "Não atualizei, e nada mudou: o curso novo precisa do lugar de intocado.txt, que está no seu git add; tire com "
-                              "«git reset -- intocado.txt» e atualize de novo.")
+        self.uma_frase(saida, "Não atualizei, e nada mudou: o curso novo precisa do lugar de intocado.txt, que não está mais na pasta, mas ainda tem uma "
+                              "versão sua guardada à parte; se não precisar dela, rode no terminal, na pasta do curso, «git reset -- intocado.txt» e atualize de novo.")
         self.git(self.pasta, "reset", "-q", "--", "intocado.txt")
         self.assertEqual(self.rodar()[0], 0)
         self.na_versao_nova()
+
+    def test_git_mv_do_que_virou_pasta(self):
+        # o que a frase manda (mudar o nome), feito com git mv: o curso novo chega inteiro, como no git pull
+        self.publicar({"resolucao.py/x.txt": "x\n", "velho": "agora arquivo\n", "README.md": "# Curso v2\n"},
+                      tirar=["resolucao.py", "velho/some.py", "velho/muda.py"])
+        self.escrever("resolucao.py", "meu\n")
+        self.escrever("velho/some.py", "meu tambem\n")
+        self.escrever("README.md", "# rabisco\n")  # com um arquivo dele em risco, ha commit de passagem
+        self.assertIn("o curso novo precisa do lugar de resolucao.py, que é seu; mude o nome", self.rodar()[1])
+        self.git(self.pasta, "mv", "resolucao.py", "minha resolucao.py")
+        self.assertIn("o curso novo precisa do lugar da pasta velho, onde há arquivos seus; mude o nome da pasta", self.rodar()[1])
+        self.git(self.pasta, "mv", "velho", "meu velho")
+        antes = self.estado()
+        for etapa in ("juntar", "juntado", "conferir"):
+            codigo, saida = self.rodar_com(etapa, 1, "cheio")
+            self.assertEqual((codigo, self.estado()), (1, antes), saida)
+        codigo, saida = self.rodar()
+        self.assertEqual(codigo, 0, saida)
+        self.na_versao_nova()
+        self.assertEqual((self.ler("resolucao.py/x.txt"), self.ler("velho"), self.ler("README.md")), ("x\n", "agora arquivo\n", "# rabisco\n"))
+        self.assertEqual((self.ler("minha resolucao.py"), self.ler("meu velho/some.py")), ("meu\n", "meu tambem\n"))
+        self.assertEqual(self.git(self.pasta, "diff", "HEAD", "--name-only", "--diff-filter=D"), b"")
+
+    def test_git_mv_do_que_virou_pasta_sem_outro_arquivo_do_aluno(self):
+        self.git(self.pasta, "mv", "resolucao.py", "meu.py")
+        self.publicar({"resolucao.py/x.txt": "x\n"}, tirar=["resolucao.py"])
+        codigo, saida = self.rodar()
+        self.assertEqual((codigo, self.copias()), (0, []), saida)
+        self.na_versao_nova()
+        self.assertEqual((self.ler("resolucao.py/x.txt"), self.ler("meu.py")), ("x\n", "# preencha\n"))
+        self.assertEqual(self.git(self.pasta, "status", "--porcelain"), b"A  meu.py\n")
+
+    def test_outro_ramo_depois_da_morte_nao_prende_o_do_curso(self):
+        for vez, etapa in enumerate(("juntado", "preparados")):
+            with self.subTest(etapa=etapa):
+                self.publicar({"README.md": "# Curso v%d\n" % (vez + 2), "resolucao.py": "# preencha %d\n" % vez})
+                self.escrever("resolucao.py", "meu\n")
+                velho = self.git(self.pasta, "rev-parse", "HEAD")
+                self.rodar_com(etapa, 1, "morre")
+                self.assertNotIn(self.git(self.pasta, "rev-parse", "main"), (velho, self.git(self.origem, "rev-parse", "HEAD")))  # o de passagem
+                self.git(self.pasta, "checkout", "-q", "-b", "meu-ramo-%d" % vez)
+                cabeca, texto = self.git(self.pasta, "rev-parse", "HEAD"), self.ler("README.md")
+                self.assertIn("deixei o que há nela como está", disciplinas.novidades(ID)["erro"])
+                self.assertEqual((self.git(self.pasta, "rev-parse", "HEAD"), self.ler("README.md"), self.ler("resolucao.py")), (cabeca, texto, "meu\n"))
+                self.assertEqual(self.git(self.pasta, "rev-parse", "main"), velho)
+                self.git(self.pasta, "checkout", "-q", "-f", "main")
+                self.escrever("resolucao.py", "meu\n")
+                codigo, saida = self.rodar()
+                self.assertEqual(codigo, 0, saida)
+                self.na_versao_nova()
+                self.assertEqual(self.ler("resolucao.py"), "meu\n")
+
+    def test_commit_no_ramo_do_curso_depois_da_morte_nao_e_mexido(self):
+        self.publicar({"README.md": "# Curso v2\n", "resolucao.py": "# v2\n"})
+        self.escrever("resolucao.py", "meu\n")
+        self.rodar_com("juntado", 1, "morre")
+        self.git(self.pasta, "commit", "-q", "--allow-empty", "-m", "dele")
+        dele = self.git(self.pasta, "rev-parse", "main")
+        self.git(self.pasta, "checkout", "-q", "-b", "outro")
+        disciplinas.novidades(ID)
+        self.assertEqual(self.git(self.pasta, "rev-parse", "main"), dele)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "o root le tudo")
+    def test_arquivo_ilegivel_depois_de_atualizar(self):
+        self.publicar({"README.md": "# Curso v2\n", "resolucao.py": "# v2\n"})
+        self.escrever("resolucao.py", "meu\n")
+        codigo, saida = self.rodar_mexendo(["fim", 1, "os.chmod(topo + '/resolucao.py', 0)"])
+        os.chmod(str(self.pasta / "resolucao.py"), 0o644)
+        self.assertEqual(codigo, 0, saida)
+        self.assertNotIn("Não consegui", saida)
+        self.assertEqual(self.uma_frase(saida, "Atualizado:"), "Atualizado: o curso também mudou resolucao.py; ficou valendo o que você salvou por último, "
+                                                               "e a versão de quando comecei está em %s." % self.copia())
+        self.na_versao_nova()
+        self.assertEqual((self.ler("resolucao.py"), self.ler("README.md")), ("meu\n", "# Curso v2\n"))
+
+    def test_o_que_foi_para_as_copias_no_fim_e_dito(self):
+        self.publicar({"README.md": "# Curso v2\n", "resolucao.py": "# v2\n"})
+        self.escrever("resolucao.py", "meu\n")
+        codigo, saida = self.rodar_mexendo(["juntar", 1, "abertos['f'] = open(topo + '/README.md', 'a')"],
+                                           ["limpar", 1, "abertos['f'].write('minha nota\\n'); abertos['f'].flush()"])
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.uma_frase(saida, "Atualizado:"), "Atualizado: o curso também mudou resolucao.py; ficou valendo o que é seu, com uma cópia em %s; "
+                                                               "o que não ficou na pasta do curso está em %s." % (self.copia(), self.copia()))
+        self.assertEqual((self.copia() / "README.md").read_text(encoding="utf-8"), "# Curso v1\nminha nota\n")
+        self.assertEqual((self.ler("README.md"), self.ler("resolucao.py")), ("# Curso v2\n", "meu\n"))
 
     def test_o_dialogo_separa_o_que_so_foi_apagado(self):
         self.publicar({"resolucao.py": "# v2\n", "respostas/etapa 1 ação.txt": "sua resposta:\n", "README.md": "# Curso v2\n", "intocado.txt": "outro\n"},
@@ -1089,6 +1183,52 @@ class CasosDaRevisao(Curso):
         self.assertEqual(codigo, 0, saida)
         self.assertEqual((self.ler("resolucao.py"), self.ler("velho/muda.py"), self.ler("respostas/etapa 1 ação.txt")), ("meu\n", "meu\n", "sua resposta:\n"))
         self.assertFalse((self.pasta / "intocado.txt").exists() or (self.pasta / "velho" / "some.py").exists())
+
+
+# a funcao do botao, tirada do app.js, com uma pagina de mentira: diz os textos do dialogo, clica em Atualizar e conta o que fez
+PAGINA = r'''
+const fs = require('fs');
+const js = fs.readFileSync(process.argv[1], 'utf8'), novidades = JSON.parse(process.argv[2]);
+const inicio = js.indexOf('  async function atualizarDisciplina('), fim = js.indexOf('\n  }\n', inicio) + 4;
+const recados = [], sessoes = [], textos = [];
+const texto = (x) => x == null ? '' : typeof x === 'string' ? x : x.filhos.map(texto).join('');
+const achar = (x, t) => x == null || typeof x === 'string' ? null : x.tag === 'button' && texto(x) === t ? x : x.filhos.map((f) => achar(f, t)).find(Boolean);
+const h = (tag, atributos, ...filhos) => ({ tag, atributos: atributos || {}, filhos: filhos.flat(), addEventListener() {} });
+const dlg = { filhos: [], replaceChildren(...f) { this.filhos = f; }, addEventListener(_, f) { this.aoFechar = f; }, close() { this.aoFechar(); },
+  showModal() { textos.push(...this.filhos.map(texto).filter(Boolean)); setTimeout(() => achar({ filhos: this.filhos }, 'Atualizar').atributos.onclick(), 0); } };
+const mundo = { h, $: () => dlg, E: {}, api: async () => novidades, recado: (t, erro) => recados.push([t, !!erro]), renderMarkdown: () => ({ raiz: h('div') }),
+  abrirSessao: async (s) => { sessoes.push(s.tipo); return { fim: Promise.resolve(0) }; }, navegar() {} };
+const funcao = new Function(...Object.keys(mundo), js.slice(inicio, fim) + '; return atualizarDisciplina;')(...Object.values(mundo));
+funcao({ id: 'x', titulo: 'SQL' }, {}).then(() => console.log(JSON.stringify({ textos, recados, sessoes })));
+'''
+
+
+@unittest.skipUnless(shutil.which("node"), "sem node nesta maquina")
+class Dialogo(unittest.TestCase):
+    def abrir(self, **novidades):
+        dados = dict({"commits": ["curso"], "leia": [], "conflito": [], "erro": None}, **novidades)
+        r = subprocess.run(["node", "-e", PAGINA, str(APP / "jornada" / "web" / "app.js"), json.dumps(dados)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        saida = json.loads(r.stdout.decode("utf-8"))
+        self.assertEqual((saida["recados"], saida["sessoes"]), ([["SQL atualizada.", False]], ["atualizar"]))
+        return saida["textos"]
+
+    def test_servidor_aberto_desde_antes_de_atualizar_o_app(self):
+        # ele nao manda voltam, e o botao dele ainda roda o git pull: a frase tem de valer para isso
+        textos = self.abrir(conflito=["a.py"])
+        self.assertIn("Você alterou arquivos que também mudaram, e o git vai recusar a atualização até você guardá-los: a.py", textos)
+        self.assertNotIn("voltam", " ".join(textos))
+
+    def test_servidor_novo(self):
+        textos = self.abrir(conflito=["a.py"], voltam=["b.py", "c.py"])
+        self.assertIn("Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: a.py", textos)
+        self.assertIn("Estes arquivos do curso, que você apagou, voltam: b.py, c.py", textos)
+        self.assertNotIn("recusar", " ".join(textos))
+
+    def test_pede_para_salvar_e_fechar_antes(self):
+        for novidades in ({"voltam": []}, {}):
+            self.assertIn("Salve e feche os arquivos do curso antes de atualizar.", self.abrir(**novidades))
 
 
 class PeloBotao(Curso):

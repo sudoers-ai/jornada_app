@@ -65,9 +65,10 @@ REESCRITO = ("Não atualizei, e nada mudou: o curso foi publicado de novo com ou
 NO_LUGAR = "Não atualizei, e nada mudou: o curso novo precisa do lugar de %s, que é seu; mude o nome e atualize de novo."
 NA_PASTA = ("Não atualizei, e nada mudou: o curso novo precisa do lugar da pasta %s, onde há arquivos seus; "
             "mude o nome da pasta e atualize de novo.")
-NO_GIT_ADD = ("Não atualizei, e nada mudou: o curso novo precisa do lugar de %s, que está no seu git add; "
-              "tire com «git reset -- %s» e atualize de novo.")
-RAMO_SUMIU = "Não atualizei, e nada mudou: o ramo %s não existe mais no GitHub; passe para um ramo que exista lá e atualize de novo."
+NO_GIT_ADD = ("Não atualizei, e nada mudou: o curso novo precisa do lugar de %s, que não está mais na pasta, mas ainda tem uma versão sua "
+              "guardada à parte; se não precisar dela, rode no terminal, na pasta do curso, «git reset -- %s» e atualize de novo.")
+RAMO_SUMIU = ("Não atualizei, e nada mudou: esta pasta segue a versão «%s», que não existe mais no GitHub; mude o nome da pasta, "
+              "que continua com o que é seu, e instale de novo.")
 SEM_REDE = "Não atualizei, e nada mudou: não consegui baixar a versão nova."
 FALHOU = "Não consegui atualizar (%s), e deixei tudo como estava antes."
 MUDOU = ("Não atualizei: houve mudança em %s durante a atualização, e a mais nova ficou valendo; "
@@ -572,6 +573,8 @@ def _planejar(repo: _Repo, velho: str, novo: str) -> Dict[str, Any]:
                 pares |= {p, real}  # o curso so trocou maiusculas do nome
                 antes = None
         mexeu_indice = indice.get(p) != velha.get(p)
+        if p not in indice and p not in nova and (p in pastas_do_curso or any(q in nova for q in pais)):
+            mexeu_indice = False  # a pessoa ja tirou este (git mv, git rm), e no lugar o curso tem pasta, ou o contrario: nada a guardar
         if p in velha:
             # so apagou o arquivo, sem git rm: nao ha o que guardar, e o curso novo o traz de volta, como sempre
             meu = mexeu_indice or (antes is not None and (p in mudados or not _igual_ao_curso(repo, velho, velha[p], p, repo.caminho(p))))
@@ -796,6 +799,9 @@ def _desfazer(repo: _Repo, d: Dict[str, Any], morte: bool) -> Tuple[List[str], b
     if erros:
         raise erros[0]
     _etapa("desfazer_git")
+    if seguiu and d["ramo"] and d["passo"] and repo.ramo() != d["ramo"] and repo.commit(d["ramo"]) == d["passo"]:
+        # o aluno trocou de ramo, e o da atualizacao ficou no commit de passagem: so o nome volta, sem tocar na pasta
+        repo.ler("update-ref", "-m", "jornada: atualizacao desfeita", d["ramo"], d["velho"], d["passo"])
     if not seguiu:
         if cabeca in chegou:
             repo.ler("update-ref", "-m", "jornada: atualizacao desfeita", "HEAD", d["velho"], str(cabeca))
@@ -1027,14 +1033,19 @@ def _atualizar(repo: _Repo, nome: str) -> int:
         except (OSError, _Falha) as e:
             codigo = _voltar_atras(repo, d, e)
             return INTERROMPIDA if parar else codigo
+        copia = d["copia"]  # o _fechar pode precisar de outra
         resgatou = _fechar(repo, d)
     finally:
         for s, antigo in antigos:
             signal.signal(s, antigo)
     meus = [i for i in d["itens"] if i["meu"] and i["antes"]]
     if meus:
-        salvou = any(_no_lugar(repo, i) != i["antes"] for i in meus)
-        _dizer((ATUALIZADO_MUDOU if salvou else ATUALIZADO) % (_nomes([i["p"] for i in meus]), d["copia"]))
+        try:
+            salvou = any(_no_lugar(repo, i) != i["antes"] for i in meus)
+        except OSError:
+            salvou = True  # nao deu para ler: esta e a frase que vale tenha ele mudado ou nao
+        frase = (ATUALIZADO_MUDOU if salvou else ATUALIZADO) % (_nomes([i["p"] for i in meus]), copia)
+        _dizer(_com_sobra(frase, d["copia"]) if resgatou else frase)
     elif resgatou:
         _dizer(_com_sobra("Atualizado.", d["copia"]))
     return 0

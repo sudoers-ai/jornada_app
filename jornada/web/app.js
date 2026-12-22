@@ -1089,6 +1089,10 @@
       if (n.erro) throw new Error(n.erro);
       if (!n.commits.length) { recado(d.titulo + ' já está na versão mais nova.'); return; }
       const dlg = $('j-dialogo');
+      // a Jornada aberta desde antes de atualizar o app nao manda voltam, e nela o botao ainda e o git pull, que recusa
+      const alterou = n.voltam ? 'Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: '
+        : 'Você alterou arquivos que também mudaram, e o git vai recusar a atualização até você guardá-los: ';
+      const voltam = n.voltam || [];
       const segue = await new Promise((ok) => {
         let sim = false;
         const li = h('input', { type: 'checkbox', id: 'j-li' });
@@ -1097,11 +1101,12 @@
         dlg.replaceChildren(
           h('h2', null, n.leia.length ? 'Leia antes de atualizar ' + d.titulo : 'O que vai mudar em ' + d.titulo),
           ...n.leia.map((x) => h('div', { class: 'leia' }, renderMarkdown(x.texto, { id: d.id, caminho: 'README.md' }).raiz)),
-          n.conflito.length ? h('p', null, 'Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: ', h('strong', null, n.conflito.join(', '))) : '',
-          n.voltam.length ? h('p', null, 'Estes arquivos do curso, que você apagou, voltam: ', h('strong', null, n.voltam.join(', '))) : '',
+          n.conflito.length ? h('p', null, alterou, h('strong', null, n.conflito.join(', '))) : '',
+          voltam.length ? h('p', null, 'Estes arquivos do curso, que você apagou, voltam: ', h('strong', null, voltam.join(', '))) : '',
           h('p', null, n.commits.length === 1 ? '1 mudança:' : n.commits.length + ' mudanças:'),
           h('ul', null, n.commits.slice(0, 8).map((c) => h('li', null, c)), n.commits.length > 8 ? h('li', null, '…') : null),
           n.leia.length ? h('p', null, li, ' ', h('label', { for: 'j-li' }, 'Li o aviso acima')) : '',
+          h('p', null, 'Salve e feche os arquivos do curso antes de atualizar.'),
           h('div', { class: 'acoes' }, ir, h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Agora não')));
         dlg.addEventListener('close', () => ok(sim), { once: true });
         dlg.showModal();
