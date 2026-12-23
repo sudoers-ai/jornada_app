@@ -28,7 +28,7 @@ class CursoDeMentira(unittest.TestCase):
         self.t = Path(tempfile.mkdtemp(prefix="curso_aluno_teste_"))
         self.addCleanup(shutil.rmtree, str(self.t), True)
 
-    def provar(self, readme="{c}bash\ngit clone {url}\ncd liga_teste\nmake ajuda\nmake subir\n{c}\n", muda=None, docker=False):
+    def provar(self, readme="{c}bash\ngit clone {url}\ncd liga_teste\nmake ajuda\nmake subir\n{c}\n", muda=None, docker=False, abre=lambda u: C.OK):
         raiz = D.criar(self.t / "origem")
         (raiz / "README.md").write_text(readme.format(c=CERCA, url=raiz) + "[etapa](trilha/1/README.md) [site](https://a.b/c)\n", encoding="utf-8")
         mk = raiz / "Makefile"
@@ -42,7 +42,7 @@ class CursoDeMentira(unittest.TestCase):
              "avaliacao": {"etapas": [{"e": e, "roteiro": "trilha/%s/README.md" % e} for e, _ in D.ETAPAS]}}
         casa = self.t / "casa"
         casa.mkdir()
-        p = C.Prova(d, casa, abre_link=lambda u: C.OK)
+        p = C.Prova(d, casa, abre_link=abre)
         return p.tudo(), p
 
     def situacao(self, p, item):
@@ -70,6 +70,27 @@ class CursoDeMentira(unittest.TestCase):
         self.assertFalse(certo)  # «não provado» também derruba o job
         self.assertEqual({s for _, s, _ in p.itens}, {C.OK, C.NAO_PROVADO})
         self.assertEqual(self.situacao(p, "etapa 1 reprova sem trabalho"), [C.NAO_PROVADO])
+
+    def test_site_que_barra_robo_avisa_e_nao_derruba(self):
+        certo, p = self.provar(abre=lambda u: "aviso")
+        self.assertTrue(certo, p.tabela())
+        self.assertIn(("links da internet", "aviso", "barram robô, abra à mão: https://a.b/c"), p.itens)
+
+    def test_bloqueio_que_vai_e_volta(self):
+        def abre(*codigos):
+            pedidos, esperas = [], []
+
+            def abrir(pedido, timeout):
+                pedidos.append(pedido)
+                codigo = codigos[min(len(pedidos), len(codigos)) - 1]
+                if codigo != 200:
+                    raise C.urllib.error.HTTPError(pedido.full_url, codigo, "", {}, None)
+                return mock.MagicMock()
+            return C.abre("https://a.b/c", abrir, esperas.append), esperas
+        self.assertEqual(abre(403, 429, 200), (C.OK, [5, 5]))
+        self.assertEqual(abre(403), (C.AVISO, [5] * 5))
+        self.assertEqual(abre(403, 404), (C.FALHOU, [5]))
+        self.assertEqual([abre(c) for c in (404, 410, 500)], [(C.FALHOU, []), (C.FALHOU, []), (C.NAO_PROVADO, [])])
 
     def test_sem_passo_de_instalacao_nao_diz_que_instalou(self):
         certo, p = self.provar(readme="{c}bash\ngit clone {url}\nmake ajuda\n{c}\n")

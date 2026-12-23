@@ -5,7 +5,8 @@
 
 Roda no GitHub (.github/workflows/cursos.yml), a pedido. Não aprova etapa nenhuma: só o aluno, com o trabalho dele,
 aprova. Cada item sai «ok», «falhou» ou «não provado», e só passa a prova em que todos saem «ok». O que não deu para
-saber (um site que barra robô, um chamado que pede a trilha antes de abrir) sai «não provado», nunca «ok».
+saber (um chamado que pede a trilha antes de abrir) sai «não provado», nunca «ok». Site que barra robô sai como «aviso»,
+com a lista dos links para abrir à mão, e não derruba a prova.
 """
 import json
 import os
@@ -15,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -22,7 +24,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 RAIZ = Path(__file__).resolve().parent.parent
-OK, FALHOU, NAO_PROVADO = "ok", "falhou", "não provado"
+OK, FALHOU, NAO_PROVADO, AVISO = "ok", "falhou", "não provado", "aviso"
 CHAMADOS = [n + str(k) for n in "jps" for k in (1, 2, 3)]
 PREPARA = ("verificar", "preflight", "instalar", "gabarito", "subir", "tudo")
 SOBE = ("subir", "tudo")
@@ -135,16 +137,24 @@ def links(pasta, inicio=("README.md",)):
     return faltam, sorted(fora)
 
 
-def abre(url):
-    """O link abre? Sumiu (404, 410) é falha; barrado, fora do ar ou lento não prova nada."""
-    try:
-        pedido = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (links do curso)"})
-        with urllib.request.urlopen(pedido, timeout=20):
-            return OK
-    except urllib.error.HTTPError as e:
-        return FALHOU if e.code in (404, 410) else NAO_PROVADO
-    except Exception:  # noqa: BLE001 - rede, DNS, certificado: não é o link que está errado
-        return NAO_PROVADO
+def abre(url, abrir=urllib.request.urlopen, dormir=time.sleep):
+    """O link abre? Sumiu (404, 410) é falha; fora do ar ou lento não prova nada; site que barra robô é aviso.
+
+    Há site que barra só às vezes (o Medium): 403 e 429 são repetidos 5 vezes antes de valer como bloqueio.
+    """
+    for vez in range(6):
+        if vez:
+            dormir(5)
+        try:
+            pedido = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (links do curso)"})
+            with abrir(pedido, timeout=20):
+                return OK
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 429):
+                return FALHOU if e.code in (404, 410) else AVISO if e.code == 999 else NAO_PROVADO  # 999: LinkedIn
+        except Exception:  # noqa: BLE001 - rede, DNS, certificado: não é o link que está errado
+            return NAO_PROVADO
+    return AVISO
 
 
 # ------------------------------------------------------------------- a prova
@@ -288,11 +298,11 @@ class Prova:
         self.anota("links entre os arquivos", FALHOU if faltam else OK, "; ".join(faltam))
         with ThreadPoolExecutor(8) as varios:
             situacoes = dict(zip(fora, varios.map(self.abre_link, fora)))
-        for s, texto in ((FALHOU, "não existem mais"), (NAO_PROVADO, "não responderam a um robô")):
+        for s, texto in ((FALHOU, "não existem mais"), (NAO_PROVADO, "não responderam"), (AVISO, "barram robô, abra à mão")):
             achados = [u for u in fora if situacoes[u] == s]
             if achados:
                 self.anota("links da internet", s, "%s: %s" % (texto, " ".join(achados)))
-        self.anota("links da internet que abrem", OK if not fora or OK in situacoes.values() else NAO_PROVADO,
+        self.anota("links da internet que abrem", OK if not fora or {OK, AVISO} & set(situacoes.values()) else NAO_PROVADO,
                    "%d de %d" % (list(situacoes.values()).count(OK), len(fora)))
 
     def tudo(self):
@@ -305,7 +315,7 @@ class Prova:
                 self.sem_trabalho()
             else:
                 self.anota("reprova sem trabalho", NAO_PROVADO, "o curso não subiu")
-        return bool(self.itens) and all(s == OK for _, s, _ in self.itens)
+        return bool(self.itens) and all(s in (OK, AVISO) for _, s, _ in self.itens)
 
     def tabela(self):
         linhas = ["### " + self.d["id"], "", "| item | situação | detalhe |", "|---|---|---|"]
