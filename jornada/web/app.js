@@ -2474,7 +2474,7 @@
         h('ol', { class: 'lista-passos' },
           h('li', null, 'Em cada etapa, clique em ', h('b', null, 'Conferir'), '. Só conta o que passa pelo app.'),
           h('li', null, 'Terminou um nível? Clique em ', h('b', null, 'Entregar'), ' e copie a chave.'),
-          h('li', null, 'Cole a chave no grupo da Liga. O Cogno confere e responde com o crédito dos seus tokens e o código do próximo nível.')),
+          h('li', null, 'Cole a chave no grupo da Liga: lá a pergunta vale o dobro. Se preferir, cole no privado do Cogno. Ele confere e responde com o crédito dos seus tokens e o código do próximo nível.')),
         h('p', null, 'Errar não custa nada. Nos chamados, as dicas ajudam quando você travar: a 1ª é sempre grátis.'),
         botoes(voltar(), seguir('Começar ▶', () => { fechouCerto = true; dlg.close(); }))],
     ];
@@ -2508,7 +2508,7 @@
   function semCadastro(d) {
     return h('div', { class: 'trabalho' },
       h('p', { class: 'sobre' }, 'Meu trabalho'), h('h1', null, d ? d.titulo : 'Seus tokens de conhecimento'),
-      h('p', null, 'Esta parte é para a Liga Sudoers (Os escolhidos), os alunos e mentorandos: o app registra o que você conferir, os chamados que resolver, e gera a chave que você entrega no ', grupoLiga(), '.'),
+      h('p', null, 'Esta parte é para a Liga Sudoers (Os escolhidos), os alunos e mentorandos: o app registra o que você conferir, os chamados que resolver, e gera a chave que você entrega no ', grupoLiga(), ' ou no privado do Cogno.'),
       h('p', null, h('button', { class: 'botao', type: 'button', onclick: () => apresentacao(() => navegar()) }, 'Entrar como aluno')));
   }
 
@@ -2676,7 +2676,7 @@
     const nome = r.tipo === 'etapa' ? 'Etapa ' + r.id : 'Chamado ' + r.id;
     if (r.certo) {
       return h('div', { class: 'resultado ok', role: 'status' }, h('span', { class: 'icone-resultado' }, '✅'),
-        h('div', { class: 'cresce' }, h('p', null, h('b', null, nome + (r.tipo === 'etapa' ? (r.primeira ? ' certa!' : ' continua certa.') : (r.primeira ? ' resolvido!' : ' continua resolvido.'))), r.primeira && r.moedas ? [' Rendeu ', moeda(r.moedas), ', a confirmar: entregue a chave no grupo da Liga.'] : ''),
+        h('div', { class: 'cresce' }, h('p', null, h('b', null, nome + (r.tipo === 'etapa' ? (r.primeira ? ' certa!' : ' continua certa.') : (r.primeira ? ' resolvido!' : ' continua resolvido.'))), r.primeira && r.moedas ? [' Rendeu ', moeda(r.moedas), ', a confirmar: entregue a chave no grupo da Liga ou no privado do Cogno.'] : ''),
           r.mensagem ? h('p', null, r.mensagem) : null));
     }
     return h('div', { class: 'resultado erro', role: 'status' }, h('span', { class: 'icone-resultado' }, '❌'),
@@ -2831,7 +2831,7 @@
       h('h2', null, '🏁 Trilha 100% concluída!'),
       url ? h('img', { class: 'trilha-imagem', src: url, alt: 'Trilha 100% concluída: ' + d.titulo + ', ' + p.aluno.nome }) : null,
       h('p', null, 'Você fez ' + (n === 1 ? 'a etapa' : 'as ' + n + ' etapas') + ' do passo a passo de ', h('b', null, d.titulo), '. ',
-        p.a_confirmar ? 'Entregue a chave no grupo da Liga para confirmar os tokens.' : ''),
+        p.a_confirmar ? 'Entregue a chave no grupo da Liga ou no privado do Cogno para confirmar os tokens.' : ''),
       h('p', { class: 'noar-nota' }, 'Baixe a imagem e poste com o seu # de herói: a Liga gosta de ver quem chega ao fim.'),
       h('div', { class: 'acoes' },
         url ? h('a', { class: 'botao', href: url, download: 'trilha-concluida-' + d.id + '.png', style: 'text-decoration:none' }, 'Baixar a imagem') : null,
@@ -2938,7 +2938,7 @@
       h('span', { class: C.rotulo }, 'seus tokens nesta disciplina', aj.botao),
       h('strong', null, moeda(p.saldo)),
       p.a_confirmar ? (vitrine ? h('span', { class: C.falta }, '+ ', moeda(p.a_confirmar), ' a confirmar')
-        : h('a', { class: C.falta, href: rotaTrabalho(d.id, 'entregar'), title: 'Entregue a chave no grupo da Liga para confirmar' }, '+ ', moeda(p.a_confirmar), ' a confirmar · como confirmar?')) : null,
+        : h('a', { class: C.falta, href: rotaTrabalho(d.id, 'entregar'), title: 'Entregue a chave no grupo da Liga ou no privado do Cogno para confirmar' }, '+ ', moeda(p.a_confirmar), ' a confirmar · como confirmar?')) : null,
       // na vitrine o teto é sempre a fórmula do catálogo (d.tokens), como a etiquetaTokens: o p.maximo do painel
       // real deixa de fora as perguntas do Cogno e faria o número cair quando o painel chega
       h('span', { class: C.max }, 'o máximo é ' + fmt(vitrine && d.tokens ? d.tokens : p.maximo)));
@@ -3161,7 +3161,7 @@
         : h('a', { class: c.estado === 'resolvido' ? 'botao-leve' : 'botao-2', href: rotaTrabalho(d.id, 'c/' + c.id), style: 'text-decoration:none' },
           c.estado === 'novo' ? 'Abrir' : c.estado === 'resolvido' ? 'Ver' : 'Continuar')))));
     return h('section', { class: classe }, cab,
-      !vitrine && nv.estado === 'sem_codigo' ? h('p', { class: 'trancado-caixa' }, '🔒 Trancado. Quando terminar o nível anterior, entregue a chave no ', grupoLiga(), ': o Cogno manda o código de abertura do ' + nv.nome + '.') : null,
+      !vitrine && nv.estado === 'sem_codigo' ? h('p', { class: 'trancado-caixa' }, '🔒 Trancado. Quando terminar o nível anterior, entregue a chave no ', grupoLiga(), ' ou no privado do Cogno, e ele manda o código de abertura do ' + nv.nome + '.') : null,
       lista);
   }
 
@@ -3184,7 +3184,7 @@
       h('p', null, h('b', null, 'Como confirmar as suas '), moeda(p.a_confirmar), h('b', null, ' a confirmar')),
       h('ol', null,
         h('li', null, 'Em ', h('a', { href: rotaTrabalho(d.id, 'entregar') }, 'Entregar'), ', copie a sua chave.'),
-        h('li', null, 'Cole a chave no grupo da Liga. O Cogno confere o que você fez e refaz a conta.'),
+        h('li', null, 'Cole a chave no grupo da Liga: lá a pergunta vale o dobro. Se preferir, cole no privado do Cogno. Ele confere o que você fez e refaz a conta.'),
         h('li', null, 'O Cogno responde com um crédito (', h('code', null, 'CREDITO-…'), '). Cole no campo ', h('b', null, 'Código do Cogno'), ', aqui ou na tela Entregar. Os tokens passam para o saldo.')),
       h('p', { class: 'noar-nota' }, 'O crédito traz o total do nível. Avançou e entregou de novo? Vem um crédito novo com o total atualizado: nada conta duas vezes.'));
   }
@@ -3338,7 +3338,7 @@
     copiar.addEventListener('click', () => {
       navigator.clipboard.writeText(caixa.value).then(() => {
         copiar.textContent = 'Copiada ✓';
-        recado('Chave copiada. Agora cole no grupo da Liga.');
+        recado('Chave copiada. Cole no grupo da Liga (lá a pergunta vale o dobro) ou no privado do Cogno.');
         setTimeout(() => { copiar.textContent = 'Copiar a chave'; }, 2500);
       }, () => { caixa.select(); recado('Não consegui copiar sozinho: a chave está selecionada, use Ctrl+C.', true); });
     });
@@ -3352,7 +3352,7 @@
         h('span', null, n.feitos + ' de ' + n.total)))),
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
-        h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.'),
+        h('li', null, 'Cole no ', grupoLiga(), ': lá a pergunta vale o dobro. Se preferir, cole no privado do Cogno.'),
         h('li', null, 'O Cogno pode fazer uma pergunta. Se fizer, segure a mensagem dele, toque em ', h('b', null, 'Responder'), ' e mande só a letra.'),
         h('li', null, 'O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: os tokens entram no saldo.')),
       caixa, depois,
@@ -3387,7 +3387,7 @@
           r.a_confirmar ? h('span', { class: 'saldo-falta' }, '+ ', moeda(r.a_confirmar), ' a confirmar') : null)),
       h('p', null, 'Os tokens de conhecimento mostram o quanto você trabalhou. Não são dinheiro e não mudam a nota. Eles entram no saldo quando você entrega a chave e cola o crédito que o Cogno devolve.'),
       r.a_confirmar ? h('p', { class: 'como-confirmar' }, h('b', null, 'Para confirmar as '), moeda(r.a_confirmar), h('b', null, ' a confirmar: '),
-        'abra o Meu trabalho da disciplina e clique em Entregar. Copie a chave, cole no grupo da Liga e cole no campo Código do Cogno o crédito que o Cogno devolver.') : null,
+        'abra o Meu trabalho da disciplina e clique em Entregar. Copie a chave, cole no grupo da Liga (ou no privado do Cogno) e cole no campo Código do Cogno o crédito que o Cogno devolver.') : null,
       r.disciplinas.length || liga ? h('ul', { class: 'itens' }, r.disciplinas.map((x) => h('li', { class: 'item' },
         h('span', { class: 'estado-icone' }, '🪙'),
         h('span', { class: 'titulo-item' }, x.titulo, h('span', { class: 'sub-item' }, x.niveis.filter((n) => n.moedas || n.a_confirmar).map((n) => n.nome + ' ' + fmt(n.moedas) + (n.a_confirmar ? ' (+' + fmt(n.a_confirmar) + ' a confirmar)' : '')).join(' · ') || 'nada ainda')),
@@ -3408,7 +3408,7 @@
     W.resultado = t;
     if ((t.tipo === 'etapa' || t.tipo === 'chamado') && t.contou !== false) {
       const nome = (t.tipo === 'etapa' ? 'Etapa ' : 'Chamado ') + t.id;
-      if (t.certo && t.primeira) { W.ganhou = true; recado('✅ ' + nome + (t.tipo === 'etapa' ? ' certa' : ' resolvido') + '! +🪙 ' + fmt(t.moedas) + ' a confirmar: entregue a chave no grupo da Liga.'); }
+      if (t.certo && t.primeira) { W.ganhou = true; recado('✅ ' + nome + (t.tipo === 'etapa' ? ' certa' : ' resolvido') + '! +🪙 ' + fmt(t.moedas) + ' a confirmar: entregue a chave no grupo da Liga ou no privado do Cogno.'); }
       else if (!t.certo) recado('❌ ' + nome + ': ainda não. Errar não custa tokens.');
     } else if (t.mensagem) recado(t.mensagem, t.contou === false);
     carregarResumo();
@@ -3863,7 +3863,7 @@
   // As redes da Liga: cada uma vale uma insignia, que o Cogno entrega depois de conferir o comentario com o # do aluno.
   // o grupo da Liga no WhatsApp: por onde o aluno entra
   const GRUPO_WHATSAPP = 'https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf';
-  // o chat do Cogno e esse grupo: e la que o aluno pega os codigos de abertura e entrega a chave
+  // o chat do Cogno e esse grupo: e la que o aluno pega os codigos de abertura e entrega a chave (que tambem vale no privado)
   const chatCogno = () => h('a', { class: 'chat-cogno', href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener' }, 'chat do Cogno');
   const grupoLiga = () => h('a', { class: 'chat-cogno', href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener' }, 'grupo da Liga');
   const comChat = (texto) => String(texto).split('chat do Cogno').flatMap((p, i) => (i ? [chatCogno(), p] : [p]));
@@ -4181,7 +4181,7 @@
       return h('div', { class: 'sem-identidade' },
         h('span', { class: 'hud-vazio grande', 'aria-hidden': 'true' }, '?'),
         h('div', { class: 'cresce' }, h('h2', { class: 'liga-h2' }, 'Certificados são de quem tem identidade na Liga'),
-          h('p', null, 'Entre na Liga Sudoers (Os escolhidos), conclua a trilha de uma disciplina e entregue a chave no grupo da Liga: o certificado aparece aqui, com o seu código de Aspirante.'),
+          h('p', null, 'Entre na Liga Sudoers (Os escolhidos), conclua a trilha de uma disciplina e entregue a chave no grupo da Liga ou no privado do Cogno: o certificado aparece aqui, com o seu código de Aspirante.'),
           h('button', { class: 'botao', type: 'button', onclick: () => entrarNaLiga(() => navegar()) }, 'Entrar na Liga (Os escolhidos) ▶')));
     }
     const lista = r.certificados || [];
@@ -4193,12 +4193,12 @@
       h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante (', h('code', null, codigoDoAluno()),
         ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
-        : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave no grupo da Liga: o certificado aparece aqui.'),
+        : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave no grupo da Liga ou no privado do Cogno: o certificado aparece aqui.'),
       caminho.length ? h('h3', { class: 'ev-h3' }, 'A caminho') : null,
       caminho.length ? h('ul', { class: 'cert-caminho' }, caminho.map((c) => h('li', null,
         h('span', { class: 'cert-cadeado', 'aria-hidden': 'true' }, c.estado === 'a_confirmar' ? '⏳' : '🔒'),
         h('div', { class: 'cresce' }, h('b', null, c.titulo),
-          h('small', null, c.estado === 'a_confirmar' ? 'Trilha completa: entregue a chave no grupo da Liga para emitir o certificado.' : c.feitas + ' de ' + c.etapas + ' etapas da trilha'),
+          h('small', null, c.estado === 'a_confirmar' ? 'Trilha completa: entregue a chave no grupo da Liga ou no privado do Cogno para emitir o certificado.' : c.feitas + ' de ' + c.etapas + ' etapas da trilha'),
           h('span', { class: 'cert-barra', style: '--p:' + Math.round(100 * c.feitas / c.etapas) + '%' })),
         h('a', { class: 'botao-2', href: rotaTrabalho(c.disciplina, c.estado === 'a_confirmar' ? 'entregar' : ''), style: 'text-decoration:none' },
           c.estado === 'a_confirmar' ? 'Entregar a chave' : 'Continuar')))) : null,
@@ -4431,7 +4431,7 @@
       h('h2', { class: 'liga-h2' }, 'Fale com ele'),
       h('div', { class: 'oraculo-fale' },
         h('div', null,
-          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho; só o código de abertura de Primeiros passos chega no seu privado.'),
+          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho (lá a pergunta vale o dobro; se preferir, cole a chave no privado do Cogno); só o código de abertura de Primeiros passos chega no seu privado.'),
           linkWhatsapp('botao whatsapp', '💬 Entrar no grupo da Liga')),
         h('div', null,
           h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)])),

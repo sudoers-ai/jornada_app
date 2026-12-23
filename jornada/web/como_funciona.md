@@ -95,7 +95,7 @@ Aqui está como os seus tokens de conhecimento são contados, em frases simples,
 
 Os tokens só nascem de trabalho conferido pelo Cogno. Cada etapa do passo a passo vale 20. Cada chamado vale 40 no Júnior, 140 no Pleno e 360 no Sênior. Depois do prazo, cada um vale menos: 75% até 7 dias e 50% depois disso.
 
-Cada pergunta do Cogno que você acerta vale 10, 20, 35 ou 60, conforme o nível; na segunda tentativa, metade. É uma pergunta por nível, só para os 10 primeiros de cada liberação e dentro do prazo.
+Cada pergunta do Cogno que você acerta vale, no grupo da Liga, 10, 20, 35 ou 60 (Iniciante, Júnior, Pleno e Sênior); no privado do Cogno, 5, 10, 18 ou 30. Na segunda tentativa, metade. É uma pergunta por nível, só para os 10 primeiros de cada liberação e dentro do prazo.
 
 Um curso completo rende de 1.720 a 1.860 tokens de trabalho, e até 125 de perguntas.
 
@@ -136,6 +136,8 @@ Quem parou antes do Sênior: antes do vencimento, devia 706; no vencimento, o sa
 ## Os grupos
 
 O grupo de entrada é aberto a todos e passa pelo Cogno: é lá que você pega os códigos e entrega a sua chave.
+
+A chave de entrega pode ir no grupo da Liga (o de entrada ou a sua sala) ou no privado do Cogno. O trabalho vale o mesmo nos dois. Cole no grupo: lá a pergunta vale mais.
 
 Em Primeiros passos, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.
 
