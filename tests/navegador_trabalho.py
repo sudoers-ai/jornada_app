@@ -134,8 +134,8 @@ def main(fotos=None):
         pg.get_by_role("button", name="Próximo ▶").click()
         # o Cogno so confere e confirma moedas: a nota nao e dele
         expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
-            "Cole a chave no grupo da Liga: lá a pergunta vale o dobro. Se preferir, cole no privado do Cogno. Ele confere e responde com o "
-            "crédito dos seus tokens e o código do próximo nível.")
+            "Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo "
+            "vale o dobro. Depois confere e responde com o crédito dos seus tokens e o código do próximo nível.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")

@@ -2474,7 +2474,7 @@
         h('ol', { class: 'lista-passos' },
           h('li', null, 'Em cada etapa, clique em ', h('b', null, 'Conferir'), '. Só conta o que passa pelo app.'),
           h('li', null, 'Terminou um nível? Clique em ', h('b', null, 'Entregar'), ' e copie a chave.'),
-          h('li', null, 'Cole a chave no grupo da Liga: lá a pergunta vale o dobro. Se preferir, cole no privado do Cogno. Ele confere e responde com o crédito dos seus tokens e o código do próximo nível.')),
+          h('li', null, 'Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo vale o dobro. Depois confere e responde com o crédito dos seus tokens e o código do próximo nível.')),
         h('p', null, 'Errar não custa nada. Nos chamados, as dicas ajudam quando você travar: a 1ª é sempre grátis.'),
         botoes(voltar(), seguir('Começar ▶', () => { fechouCerto = true; dlg.close(); }))],
     ];
@@ -3184,7 +3184,7 @@
       h('p', null, h('b', null, 'Como confirmar as suas '), moeda(p.a_confirmar), h('b', null, ' a confirmar')),
       h('ol', null,
         h('li', null, 'Em ', h('a', { href: rotaTrabalho(d.id, 'entregar') }, 'Entregar'), ', copie a sua chave.'),
-        h('li', null, 'Cole a chave no grupo da Liga: lá a pergunta vale o dobro. Se preferir, cole no privado do Cogno. Ele confere o que você fez e refaz a conta.'),
+        h('li', null, 'Cole a chave no grupo da Liga: lá a pergunta do Cogno vale o dobro. Se preferir, cole no privado do Cogno. Ele confere o que você fez e refaz a conta.'),
         h('li', null, 'O Cogno responde com um crédito (', h('code', null, 'CREDITO-…'), '). Cole no campo ', h('b', null, 'Código do Cogno'), ', aqui ou na tela Entregar. Os tokens passam para o saldo.')),
       h('p', { class: 'noar-nota' }, 'O crédito traz o total do nível. Avançou e entregou de novo? Vem um crédito novo com o total atualizado: nada conta duas vezes.'));
   }
@@ -3338,7 +3338,7 @@
     copiar.addEventListener('click', () => {
       navigator.clipboard.writeText(caixa.value).then(() => {
         copiar.textContent = 'Copiada ✓';
-        recado('Chave copiada. Cole no grupo da Liga (lá a pergunta vale o dobro) ou no privado do Cogno.');
+        recado('Chave copiada. Cole no grupo da Liga (lá a pergunta do Cogno vale o dobro) ou no privado do Cogno.');
         setTimeout(() => { copiar.textContent = 'Copiar a chave'; }, 2500);
       }, () => { caixa.select(); recado('Não consegui copiar sozinho: a chave está selecionada, use Ctrl+C.', true); });
     });
@@ -3352,7 +3352,7 @@
         h('span', null, n.feitos + ' de ' + n.total)))),
       h('ol', { class: 'passos-entrega' },
         h('li', null, 'Copie a sua chave de entrega. ', copiar),
-        h('li', null, 'Cole no ', grupoLiga(), ': lá a pergunta vale o dobro. Se preferir, cole no privado do Cogno.'),
+        h('li', null, 'Cole no ', grupoLiga(), ': lá a pergunta do Cogno vale o dobro. Se preferir, cole no privado do Cogno.'),
         h('li', null, 'O Cogno pode fazer uma pergunta. Se fizer, segure a mensagem dele, toque em ', h('b', null, 'Responder'), ' e mande só a letra.'),
         h('li', null, 'O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no campo Código do Cogno, aqui embaixo: os tokens entram no saldo.')),
       caixa, depois,
@@ -4431,7 +4431,7 @@
       h('h2', { class: 'liga-h2' }, 'Fale com ele'),
       h('div', { class: 'oraculo-fale' },
         h('div', null,
-          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho (lá a pergunta vale o dobro; se preferir, cole a chave no privado do Cogno). O código de abertura de Primeiros passos chega no seu privado.'),
+          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho (lá a pergunta do Cogno vale o dobro; se preferir, cole a chave no privado do Cogno). O código de abertura de Primeiros passos chega no seu privado.'),
           linkWhatsapp('botao whatsapp', '💬 Entrar no grupo da Liga')),
         h('div', null,
           h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)])),

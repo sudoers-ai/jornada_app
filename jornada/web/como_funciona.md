@@ -41,8 +41,6 @@ Os tokens de conhecimento não são dinheiro: medem o conhecimento que você con
 
 Em cada chamado, a 1ª dica é grátis. A 2ª e a 3ª custam tokens daquele chamado, e o app sempre mostra o preço antes de você abrir.
 
-Não existe gabarito à disposição: as respostas ficam guardadas e não vêm com os cursos. Os tokens vêm só do que você resolve e o Cogno confere. Travou? Cada curso tem uma parte para quando algo dá errado, o `make conferir` diz o que falta, e na Recepção os colegas ajudam e o Cogno, marcado como Oráculo, responde com uma dica enigmática, nunca com a resposta pronta.
-
 As insígnias ficam na sua carteira de Aspirante, em grupos:
 
 ### Missões da Liga
@@ -135,9 +133,9 @@ Quem parou antes do Sênior: antes do vencimento, devia 706; no vencimento, o sa
 
 ## Os grupos
 
-O grupo de entrada é aberto a todos e passa pelo Cogno: é lá que você pega os códigos e entrega a sua chave.
+O grupo de entrada é aberto a todos e passa pelo Cogno: é lá que você pega os códigos.
 
-A chave de entrega pode ir no grupo da Liga (o de entrada ou a sua sala) ou no privado do Cogno. O trabalho vale o mesmo nos dois. Cole no grupo: lá a pergunta vale mais.
+A chave de entrega pode ir no grupo da Liga (o de entrada ou a sua sala) ou no privado do Cogno. O trabalho vale o mesmo nos dois. Prefira o grupo: lá a pergunta do Cogno vale mais.
 
 Em Primeiros passos, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.
 
