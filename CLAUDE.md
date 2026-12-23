@@ -155,7 +155,9 @@ O botão e o `jornada atualizar` chamam a mesma função, `atualizacao.atualizar
 O `cursos.yml` prova cada curso do `catalogo.json` como o aluno o recebe (`tests/curso_aluno.py`), um job por curso: clona,
 instala pelos blocos do README, confere que está no ar, que cada etapa e cada chamado **reprova** sem trabalho e que os links
 abrem. Só a pedido, porque baixa muitas imagens. Não aprova etapa nenhuma, e nenhuma solução entra aqui. O que não deu para
-saber (site que barra robô, chamado que só abre com a trilha feita) sai «não provado», e só «falhou» derruba o job:
+saber (site que barra robô, chamado que só abre com a trilha feita, registro que não respondeu) sai «não provado», e o job só
+passa com tudo «ok». Imagem montada na máquina não conta como baixada. Curso com Docker só roda no GitHub Actions, porque no fim
+ele apaga os contêineres e os volumes do curso (`docker compose down -v`):
 
 ```bash
 gh workflow run cursos.yml                                          # todos

@@ -1,15 +1,16 @@
 """Prova um curso do catálogo como o aluno o recebe: clona, instala pelo README, sobe e confere que reprova sem trabalho.
 
     python3 tests/curso_aluno.py lista [curso ...]    a matriz do workflow cursos.yml, em JSON (sem curso: todos)
-    python3 tests/curso_aluno.py provar <curso>       a prova; precisa do Docker (e de CI=true) e baixa as imagens do curso
+    python3 tests/curso_aluno.py provar <curso>       a prova; curso com Docker, só no GitHub Actions
 
 Roda no GitHub (.github/workflows/cursos.yml), a pedido. Não aprova etapa nenhuma: só o aluno, com o trabalho dele,
-aprova. Cada item sai «ok», «falhou» ou «não provado», e só «falhou» derruba a prova. O que não deu para saber
-(um site que barra robô, um chamado que pede a trilha antes de abrir) sai «não provado», nunca «ok».
+aprova. Cada item sai «ok», «falhou» ou «não provado», e só passa a prova em que todos saem «ok». O que não deu para
+saber (um site que barra robô, um chamado que pede a trilha antes de abrir) sai «não provado», nunca «ok».
 """
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,9 @@ CHAMADOS = [n + str(k) for n in "jps" for k in (1, 2, 3)]
 PREPARA = ("verificar", "preflight", "instalar", "gabarito", "subir", "tudo")
 SOBE = ("subir", "tudo")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+DE_FORA = re.compile(r"toomanyrequests|rate limit|no space left on device|i/o timeout|TLS handshake timeout|Could not resolve host|"
+                     r"Temporary failure in name resolution|Failed to connect to \S+ port 443", re.I)
+SO_AQUI = re.compile(r"not found|denied|unauthorized|does not exist|manifest unknown", re.I)  # o registro respondeu: não tem
 CERCA = re.compile(r"^\s*(```|~~~)\s*([\w-]*)")
 
 
@@ -78,6 +82,25 @@ def instalacao(textos, repo):
                 if m.group(1) in SOBE:
                     return clone, passos
     return clone, passos
+
+
+def instalar_a_jornada(textos):
+    """Os comandos com que o curso ensina a instalar a própria Jornada (o git clone do jornada_app e o install.sh)."""
+    achados = []
+    for cmd in (c for t in textos for c in comandos(t)):
+        if re.match(r"git clone \S*/jornada_app(\.git)?(\s|$)|bash \S*/install\.sh$", cmd) and cmd not in achados:
+            achados.append(cmd)
+    return achados
+
+
+def pode_usar_docker(casa):
+    """Só na máquina descartável do GitHub Actions, com o trabalho dentro da pasta temporária dela.
+
+    Os contêineres e volumes de um curso têm nome fixo: noutra máquina, o down -v apagaria o trabalho de quem estuda.
+    CI=true não basta, porque muita ferramenta liga essa variável na máquina de alguém.
+    """
+    temp = os.environ.get("RUNNER_TEMP")
+    return os.environ.get("GITHUB_ACTIONS") == "true" and bool(temp) and Path(temp).resolve() in Path(casa).resolve().parents
 
 
 # ------------------------------------------------------------------ os links
@@ -148,39 +171,86 @@ class Prova:
 
     def clonar(self):
         cod, saida = self.rodar("git clone --depth 1 %s %s" % (self.d["repo"], self.repo), self.casa)
-        if not self.anota("clone como o app faz", OK if cod == 0 else FALHOU, "" if cod == 0 else ultima(saida)):
-            return False
+        if cod:
+            return self.falhou("clone como o app faz", "git clone", saida)
+        self.anota("clone como o app faz", OK)
         textos = [(self.pasta / "README.md").read_text(encoding="utf-8")]
         etapas = (self.d.get("avaliacao") or {}).get("etapas") or []
         roteiro = self.pasta / (etapas[0].get("roteiro") or "-") if etapas else None
         if roteiro and roteiro.is_file():
             textos.append(roteiro.read_text(encoding="utf-8"))
         clone, self.passos = instalacao(textos, self.repo)
+        self.jornada = instalar_a_jornada(textos)
         if clone is None:
             self.anota("git clone do README", NAO_PROVADO, "o README não ensina o clone: conta com o botão Instalar da Jornada")
         else:
             (self.casa / "pelo_readme").mkdir()
             cod, saida = self.rodar(clone, self.casa / "pelo_readme")
-            self.anota("git clone do README", OK if cod == 0 else FALHOU, clone if cod == 0 else ultima(saida))
+            if cod:
+                self.falhou("git clone do README", clone, saida)
+            else:
+                self.anota("git clone do README", OK, clone)
         return True
 
     def instalar(self):
         if self.docker and not any(p.split()[1] in SOBE for p in self.passos):
             return self.anota("instala pelo README", FALHOU, "nem o README nem o roteiro da etapa 1 ensinam a subir")
+        texto = ""
         for p in self.passos:
             cod, saida = self.rodar(p, tempo=3600)
+            texto += saida
             if cod:
                 print(saida[-4000:])
-                limite = re.search(r"toomanyrequests|rate limit|no space left on device|i/o timeout", saida)
-                return self.anota("instala pelo README", NAO_PROVADO if limite else FALHOU, "%s: %s" % (p, limite.group(0) if limite else ultima(saida)))
-        self.anota("instala pelo README", OK, ", ".join(self.passos) or "nada para instalar")
+                return self.falhou("instala pelo README", p, saida)
+        if self.passos:
+            self.anota("instala pelo README", OK, ", ".join(self.passos))
+        else:  # nada rodou: não é o mesmo que instalar
+            self.anota("instala pelo README", NAO_PROVADO, "nem o README nem o roteiro da etapa 1 trazem um passo de instalação")
         if self.docker:
+            self.imagens(texto)
             _, saida = self.rodar("docker compose ps -a --format '{{.Name}} {{.Status}}'")
             linhas = [x for x in saida.splitlines() if x.strip()]
             ruins = [x for x in linhas if re.search(r"Exited \((?!0\))|Restarting|Dead|unhealthy", x)]
             no_ar = [x for x in linhas if " Up" in x]
             return self.anota("está no ar", FALHOU if ruins or not no_ar else OK, "; ".join(ruins or no_ar) or "nenhum contêiner no ar")
         return True
+
+    def falhou(self, item, comando, saida):
+        fora = DE_FORA.search(saida)
+        return self.anota(item, NAO_PROVADO if fora else FALHOU, "%s: %s" % (comando, fora.group(0) if fora else ultima(saida)))
+
+    def imagens(self, instalacao):
+        """Baixada é a que tem aqui o mesmo digest do registro. A montada nesta máquina não conta como download."""
+        cod, saida = self.rodar("docker compose ps -a --format '{{.Image}}'")
+        baixadas, montadas, sem_prova = [], [], []
+        for img in sorted(set(saida.split())) if cod == 0 else []:
+            nome = shlex.quote(img)
+            _, aqui = self.rodar("docker image inspect --format '{{json .RepoDigests}}' " + nome)
+            cod, fora = self.rodar("docker buildx imagetools inspect --format '{{.Manifest.Digest}}' " + nome)
+            la = re.search(r"sha256:[0-9a-f]{64}", fora) if cod == 0 else None
+            if la:
+                (baixadas if la.group(0) in aqui else montadas).append(img)
+            else:
+                (montadas if SO_AQUI.search(fora) else sem_prova).append(img)
+        da_liga = [i for i in montadas if i.startswith("ghcr.io/sudoers-ai/")]
+        if da_liga:
+            rede = DE_FORA.search(instalacao)  # montou porque não conseguiu baixar
+            return self.anota("imagens baixadas", NAO_PROVADO if rede else FALHOU, "montada aqui, e não baixada: " + ", ".join(da_liga))
+        if sem_prova or not baixadas:
+            return self.anota("imagens baixadas", NAO_PROVADO, "o registro não respondeu por: " + ", ".join(sem_prova) if sem_prova else
+                              "nenhuma veio de um registro" + (": " + ", ".join(montadas) if montadas else ""))
+        return self.anota("imagens baixadas", OK, ", ".join(baixadas) + ("; montadas aqui pelo curso: " + ", ".join(montadas) if montadas else ""))
+
+    def instalar_app(self):
+        """O curso ensina a instalar a Jornada: roda o que ele manda e confere que o comando responde."""
+        for cmd in self.jornada:
+            cod, saida = self.rodar(cmd, self.casa)
+            if cod:
+                return self.falhou("instala a Jornada pelo README", cmd, saida)
+        cod, saida = self.rodar("~/.local/bin/jornada --versao", self.casa)
+        if cod or not saida.strip():
+            return self.anota("instala a Jornada pelo README", FALHOU, "o comando jornada não respondeu: " + ultima(saida))
+        return self.anota("instala a Jornada pelo README", OK, "; ".join(self.jornada))
 
     def tem_que_reprovar(self, comando):
         """None se reprovou por falta de trabalho; senão (situação, por quê)."""
@@ -189,7 +259,8 @@ class Prova:
             return FALHOU, "passou sem trabalho nenhum"
         quebrou = re.search(r"Traceback \(most recent|No rule to make target|command not found|No module named|"
                             r"Cannot connect to the Docker daemon|^\s*uso:", saida, re.M | re.I)
-        if cod == 124 or quebrou:
+        quebrou = quebrou or DE_FORA.search(saida)
+        if cod in (124, 137) or quebrou:
             return NAO_PROVADO, "reprovou, mas a conferência quebrou: " + (quebrou.group(0).strip() if quebrou else "passou do tempo")
         return None
 
@@ -221,17 +292,20 @@ class Prova:
             achados = [u for u in fora if situacoes[u] == s]
             if achados:
                 self.anota("links da internet", s, "%s: %s" % (texto, " ".join(achados)))
-        self.anota("links da internet que abrem", OK if fora and OK in situacoes.values() else NAO_PROVADO,
+        self.anota("links da internet que abrem", OK if not fora or OK in situacoes.values() else NAO_PROVADO,
                    "%d de %d" % (list(situacoes.values()).count(OK), len(fora)))
 
     def tudo(self):
         if self.clonar():
             self.conferir_links()
-            if self.instalar():
+            if self.jornada and not self.passos and not self.docker:  # instalar é a etapa 1: a reprovação vem antes
+                self.sem_trabalho()
+                self.instalar_app()
+            elif self.instalar():
                 self.sem_trabalho()
             else:
                 self.anota("reprova sem trabalho", NAO_PROVADO, "o curso não subiu")
-        return not any(s == FALHOU for _, s, _ in self.itens)
+        return bool(self.itens) and all(s == OK for _, s, _ in self.itens)
 
     def tabela(self):
         linhas = ["### " + self.d["id"], "", "| item | situação | detalhe |", "|---|---|---|"]
@@ -250,15 +324,16 @@ def main(argv):
     if argv[:1] != ["provar"] or len(argv) != 2 or argv[1] not in disciplinas():
         print(__doc__)
         return 2
-    p = Prova(disciplinas()[argv[1]], tempfile.mkdtemp(prefix="curso_aluno_"))
-    if p.docker and os.environ.get("CI") != "true":  # os contêineres têm nome fixo: aqui pararia os de quem estuda
-        print("esta prova sobe e apaga os contêineres do curso: rode numa máquina de teste, com CI=true")
+    temp = os.environ.get("RUNNER_TEMP")
+    p = Prova(disciplinas()[argv[1]], tempfile.mkdtemp(prefix="curso_aluno_", dir=temp if temp and os.path.isdir(temp) else None))
+    if p.docker and not pode_usar_docker(p.casa):
+        print("esta prova sobe e apaga os contêineres e os volumes do curso: curso com Docker, só no GitHub Actions")
         p.casa.rmdir()
         return 2
     try:
         certo = p.tudo()
     finally:
-        if p.docker and p.pasta.is_dir():  # só o que este clone subiu
+        if p.docker and p.pasta.is_dir() and pode_usar_docker(p.casa):  # só o que este clone subiu
             p.rodar("docker compose down -v --remove-orphans")
         shutil.rmtree(str(p.casa), ignore_errors=True)
     resumo = os.environ.get("GITHUB_STEP_SUMMARY")
