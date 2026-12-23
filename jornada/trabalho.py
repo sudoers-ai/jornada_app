@@ -1216,7 +1216,7 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
 # A mesma ordem está em CURSO_ANTERIOR, no app.js.
 ORDEM_CURSOS = [("jornada_primeiros_passos", "Primeiros Passos"), ("jornada_sql_do_zero", "SQL do zero"),
                 ("jornada_python_do_zero", "Python do zero"), ("jornada_linux_do_zero", "Linux do zero")]
-NAO_ABRE = "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem."
+NAO_ABRE = "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL do zero, Python do zero e Linux do zero, nesta ordem."
 
 
 def como_abre(id_: str) -> str:

@@ -3922,7 +3922,7 @@
     jornada_python_do_zero: 'SQL do zero',
     jornada_linux_do_zero: 'Python do zero',
   };
-  const NAO_ABRE = 'Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem.';
+  const NAO_ABRE = 'Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL do zero, Python do zero e Linux do zero, nesta ordem.';
   const linkCertificados = () => h('a', { href: '#/liga/certificados',
     onclick: () => { const dlg = $('j-dialogo'); if (dlg && dlg.open) dlg.close(); } }, 'Certificados');   // na apresentação, o diálogo cobriria a página
   /** Como abrir um curso que não é o Primeiros passos (esse abre com o certificado de aluno). */

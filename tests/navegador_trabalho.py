@@ -988,7 +988,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     no_oraculo = "a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
     cole = "Cole " + no_oraculo + chega + " " + onde                    # com Primeiros passos aberto
     cole_inicio = "Em Primeiros passos, cole " + no_oraculo + chega + " " + onde   # sem curso aberto
-    peca = "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem."
+    peca = "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL do zero, Python do zero e Linux do zero, nesta ordem."
     copie = ["Copie o código. Ele começa assim: OS-3T8H…", "No app, abra Meu trabalho na disciplina e cole no campo Código do Cogno."]
 
     def ate_o_codigo(salvar=False):
