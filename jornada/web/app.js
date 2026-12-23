@@ -589,6 +589,11 @@
     const comCodigo = trabalho.find((x) => x.niveis.some((n) => n.estado !== 'sem_codigo'));
     // sem código nenhum, Primeiros passos vem primeiro: a apresentação diz o mesmo
     const alvo = comCodigo || trabalho.find((x) => x.id === PRIMEIROS_PASSOS) || trabalho.find((x) => CURSO_ANTERIOR[x.id]) || trabalho[0];
+    // terminou e confirmou um curso da ordem, e o seguinte ainda não abriu: o próximo passo é o certificado
+    const ordem = Object.keys(CURSO_ANTERIOR);
+    const abriu = (id) => itens.some((x) => x.id === id && x.niveis.some((n) => n.estado !== 'sem_codigo'));
+    const fechou = (id) => itens.some((x) => x.id === id && x.niveis[0].estado !== 'sem_codigo' && x.niveis[0].total && x.niveis[0].feitos >= x.niveis[0].total && !x.niveis[0].a_confirmar);
+    const seguinte = ordem.find((id, i) => i && disciplina(id) && fechou(ordem[i - 1]) && !abriu(id));
     const comeco = !lista.some((d) => d.instalada && comEntrega(d)) && lista.find((d) => d.id === PRIMEIROS_PASSOS);
     const irPara = (texto, href) => h('a', { class: 'botao', href, style: 'text-decoration:none' }, texto);
     const verCartoes = () => {
@@ -608,7 +613,7 @@
       });
     };
     const passos = [
-      { t: 'Cadastro', s: 'nome e e-mail', ok: !!r },
+      seguinte ? null : { t: 'Cadastro', s: 'nome e e-mail', ok: !!r },   // no celular só cabem 5 colunas
       portoes.length ? { t: 'Portão', s: portoes.map((d) => d.titulo).join(' e '), ok: r && passou,
         diz: 'Antes das disciplinas do MBA, a Liga pede o passo a passo dos introdutórios: ' + portoes.map((d) => d.titulo).join(' e ') + '. É o portão de entrada.',
         acao: () => { const d = portoes.find((p, i) => !(doPortao[i] && doPortao[i].niveis[0].feitos >= doPortao[i].niveis[0].total)) || portoes[0];
@@ -627,6 +632,9 @@
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
         diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende tokens, que o Cogno confirma quando você entrega a chave.',
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
+      seguinte ? { t: 'Próximo curso', s: disciplina(seguinte).titulo, ok: false,
+        diz: ['Agora abra o ' + disciplina(seguinte).titulo + '. ', ...comoAbre(seguinte)],
+        acao: () => irPara('Ver o certificado ▶', '#/liga/certificados') } : null,
     ].filter(Boolean);
     const atual = r ? passos.findIndex((p) => !p.ok) : -1;
     const trilha = h('ol', { class: 'caminho-moedas' + (r ? '' : ' compacto') },
@@ -2450,7 +2458,7 @@
     // quem já colou código (do curso aberto ou, sem curso aberto, de qualquer um) não lê como abrir: só de onde vem o próximo
     const jaAbriu = () => {
       const id = lerRota().id;
-      const rd = id && W.resumo && W.resumo.disciplinas && W.resumo.disciplinas.find((x) => x.id === id);
+      const rd = id && (W.painel && W.painel.disciplina === id ? W.painel : W.resumo && (W.resumo.disciplinas || []).find((x) => x.id === id));
       return id ? !!(rd && rd.niveis.some((n) => n.estado !== 'sem_codigo')) : temCodigo;
     };
     const corpos = [
@@ -2621,6 +2629,8 @@
   function botaoProximo(d, p) {
     const x = p.proximo;
     if (x.acao === 'codigo') return h('button', { class: 'botao', type: 'button', onclick: () => { const i = $('j-codigo'); i.scrollIntoView({ block: 'center' }); i.focus(); } }, x.rotulo);
+    if (x.acao === 'certificado') return h('a', { class: 'botao', href: '#/liga/certificados', style: 'text-decoration:none' }, x.rotulo + ' ▶');
+    if (x.acao === 'primeiros') return h('a', { class: 'botao', href: rotaDoc(PRIMEIROS_PASSOS), style: 'text-decoration:none' }, x.rotulo + ' ▶');
     if (x.acao === 'etapa') return botaoConferirEtapa(d, x.id, 'botao', x.rotulo);
     if (x.acao === 'chamado') return h('a', { class: 'botao', href: rotaTrabalho(d.id, 'c/' + x.id), style: 'text-decoration:none' }, x.rotulo + ' ▶');
     return h('a', { class: 'botao', href: rotaTrabalho(d.id, 'entregar'), style: 'text-decoration:none' }, x.rotulo + ' ▶');
@@ -4221,7 +4231,7 @@
         ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
       h('p', null, 'O certificado de um curso abre o próximo, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero. ', SITE
         ? 'Aqui você só olha: o token que abre o próximo curso é o do seu certificado, na Jornada instalada na sua máquina.'
-        : ['Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida.']),
+        : ['Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida. O código do próximo curso chega no seu privado.']),
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
         : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave no grupo da Liga ou no privado do Cogno: o certificado aparece aqui.'),
       caminho.length ? h('h3', { class: 'ev-h3' }, 'A caminho') : null,
@@ -4434,7 +4444,8 @@
     ];
     const exemplos = [
       ['Entrar na Liga', 'Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: CERT-…'],
-      ['Pedir o código de abertura', 'Quero o código do Júnior de SQL do zero'],
+      ['Abrir o próximo curso', 'Cole o token do certificado do curso que você concluiu: CERT-…'],
+      ['Receber de novo o código de um nível já liberado', 'Quero o código do Júnior de Primeiros Passos'],
       ['Entregar o trabalho', 'Cole a chave que a Jornada copiou em Meu trabalho.'],
       ['Conferir um certificado', 'Este certificado é válido? CERT-…'],
       ['Cumprir uma missão das redes', 'Comentei no episódio 00 com o meu #. O link é…'],

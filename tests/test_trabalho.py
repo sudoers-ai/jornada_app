@@ -106,6 +106,23 @@ class CodigoDePrimeirosPassos(Ambiente):
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         self.assertEqual(self.painel()["proximo"]["acao"], "etapa")
 
+    def test_curso_concluido_e_confirmado_aponta_para_o_certificado(self):
+        def nivel(n, estado, a_confirmar=0):
+            return {"nivel": n, "estado": estado, "a_confirmar": a_confirmar}
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        etapas = [{"id": "1", "titulo": "x", "extra": False, "certo_em": "2026-12-23"}]
+        chamados = [{"id": "j1", "nivel": "junior", "resolvido_em": None, "estado": "trancado", "de": None, "titulo": "y"}]
+        fechados = [nivel(n, "sem_codigo") for n in ("junior", "pleno", "senior")]
+        p = trabalho._proximo(pp, [nivel("iniciante", "feito", 100)] + fechados, etapas, chamados)   # falta o crédito
+        self.assertEqual((p["acao"], p["nivel"]), ("entregar", "junior"))
+        self.assertIn("Depois de colar o crédito, o seu certificado abre o próximo curso: SQL do zero.", p["texto"])
+        p = trabalho._proximo(pp, [nivel("iniciante", "feito")] + fechados, etapas, chamados)
+        self.assertEqual(p["acao"], "certificado")
+        self.assertIn("Para abrir o próximo, SQL do zero: em Certificados, clique em Copiar token", p["texto"])
+        self.assertNotIn("Entregue a chave", p["texto"])
+        linux = disciplinas.buscar(self.cat, "jornada_linux_do_zero")   # o último da ordem: segue para o Júnior
+        self.assertEqual(trabalho._proximo(linux, [nivel("iniciante", "feito")] + fechados, etapas, chamados)["acao"], "entregar")
+
     def test_o_aviso_do_proximo_curso_some_quando_ele_abre(self):
         sql = disciplinas.buscar(self.cat, "jornada_sql_do_zero")
         trabalho.cadastrar("Ana Souza", EMAIL)
@@ -263,7 +280,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         self.assertTrue(trabalho.tem_codigo())
         js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
-        self.assertIn("Quero o código do Júnior de SQL do zero", js)
+        self.assertIn("Quero o código do Júnior de Primeiros Passos", js)
         self.assertNotIn("abertura do Júnior de jornada_primeiros_passos", js)
 
 
@@ -846,7 +863,7 @@ class Caminho(Ambiente):
         return t
 
     def test_proximo_passo_guia_o_aluno(self):
-        self.assertEqual(self.painel()["proximo"]["acao"], "codigo")
+        self.assertEqual(self.painel()["proximo"]["acao"], "primeiros")   # fora dos quatro: comece por Primeiros passos
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         self.assertEqual((self.painel()["proximo"]["acao"], self.painel()["proximo"]["id"]), ("etapa", "1"))
         for e in "123":

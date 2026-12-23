@@ -1229,9 +1229,13 @@ def como_abre(id_: str) -> str:
             % ORDEM_CURSOS[i - 1][1])
 
 
+def _curso_seguinte(id_: str) -> Optional[Tuple[str, str]]:
+    return next((ORDEM_CURSOS[n + 1] for n, (c, _) in enumerate(ORDEM_CURSOS[:-1]) if c == id_), None)
+
+
 def _abre_o_proximo(id_: str, confirmado: bool = False) -> str:
     """O Júnior é extra: quem fechou o Iniciante já pode abrir o próximo curso com o certificado. Vazio se o próximo já abriu."""
-    prox = next((ORDEM_CURSOS[n + 1] for n, (c, _) in enumerate(ORDEM_CURSOS[:-1]) if c == id_), None)
+    prox = _curso_seguinte(id_)
     if not prox or _regra(_ler()["disciplinas"].get(prox[0]) or {}, "iniciante"):
         return ""
     return (" O seu certificado já abre o próximo curso: %s." if confirmado
@@ -1249,6 +1253,8 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
                  "Entrar na Liga (https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
                  else "Falta colar o código de abertura do Iniciante. Ele começa com OS- e chega no seu privado."
                  if any(n["estado"] != "sem_codigo" for n in niveis) else como_abre(d["id"]))
+        if texto == NAO_ABRE:
+            return {"acao": "primeiros", "nivel": "iniciante", "rotulo": "Ir para Primeiros passos", "texto": texto}
         return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
                 "texto": texto % d.get("titulo", d["id"]) if d["id"] == ORDEM_CURSOS[0][0] else texto}
     pendente = next((e for e in etapas if not e["extra"] and not e["certo_em"]), None)
@@ -1267,6 +1273,13 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
         if all(c["resolvido_em"] for c in itens):
             anterior = NOME[n]
             continue
+        if n == "junior" and nv[n]["estado"] == "sem_codigo" and confirmado and seguinte:
+            # o crédito já entrou: o caminho agora é o próximo curso, e o Júnior é extra
+            prox = _curso_seguinte(d["id"])
+            return {"acao": "certificado", "rotulo": "Ver o certificado",
+                    "texto": "Você concluiu este curso. Para abrir o próximo, %s: em Certificados, clique em Copiar token e cole no grupo da "
+                             "Liga ou no privado do Cogno. O código de abertura chega no seu privado. O Júnior deste curso é extra: "
+                             "o código dele vem na resposta da sua entrega." % prox[1]}
         if nv[n]["estado"] == "sem_codigo":
             return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
                     "texto": "Você terminou o %s. Entregue a chave no grupo da Liga ou no privado do Cogno: ele confere, "
