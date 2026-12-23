@@ -208,7 +208,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         self.assertIn("no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.", como)
         self.assertIn("Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).", como)
         self.assertIn("o código de abertura de Primeiros passos chega no seu privado", trabalho.MSG_CORTADO)
-        self.assertIn("só o código de abertura de Primeiros passos chega no seu privado",
+        self.assertIn("O código de abertura de Primeiros passos chega no seu privado",
                       (caminhos.WEB / "app.js").read_text(encoding="utf-8"))
         self.assertEqual((raiz / "README.md").read_text(encoding="utf-8").count("o de Primeiros passos chega no privado"), 2)
 

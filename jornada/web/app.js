@@ -4431,7 +4431,7 @@
       h('h2', { class: 'liga-h2' }, 'Fale com ele'),
       h('div', { class: 'oraculo-fale' },
         h('div', null,
-          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho (lá a pergunta vale o dobro; se preferir, cole a chave no privado do Cogno); só o código de abertura de Primeiros passos chega no seu privado.'),
+          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho (lá a pergunta vale o dobro; se preferir, cole a chave no privado do Cogno). O código de abertura de Primeiros passos chega no seu privado.'),
           linkWhatsapp('botao whatsapp', '💬 Entrar no grupo da Liga')),
         h('div', null,
           h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)])),
