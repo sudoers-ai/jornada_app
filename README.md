@@ -92,8 +92,9 @@ a Jornada e os terminais dela (os containers continuam no ar, e ela avisa quais)
 | **no terminal / no psql** | cola o bloco de código; você confere e aperta Enter |
 | **Marcar como concluída** | guarda o seu progresso em `~/.jornada` |
 
-Na tela inicial, as disciplinas estão em **jornadas**: comece pelos Fundamentos e escolha a sua
-(Data Engineer, Analytics Engineer, Data Analyst, Data Scientist, Machine Learning ou DBRE). Quem é da Liga
+Na tela inicial, as disciplinas estão em **jornadas**: comece pelos Fundamentos e depois escolha a sua
+(Data Engineer, Analytics Engineer, Data Analyst, Data Scientist, Machine Learning ou DBRE). Na Liga, por enquanto,
+só os quatro cursos de Fundamentos abrem, um por vez. Quem é da Liga
 ganha o **badge da jornada** quando conclui o passo a passo de todas as disciplinas dela, confirmado pelo
 Cogno. As disciplinas que ainda estão sendo construídas aparecem com 🔒 em breve.
 
@@ -127,7 +128,7 @@ jornada doutor
 Os escolhidos da Liga Sudoers (alunos e mentorandos) clicam em **Entrar na Liga (Os escolhidos)**, na tela inicial, e cadastra o nome
 e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabalho**:
 
-* o **código de abertura** (`OS-…`), que o Cogno manda no chat (o de Primeiros passos chega no privado), libera um nível
+* o **código de abertura** (`OS-…`), que o Cogno manda no privado do aluno, libera um nível
   (Iniciante, Júnior, Pleno, Sênior) e traz o prazo;
 * **Conferir** roda `make conferir e=N` e registra a etapa certa, com a data;
 * os **chamados** (`c=j1` a `c=s3`) têm relógio, 3 dicas (a 1ª grátis) e valem
@@ -136,7 +137,10 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
   que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp (lá a
   pergunta do Cogno vale o dobro), ou, se preferir, no privado do Cogno: o trabalho vale o mesmo nos dois. Os códigos de
-  abertura saem no grupo (o de Primeiros passos chega no privado dele). O Cogno confere a chave;
+  abertura chegam sempre no privado do aluno. O Cogno confere a chave;
+* os cursos abrem **um por vez**, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero.
+  O certificado de conclusão de um abre o próximo (Certificados → **Copiar token** → colar no grupo da Liga ou no privado do Cogno). Júnior, Pleno e Sênior
+  são extras. Os outros cursos ainda não abrem nesta fase da Liga;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma os tokens de conhecimento do nível;
   perguntas certas no chat rendem créditos extras, que somam;
 * o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da

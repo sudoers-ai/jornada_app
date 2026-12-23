@@ -84,8 +84,8 @@ _BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tip
 TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
 VALOR_HEROI = (1 << 14) - 1   # 16383: o valor reservado do tipo decisao para o codigo de Heroi da Liga
 MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
-MSG_CORTADO = ("O código está incompleto ou tem um caractere trocado. Copie de novo, inteiro, do chat do Cogno (o código de "
-               "abertura de Primeiros passos chega no seu privado) e cole aqui.")
+MSG_CORTADO = ("O código está incompleto ou tem um caractere trocado. Copie de novo, inteiro, do chat do Cogno (os códigos "
+               "de abertura chegam no seu privado) e cole aqui.")
 # A Liga, fora das disciplinas: contrato com o Cogno. Um CREDITO- com disciplina 0 e classe extra e o credito de uma
 # tarefa da Liga (o nivel e ignorado): soma no saldo total sem entrar em nenhuma disciplina. So a classe extra vale; trabalho,
 # pergunta e o codigo de abertura (OS-) sao sempre de uma disciplina. Nenhuma disciplina do catalogo pode ter
@@ -294,7 +294,7 @@ def _campos_do_codigo(t: str) -> Dict[str, Any]:
         tipo, campos, corpo = "OS", _ABERTURA, t[2:]
     else:
         raise Recusa("Isso não parece um código do Cogno. O código de abertura começa com OS- e o crédito com "
-                     "CREDITO-. Copie de novo do chat do Cogno.")
+                     "CREDITO-. Copie de novo da conversa com o Cogno.")
     corpo = corpo.translate(str.maketrans("OIL", "011"))
     bits = sum(tam for _, tam in campos)
     try:
@@ -609,9 +609,9 @@ def ler_brasao(texto: str) -> Dict[str, Any]:
     return v
 
 
-def _outro_email(al: Dict[str, Any]) -> Recusa:
+def _outro_email(al: Dict[str, Any], de_novo: str = "peça o código de novo no chat.") -> Recusa:
     return Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
-                  "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
+                  "você usa no Cogno. Se for, %s" % (al["email"], de_novo))
 
 
 def _titulo_da_disciplina(catalogo: Optional[Dict[str, Any]], numero: int) -> str:
@@ -871,6 +871,10 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
         certificado = (info["tipo"] == "abertura" and info["nivel"] == "iniciante"
                        and info["disciplina"] == codigo_disciplina("jornada_primeiros_passos"))
         de_novo = "cole de novo a mensagem do seu certificado, inteira, no privado do Oráculo."
+        # nos cursos seguintes, o código do passo a passo sai do certificado de conclusão do curso anterior
+        antes_dele = next((ORDEM_CURSOS[n - 1][1] for n, (c, _) in enumerate(ORDEM_CURSOS) if n and codigo_disciplina(c) == info["disciplina"]),
+                          None) if info["tipo"] == "abertura" and info["nivel"] == "iniciante" else None
+        pedir = {"de_novo": "cole de novo o token do certificado de %s no privado do Cogno." % antes_dele} if antes_dele else {}
         # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
         turma = info["tipo"] == "abertura" and info["email"] == 0
         if not turma and info["email"] != codigo_email(al["email"]):
@@ -883,7 +887,7 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                              "você usou em Entrar na Liga. Se errou no app, corrija o e-mail no botão «Como funciona», no fim do "
                              "Meu trabalho. Se errou no site, refaça o cadastro em Entrar na Liga com o e-mail certo e cole a "
                              "mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
-            raise _outro_email(al)
+            raise _outro_email(al, **pedir)
         # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
         if info["disciplina"] == LIGA_ID:
             mensagem = _somar_liga(dados, info, agora)
@@ -896,7 +900,7 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
             raise _outra_disciplina(_titulo_da_disciplina(catalogo, info["disciplina"]))
         x = _disc(dados, d["id"])
         if info["numero"] in x["usados"]:
-            raise _ja_usado(de_novo) if certificado else _ja_usado()
+            raise _ja_usado(de_novo) if certificado else _ja_usado(**pedir)
         nivel = info["nivel"]
         if info["tipo"] == "abertura":
             antes = x["codigos"].get(nivel)
@@ -967,7 +971,7 @@ def pode_abrir(d: Dict[str, Any], raiz: Path, c: str) -> Optional[str]:
     nivel = DA_LETRA[c[0]]
     x = _ler()["disciplinas"].get(d["id"]) or {}
     if not _regra(x, nivel):
-        return ("🔒 O %s ainda está trancado. Cole o código de abertura do %s, que vem no chat do Cogno."
+        return ("🔒 O %s ainda está trancado. Cole o código de abertura do %s, que o Cogno manda no seu privado."
                 % (NOME[nivel], NOME[nivel]))
     return None
 
@@ -1208,6 +1212,36 @@ def painel(d: Dict[str, Any], raiz: Path, agora: Optional[dt.datetime] = None) -
     }
 
 
+# A regra «um curso por vez»: o certificado de conclusão de um curso abre o seguinte; os outros ainda não abrem.
+# A mesma ordem está em CURSO_ANTERIOR, no app.js.
+ORDEM_CURSOS = [("jornada_primeiros_passos", "Primeiros Passos"), ("jornada_sql_do_zero", "SQL do zero"),
+                ("jornada_python_do_zero", "Python do zero"), ("jornada_linux_do_zero", "Linux do zero")]
+NAO_ABRE = "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem."
+
+
+def como_abre(id_: str) -> str:
+    """Como abrir um curso que não é o Primeiros passos (esse abre com o certificado de aluno)."""
+    i = next((n for n, (c, _) in enumerate(ORDEM_CURSOS) if c == id_), 0)
+    if not i:
+        return NAO_ABRE
+    return ("Este curso abre com o certificado de conclusão de %s. Na sala Certificados da página da Liga, clique em Copiar token "
+            "e cole no grupo da Liga ou no privado do Cogno. O código de abertura (começa com OS-) chega no seu privado."
+            % ORDEM_CURSOS[i - 1][1])
+
+
+def _curso_seguinte(id_: str) -> Optional[Tuple[str, str]]:
+    return next((ORDEM_CURSOS[n + 1] for n, (c, _) in enumerate(ORDEM_CURSOS[:-1]) if c == id_), None)
+
+
+def _abre_o_proximo(id_: str, confirmado: bool = False) -> str:
+    """O Júnior é extra: quem fechou o Iniciante já pode abrir o próximo curso com o certificado. Vazio se o próximo já abriu."""
+    prox = _curso_seguinte(id_)
+    if not prox or _regra(_ler()["disciplinas"].get(prox[0]) or {}, "iniciante"):
+        return ""
+    return (" O seu certificado já abre o próximo curso: %s." if confirmado
+            else " Depois de colar o crédito, o seu certificado abre o próximo curso: %s.") % prox[1]
+
+
 def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[str, Any]],
              chamados: List[Dict[str, Any]]) -> Dict[str, Any]:
     nv = {n["nivel"]: n for n in niveis}
@@ -1217,15 +1251,20 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
                  "responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, "
                  "o código de abertura (começa com OS-) chega no seu privado. Ainda não tem o certificado? Faça o cadastro em "
                  "Entrar na Liga (https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
-                 else "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-.")
+                 else "Falta colar o código de abertura do Iniciante. Ele começa com OS- e chega no seu privado."
+                 if any(n["estado"] != "sem_codigo" for n in niveis) else como_abre(d["id"]))
+        if texto == NAO_ABRE:
+            return {"acao": "primeiros", "nivel": "iniciante", "rotulo": "Ir para Primeiros passos", "texto": texto}
         return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
-                "texto": texto % d.get("titulo", d["id"])}
+                "texto": texto % d.get("titulo", d["id"]) if d["id"] == ORDEM_CURSOS[0][0] else texto}
     pendente = next((e for e in etapas if not e["extra"] and not e["certo_em"]), None)
     if pendente:
         return {"acao": "etapa", "id": pendente["id"], "rotulo": "Conferir a etapa %s" % pendente["id"],
                 "roteiro": pendente.get("roteiro"),
                 "texto": "Faça a etapa %s (%s) seguindo o roteiro. Quando terminar, clique em Conferir."
                          % (pendente["id"], pendente["titulo"])}
+    confirmado = not nv["iniciante"]["a_confirmar"]
+    seguinte = _abre_o_proximo(d["id"], confirmado)
     anterior = "Iniciante"
     for n in ("junior", "pleno", "senior"):
         itens = [c for c in chamados if c["nivel"] == n]
@@ -1234,18 +1273,27 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
         if all(c["resolvido_em"] for c in itens):
             anterior = NOME[n]
             continue
+        if n == "junior" and nv[n]["estado"] == "sem_codigo" and confirmado and seguinte:
+            # o crédito já entrou: o caminho agora é o próximo curso, e o Júnior é extra
+            prox = _curso_seguinte(d["id"])
+            return {"acao": "certificado", "rotulo": "Ver o certificado",
+                    "texto": "Você concluiu este curso. Para abrir o próximo, %s: em Certificados, clique em Copiar token e cole no grupo da "
+                             "Liga ou no privado do Cogno. O código de abertura chega no seu privado: instale o curso e cole no Meu trabalho dele. O Júnior deste curso é extra: "
+                             "o código dele vem na resposta da sua entrega." % prox[1]}
         if nv[n]["estado"] == "sem_codigo":
             return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
-                    "texto": "Você terminou o %s. Entregue a chave no grupo da Liga ou no privado do Cogno: ele confere e responde "
-                             "com o código de abertura do %s." % (anterior, NOME[n])}
+                    "texto": "Você terminou o %s. Entregue a chave no grupo da Liga ou no privado do Cogno: ele confere, "
+                             "e o código de abertura do %s chega no seu privado.%s"
+                             % (anterior, NOME[n], seguinte)}
         c = next((c for c in itens if c["estado"] in ("aberto", "pausado")), None) or next(c for c in itens if not c["resolvido_em"])
         continuar = c["estado"] in ("aberto", "pausado")
         return {"acao": "chamado", "id": c["id"], "rotulo": ("Continuar o chamado %s" if continuar else "Abrir o chamado %s") % c["id"],
-                "texto": "%s pediu: %s" % (c["de"] or "A Liga", c["titulo"])}
+                "texto": "%s pediu: %s%s" % (c["de"] or "A Liga", c["titulo"],
+                                              ("" if c["titulo"].endswith((".", "!", "?")) else ".") + seguinte if seguinte else "")}
     if not chamados:
         return {"acao": "entregar", "rotulo": "Entregar o passo a passo",
                 "texto": "Você terminou o passo a passo. Entregue a chave no grupo da Liga ou no privado do Cogno. Os chamados desta disciplina chegam em breve."}
-    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no grupo da Liga ou no privado do Cogno."}
+    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no grupo da Liga ou no privado do Cogno." + seguinte}
 
 
 def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> Dict[str, Any]:

@@ -133,7 +133,11 @@ Quem parou antes do Sênior: antes do vencimento, devia 706; no vencimento, o sa
 
 ## Os grupos
 
-O grupo de entrada é aberto a todos e passa pelo Cogno: é lá que você pega os códigos.
+O grupo de entrada é aberto a todos e passa pelo Cogno. Os códigos chegam sempre no seu privado.
+
+Os cursos abrem um por vez, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero. O certificado de conclusão de um abre o próximo: em Certificados, clique em Copiar token e cole no grupo da Liga ou no privado do Cogno. Cole o texto, porque a imagem não é lida. Os outros cursos ainda não abrem nesta fase da Liga.
+
+O Júnior, o Pleno e o Sênior de cada curso são extras. Você não precisa deles para abrir o próximo curso.
 
 A chave de entrega pode ir no grupo da Liga (o de entrada ou a sua sala) ou no privado do Cogno. O trabalho vale o mesmo nos dois. Prefira o grupo: lá a pergunta do Cogno vale mais.
 

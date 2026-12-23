@@ -58,7 +58,7 @@ Se um aluno pediu a sua ajuda com a Jornada, você é o colega de estudo dele: e
 ## Como a Jornada funciona
 
 - **Instalar:** o passo a passo está no site (botão «Instale a Jornada») e no [jornada_app](%(app)s). No Windows, a Jornada roda no Ubuntu (WSL2).
-- **Por onde começar:** pelas disciplinas gratuitas de Fundamentos: Primeiros passos, SQL do zero, Python do zero e Linux do zero.
+- **Por onde começar:** pelas disciplinas gratuitas de Fundamentos: Primeiros passos, SQL do zero, Python do zero e Linux do zero. Na Liga, elas abrem uma por vez, nesta ordem: o certificado de conclusão de uma abre a próxima. As outras ainda não abrem nesta fase.
 - **O mapa:** cinco capítulos, do «Capítulo 1 — O mundo comum» (os gratuitos) ao «Capítulo 5 — O retorno com o elixir».
 - **Níveis e títulos:** quem entra é Aspirante; cada disciplina sobe de Iniciante a Júnior, Pleno e Sênior. Quem completa a Jornada se torna Mestre dos Dados.
 - **Tokens de conhecimento e insígnias:** os tokens mostram o quanto o aluno aprendeu; as insígnias, a resiliência dele. Quem confirma é o Cogno.

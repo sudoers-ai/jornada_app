@@ -135,7 +135,7 @@ def main(fotos=None):
         # o Cogno so confere e confirma moedas: a nota nao e dele
         expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
             "Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo "
-            "vale o dobro. Depois confere e responde com o crédito dos seus tokens e o código do próximo nível.")
+            "vale o dobro. Depois confere e responde com o crédito dos seus tokens. O código do próximo nível chega no seu privado.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
@@ -221,7 +221,7 @@ def main(fotos=None):
         # a home abre no Mapa da Jornada: os capítulos viram abas (como os perfis) e mostram os mesmos cartões da trilha
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
         expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
-        expect(pg.locator(".home-visoes .mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        expect(pg.locator(".home-visoes .mapa-ordem")).to_contain_text("os cursos abrem um por vez")
         # o capítulo 0 "O mundo comum": os gratuitos de Fundamentos, numerados, o Linux do zero (no ar) e "ver o obstáculo"
         pg.locator(".home-visoes .mapa-aba", has_text="O mundo comum").click()
         cap0 = pg.locator(".home-visoes .mapa-painel:visible")
@@ -263,7 +263,7 @@ def main(fotos=None):
         assert pg.evaluate("localStorage.getItem('jornada.som_entrada')") == "false"
 
         # o codigo de abertura do passo a passo
-        expect(pg.locator(".proximo")).to_contain_text("código de abertura")
+        expect(pg.locator(".proximo")).to_contain_text("ainda não abre nesta fase da Liga")
         foto(pg, "meu-trabalho-sem-codigo")
         pg.fill("#j-codigo", cogno.abertura("bia@email.com", disciplina_teste.ID, "iniciante", prazo))
         pg.get_by_role("button", name="Colar", exact=True).click()
@@ -748,7 +748,7 @@ def main(fotos=None):
         expect(pg.locator(".mapa .c5-mapa .c5-saida")).to_have_text("sem permissão — somente Guardiões")
         expect(pg.locator("a.c5-cartao")).to_have_count(0)
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
-        expect(pg.locator(".mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        expect(pg.locator(".mapa-ordem")).to_contain_text("os cursos abrem um por vez")
         assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 34   # 11 + os 23 cursos da Fase 3 liberados no catalogo
         assert int(pg.locator(".mapa").get_attribute("data-breve")) == 0     # nenhum curso em breve: os 23 foram liberados
         expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
@@ -988,7 +988,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     no_oraculo = "a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
     cole = "Cole " + no_oraculo + chega + " " + onde                    # com Primeiros passos aberto
     cole_inicio = "Em Primeiros passos, cole " + no_oraculo + chega + " " + onde   # sem curso aberto
-    peca = "No chat do Cogno, peça o código de abertura da disciplina."
+    peca = "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem."
     copie = ["Copie o código. Ele começa assim: OS-3T8H…", "No app, abra Meu trabalho na disciplina e cole no campo Código do Cogno."]
 
     def ate_o_codigo(salvar=False):
@@ -1035,7 +1035,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     da_tela_inicial()
     expect(passos).to_have_text([peca] + copie)
     fechar()
-    expect(caminho).to_contain_text("peça o código de abertura da disciplina (começa com OS-)")
+    expect(caminho).to_contain_text(peca)
     sem_cadastro()
     (casa / disciplina_teste.ID).rename(casa / pp)   # agora, só Primeiros passos
     da_tela_inicial()
@@ -1067,8 +1067,8 @@ def codigo_primeiros_passos(nav, foto, tmp):
     expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie a mensagem e cole")
     # a outra disciplina nao muda
     pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
-    expect(pg.locator(".proximo p")).to_contain_text("Peça no chat do Cogno o código de abertura de")
-    expect(pg.locator(".situacao-linha")).to_contain_text("Ele vem no chat do Cogno.")
+    expect(pg.locator(".proximo p")).to_have_text(peca)
+    expect(pg.locator(".situacao-linha")).to_have_text(peca)
     pg.get_by_role("button", name="Como funciona").click()
     ate_o_codigo()
     expect(passos).to_have_text([peca] + copie)
@@ -1077,9 +1077,52 @@ def codigo_primeiros_passos(nav, foto, tmp):
     d = disciplinas.buscar(disciplinas.carregar_catalogo(), disciplina_teste.ID)
     trabalho.colar_codigo(d, cogno_teste.Cogno().abertura(EMAIL, disciplina_teste.ID, "iniciante",
                                                           dt.date.today() + dt.timedelta(days=30)))
+    neutro = "O código do próximo nível chega no seu privado, depois que você entrega a chave."
+    na_tela_inicial()
+    expect(pg.locator(".caminho-caixa li", has_text="Código do Cogno").locator("small")).to_have_text("código colado")
+    pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
+    pg.get_by_role("button", name="Como funciona").click()
+    ate_o_codigo()
+    expect(passos).to_have_text([neutro] + copie)
+    fechar()
     sem_cadastro()
     da_tela_inicial()
-    expect(passos).to_have_text([peca] + copie)
+    expect(passos).to_have_text([neutro] + copie)
+    fechar()
+    # um curso da ordem: o link Certificados fecha a apresentação e mostra a sala
+    (casa / disciplina_teste.ID).rename(casa / "jornada_sql_do_zero")
+    na_tela_inicial()   # recarrega: a tela precisa saber que o curso foi instalado
+    expect(pg.locator(".caminho-caixa")).to_be_visible()
+    pg.evaluate("location.hash = '#/t/jornada_sql_do_zero'")
+    expect(pg.locator(".proximo p")).to_contain_text("Este curso abre com o certificado de conclusão de Primeiros Passos.")
+    pg.get_by_role("button", name="Como funciona").click()
+    ate_o_codigo()
+    expect(passos.first).to_contain_text("Este curso abre com o certificado de conclusão de Primeiros Passos.")
+    foto(pg, "sql-apresentacao")
+    passos.first.get_by_role("link", name="Certificados").click()
+    expect(pg.locator(".apresentacao")).to_be_hidden()
+    expect(pg.locator(".certificados")).to_be_visible()
+    foto(pg, "sql-certificados")
+    # Primeiros passos concluido e com o credito colado: a tela inicial e o Meu trabalho mandam abrir o SQL com o certificado
+    dpp = disciplinas.buscar(disciplinas.carregar_catalogo(), pp)
+    lado = cogno_teste.Cogno()
+    trabalho.colar_codigo(dpp, lado.abertura(EMAIL, pp, "iniciante", dt.date.today() + dt.timedelta(days=30)))
+    for etapa in dpp["avaliacao"]["etapas"]:
+        trabalho.registrar_conferencia(dpp, casa / pp, e=str(etapa["e"]), certo=True, mensagem="ok")
+    pg.evaluate("location.hash = '#/t/%s'" % pp)
+    pg.reload()
+    expect(pg.locator(".proximo p")).to_contain_text("Depois de colar o crédito, o seu certificado abre o próximo curso: SQL do zero.")
+    trabalho.colar_codigo(dpp, lado.credito(EMAIL, pp, "iniciante", "trabalho", 100))
+    pg.reload()
+    expect(pg.locator(".proximo p")).to_contain_text("Para abrir o próximo, SQL do zero: em Certificados, clique em Copiar token")
+    expect(pg.locator(".proximo").get_by_role("link", name="Ver o certificado")).to_have_attribute("href", "#/liga/certificados")
+    foto(pg, "pp-concluido")
+    na_tela_inicial()
+    expect(caminho).to_contain_text("Agora abra o SQL do zero. Este curso abre com o certificado de conclusão de Primeiros Passos.")
+    foto(pg, "inicio-proximo-curso")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.locator(".caminho-caixa").scroll_into_view_if_needed()
+    foto(pg, "inicio-proximo-curso-390")
     ctx.close()
     srv.shutdown()
     srv.central.fechar_todas()
