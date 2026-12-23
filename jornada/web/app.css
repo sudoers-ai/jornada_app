@@ -111,7 +111,7 @@ a { color: var(--destaque); }
 .dialogo h2 { margin: 0 0 10px; font: 650 18px var(--mono); color: var(--destaque); text-wrap: balance; }
 .dialogo p { margin: 0 0 10px; }
 .dialogo ul { margin: 0 0 12px; padding-left: 20px; }
-.dialogo { max-height: 86vh; overflow-y: auto; }
+.dialogo { max-height: 86vh; overflow-y: auto; overflow-wrap: break-word; }   /* nome comprido de arquivo quebra em vez de alargar */
 .dialogo:has(.leia) { width: min(760px, calc(100vw - 40px)); }
 .dialogo .leia { border: 1px solid var(--linha); border-radius: 7px; padding: 4px 16px; margin: 0 0 14px; max-height: 44vh; overflow-y: auto; font-size: 14px; }
 .dialogo .leia .bloco-acoes { display: none; }

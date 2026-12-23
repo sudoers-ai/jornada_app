@@ -447,6 +447,13 @@ class TextosParaQualquerPessoa(unittest.TestCase):
                      "Abra a sua disciplina e vá em Meu trabalho."):
             self.assertIn(novo, self.app_js)
 
+    def test_atualizar_avisa_que_ficam_os_arquivos_da_pessoa(self):
+        # "vai recusar" so vale com o servidor de antes, que nao manda voltam e ainda roda o git pull (ver Dialogo, em test_atualizar.py)
+        self.assertRegex(self.app_js, r"n\.voltam \? 'Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: '\s+"
+                                      r": 'Você alterou arquivos que também mudaram, e o git vai recusar a atualização até você guardá-los: ';")
+        self.assertEqual(self.app_js.count("o git vai recusar"), 1)
+        self.assertIn("voltam.length ? h('p', null, 'Estes arquivos do curso, que você apagou, voltam: ', h('strong', null, voltam.join(', ')))", self.app_js)
+
     def test_disco_do_sql_do_zero_em_mb(self):
         sql = next(d for d in disciplinas.carregar_catalogo()["disciplinas"] if d["id"] == "jornada_sql_do_zero")
         self.assertEqual(sql["disco_gb"], 0.5)
