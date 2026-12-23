@@ -148,18 +148,28 @@ class CodigoDePrimeirosPassos(Ambiente):
         self.assertIn("E.inicio.disciplinas.filter((d) => d.instalada && comEntrega(d))", js)
         self.assertIn("!lista.some((d) => d.instalada && comEntrega(d))", js)
 
-    def test_a_chave_de_entrega_vai_para_o_grupo_e_nao_para_o_privado(self):
+    def test_a_chave_de_entrega_vai_para_o_grupo_ou_para_o_privado(self):
         js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
-        self.assertIn("recado('Chave copiada. Agora cole no grupo da Liga.')", js)
-        self.assertIn("h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.')", js)
-    def test_entregar_a_chave_e_sempre_no_grupo_da_liga(self):
+        self.assertIn("recado('Chave copiada. Cole no grupo da Liga (lá a pergunta do Cogno vale o dobro) ou no privado do Cogno.')", js)
+        self.assertIn("h('li', null, 'Cole no ', grupoLiga(), ': lá a pergunta do Cogno vale o dobro. Se preferir, cole no privado do Cogno.')", js)
+        self.assertNotIn("e não no privado", js)
+        como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
+        self.assertIn("no grupo da Liga, 10, 20, 35 ou 60 (Iniciante, Júnior, Pleno e Sênior); no privado do Cogno, 5, 10, 18 ou 30.", como)
+        self.assertIn("A chave de entrega pode ir no grupo da Liga (o de entrada ou a sua sala) ou no privado do Cogno. "
+                      "O trabalho vale o mesmo nos dois. Prefira o grupo: lá a pergunta do Cogno vale mais.", como)
+
+    def test_entregar_a_chave_cita_o_grupo_e_o_privado(self):
         js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
         py = Path(trabalho.__file__).read_text(encoding="utf-8")
         for velho in ("chave ao Cogno", "chave no chat do Cogno", "entrega no chat do Cogno", "grupo do Cogno"):
             self.assertNotIn(velho, js)
             self.assertNotIn(velho, py)
-        self.assertIn("gera a chave que você entrega no ', grupoLiga(), '.'", js)
-        self.assertIn("entregue a chave no ', grupoLiga(), ': o Cogno manda o código de abertura do ' + nv.nome + '.'", js)
+        self.assertIn("gera a chave que você entrega no ', grupoLiga(), ' ou no privado do Cogno.'", js)
+        self.assertIn("entregue a chave no ', grupoLiga(), ' ou no privado do Cogno, e ele manda o código de abertura do ' + nv.nome + '.'", js)
+        # toda frase que manda entregar no grupo tambem diz que da para entregar no privado
+        for texto in (js, py):
+            for frase in re.findall(r"[Ee]ntregue a chave no grupo da Liga[^'\"]*", texto):
+                self.assertIn("ou no privado do Cogno", frase)
 
     def test_para_entrar_se_cola_a_mensagem_inteira_do_certificado(self):
         textos = [(caminhos.WEB / n).read_text(encoding="utf-8") for n in ("app.js", "como_funciona.md")]
@@ -176,7 +186,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         self.assertNotIn("O Cogno faz uma pergunta. Para responder", js)
         self.assertIn("['❓', 'Pode fazer uma pergunta',", js)
         self.assertIn(passo, js)
-        self.assertLess(js.index("e não no privado do Oráculo."), js.index(passo))
+        self.assertLess(js.index("Se preferir, cole no privado do Cogno.')"), js.index(passo))
         self.assertLess(js.index(passo), js.index("O Cogno confere e responde com um crédito (CREDITO-)."))
         self.assertIn("Vem um crédito extra, que soma. Para responder, segure a mensagem dele, toque em Responder e mande só a letra.", js)
 
@@ -198,7 +208,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         self.assertIn("no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.", como)
         self.assertIn("Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).", como)
         self.assertIn("o código de abertura de Primeiros passos chega no seu privado", trabalho.MSG_CORTADO)
-        self.assertIn("só o código de abertura de Primeiros passos chega no seu privado",
+        self.assertIn("O código de abertura de Primeiros passos chega no seu privado",
                       (caminhos.WEB / "app.js").read_text(encoding="utf-8"))
         self.assertEqual((raiz / "README.md").read_text(encoding="utf-8").count("o de Primeiros passos chega no privado"), 2)
 
@@ -606,7 +616,7 @@ class Codigos(Ambiente):
         self.recusa(trocado, "incompleto")
         self.recusa("ola", "não parece um código")
         self.recusa("LIGA1-abc.123", "chave de entrega")
-        self.recusa("LIGA2-ABCDE-FGHJK", "Isso é uma chave de entrega: ela vai para o grupo da Liga, não para cá.")
+        self.recusa("LIGA2-ABCDE-FGHJK", "Isso é uma chave de entrega: ela vai para o grupo da Liga ou para o privado do Cogno, não para cá.")
         self.recusa("BONUS-2PPTA033YS9GY0876CN45G", "bônus antigo")
         self.recusa(self.cogno.credito("bia@email.com", disciplina_teste.ID, "junior", "extra", 10), "outro e-mail")
         self.colar(c)
@@ -798,8 +808,8 @@ class Caminho(Ambiente):
             self.conferir(DIA, e=e)
         p = self.painel()["proximo"]
         self.assertEqual((p["acao"], p["nivel"]), ("entregar", "junior"))
-        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no grupo da Liga: o Cogno confere e responde com o "
-                                     "código de abertura do Júnior.")
+        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no grupo da Liga ou no privado do Cogno: ele confere "
+                                     "e responde com o código de abertura do Júnior.")
         trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)
         self.assertEqual(self.painel()["proximo"]["rotulo"], "Abrir o chamado j1")
         trabalho.abrir_chamado(self.d, self.raiz, "j1", DIA)

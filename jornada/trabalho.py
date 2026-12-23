@@ -6,9 +6,9 @@ O app so gera os dados. Quem confere e confirma as moedas e o Cogno:
     as regras das moedas daquele nivel; pode ser um so para a turma (e-mail 0);
   * o app registra cada `make conferir` feito pela tela, o relogio e as dicas
     de cada chamado, e calcula as moedas "a confirmar";
-  * o aluno gera a CHAVE DE ENTREGA (LIGA2-..., curta) e cola no grupo do
-    Cogno. O Cogno confere, refaz a conta e devolve um CREDITO (CREDITO-...)
-    com o total confirmado do nivel; perguntas e extras vem em creditos a parte.
+  * o aluno gera a CHAVE DE ENTREGA (LIGA2-..., curta) e cola no grupo da
+    Liga ou no privado do Cogno. O Cogno confere, refaz a conta e devolve um
+    CREDITO (CREDITO-...) com o total confirmado do nivel; perguntas e extras vem em creditos a parte.
     So as moedas dos creditos colados entram no saldo.
 
 As moedas nao sao dinheiro e nao mudam a nota. Tudo fica em
@@ -284,7 +284,7 @@ def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[
 def _campos_do_codigo(t: str) -> Dict[str, Any]:
     """O OS- ou o CREDITO-, ja sem separadores."""
     if t.startswith("LIGA1") or t.startswith("LIGA2"):
-        raise Recusa("Isso é uma chave de entrega: ela vai para o grupo da Liga, não para cá.")
+        raise Recusa("Isso é uma chave de entrega: ela vai para o grupo da Liga ou para o privado do Cogno, não para cá.")
     if t.startswith("BONUS"):
         raise Recusa("Este é um código de bônus antigo. Agora o Cogno manda créditos que começam com CREDITO-: "
                      "peça de novo no chat.")
@@ -1236,16 +1236,16 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
             continue
         if nv[n]["estado"] == "sem_codigo":
             return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
-                    "texto": "Você terminou o %s. Entregue a chave no grupo da Liga: o Cogno confere e responde com o "
-                             "código de abertura do %s." % (anterior, NOME[n])}
+                    "texto": "Você terminou o %s. Entregue a chave no grupo da Liga ou no privado do Cogno: ele confere e responde "
+                             "com o código de abertura do %s." % (anterior, NOME[n])}
         c = next((c for c in itens if c["estado"] in ("aberto", "pausado")), None) or next(c for c in itens if not c["resolvido_em"])
         continuar = c["estado"] in ("aberto", "pausado")
         return {"acao": "chamado", "id": c["id"], "rotulo": ("Continuar o chamado %s" if continuar else "Abrir o chamado %s") % c["id"],
                 "texto": "%s pediu: %s" % (c["de"] or "A Liga", c["titulo"])}
     if not chamados:
         return {"acao": "entregar", "rotulo": "Entregar o passo a passo",
-                "texto": "Você terminou o passo a passo. Entregue a chave no grupo da Liga. Os chamados desta disciplina chegam em breve."}
-    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no grupo da Liga."}
+                "texto": "Você terminou o passo a passo. Entregue a chave no grupo da Liga ou no privado do Cogno. Os chamados desta disciplina chegam em breve."}
+    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no grupo da Liga ou no privado do Cogno."}
 
 
 def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> Dict[str, Any]:

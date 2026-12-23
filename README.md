@@ -130,8 +130,9 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   🪙 tokens de conhecimento da Liga, que não são dinheiro e não mudam a nota;
 * o que o aluno resolve aparece como **a confirmar**;
 * **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
-  que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp,
-  onde ele também pega os códigos de abertura (o de Primeiros passos chega no privado dele). O Cogno confere a chave;
+  que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp (lá a
+  pergunta do Cogno vale o dobro), ou, se preferir, no privado do Cogno: o trabalho vale o mesmo nos dois. Os códigos de
+  abertura saem no grupo (o de Primeiros passos chega no privado dele). O Cogno confere a chave;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma os tokens de conhecimento do nível;
   perguntas certas no chat rendem créditos extras, que somam;
 * o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da
