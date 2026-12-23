@@ -1056,7 +1056,7 @@ class CasosDaRevisao(Curso):
         self.assertEqual(codigo, 1, saida)
         self.assertEqual(self.uma_frase(saida, "Não atualizei"), "Não atualizei, e nada mudou: esta pasta segue a versão «aula», que não existe mais no GitHub; "
                                                                   "mude o nome da pasta, que continua com o que é seu, e instale de novo.")
-        self.assertEqual(disciplinas.novidades(ID)["erro"], "Esta pasta está num branch que não existe no GitHub.")
+        self.assertEqual(disciplinas.novidades(ID)["erro"], "Esta pasta está numa versão que não existe no GitHub.")
         self.escrever("resolucao.py", "meu\n")
         self.pasta.rename(self.casa / "outro nome")  # o que a frase manda fazer resolve
         catalogo = self.raiz / "catalogo.json"

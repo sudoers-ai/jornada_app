@@ -226,7 +226,7 @@ def novidades(id_: str) -> Dict[str, Any]:
     if r.returncode != 0:
         return dict(vazio, erro="Não consegui consultar o GitHub: " + (r.stderr.strip().splitlines() or ["sem detalhe"])[-1])
     if not _git(raiz, "rev-parse", "--verify", "-q", "@{u}") or atualizacao.ramo_sumiu(raiz):
-        return dict(vazio, erro="Esta pasta está num branch que não existe no GitHub.")
+        return dict(vazio, erro="Esta pasta está numa versão que não existe no GitHub.")
     commits = [c for c in _git(raiz, "log", "--format=%s", "--no-merges", "HEAD..@{u}").splitlines() if c]
     novos = _nomes(raiz, "diff", "--name-only", "--no-renames", "HEAD...@{u}")
     meus = _nomes(raiz, "diff", "--name-only", "--no-renames", "HEAD") & novos
