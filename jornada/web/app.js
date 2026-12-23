@@ -588,7 +588,7 @@
     const trabalho = itens.filter((x) => !portoes.some((d) => d.id === x.id));
     const comCodigo = trabalho.find((x) => x.niveis.some((n) => n.estado !== 'sem_codigo'));
     // sem código nenhum, Primeiros passos vem primeiro: a apresentação diz o mesmo
-    const alvo = comCodigo || trabalho.find((x) => x.id === PRIMEIROS_PASSOS) || trabalho[0];
+    const alvo = comCodigo || trabalho.find((x) => x.id === PRIMEIROS_PASSOS) || trabalho.find((x) => CURSO_ANTERIOR[x.id]) || trabalho[0];
     const comeco = !lista.some((d) => d.instalada && comEntrega(d)) && lista.find((d) => d.id === PRIMEIROS_PASSOS);
     const irPara = (texto, href) => h('a', { class: 'botao', href, style: 'text-decoration:none' }, texto);
     const verCartoes = () => {
@@ -617,10 +617,10 @@
         diz: 'Na lista abaixo, escolha uma disciplina e instale. ' + (comeco ? 'Comece por ' + comeco.titulo + '. ' : '') + 'As que contam tokens de conhecimento têm a etiqueta "com entrega".',
         acao: () => h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Ver as disciplinas ▾') },
       // em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
-      { t: 'Código do Cogno', s: alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie a mensagem e cole' : 'peça no chat e cole', ok: !!comCodigo,
+      { t: 'Código do Cogno', s: alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie a mensagem e cole' : alvo && !CURSO_ANTERIOR[alvo.id] ? 'ainda não abre nesta fase' : 'cole o certificado no grupo', ok: !!comCodigo,
         diz: alvo && alvo.id === PRIMEIROS_PASSOS
           ? ['Cole a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. ', ...semCertificado()]
-          : ['No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina (começa com ', h('span', { class: 'exemplo-codigo' }, 'OS-'), '). Depois cole em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens.'],
+          : [...comoAbre(alvo && alvo.id), ' Sem o código de abertura, as etapas ficam guardadas, mas ainda não valem tokens.'],
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
         diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende tokens, que o Cogno confirma quando você entrega a chave.',
@@ -2462,11 +2462,11 @@
         h('p', { class: 'noar-nota' }, 'Fica só na sua máquina, em ~/.jornada. A chave de entrega leva só o seu código de herói, feito a partir do e-mail, para o Cogno saber que o trabalho é seu.'),
         botoes(voltar(), seguir('Salvar e continuar ▶', salvar))],
       () => [h('h2', null, 'O código de abertura'),
-        h('p', null, 'Cada nível começa com um código que o Cogno manda no chat. Ele libera o nível e traz o prazo.'),
+        h('p', null, 'Cada nível começa com um código que o Cogno manda no seu privado. Ele libera o nível e traz o prazo.'),
         h('ol', { class: 'lista-passos' },
           dePrimeirosPassos()
             ? h('li', null, lerRota().id ? 'Cole' : 'Em Primeiros passos, cole', ' a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' ', ...semCertificado())
-            : h('li', null, 'No ', chatCogno(), ', peça o ', h('b', null, 'código de abertura'), ' da disciplina.'),
+            : h('li', null, ...comoAbre(lerRota().id || (E.inicio.disciplinas.find((d) => d.instalada && CURSO_ANTERIOR[d.id]) || {}).id)),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
           h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
         botoes(voltar(), seguir('Próximo ▶'))],
@@ -2474,7 +2474,7 @@
         h('ol', { class: 'lista-passos' },
           h('li', null, 'Em cada etapa, clique em ', h('b', null, 'Conferir'), '. Só conta o que passa pelo app.'),
           h('li', null, 'Terminou um nível? Clique em ', h('b', null, 'Entregar'), ' e copie a chave.'),
-          h('li', null, 'Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo vale o dobro. Depois confere e responde com o crédito dos seus tokens e o código do próximo nível.')),
+          h('li', null, 'Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo vale o dobro. Depois confere e responde com o crédito dos seus tokens. O código do próximo nível chega no seu privado.')),
         h('p', null, 'Errar não custa nada. Nos chamados, as dicas ajudam quando você travar: a 1ª é sempre grátis.'),
         botoes(voltar(), seguir('Começar ▶', () => { fechouCerto = true; dlg.close(); }))],
     ];
@@ -2584,7 +2584,7 @@
     const nv = p.niveis.find((n) => n.nivel === p.atual);
     if (!nv) return h('p', { class: 'situacao-linha' }, p.disciplina === PRIMEIROS_PASSOS
       ? ['Para começar, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. Depois cole o código de abertura (começa com OS-) no campo Código do Cogno. ', ...semCertificado()]
-      : comChat('Para começar, cole o código de abertura do passo a passo. Ele vem no chat do Cogno.'));
+      : comoAbre(p.disciplina));
     const atrasado = nv.faltam < 0 && nv.estado !== 'feito';
     const prazo = nv.faltam > 1 ? ' (faltam ' + nv.faltam + ' dias)' : nv.faltam === 1 ? ' (falta 1 dia)' : nv.faltam === 0 ? ' (é hoje)' : '';
     return h('p', { class: 'situacao-linha' + (atrasado ? ' alerta' : '') },
@@ -3161,7 +3161,7 @@
         : h('a', { class: c.estado === 'resolvido' ? 'botao-leve' : 'botao-2', href: rotaTrabalho(d.id, 'c/' + c.id), style: 'text-decoration:none' },
           c.estado === 'novo' ? 'Abrir' : c.estado === 'resolvido' ? 'Ver' : 'Continuar')))));
     return h('section', { class: classe }, cab,
-      !vitrine && nv.estado === 'sem_codigo' ? h('p', { class: 'trancado-caixa' }, '🔒 Trancado. Quando terminar o nível anterior, entregue a chave no ', grupoLiga(), ' ou no privado do Cogno, e ele manda o código de abertura do ' + nv.nome + '.') : null,
+      !vitrine && nv.estado === 'sem_codigo' ? h('p', { class: 'trancado-caixa' }, '🔒 Trancado. Quando terminar o nível anterior, entregue a chave no ', grupoLiga(), ' ou no privado do Cogno. O código de abertura do ' + nv.nome + ' chega no seu privado.') : null,
       lista);
   }
 
@@ -3224,7 +3224,7 @@
       h('p', { class: 'de' }, '📨 De: ', h('b', null, c.de || 'a Liga'), ' · ', c.titulo),
       h('div', { class: 'pedido' }, pedido));
     if (c.estado === 'trancado') {
-      raiz.append(h('p', { class: 'trancado-caixa' }, comChat('🔒 O ' + nv.nome + ' ainda está trancado. Cole o código de abertura do ' + nv.nome + ' em Meu trabalho: ele vem no chat do Cogno.')));
+      raiz.append(h('p', { class: 'trancado-caixa' }, '🔒 O ' + nv.nome + ' ainda está trancado. Cole o código de abertura do ' + nv.nome + ' em Meu trabalho: o Cogno manda no seu privado.'));
       return raiz;
     }
     const r = W.resultado;
@@ -3344,7 +3344,7 @@
     });
     const icone = (n) => (n.estado === 'feito' ? '✅' : n.estado === 'sem_codigo' ? (n.total ? '🔒' : '○') : n.feitos ? '◐' : '○');
     const depois = p.proximo.acao === 'entregar' && p.proximo.nivel
-      ? h('p', null, 'Depois de entregar, o Cogno manda o código de abertura do ' + p.niveis.find((n) => n.nivel === p.proximo.nivel).nome + '. Cole em Meu trabalho.') : null;
+      ? h('p', null, 'Depois de entregar, o código de abertura do ' + p.niveis.find((n) => n.nivel === p.proximo.nivel).nome + ' chega no seu privado. Cole em Meu trabalho.') : null;
     return h('div', { class: 'trabalho' }, h('a', { class: 'voltar', href: rotaTrabalho(d.id) }, '← Meu trabalho'),
       h('p', { class: 'sobre' }, 'Entregar'), h('h1', null, d.titulo),
       h('ul', { class: 'progresso-niveis' }, p.niveis.map((n) => h('li', null, h('span', null, icone(n)), h('b', null, n.nivel === 'iniciante' ? 'Passo a passo' : n.nome),
@@ -3892,6 +3892,21 @@
   // como chega o código de abertura de Primeiros passos: a mesma frase onde se manda colar o certificado
   const COMO_CHEGA = 'No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.';
 
+  // A regra «um curso por vez»: o certificado de conclusão de um curso abre o seguinte. Os outros ainda não abrem.
+  // É a mesma ordem de ORDEM_CURSOS, em trabalho.py (os testes conferem).
+  const CURSO_ANTERIOR = {
+    jornada_primeiros_passos: '',
+    jornada_sql_do_zero: 'Primeiros Passos',
+    jornada_python_do_zero: 'SQL do zero',
+    jornada_linux_do_zero: 'Python do zero',
+  };
+  const NAO_ABRE = 'Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem.';
+  const linkCertificados = () => h('a', { href: '#/liga/certificados' }, 'Certificados');
+  /** Como abrir um curso que não é o Primeiros passos (esse abre com o certificado de aluno). */
+  const comoAbre = (id) => (CURSO_ANTERIOR[id]
+    ? ['Este curso abre com o certificado de conclusão de ', h('b', null, CURSO_ANTERIOR[id]), '. Em ', linkCertificados(), ', clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho.']
+    : [NAO_ABRE]);
+
   /** Os Mandamentos do Guardiao, do site da Liga (la estao as historias inteiras).
    *  Cada um pede uma insignia, e as dos 8 sao obrigatorias para se tornar Mestre dos Dados.
    *  O primeiro e selado: um segredo, sem texto nem tarefa; so o Cogno entrega (insignia 18).
@@ -4192,6 +4207,7 @@
         h('span', { class: 'cert-conta' }, emitidos.length === 1 ? '1 certificado' : emitidos.length + ' certificados')),
       h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante (', h('code', null, codigoDoAluno()),
         ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
+      h('p', null, 'O certificado de um curso abre o próximo, nesta ordem: Primeiros Passos, SQL, Python e Linux. Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida.'),
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
         : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave no grupo da Liga ou no privado do Cogno: o certificado aparece aqui.'),
       caminho.length ? h('h3', { class: 'ev-h3' }, 'A caminho') : null,
@@ -4396,7 +4412,7 @@
 
   function salaOraculo() {
     const fazer = [
-      ['🔓', 'Manda o código de abertura', 'De cada nível de cada disciplina (começa com OS-). Sem ele, as etapas ficam guardadas, mas não valem tokens.'],
+      ['🔓', 'Manda o código de abertura', 'Um curso por vez: o certificado de conclusão de um abre o próximo. O código (começa com OS-) chega no seu privado. Sem ele, as etapas ficam guardadas, mas não valem tokens.'],
       ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma os tokens do trabalho.'],
       ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
       ['🪙', 'Entrega tokens de conhecimento, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
@@ -4404,7 +4420,7 @@
     ];
     const exemplos = [
       ['Entrar na Liga', 'Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: CERT-…'],
-      ['Pedir o código de abertura', 'Quero o código de abertura do Júnior de jornada_sql_do_zero.'],
+      ['Pedir o código de abertura', 'Quero o código do Júnior de SQL do zero'],
       ['Entregar o trabalho', 'Cole a chave que a Jornada copiou em Meu trabalho.'],
       ['Conferir um certificado', 'Este certificado é válido? CERT-…'],
       ['Cumprir uma missão das redes', 'Comentei no episódio 00 com o meu #. O link é…'],
@@ -4431,7 +4447,7 @@
       h('h2', { class: 'liga-h2' }, 'Fale com ele'),
       h('div', { class: 'oraculo-fale' },
         h('div', null,
-          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você pega os códigos e entrega o trabalho (lá a pergunta do Cogno vale o dobro; se preferir, cole a chave no privado do Cogno). O código de abertura de Primeiros passos chega no seu privado.'),
+          h('p', null, 'O Oráculo atende no ', chatCogno(), ', o grupo da Liga no WhatsApp. É lá que você entrega o trabalho (lá a pergunta do Cogno vale o dobro; se preferir, cole a chave no privado do Cogno). Os códigos de abertura chegam no seu privado.'),
           linkWhatsapp('botao whatsapp', '💬 Entrar no grupo da Liga')),
         h('div', null,
           h('dl', null, exemplos.map(([quando, frase]) => [h('dt', null, quando), h('dd', null, frase)])),
@@ -5343,7 +5359,7 @@
     return Object.assign({ emBreve: true }, e, j ? { jornada: j } : {});
   }
 
-  const FRASE_ORDEM = 'A ordem é uma sugestão: você pode abrir qualquer curso. Só o Primeiros Passos vem antes de todos, porque é ele que instala a Jornada.';
+  const FRASE_ORDEM = 'Na Liga, os cursos abrem um por vez, nesta ordem: Primeiros Passos, SQL, Python e Linux. O certificado de conclusão de um abre o próximo. Os outros cursos ainda não abrem nesta fase.';
 
   // Os capítulos do Mapa (a jornada do herói). O conteúdo é a mesma trilha da visão por perfis, só agrupada
   // por capítulo: o índice 0 (que a tela mostra como Capítulo 1) são os gratuitos (a trilha Fundamentos); de 1 a 4 (telas 2 a 5), os cursos pelo módulo do programa.

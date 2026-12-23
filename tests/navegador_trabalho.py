@@ -135,7 +135,7 @@ def main(fotos=None):
         # o Cogno so confere e confirma moedas: a nota nao e dele
         expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
             "Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo "
-            "vale o dobro. Depois confere e responde com o crédito dos seus tokens e o código do próximo nível.")
+            "vale o dobro. Depois confere e responde com o crédito dos seus tokens. O código do próximo nível chega no seu privado.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
@@ -221,7 +221,7 @@ def main(fotos=None):
         # a home abre no Mapa da Jornada: os capítulos viram abas (como os perfis) e mostram os mesmos cartões da trilha
         expect(pg.get_by_role("button", name="Mapa da Jornada")).to_have_attribute("aria-pressed", "true")
         expect(pg.locator(".home-visoes .mapa-jornadas .jornadas-aba")).to_have_count(5)
-        expect(pg.locator(".home-visoes .mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        expect(pg.locator(".home-visoes .mapa-ordem")).to_contain_text("os cursos abrem um por vez")
         # o capítulo 0 "O mundo comum": os gratuitos de Fundamentos, numerados, o Linux do zero (no ar) e "ver o obstáculo"
         pg.locator(".home-visoes .mapa-aba", has_text="O mundo comum").click()
         cap0 = pg.locator(".home-visoes .mapa-painel:visible")
@@ -263,7 +263,7 @@ def main(fotos=None):
         assert pg.evaluate("localStorage.getItem('jornada.som_entrada')") == "false"
 
         # o codigo de abertura do passo a passo
-        expect(pg.locator(".proximo")).to_contain_text("código de abertura")
+        expect(pg.locator(".proximo")).to_contain_text("ainda não abre nesta fase da Liga")
         foto(pg, "meu-trabalho-sem-codigo")
         pg.fill("#j-codigo", cogno.abertura("bia@email.com", disciplina_teste.ID, "iniciante", prazo))
         pg.get_by_role("button", name="Colar", exact=True).click()
@@ -748,7 +748,7 @@ def main(fotos=None):
         expect(pg.locator(".mapa .c5-mapa .c5-saida")).to_have_text("sem permissão — somente Guardiões")
         expect(pg.locator("a.c5-cartao")).to_have_count(0)
         expect(pg.locator(".mapa h1")).to_have_text("O Mapa da Jornada")
-        expect(pg.locator(".mapa-ordem")).to_contain_text("A ordem é uma sugestão")
+        expect(pg.locator(".mapa-ordem")).to_contain_text("os cursos abrem um por vez")
         assert int(pg.locator(".mapa").get_attribute("data-cursos")) == 34   # 11 + os 23 cursos da Fase 3 liberados no catalogo
         assert int(pg.locator(".mapa").get_attribute("data-breve")) == 0     # nenhum curso em breve: os 23 foram liberados
         expect(pg.locator(".mapa .mapa-jornadas .jornadas-aba")).to_have_count(5)
@@ -988,7 +988,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     no_oraculo = "a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
     cole = "Cole " + no_oraculo + chega + " " + onde                    # com Primeiros passos aberto
     cole_inicio = "Em Primeiros passos, cole " + no_oraculo + chega + " " + onde   # sem curso aberto
-    peca = "No chat do Cogno, peça o código de abertura da disciplina."
+    peca = "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem."
     copie = ["Copie o código. Ele começa assim: OS-3T8H…", "No app, abra Meu trabalho na disciplina e cole no campo Código do Cogno."]
 
     def ate_o_codigo(salvar=False):
@@ -1035,7 +1035,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     da_tela_inicial()
     expect(passos).to_have_text([peca] + copie)
     fechar()
-    expect(caminho).to_contain_text("peça o código de abertura da disciplina (começa com OS-)")
+    expect(caminho).to_contain_text(peca)
     sem_cadastro()
     (casa / disciplina_teste.ID).rename(casa / pp)   # agora, só Primeiros passos
     da_tela_inicial()
@@ -1067,8 +1067,8 @@ def codigo_primeiros_passos(nav, foto, tmp):
     expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie a mensagem e cole")
     # a outra disciplina nao muda
     pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
-    expect(pg.locator(".proximo p")).to_contain_text("Peça no chat do Cogno o código de abertura de")
-    expect(pg.locator(".situacao-linha")).to_contain_text("Ele vem no chat do Cogno.")
+    expect(pg.locator(".proximo p")).to_have_text(peca)
+    expect(pg.locator(".situacao-linha")).to_have_text(peca)
     pg.get_by_role("button", name="Como funciona").click()
     ate_o_codigo()
     expect(passos).to_have_text([peca] + copie)

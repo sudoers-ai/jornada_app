@@ -65,8 +65,28 @@ class CodigoDePrimeirosPassos(Ambiente):
                          "Em Primeiros passos na Jornada, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do "
                          "Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado. "
                          "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
-        self.assertEqual(self.painel()["proximo"]["texto"], "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-."
-                                                             % self.d["titulo"])
+        self.assertEqual(self.painel()["proximo"]["texto"], "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem.")
+
+    def test_um_curso_por_vez(self):
+        for id_, antes in (("jornada_sql_do_zero", "Primeiros Passos"), ("jornada_python_do_zero", "SQL do zero"),
+                           ("jornada_linux_do_zero", "Python do zero")):
+            texto = trabalho.painel(disciplinas.buscar(self.cat, id_), self.raiz, DIA)["proximo"]["texto"]
+            self.assertIn("Este curso abre com o certificado de conclusão de %s. " % antes, texto)
+            self.assertIn("clique em Copiar token", texto)
+        self.assertEqual(trabalho.como_abre("jornada_dados"), "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem.")
+        self.assertEqual(trabalho._abre_o_proximo("jornada_sql_do_zero"),
+                         " Depois de colar o crédito, o seu certificado abre o próximo curso: Python do zero.")
+        self.assertEqual((trabalho._abre_o_proximo("jornada_linux_do_zero"), trabalho._abre_o_proximo("jornada_dados")), ("", ""))
+        # a tela e o servidor dizem a mesma ordem e a mesma frase, e a ordem é a da trilha Fundamentos
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        bloco = js[js.index("const CURSO_ANTERIOR = {"):]
+        pares = re.findall(r"(jornada_\w+): '([^']*)'", bloco[:bloco.index("};")])
+        nomes = [""] + [n for _, n in trabalho.ORDEM_CURSOS]
+        self.assertEqual(pares, [(c, nomes[i]) for i, (c, _) in enumerate(trabalho.ORDEM_CURSOS)])
+        self.assertIn("const NAO_ABRE = '%s';" % trabalho.NAO_ABRE, js)
+        fund = next(t for t in self.cat["trilhas"] if t["id"] == "fundamentos")
+        self.assertEqual(fund["disciplinas"][:4], [c for c, _ in trabalho.ORDEM_CURSOS])   # o 5º é o curso de teste
+        self.assertNotIn("você pode abrir qualquer curso", js)
 
 
     def recusa_de(self, d, codigo):
@@ -165,7 +185,7 @@ class CodigoDePrimeirosPassos(Ambiente):
             self.assertNotIn(velho, js)
             self.assertNotIn(velho, py)
         self.assertIn("gera a chave que você entrega no ', grupoLiga(), ' ou no privado do Cogno.'", js)
-        self.assertIn("entregue a chave no ', grupoLiga(), ' ou no privado do Cogno, e ele manda o código de abertura do ' + nv.nome + '.'", js)
+        self.assertIn("entregue a chave no ', grupoLiga(), ' ou no privado do Cogno. O código de abertura do ' + nv.nome + ' chega no seu privado.'", js)
         # toda frase que manda entregar no grupo tambem diz que da para entregar no privado
         for texto in (js, py):
             for frase in re.findall(r"[Ee]ntregue a chave no grupo da Liga[^'\"]*", texto):
@@ -207,10 +227,10 @@ class CodigoDePrimeirosPassos(Ambiente):
         self.assertNotIn("](", como)   # a página #/como não interpreta link em Markdown
         self.assertIn("no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.", como)
         self.assertIn("Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).", como)
-        self.assertIn("o código de abertura de Primeiros passos chega no seu privado", trabalho.MSG_CORTADO)
-        self.assertIn("O código de abertura de Primeiros passos chega no seu privado",
+        self.assertIn("os códigos de abertura chegam no seu privado", trabalho.MSG_CORTADO)
+        self.assertIn("Os códigos de abertura chegam no seu privado",
                       (caminhos.WEB / "app.js").read_text(encoding="utf-8"))
-        self.assertEqual((raiz / "README.md").read_text(encoding="utf-8").count("o de Primeiros passos chega no privado"), 2)
+        self.assertIn("abertura chegam sempre no privado do aluno", (raiz / "README.md").read_text(encoding="utf-8"))
 
     def test_tem_codigo_e_o_exemplo_do_oraculo(self):
         trabalho.cadastrar("Ana Souza", EMAIL)
@@ -218,7 +238,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         self.assertTrue(trabalho.tem_codigo())
         js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
-        self.assertIn("Quero o código de abertura do Júnior de jornada_sql_do_zero.", js)
+        self.assertIn("Quero o código do Júnior de SQL do zero", js)
         self.assertNotIn("abertura do Júnior de jornada_primeiros_passos", js)
 
 
@@ -808,8 +828,8 @@ class Caminho(Ambiente):
             self.conferir(DIA, e=e)
         p = self.painel()["proximo"]
         self.assertEqual((p["acao"], p["nivel"]), ("entregar", "junior"))
-        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no grupo da Liga ou no privado do Cogno: ele confere "
-                                     "e responde com o código de abertura do Júnior.")
+        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no grupo da Liga ou no privado do Cogno: ele confere, "
+                                     "e o código de abertura do Júnior chega no seu privado.")
         trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)
         self.assertEqual(self.painel()["proximo"]["rotulo"], "Abrir o chamado j1")
         trabalho.abrir_chamado(self.d, self.raiz, "j1", DIA)
