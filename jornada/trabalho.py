@@ -84,7 +84,8 @@ _BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tip
 TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
 VALOR_HEROI = (1 << 14) - 1   # 16383: o valor reservado do tipo decisao para o codigo de Heroi da Liga
 MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
-MSG_CORTADO = "O código está incompleto ou tem um caractere trocado. Copie de novo do chat do Cogno, inteiro, e cole aqui."
+MSG_CORTADO = ("O código está incompleto ou tem um caractere trocado. Copie de novo, inteiro, do chat do Cogno (o código de "
+               "abertura de Primeiros passos chega no seu privado) e cole aqui.")
 # A Liga, fora das disciplinas: contrato com o Cogno. Um CREDITO- com disciplina 0 e classe extra e o credito de uma
 # tarefa da Liga (o nivel e ignorado): soma no saldo total sem entrar em nenhuma disciplina. So a classe extra vale; trabalho,
 # pergunta e o codigo de abertura (OS-) sao sempre de uma disciplina. Nenhuma disciplina do catalogo pode ter
@@ -168,11 +169,122 @@ def montar_codigo(tipo: str, valores: Dict[str, int]) -> str:
     return tipo + "-" + _b32((n << 16) | _crc(tipo, n, bits), bits + 16)
 
 
-def ler_codigo(texto: str) -> Dict[str, Any]:
-    """Codigo colado pelo aluno -> campos. Recusa com a mensagem certa para cada engano."""
-    t = re.sub(r"[\s\-_.]", "", str(texto or "").upper())
+# os tracos que um teclado ou o WhatsApp poem no lugar do hifen, e o que pode vir no meio de um codigo sem ser dele:
+# espacos, quebras de linha, a marcacao de negrito, italico, riscado e codigo, e os caracteres invisiveis do copiar
+_HIFENS = "-" + "".join(map(chr, (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212)))
+_SEPARADOR = "[%s]" % ("\\s_.*~`" + re.escape(_HIFENS + "".join(map(chr, (0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2060, 0xFEFF)))))
+# onde um codigo comeca: o nome e o hifen, grudados ou nao no texto de antes
+_INICIO = re.compile("(OS|CREDITO|BRASAO)%s*?[%s]" % (_SEPARADOR, re.escape(_HIFENS)))
+
+
+def _sem_separadores(texto: str) -> str:
+    return re.sub(_SEPARADOR, "", texto.upper())
+
+
+def _corpo_do_codigo(texto: str, inicio: int, tamanho: int) -> str:
+    """As letras e numeros que vem depois do hifen, ate o tamanho do codigo, pulando os separadores."""
+    corpo = ""
+    for ch in texto[inicio:]:
+        if len(corpo) == tamanho:
+            break
+        if ch in _ALFABETO or ch in "OIL":
+            corpo += ch
+        elif not re.match(_SEPARADOR, ch):
+            break
+    return corpo
+
+
+def _um_de_cada_vez(tipos: List[str]) -> str:
+    """OS- com outro codigo, ou mais de um BRASAO-. So CREDITO- (ou com um BRASAO-) entra de uma vez, em _colar_creditos."""
+    frase = " No BRASAO-, leve junto a frase entre « »." if "BRASAO" in tipos else ""
+    return ("Há %d códigos diferentes no que você colou. Cole um de cada vez: copie só um código, do começo (OS-, CREDITO- ou "
+            "BRASAO-) até o fim dele, cole aqui e clique em «Colar». Depois repita com os outros.%s" % (len(tipos), frase))
+
+
+# um CERT- nao e codigo: sai do texto antes da busca, para «Jornada de Dados - CERT-…» nao virar um OS- cortado
+_CERTIFICADO = re.compile(r"CERT\s*-(?:(?!OS-|CREDITO-|BRASAO-)[0-9A-Z]-?){0,17}")
+MSG_OUTRO_CORTADO = "Há outro código incompleto nesta mensagem. Copie de novo e cole."
+
+
+def _avisar(resposta: Dict[str, Any], aviso: str) -> Dict[str, Any]:
+    if aviso and not resposta["mensagem"].endswith(aviso):
+        resposta["mensagem"] += " " + aviso
+    if aviso:
+        resposta["fica"] = True   # algo nao entrou: a pagina nao apaga este aviso sozinha
+    return resposta
+
+
+def _varrer(texto: str, tipos: Tuple[str, ...]):
+    """Cada código que a mensagem parece trazer, na ordem: (tipo, codigo, recusa ou None, se conta como outro codigo mesmo
+    cortado). A busca so acha onde o codigo comeca: quem aceita e o CRC."""
+    maiusculo = _CERTIFICADO.sub("|", str(texto or "").upper())
+    inicios = list(_INICIO.finditer(maiusculo))
+    for i, inicio in enumerate(inicios):
+        tipo = inicio.group(1)
+        if tipo not in tipos:
+            continue
+        campos = {"OS": _ABERTURA, "CREDITO": _CREDITO, "BRASAO": _BRASAO}[tipo]
+        # o corpo nao passa do começo do CREDITO- ou BRASAO- seguinte: um cortado nao engole o nome do outro
+        ate = next((p.start() for p in inicios[i + 1:] if p.group(1) != "OS"), len(maiusculo))
+        bruto = _corpo_do_codigo(maiusculo[:ate], inicio.end(), (sum(tam for _, tam in campos) + 16 + 4) // 5)
+        codigo = tipo + "-" + bruto.translate(str.maketrans("OIL", "011"))
+        erro = None
+        # um CREDITO- de verdade comeca com um numero de 2 a 9 (a versao): conta mesmo curto, com espaço ou asterisco
+        credito = tipo == "CREDITO" and bruto[:1] != "" and bruto[0] in "23456789"
+        try:
+            ler_brasao(codigo) if tipo == "BRASAO" else _campos_do_codigo(tipo + bruto)
+        except Recusa as e:
+            # palavras soltas depois de um «OS-» nao sao um codigo cortado: um codigo tem varios numeros
+            if e.mensagem == MSG_CORTADO and not credito and (len(bruto) < 8 or sum(c.isdigit() for c in bruto) < 2):
+                continue
+            erro = e
+        yield tipo, codigo, erro, credito or len(inicio.group(0)) == len(tipo) + 1
+
+
+def achar_codigo(texto: str, tipos: Tuple[str, ...] = ("OS", "CREDITO", "BRASAO")) -> Tuple[Optional[str], str]:
+    """O unico codigo valido dentro de um texto qualquer (no WhatsApp, copiar leva a mensagem inteira), como
+    TIPO-CORPO, ou None se nada ali parece um codigo; e o aviso, se ao lado do bom ha um cortado."""
+    validos: Dict[str, str] = {}   # codigo -> tipo; o mesmo codigo repetido conta uma vez
+    erro, aviso = None, ""
+    for tipo, codigo, recusa, conta in _varrer(texto, tipos):
+        if recusa is None:
+            validos[codigo] = tipo
+            continue
+        erro = recusa
+        # ao lado de um bom, so conta como outro codigo o CREDITO- reconhecivel ou o que tem o nome grudado no hifen
+        if recusa.mensagem == MSG_CORTADO and conta:
+            aviso = MSG_OUTRO_CORTADO
+    if len(validos) > 1:
+        raise Recusa(_um_de_cada_vez(list(validos.values())))
+    if validos:
+        return next(iter(validos)), aviso
+    if erro:
+        raise erro
+    return None, ""
+
+
+def ler_codigo(texto: str, aqui: str = "o código que começa com OS-") -> Dict[str, Any]:
+    """Codigo colado pelo aluno -> campos. Recusa com a mensagem certa para cada engano; `aqui` diz o que o campo recebe."""
+    maiusculo = str(texto or "").upper()
+    t = _sem_separadores(maiusculo)
+    # o engano de quem está começando: colar aqui o certificado (ou a mensagem inteira do site, que o traz)
+    if not t.startswith("CERT") and "CERT-" not in maiusculo:
+        return _campos_do_codigo(t)
+    cert = re.search(r"\bCERT-?(?:[0-9A-Z]-?){17}", maiusculo)
+    try:
+        lido = ler_certificado(cert.group() if cert else t)
+    except Recusa:
+        lido = None
+    if lido and lido["tipo"] == "titulo" and not lido["titulo"]:
+        raise Recusa("Esse é o seu certificado de aluno: cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
+                     "Aqui se cola %s." % aqui)
+    raise Recusa("Esse é um certificado, não um código do Cogno. Aqui se cola %s." % aqui)
+
+
+def _campos_do_codigo(t: str) -> Dict[str, Any]:
+    """O OS- ou o CREDITO-, ja sem separadores."""
     if t.startswith("LIGA1") or t.startswith("LIGA2"):
-        raise Recusa("Isso é uma chave de entrega: ela vai para o chat do Cogno, não para cá.")
+        raise Recusa("Isso é uma chave de entrega: ela vai para o grupo da Liga, não para cá.")
     if t.startswith("BONUS"):
         raise Recusa("Este é um código de bônus antigo. Agora o Cogno manda créditos que começam com CREDITO-: "
                      "peça de novo no chat.")
@@ -355,6 +467,11 @@ def escolher_brasao(brasao: Any) -> Dict[str, Any]:
         return dados["aluno"]
 
 
+def _ja_colou(dados: Dict[str, Any]) -> bool:
+    """Depois do primeiro codigo colado, o e-mail do cadastro nao troca mais."""
+    return bool(any(x.get("usados") for x in dados["disciplinas"].values()) or (dados.get("liga") or {}).get("usados"))
+
+
 def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indicado: Any = None,
               brasao: Any = None) -> Dict[str, Any]:
     nome = " ".join(str(nome or "").split())
@@ -374,8 +491,7 @@ def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indica
     with _trava:
         dados = _ler()
         antigo = dados.get("aluno") or {}
-        colados = any(x.get("usados") for x in dados["disciplinas"].values()) or (dados.get("liga") or {}).get("usados")
-        if antigo.get("email") and antigo["email"] != email and colados:
+        if antigo.get("email") and antigo["email"] != email and _ja_colou(dados):
             raise Recusa("Os códigos que você já colou são do e-mail %s. Para trocar o e-mail, fale com o professor: "
                          "os códigos novos precisam ser feitos para o e-mail novo." % antigo["email"], campo="email")
         dados["aluno"] = {"nome": nome, "email": email, "desde": antigo.get("desde") or _iso(agora or _agora())}
@@ -472,7 +588,7 @@ def ler_brasao(texto: str) -> Dict[str, Any]:
         raise Recusa("Isso não parece um código de insígnia: ele começa com BRASAO-. Copie de novo do Cogno.")
     bits = sum(tam for _, tam in _BRASAO)
     tam = (bits + 16 + 4) // 5
-    corpo = re.sub(r"[\s\-_.]", "", bruto[achou + 6:].split("«")[0]).upper()
+    corpo = _sem_separadores(bruto[achou + 6:].split("«")[0])
     corpo = re.match(r"[0-9A-Z]*", corpo).group(0)[:tam].translate(str.maketrans("OIL", "011"))
     try:
         total = _de_b32(corpo, bits + 16)
@@ -485,33 +601,55 @@ def ler_brasao(texto: str) -> Dict[str, Any]:
     v: Dict[str, Any] = {nome: ler.tirar(t) for nome, t in _BRASAO}
     if v["versao"] != 1:
         raise Recusa("Este código é de uma versão mais nova do app. Atualize a Jornada (jornada atualizar) e cole de novo.")
-    achada = re.search(r"«([^»]{1,300})»", bruto)
-    frase = " ".join(unicodedata.normalize("NFC", achada.group(1)).split()) if achada else ""
-    v["frase_ok"] = bool(v["frase"]) and conferencia_frase(frase) == v["frase"]
-    v["texto_frase"] = frase if v["frase_ok"] else ""
+    # a mensagem pode ter outras « » alem da do codigo: vale a que confere
+    frases = (" ".join(unicodedata.normalize("NFC", f).split()) for f in re.findall(r"«([^»]{1,300})»", bruto))
+    frase = next((f for f in frases if v["frase"] and conferencia_frase(f) == v["frase"]), "")
+    v["frase_ok"] = bool(frase)
+    v["texto_frase"] = frase
     return v
+
+
+def _outro_email(al: Dict[str, Any]) -> Recusa:
+    return Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
+                  "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
+
+
+def _titulo_da_disciplina(catalogo: Optional[Dict[str, Any]], numero: int) -> str:
+    achada = next((o for o in (catalogo or {}).get("disciplinas", []) if codigo_disciplina(o["id"]) == numero), None)
+    return achada["titulo"] if achada else "outra disciplina"
+
+
+def _ja_somado_em(dados: Dict[str, Any], catalogo: Optional[Dict[str, Any]], info: Dict[str, Any]) -> Optional[str]:
+    """O titulo do curso onde este credito de outra disciplina ja entrou, ou None."""
+    for id_, x in dados.get("disciplinas", {}).items():
+        if codigo_disciplina(id_) == info["disciplina"] and info["numero"] in x.get("usados", []):
+            return _titulo_da_disciplina(catalogo, info["disciplina"])
+    return None
+
+
+def _outra_disciplina(titulo: str) -> Recusa:
+    return Recusa("Este código é de %s. Abra o Meu trabalho dessa disciplina e cole o código lá." % titulo)
+
+
+def _ja_usado(de_novo: str = "peça no chat do Cogno.") -> Recusa:
+    return Recusa("Este código já foi usado. Se você precisa de outro, %s" % de_novo)
 
 
 def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
     """Guarda o que o Cogno entregou. Insignia, pontos e borda valem mesmo se a frase nao conferir."""
     agora = agora or _agora()
-    info = ler_brasao(texto)
+    codigo, aviso = achar_codigo(texto, ("BRASAO",))
+    info = ler_brasao(" ".join([codigo] + re.findall(r"«[^»]{1,300}»", str(texto))) if codigo else texto)
     with _trava:
         dados = _ler()
         al = dados.get("aluno")
         if not al:
             raise Recusa("Faça o seu cadastro antes de colar um código.")
         if info["email"] != codigo_email(al["email"]):
-            raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
-                         "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
-        bs = dados.setdefault("brasoes", [])
-        if any(b["numero"] == info["numero"] for b in bs):
+            raise _outro_email(al)
+        if _brasao_ja_usado(dados, info):
             raise Recusa("Este código já foi usado.")
-        item = {k: info[k] for k in ("numero", "disciplina", "nivel", "tipo", "valor")}
-        item["colado_em"] = _iso(agora)
-        if info["frase_ok"]:
-            item["frase"] = info["texto_frase"]
-        bs.append(item)
+        _guardar_brasao(dados, info, agora)
         _gravar(dados)
     tipo = TIPOS_BRASAO[info["tipo"]]
     if tipo == "regra" and info["valor"] in _FRAGMENTO:
@@ -530,39 +668,235 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
         mensagem = "Borda %s confirmada pelo Cogno." % NOME[NIVEIS[info["nivel"]]]
     if info["frase"] and not info["frase_ok"]:
         mensagem += " A mensagem do Cogno não veio inteira: para vê-la, copie a resposta toda e cole de novo."
-    return {"tipo": "brasao", "brasao": tipo, "mensagem": mensagem}
+    return _avisar({"tipo": "brasao", "brasao": tipo, "mensagem": mensagem}, aviso)
 
 
 # ------------------------------------------------------------------ acoes
-def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dict[str, Any]] = None,
-                 agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
-    """O campo Código do Cogno. Sem disciplina (d None), e o campo da pagina da Liga: so o credito da Liga (e o BRASAO-)."""
-    agora = agora or _agora()
-    if "BRASAO" in str(texto or "").upper():
-        return colar_brasao(texto, agora)
-    info = ler_codigo(texto)
+def _brasao_ja_usado(dados: Dict[str, Any], info: Dict[str, Any]) -> bool:
+    return any(b["numero"] == info["numero"] for b in dados.get("brasoes", []))
+
+
+def _guardar_brasao(dados: Dict[str, Any], info: Dict[str, Any], agora: dt.datetime) -> None:
+    item = {k: info[k] for k in ("numero", "disciplina", "nivel", "tipo", "valor")}
+    item["colado_em"] = _iso(agora)
+    if info["frase_ok"]:
+        item["frase"] = info["texto_frase"]
+    dados.setdefault("brasoes", []).append(item)
+
+
+def _nome_do_brasao(info: Dict[str, Any]) -> str:
+    """O que o BRASAO- entregou, em poucas palavras, para a mensagem de quem colou junto com creditos."""
+    tipo, valor = TIPOS_BRASAO[info["tipo"]], info["valor"]
+    if tipo == "regra" and valor in _FRAGMENTO:
+        return "fragmento %d do Pergaminho" % _FRAGMENTO[valor][0]
+    if tipo == "regra":
+        return "insígnia %s" % _NOME_INSIGNIA.get(valor, ("", "nova"))[1]
+    if tipo == "decisao" and valor == VALOR_HEROI:
+        return "código de Herói (use em Certificado de Herói, no site da Liga)"
+    if tipo == "decisao":
+        return "insígnia %s" % (MOTIVOS[valor] if valor < len(MOTIVOS) else "nova")
+    if tipo == "resiliencia":
+        return "pontos de resiliência (agora %d nesta disciplina)" % valor
+    return "borda %s" % NOME[NIVEIS[info["nivel"]]]
+
+
+def _somar_um(dados: Dict[str, Any], al: Dict[str, Any], d: Optional[Dict[str, Any]], catalogo: Optional[Dict[str, Any]],
+              info: Dict[str, Any], agora: dt.datetime) -> Tuple[Any, str]:
+    """Um dos varios creditos, com as mesmas conferencias do credito sozinho: (o que entrou, onde); (None, "") se ja tinha
+    entrado; (titulo, "outro curso") se ja estava somado em outro. O de trabalho devolve (nivel, total de antes): a frase
+    sai no fim, com o total que vale. Quando nao pode entrar, levanta a recusa de sempre, com .curto."""
+    def falha(recusa: Recusa, curto: str) -> Recusa:
+        recusa.curto = curto
+        return recusa
+
+    if info["email"] != codigo_email(al["email"]):
+        raise falha(_outro_email(al), "de outro e-mail")
+    liga = info["disciplina"] == LIGA_ID
+    if liga:
+        if info["numero"] in (dados.get("liga") or {}).get("usados", []):
+            return None, ""
+        try:
+            _somar_liga(dados, info, agora)
+        except Recusa as e:
+            raise falha(e, "de %s, sem dizer a disciplina" % info["classe"])
+        return "crédito da Liga (🪙 %d)" % info["valor"], "liga"
+    if d is None or info["disciplina"] != codigo_disciplina(d["id"]):
+        somado = _ja_somado_em(dados, catalogo, info)
+        if somado:
+            return somado, "outro curso"
+        titulo = _titulo_da_disciplina(catalogo, info["disciplina"])
+        raise falha(_outra_disciplina(titulo), "de %s (cole no Meu trabalho dessa disciplina)" % titulo)
+    x = _disc(dados, d["id"])
+    if info["numero"] in x["usados"]:
+        return None, ""
+    nivel = info["nivel"]
+    antes = _confirmado(x, nivel)["trabalho"]
+    x["creditos"].append({"numero": info["numero"], "nivel": nivel, "classe": info["classe"], "valor": info["valor"],
+                          "colado_em": _iso(agora)})
+    x["usados"].append(info["numero"])
+    if info["classe"] != "trabalho":
+        return "%s do %s (🪙 %d)" % (info["classe"], NOME[nivel], info["valor"]), "disciplina"
+    return (nivel, antes), "disciplina"
+
+
+def _colar_creditos(d: Optional[Dict[str, Any]], texto: str, achados: List[Tuple[str, str, Optional[Recusa], bool]],
+                    catalogo: Optional[Dict[str, Any]], agora: dt.datetime) -> Dict[str, Any]:
+    """Varios CREDITO- na mesma mensagem (com ou sem um BRASAO-): entram todos os que valem, numa gravacao so."""
+    creditos: Dict[str, Optional[Recusa]] = {}
+    brasoes: Dict[str, Optional[Recusa]] = {}
+    for tipo, codigo, recusa, grudado in achados:
+        if recusa is None or grudado:
+            (creditos if tipo == "CREDITO" else brasoes if tipo == "BRASAO" else {}).setdefault(codigo, recusa)
+    outro_cortado = any(tipo == "OS" and recusa is not None and grudado for tipo, _, recusa, grudado in achados)
     with _trava:
         dados = _ler()
         al = dados.get("aluno")
         if not al:
             raise Recusa("Faça o seu cadastro antes de colar um código.")
+        entrou: List[Any] = []
+        onde, falhas, recusas, usados = [], [], [], 0
+        trabalho_antes: Dict[str, int] = {}   # nivel -> o total confirmado antes desta mensagem
+        somados: Dict[str, int] = {}          # curso -> quantos creditos desta mensagem ja estavam somados nele
+        nivel, pede_brasao, brasao = None, False, None
+        for k, (codigo, recusa) in enumerate(creditos.items(), 1):
+            try:
+                if recusa is not None:
+                    recusa.curto = ("incompleto ou com um caractere trocado" if recusa.mensagem == MSG_CORTADO
+                                    else "de uma versão mais nova do app (atualize a Jornada)")
+                    recusa.cortado = recusa.mensagem == MSG_CORTADO   # o fim de um cortado nao diz qual e
+                    raise recusa
+                info = ler_codigo(codigo)
+                item, lugar = _somar_um(dados, al, d, catalogo, info, agora)
+            except Recusa as e:
+                falhas.append("%dº crédito%s, %s" % (k, "" if getattr(e, "cortado", False) else " (final %s)" % codigo[-5:], e.curto))
+                recusas.append(e)
+                continue
+            if item is None:
+                usados += 1
+                continue
+            if lugar == "outro curso":
+                somados[item] = somados.get(item, 0) + 1
+                continue
+            if isinstance(item, tuple):   # trabalho: uma frase por nivel, na posicao do primeiro
+                if item[0] in trabalho_antes:
+                    onde.append(lugar)
+                    continue
+                trabalho_antes[item[0]] = item[1]
+            entrou.append(item)
+            onde.append(lugar)
+            if lugar == "disciplina" and nivel is None:
+                nivel = info["nivel"]
+        if brasoes:
+            codigo, recusa = next(iter(brasoes.items()))
+            # so entra com seguranca um BRASAO- so, inteiro e com a frase que ele pede
+            info = None if len(brasoes) > 1 or recusa is not None else \
+                ler_brasao(" ".join([codigo] + re.findall(r"«[^»]{1,300}»", str(texto))))
+            if info is None or (info["frase"] and not info["frase_ok"]):
+                pede_brasao = True
+            elif info["email"] != codigo_email(al["email"]):
+                falhas.append("a insígnia, de outro e-mail")
+                recusas.append(_outro_email(al))
+            elif not _brasao_ja_usado(dados, info):
+                _guardar_brasao(dados, info, agora)
+                brasao = TIPOS_BRASAO[info["tipo"]]
+                entrou.append(_nome_do_brasao(info))
+        pedido = "para a insígnia, cole só o BRASAO-, com a frase entre « »"
+        if not entrou:
+            ja = Recusa("Este crédito já estava somado em %s." % next(iter(somados))) if somados else None
+            recusa = recusas[0] if recusas else ja or (_ja_usado() if usados else Recusa(MSG_CORTADO))
+            if pede_brasao:
+                raise Recusa("%s %s." % (recusa.mensagem, pedido[0].upper() + pedido[1:]))
+            raise recusa
+        _gravar(dados)
+        na_disciplina = "disciplina" in onde or (d is not None and not onde)
+        na_liga = "liga" in onde or d is None
+        total = 0
+        if na_disciplina:
+            x = _disc(dados, d["id"])
+            total = sum(sum(_confirmado(x, n).values()) for n in NIVEIS)
+        da_liga = _liga_publica(dados)["saldo"]
+    if na_disciplina and na_liga:
+        saldo = ": 🪙 %d tokens de conhecimento em %s e 🪙 %d na Liga" % (total, d.get("titulo", d["id"]), da_liga)
+    elif na_disciplina:
+        saldo = " de %s: 🪙 %d tokens de conhecimento" % (d.get("titulo", d["id"]), total)
+    else:
+        saldo = " na Liga: 🪙 %d tokens de conhecimento" % da_liga
+    for i, item in enumerate(entrou):
+        if isinstance(item, tuple):
+            nv, antes = item
+            vale = _confirmado(_disc(dados, d["id"]), nv)["trabalho"]
+            entrou[i] = "trabalho do %s (%s)" % (NOME[nv], "🪙 %d" % vale if vale > antes else "já estava somado")
+    entrou += ["%s que já %s em %s" % ("um crédito" if n == 1 else "%d créditos" % n, "estava somado" if n == 1 else "estavam somados", curso)
+               for curso, n in somados.items()]
+    lista = entrou[0] if len(entrou) == 1 else "%s e %s" % (", ".join(entrou[:-1]), entrou[-1])
+    mensagem = "Confirmado: %s; saldo confirmado%s." % (lista, saldo)
+    if outro_cortado:
+        falhas.append("outro código, incompleto")
+    if falhas:
+        mensagem += " Não entrou: %s%s." % ("; ".join(falhas), "; " + pedido if pede_brasao else "")
+    elif pede_brasao:
+        mensagem += " %s." % (pedido[0].upper() + pedido[1:])
+    if onde:
+        resposta = {"tipo": "credito", "liga": "disciplina" not in onde, "nivel": nivel, "mensagem": mensagem}
+    else:
+        resposta = {"tipo": "brasao", "brasao": brasao, "nivel": None, "mensagem": mensagem}
+    if falhas or pede_brasao:
+        resposta["fica"] = True
+    return resposta
+def tem_codigo() -> bool:
+    """O aluno já colou algum código de abertura, de qualquer disciplina."""
+    return any(x.get("codigos") for x in (_ler().get("disciplinas") or {}).values())
+
+
+def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dict[str, Any]] = None,
+                 agora: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    """O campo Código do Cogno. Sem disciplina (d None), e o campo da pagina da Liga: so o credito da Liga (e o BRASAO-)."""
+    agora = agora or _agora()
+    achados = list(_varrer(texto, ("OS", "CREDITO", "BRASAO")))
+    validos = {codigo: tipo for tipo, codigo, recusa, _ in achados if recusa is None}
+    cortado = any(tipo == "CREDITO" and recusa is not None and grudado for tipo, _, recusa, grudado in achados)
+    # a mensagem do acerto traz um CREDITO- do trabalho e outro da pergunta: entram de uma vez. Com OS-, um de cada vez
+    if "CREDITO" in validos.values() and "OS" not in validos.values() and (len(validos) > 1 or cortado):
+        return _colar_creditos(d, texto, achados, catalogo, agora)
+    codigo, aviso = achar_codigo(texto)
+    if codigo.startswith("BRASAO") if codigo else "BRASAO" in str(texto or "").upper():
+        return _avisar(colar_brasao(texto, agora), aviso)
+    info = ler_codigo(codigo or texto, "o código que começa com OS-" if d else "o crédito, que começa com CREDITO-")
+    with _trava:
+        dados = _ler()
+        al = dados.get("aluno")
+        if not al:
+            raise Recusa("Faça o seu cadastro antes de colar um código.")
+        # o código do passo a passo de Primeiros passos sai do certificado de aluno, e não de um pedido por texto
+        certificado = (info["tipo"] == "abertura" and info["nivel"] == "iniciante"
+                       and info["disciplina"] == codigo_disciplina("jornada_primeiros_passos"))
+        de_novo = "cole de novo a mensagem do seu certificado, inteira, no privado do Oráculo."
         # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
         turma = info["tipo"] == "abertura" and info["email"] == 0
         if not turma and info["email"] != codigo_email(al["email"]):
-            raise Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
-                         "você usa no Cogno. Se for, peça o código de novo no chat." % al["email"])
+            if certificado and _ja_colou(dados):   # o app não troca mais o e-mail: o conserto é no site
+                raise Recusa("Este código foi feito para outro e-mail. O e-mail do cadastro aqui no app é %s, e não dá mais para "
+                             "trocar, porque você já colou um código com ele. Refaça o cadastro em Entrar na Liga com esse e-mail "
+                             "e cole a mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
+            if certificado:   # colar o mesmo certificado daria o mesmo e-mail: o conserto é no app ou no site
+                raise Recusa("Este código foi feito para outro e-mail. Compare o e-mail do cadastro aqui no app (%s) com o que "
+                             "você usou em Entrar na Liga. Se errou no app, corrija o e-mail no botão «Como funciona», no fim do "
+                             "Meu trabalho. Se errou no site, refaça o cadastro em Entrar na Liga com o e-mail certo e cole a "
+                             "mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
+            raise _outro_email(al)
         # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
         if info["disciplina"] == LIGA_ID:
             mensagem = _somar_liga(dados, info, agora)
             _gravar(dados)
-            return {"tipo": "credito", "liga": True, "nivel": None, "mensagem": mensagem}
+            return _avisar({"tipo": "credito", "liga": True, "nivel": None, "mensagem": mensagem}, aviso)
         if d is None or info["disciplina"] != codigo_disciplina(d["id"]):
-            outra = next((o for o in (catalogo or {}).get("disciplinas", []) if codigo_disciplina(o["id"]) == info["disciplina"]), None)
-            raise Recusa("Este código é de %s. Abra o Meu trabalho dessa disciplina e cole o código lá."
-                         % (outra["titulo"] if outra else "outra disciplina"))
+            somado = info["tipo"] == "credito" and _ja_somado_em(dados, catalogo, info)
+            if somado:
+                raise Recusa("Este crédito já estava somado em %s." % somado)
+            raise _outra_disciplina(_titulo_da_disciplina(catalogo, info["disciplina"]))
         x = _disc(dados, d["id"])
         if info["numero"] in x["usados"]:
-            raise Recusa("Este código já foi usado. Se você precisa de outro, peça no chat do Cogno.")
+            raise _ja_usado(de_novo) if certificado else _ja_usado()
         nivel = info["nivel"]
         if info["tipo"] == "abertura":
             antes = x["codigos"].get(nivel)
@@ -584,7 +918,7 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                 mensagem = "Crédito extra de 🪙 %d tokens de conhecimento somado." % info["valor"]
         x["usados"].append(info["numero"])
         _gravar(dados)
-    return {"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}
+    return _avisar({"tipo": info["tipo"], "nivel": nivel, "mensagem": mensagem}, aviso)
 
 
 def _somar_liga(dados: Dict[str, Any], info: Dict[str, Any], agora: dt.datetime) -> str:
@@ -878,8 +1212,14 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
              chamados: List[Dict[str, Any]]) -> Dict[str, Any]:
     nv = {n["nivel"]: n for n in niveis}
     if nv["iniciante"]["estado"] == "sem_codigo":
+        # em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
+        texto = ("Em %s, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno "
+                 "responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, "
+                 "o código de abertura (começa com OS-) chega no seu privado. Ainda não tem o certificado? Faça o cadastro em "
+                 "Entrar na Liga (https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
+                 else "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-.")
         return {"acao": "codigo", "nivel": "iniciante", "rotulo": "Colar o código de abertura",
-                "texto": "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-." % d.get("titulo", d["id"])}
+                "texto": texto % d.get("titulo", d["id"])}
     pendente = next((e for e in etapas if not e["extra"] and not e["certo_em"]), None)
     if pendente:
         return {"acao": "etapa", "id": pendente["id"], "rotulo": "Conferir a etapa %s" % pendente["id"],
@@ -896,7 +1236,7 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
             continue
         if nv[n]["estado"] == "sem_codigo":
             return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
-                    "texto": "Você terminou o %s. Entregue a chave no chat do Cogno: ele confere e responde com o "
+                    "texto": "Você terminou o %s. Entregue a chave no grupo da Liga: o Cogno confere e responde com o "
                              "código de abertura do %s." % (anterior, NOME[n])}
         c = next((c for c in itens if c["estado"] in ("aberto", "pausado")), None) or next(c for c in itens if not c["resolvido_em"])
         continuar = c["estado"] in ("aberto", "pausado")
@@ -904,8 +1244,8 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
                 "texto": "%s pediu: %s" % (c["de"] or "A Liga", c["titulo"])}
     if not chamados:
         return {"acao": "entregar", "rotulo": "Entregar o passo a passo",
-                "texto": "Você terminou o passo a passo. Entregue a chave no chat do Cogno. Os chamados desta disciplina chegam em breve."}
-    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no chat do Cogno."}
+                "texto": "Você terminou o passo a passo. Entregue a chave no grupo da Liga. Os chamados desta disciplina chegam em breve."}
+    return {"acao": "entregar", "rotulo": "Entregar", "texto": "Você fez tudo o que está disponível. Entregue a chave no grupo da Liga."}
 
 
 def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional[dt.datetime] = None) -> Dict[str, Any]:

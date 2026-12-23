@@ -431,5 +431,34 @@ class NoAr(Base):
             self.assertFalse(disciplinas.interativo(r), r)
 
 
+class TextosParaQualquerPessoa(unittest.TestCase):
+    """A Jornada serve a qualquer pessoa, com ou sem MBA e com ou sem Docker."""
+
+    def setUp(self):
+        self.app_js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+
+    def test_tutorial_nao_diz_que_toda_disciplina_usa_docker(self):
+        self.assertIn("roda na sua máquina; a maioria usa Docker.", self.app_js)
+        self.assertNotIn("roda na sua máquina, com Docker", self.app_js)
+
+    def test_sem_disciplina_do_seu_modulo(self):
+        self.assertNotIn("disciplina do seu módulo", self.app_js)
+        for novo in ("Na lista abaixo, escolha uma disciplina e instale.", "Instale uma disciplina para começar.",
+                     "Abra a sua disciplina e vá em Meu trabalho."):
+            self.assertIn(novo, self.app_js)
+
+    def test_atualizar_avisa_que_ficam_os_arquivos_da_pessoa(self):
+        # "vai recusar" so vale com o servidor de antes, que nao manda voltam e ainda roda o git pull (ver Dialogo, em test_atualizar.py)
+        self.assertRegex(self.app_js, r"n\.voltam \? 'Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: '\s+"
+                                      r": 'Você alterou arquivos que também mudaram, e o git vai recusar a atualização até você guardá-los: ';")
+        self.assertEqual(self.app_js.count("o git vai recusar"), 1)
+        self.assertIn("voltam.length ? h('p', null, 'Estes arquivos do curso, que você apagou, voltam: ', h('strong', null, voltam.join(', ')))", self.app_js)
+
+    def test_disco_do_sql_do_zero_em_mb(self):
+        sql = next(d for d in disciplinas.carregar_catalogo()["disciplinas"] if d["id"] == "jornada_sql_do_zero")
+        self.assertEqual(sql["disco_gb"], 0.5)
+        self.assertIn("(d.disco_gb < 1 ? d.disco_gb * 1000 + ' MB' : gb(d.disco_gb)) + ' de disco'", self.app_js)
+
+
 if __name__ == "__main__":
     unittest.main()

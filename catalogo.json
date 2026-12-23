@@ -151,7 +151,7 @@
       "repo": "https://github.com/sudoers-ai/jornada_sql_do_zero.git",
       "inicio": "README.md",
       "tempo": "4 a 6 horas",
-      "disco_gb": 1,
+      "disco_gb": 0.5,
       "docker": true,
       "comandos": [
         {"nome": "psql", "descricao": "abre o psql no banco liga (saia com \\q)", "comando": "docker exec -it postgres_sql_do_zero psql -P pager=off -U sudoers -d liga"}

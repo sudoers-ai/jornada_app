@@ -137,4 +137,8 @@ Quem parou antes do Sênior: antes do vencimento, devia 706; no vencimento, o sa
 
 O grupo de entrada é aberto a todos e passa pelo Cogno: é lá que você pega os códigos e entrega a sua chave.
 
+Em Primeiros passos, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.
+
+Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).
+
 Os grupos de cada curso são liberados quando o seu padrinho valida você.
