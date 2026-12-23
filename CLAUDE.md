@@ -152,6 +152,16 @@ O botão e o `jornada atualizar` chamam a mesma função, `atualizacao.atualizar
   preenchido não corre esse risco. Por isso o diálogo do botão pede para salvar e fechar os arquivos do curso antes.
 - Quem roda `git pull` direto no terminal não passa por aqui.
 
+O `cursos.yml` prova cada curso do `catalogo.json` como o aluno o recebe (`tests/curso_aluno.py`), um job por curso: clona,
+instala pelos blocos do README, confere que está no ar, que cada etapa e cada chamado **reprova** sem trabalho e que os links
+abrem. Só a pedido, porque baixa muitas imagens. Não aprova etapa nenhuma, e nenhuma solução entra aqui. O que não deu para
+saber (site que barra robô, chamado que só abre com a trilha feita) sai «não provado», e só «falhou» derruba o job:
+
+```bash
+gh workflow run cursos.yml                                          # todos
+gh workflow run cursos.yml -f cursos=jornada_dados_ml,liga_sudoers  # alguns
+```
+
 ## Os vídeos do roteiro e a dica de apoio
 
 O `videos.json` (ao lado do `catalogo.json`) é lido pelo app (`GET /api/videos`) e pelo site (`dados/videos.json`, copiado pelo gerador): o mesmo
