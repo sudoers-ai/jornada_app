@@ -952,6 +952,7 @@ def main(fotos=None):
         erros += codigo_primeiros_passos(nav, foto, tmp)
         erros += instalar_atualiza_o_inicio(nav, foto, tmp)
         erros += cabe_na_tela(nav, foto, tmp)
+        erros += atualizar_o_curso(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -1226,6 +1227,133 @@ def cabe_na_tela(nav, foto, tmp):
             desfazer()
         erros += erros_da_pagina
     assert not passou, "a página passa da largura:\n" + "\n".join(passou)
+    return erros
+
+
+def atualizar_o_curso(nav, foto, tmp):
+    """O diálogo do Atualizar, com um curso de mentira que ganhou versão nova: os arquivos que mudam, os que voltam, o
+    aviso de salvar antes e o servidor antigo, que não manda `voltam`. Em 1440 e em 390 de largura o diálogo cabe na
+    tela e nome comprido não o alarga. No fim atualiza de verdade. Devolve os erros da página."""
+    import shutil
+    import subprocess
+    comprido = "analise_das_vendas_por_regiao_e_canal_" * 4   # sem espaço nem hífen: o navegador não acha onde quebrar
+    muda, volta = "dados/%s.csv" % comprido, "dados/apagado_%s.csv" % comprido
+    salve = "Salve e feche os arquivos do curso antes de atualizar."
+    ficam = "Você alterou arquivos que também mudaram no curso; ao atualizar, ficam os seus, com uma cópia guardada: "
+    recusa = "Você alterou arquivos que também mudaram, e o git vai recusar a atualização até você guardá-los: "
+    voltam = "Estes arquivos do curso, que você apagou, voltam: "
+    passou, erros = [], []
+
+    def git(pasta, *args):
+        subprocess.run(["git", "-C", str(pasta), "-c", "user.name=Teste", "-c", "user.email=teste@jornada.invalid"] + list(args),
+                       check=True, stdout=subprocess.DEVNULL)
+
+    def publicar(repo, textos, mensagem):
+        for nome, texto in textos.items():
+            (repo / nome).write_text(texto, encoding="utf-8")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", mensagem)
+
+    def sem_voltam(rota):   # a resposta do servidor aberto desde antes de atualizar o app
+        resposta = rota.fetch()
+        corpo = resposta.json()
+        del corpo["voltam"]
+        rota.fulfill(response=resposta, json=corpo)
+
+    for largura in (1440, 390):
+        url, casa, ctx, pg, erros_da_pagina, desfazer = _pagina_da_entrada(
+            nav, tmp, "atualizar%d" % largura, viewport={"width": 1440, "height": 900})
+        dlg = pg.locator("#j-dialogo")
+        botao = pg.locator("#j-lateral button", has_text="Atualizar (git pull)")
+
+        def abrir():   # abaixo de 1100 a coluna do botão some: abre na janela larga e depois a estreita
+            pg.set_viewport_size({"width": 1440, "height": 900})
+            botao.click()
+            expect(dlg).to_be_visible(timeout=20000)
+            pg.set_viewport_size({"width": largura, "height": 844})
+            expect(dlg.locator("p", has_text=salve)).to_have_text(salve)
+
+        def medir(onde):
+            pg.wait_for_timeout(300)
+            foto(pg, "atualizar-%s-%d" % (onde.replace(" ", "-"), largura))
+            x = pg.evaluate("""() => {
+                const d = document.getElementById('j-dialogo'), r = d.getBoundingClientRect(), ruim = [];
+                if (document.documentElement.scrollWidth > innerWidth) ruim.push('a página rola para o lado: ' + document.documentElement.scrollWidth);
+                if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) ruim.push('o diálogo sai da tela');
+                for (const e of [d, ...d.querySelectorAll('.leia')])
+                  if (e.scrollWidth > e.clientWidth) ruim.push((e.className || e.tagName) + ' rola para o lado: ' + e.scrollWidth + ' em ' + e.clientWidth);
+                for (const b of d.querySelectorAll('.acoes button')) {
+                  b.scrollIntoView({ block: 'nearest' });
+                  const q = b.getBoundingClientRect();
+                  if (q.left < r.left || q.right > r.right || q.top < r.top || q.bottom > r.bottom) ruim.push('não dá para chegar ao botão ' + b.textContent);
+                }
+                return ruim; }""")
+            passou.extend("%d %s: %s" % (largura, onde, m) for m in x)
+
+        try:
+            repo = tmp / ("atualizar%d" % largura) / "repo"
+            shutil.move(str(casa / disciplina_teste.ID), str(repo))   # o «GitHub» do curso é esta pasta
+            git(repo, "init", "-q")
+            publicar(repo, {muda: "curso 1\n", volta: "curso 1\n", "dados/curto.csv": "curso 1\n"}, "inicio")
+            meu = casa / disciplina_teste.ID
+            git(casa, "clone", "-q", str(repo), str(meu))
+            publicar(repo, {muda: "curso 2\n", volta: "curso 2\n", "dados/curto.csv": "curso 2\n"}, "Mudança 1")
+            for i in range(2, 11):   # a lista de mudanças mostra 8 e reticências; a última traz o nome comprido
+                publicar(repo, {"dados/curto.csv": "curso %d\n" % (i + 1)}, "Mudança %d" % i if i < 10 else "Troca " + comprido)
+            (meu / muda).write_text("meu\n", encoding="utf-8")
+            (meu / volta).unlink()
+            ctx.add_init_script("localStorage.setItem('jornada.tutorial', '1')")
+            pg.goto(url + "#/d/" + disciplina_teste.ID)
+
+            # o servidor antigo: a frase de antes, nada de «voltam», e o botão continua a funcionar
+            ctx.route("**/novidades", sem_voltam)
+            abrir()
+            expect(dlg.locator("p", has_text="Você alterou")).to_have_text(recusa + muda)
+            expect(dlg).not_to_contain_text("voltam")
+            medir("servidor antigo")
+            dlg.get_by_role("button", name="Agora não").click()
+            expect(dlg).to_be_hidden()
+            expect(botao).to_be_enabled()
+            ctx.unroute("**/novidades")
+
+            # o servidor de hoje: o que fica, o que volta, e atualiza
+            abrir()
+            expect(dlg.locator("h2")).to_have_text("O que vai mudar em Liga de teste")
+            expect(dlg.locator("p", has_text="Você alterou")).to_have_text(ficam + muda)
+            expect(dlg.locator("p", has_text="que você apagou")).to_have_text(voltam + volta)
+            expect(dlg.locator("li")).to_have_count(9)
+            medir("o que muda")
+            dlg.get_by_role("button", name="Atualizar", exact=True).click()
+            expect(pg.locator("#j-recados .recado", has_text="Liga de teste atualizada.")).to_be_visible(timeout=30000)
+            assert (meu / muda).read_text(encoding="utf-8") == "meu\n", "o arquivo do aluno não ficou"
+            assert (meu / volta).read_text(encoding="utf-8") == "curso 2\n", "o arquivo apagado não voltou na versão nova"
+            assert (meu / "dados/curto.csv").read_text(encoding="utf-8") == "curso 11\n", "o curso novo não chegou"
+            copias = [c.read_text(encoding="utf-8") for c in (casa / "copias_dos_seus_arquivos").rglob("*.csv")]
+            assert copias == ["meu\n"], "a cópia do arquivo do aluno: %s" % copias
+
+            # a versão nova que pede leitura antes: o aviso do README também cabe, e só libera o botão depois de lido
+            leiame = (repo / "README.md").read_text(encoding="utf-8")
+            publicar(repo, {"README.md": leiame + "\n## Leia antes de atualizar\n\nGuarde `%s` e %s.\n" % (muda, muda)}, "Aviso")
+            abrir()
+            expect(dlg.locator("h2").first).to_have_text("Leia antes de atualizar Liga de teste")
+            expect(dlg.locator(".leia")).to_contain_text(muda)
+            medir("leia antes")
+            expect(dlg.get_by_role("button", name="Atualizar", exact=True)).to_be_disabled()
+            dlg.get_by_label("Li o aviso acima").check()
+            expect(dlg.get_by_role("button", name="Atualizar", exact=True)).to_be_enabled()
+            dlg.get_by_role("button", name="Agora não").click()
+            expect(dlg).to_be_hidden()
+
+            # a versão que o curso tirou do GitHub: não abre o diálogo, e a frase não fala em branch
+            git(repo, "branch", "-m", "outra")
+            pg.set_viewport_size({"width": 1440, "height": 900})
+            botao.click()
+            expect(pg.locator("#j-recados .recado.erro")).to_contain_text("Esta pasta está numa versão que não existe no GitHub.", timeout=20000)
+            expect(dlg).to_be_hidden()
+        finally:
+            desfazer()
+        erros += erros_da_pagina
+    assert not passou, "o diálogo do Atualizar não cabe:\n" + "\n".join(passou)
     return erros
 
 
