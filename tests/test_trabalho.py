@@ -65,7 +65,7 @@ class CodigoDePrimeirosPassos(Ambiente):
                          "Em Primeiros passos na Jornada, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do "
                          "Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado. "
                          "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
-        self.assertEqual(self.painel()["proximo"]["texto"], "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem.")
+        self.assertEqual(self.painel()["proximo"]["texto"], "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL do zero, Python do zero e Linux do zero, nesta ordem.")
 
     def test_um_curso_por_vez(self):
         for id_, antes in (("jornada_sql_do_zero", "Primeiros Passos"), ("jornada_python_do_zero", "SQL do zero"),
@@ -73,7 +73,7 @@ class CodigoDePrimeirosPassos(Ambiente):
             texto = trabalho.painel(disciplinas.buscar(self.cat, id_), self.raiz, DIA)["proximo"]["texto"]
             self.assertIn("Este curso abre com o certificado de conclusão de %s. " % antes, texto)
             self.assertIn("clique em Copiar token", texto)
-        self.assertEqual(trabalho.como_abre("jornada_dados"), "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem.")
+        self.assertEqual(trabalho.como_abre("jornada_dados"), "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL do zero, Python do zero e Linux do zero, nesta ordem.")
         self.assertEqual(trabalho._abre_o_proximo("jornada_sql_do_zero"),
                          " Depois de colar o crédito, o seu certificado abre o próximo curso: Python do zero.")
         self.assertEqual((trabalho._abre_o_proximo("jornada_linux_do_zero"), trabalho._abre_o_proximo("jornada_dados")), ("", ""))
