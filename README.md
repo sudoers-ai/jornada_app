@@ -70,6 +70,10 @@ estão prontos. Se o script avisar «Falta o Docker no Ubuntu», a Jornada foi i
 mesmo. Para os laboratórios, instale o **Docker Desktop** e ligue
 *Settings → Resources → WSL integration*.
 
+**Deu «Too Many Requests»?** Siga o [guia do aluno](./docs/laboratorio/GUIA_ALUNO.md).
+
+**Vai dar aula em laboratório?** Veja o [guia do professor](./docs/laboratorio/GUIA_PROFESSOR.md).
+
 ## Usar
 
 ```bash
