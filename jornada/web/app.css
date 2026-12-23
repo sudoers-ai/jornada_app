@@ -327,7 +327,7 @@ details[open] > .comandos-titulo::before { content: "▾"; }
 .painel.saida { flex: 2; border-top: 2px solid var(--linha); }
 .terminais.sem-terminal > .painel:first-child, .terminais.sem-terminal > .painel:first-child .telas { flex: none; }
 .painel-nome { flex: none; padding: 0 8px 4px 4px; font: 600 12px var(--mono); color: var(--tinta-2); white-space: nowrap; cursor: default; }
-.telas { position: relative; flex: 1; min-height: 0; }
+.telas { position: relative; flex: 1; min-height: 0; overflow: hidden; }   /* a aba ainda em 80 colunas nao alarga a pagina */
 .tela { position: absolute; inset: 6px 4px 4px 8px; visibility: hidden; }
 .tela.ativa { visibility: visible; }
 .telas-vazio { margin: 0; padding: 18px 16px; color: #7f8a95; font: 13px var(--mono); }
@@ -348,6 +348,7 @@ details[open] > .comandos-titulo::before { content: "▾"; }
   .bancada { width: auto; max-width: none; min-width: 0; height: 52vh; border-top: 1px solid var(--linha); }
   .roteiro { padding: 20px 18px 60px; }
   .inicio { padding: 22px 16px 50px; }
+  .comandos-lista { max-height: 15vh; }   /* com a lista aberta, a saida de um Conferir continua na tela */
   /* o topo quebra em duas linhas em vez de alargar a pagina; o painel «no ar» sobe de baixo, sem cobrir o topo */
   .topo { flex-wrap: wrap; height: auto; min-height: 50px; padding: 6px 10px; gap: 6px 8px; }
   .noar { display: inline-block; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }

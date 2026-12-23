@@ -1148,13 +1148,18 @@ def instalar_atualiza_o_inicio(nav, foto, tmp):
 
 
 def cabe_na_tela(nav, foto, tmp):
-    """Em telas estreitas a página não passa da largura, antes e depois do cadastro. Devolve os erros da página."""
+    """Em telas estreitas a página não passa da largura, antes e depois do cadastro e com a saída de um «Conferir»
+    aberta, que rola por dentro sem esconder texto (no computador também). Devolve os erros da página."""
     from jornada import trabalho
     cogno = cogno_teste.Cogno()
     passou, erros = [], []
-    for largura in (360, 390, 768):
+    for largura in (360, 390, 768, 1440):
         url, casa, ctx, pg, erros_da_pagina, desfazer = _pagina_da_entrada(
-            nav, tmp, "w%d" % largura, viewport={"width": largura, "height": 844}, is_mobile=True, has_touch=True)
+            nav, tmp, "w%d" % largura, viewport={"width": largura, "height": 844}, is_mobile=largura < 1000, has_touch=largura < 1000)
+        makefile = casa / disciplina_teste.ID / "Makefile"   # um Conferir com saída comprida e uma linha que passa de 80 colunas
+        makefile.write_text(makefile.read_text(encoding="utf-8").replace(
+            "\t@if [ -n \"$(c)\" ]; then", "\t@seq -f 'linha-%03g' 1 60; printf 'x%.0s' $$(seq 1 150); echo FIM-DA-LINHA\n\t@if [ -n \"$(c)\" ]; then", 1),
+            encoding="utf-8")
 
         def agora_no_ar(rota):   # o nome mais longo que o botão «no ar» mostra
             resposta = rota.fetch()
@@ -1195,6 +1200,28 @@ def cabe_na_tela(nav, foto, tmp):
             expect(pg.locator("#j-moedas")).to_contain_text("12")
             visitar("com cadastro")
             foto(pg, "largura-%d" % largura)
+            pg.evaluate("location.hash = '#/t/liga_teste'")
+            pg.locator(".item", has_text="e=1").get_by_role("button", name="Conferir").click()
+            linhas = pg.locator("#j-telas-saida .tela.ativa .xterm-rows")
+            expect(linhas).to_contain_text("conferência terminou")   # o fim da saída aparece
+            medir("saída de um Conferir")
+            s = pg.evaluate("() => { const t = document.querySelector('#j-telas-saida .tela.ativa'), c = document.getElementById('j-telas-saida')"
+                            ".getBoundingClientRect(), s = t.querySelector('.xterm-screen').getBoundingClientRect();"
+                            " return {direita: s.right - c.right, baixo: s.bottom - c.bottom, altura: c.height, fora: c.bottom - innerHeight}; }")
+            if s["direita"] > 1 or s["baixo"] > 1 or s["altura"] < 60 or s["fora"] > 1:
+                passou.append("%d saída de um Conferir: texto escondido ou fora da tela %s" % (largura, s))
+            foto(pg, "saida-%d" % largura)
+            expect(pg.locator("#j-recados .recado")).to_have_count(0, timeout=15000)   # o aviso passageiro sai da frente
+            try:                                                # e rola por dentro até o começo
+                pg.locator("#j-telas-saida .tela.ativa .xterm-screen").hover(timeout=4000)
+                for _ in range(80):
+                    pg.mouse.wheel(0, -400)
+                    pg.wait_for_timeout(30)
+                    if "linha-001" in linhas.text_content():
+                        break
+                expect(linhas).to_contain_text("linha-001", timeout=1000)
+            except Exception:
+                passou.append("%d saída de um Conferir: não rola até a primeira linha" % largura)
         finally:
             desfazer()
         erros += erros_da_pagina
