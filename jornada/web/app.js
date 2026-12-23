@@ -617,11 +617,13 @@
         diz: 'Na lista abaixo, escolha uma disciplina e instale. ' + (comeco ? 'Comece por ' + comeco.titulo + '. ' : '') + 'As que contam tokens de conhecimento têm a etiqueta "com entrega".',
         acao: () => h('button', { class: 'botao', type: 'button', onclick: verCartoes }, 'Ver as disciplinas ▾') },
       // em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
-      { t: 'Código do Cogno', s: alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie a mensagem e cole' : alvo && !CURSO_ANTERIOR[alvo.id] ? 'ainda não abre nesta fase' : 'cole o certificado no grupo', ok: !!comCodigo,
+      { t: 'Código do Cogno', s: comCodigo ? 'código colado' : alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie a mensagem e cole' : alvo && !CURSO_ANTERIOR[alvo.id] ? 'ainda não abre nesta fase' : 'cole o certificado no grupo', ok: !!comCodigo,
         diz: alvo && alvo.id === PRIMEIROS_PASSOS
           ? ['Cole a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. ', ...semCertificado()]
           : [...comoAbre(alvo && alvo.id), ' Sem o código de abertura, as etapas ficam guardadas, mas ainda não valem tokens.'],
-        acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
+        // curso que ainda não abre: o caminho é começar por Primeiros passos, e não a tela que pede o código dele
+        acao: () => alvo && (alvo.id === PRIMEIROS_PASSOS || CURSO_ANTERIOR[alvo.id] ? irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id))
+          : irPara('Ir para Primeiros passos ▶', rotaDoc(PRIMEIROS_PASSOS))) },
       { t: 'Etapas', s: 'faça e clique em Conferir', ok: !!(r && r.disciplinas.some((x) => x.saldo > 0)),
         diz: 'Siga o roteiro e clique em Conferir em cada etapa. Cada etapa certa rende tokens, que o Cogno confirma quando você entrega a chave.',
         acao: () => alvo && irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id)) },
@@ -2445,6 +2447,12 @@
       const instalados = E.inicio.disciplinas.filter((d) => d.instalada && comEntrega(d));
       return !temCodigo && (!instalados.length || instalados.some((d) => d.id === PRIMEIROS_PASSOS));
     };
+    // quem já colou código (do curso aberto ou, sem curso aberto, de qualquer um) não lê como abrir: só de onde vem o próximo
+    const jaAbriu = () => {
+      const id = lerRota().id;
+      const rd = id && W.resumo && W.resumo.disciplinas && W.resumo.disciplinas.find((x) => x.id === id);
+      return id ? !!(rd && rd.niveis.some((n) => n.estado !== 'sem_codigo')) : temCodigo;
+    };
     const corpos = [
       () => [h('h2', null, 'Bem-vindo à Liga Sudoers'),
         h('p', null, 'A Liga Sudoers está formando Guardiões para reconstruir o Pergaminho Sagrado, e você entra como recruta: primeiro faz o passo a passo da disciplina, depois resolve chamados de verdade, como no dia a dia de uma empresa.'),
@@ -2466,6 +2474,7 @@
         h('ol', { class: 'lista-passos' },
           dePrimeirosPassos()
             ? h('li', null, lerRota().id ? 'Cole' : 'Em Primeiros passos, cole', ' a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' ', ...semCertificado())
+            : jaAbriu() ? h('li', null, 'O código do próximo nível chega no seu privado, depois que você entrega a chave.')
             : h('li', null, ...comoAbre(lerRota().id || (E.inicio.disciplinas.find((d) => d.instalada && CURSO_ANTERIOR[d.id]) || {}).id)),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
           h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
@@ -2922,7 +2931,9 @@
     const saldo = rd ? rd.saldo : done ? niveis.reduce((s, x) => s + x.moedas, 0) : 0;
     const proximo = done ? { texto: 'Você venceu todos os obstáculos deste curso.' }
       : breve ? { texto: 'Este obstáculo chega em breve.' }
-      : { texto: 'Instale o curso e cole o código de abertura no Meu trabalho para começar.' };
+      : { texto: d.id === PRIMEIROS_PASSOS || (rd && rd.atual) ? 'Instale o curso e cole o código de abertura no Meu trabalho para começar.'
+        : CURSO_ANTERIOR[d.id] ? 'Este curso abre com o certificado de conclusão de ' + CURSO_ANTERIOR[d.id] + '. Depois, instale o curso e cole o código de abertura no Meu trabalho.'
+        : NAO_ABRE };
     return { aluno: (W.resumo && W.resumo.aluno) || { nome: '' }, disciplina: d.id, titulo: d.titulo || d.id,
       saldo, a_confirmar: rd ? rd.a_confirmar : 0, maximo, niveis, atual: (rd && rd.atual) || (done ? 'senior' : null),
       etapas, chamados, creditos: [], proximo, agora: '', relogio: 0, sintetico: true };
@@ -3863,7 +3874,7 @@
   // As redes da Liga: cada uma vale uma insignia, que o Cogno entrega depois de conferir o comentario com o # do aluno.
   // o grupo da Liga no WhatsApp: por onde o aluno entra
   const GRUPO_WHATSAPP = 'https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf';
-  // o chat do Cogno e esse grupo: e la que o aluno pega os codigos de abertura e entrega a chave (que tambem vale no privado)
+  // o chat do Cogno e esse grupo: e la que o aluno entrega a chave (que tambem vale no privado); os codigos de abertura chegam no privado
   const chatCogno = () => h('a', { class: 'chat-cogno', href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener' }, 'chat do Cogno');
   const grupoLiga = () => h('a', { class: 'chat-cogno', href: GRUPO_WHATSAPP, target: '_blank', rel: 'noopener' }, 'grupo da Liga');
   const comChat = (texto) => String(texto).split('chat do Cogno').flatMap((p, i) => (i ? [chatCogno(), p] : [p]));
@@ -3901,7 +3912,8 @@
     jornada_linux_do_zero: 'Python do zero',
   };
   const NAO_ABRE = 'Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL, Python e Linux, nesta ordem.';
-  const linkCertificados = () => h('a', { href: '#/liga/certificados' }, 'Certificados');
+  const linkCertificados = () => h('a', { href: '#/liga/certificados',
+    onclick: () => { const dlg = $('j-dialogo'); if (dlg && dlg.open) dlg.close(); } }, 'Certificados');   // na apresentação, o diálogo cobriria a página
   /** Como abrir um curso que não é o Primeiros passos (esse abre com o certificado de aluno). */
   const comoAbre = (id) => (CURSO_ANTERIOR[id]
     ? ['Este curso abre com o certificado de conclusão de ', h('b', null, CURSO_ANTERIOR[id]), '. Em ', linkCertificados(), ', clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho.']
@@ -4207,7 +4219,9 @@
         h('span', { class: 'cert-conta' }, emitidos.length === 1 ? '1 certificado' : emitidos.length + ' certificados')),
       h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante (', h('code', null, codigoDoAluno()),
         ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
-      h('p', null, 'O certificado de um curso abre o próximo, nesta ordem: Primeiros Passos, SQL, Python e Linux. Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida.'),
+      h('p', null, 'O certificado de um curso abre o próximo, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero. ', SITE
+        ? 'Aqui você só olha: o token que abre o próximo curso é o do seu certificado, na Jornada instalada na sua máquina.'
+        : ['Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida.']),
       emitidos.length ? h('ul', { class: 'cert-lista' }, emitidos.map(cartaoCertificado))
         : h('p', { class: 'cert-vazio' }, 'Nenhum certificado ainda. Conclua a trilha (o passo a passo) de uma disciplina e entregue a chave no grupo da Liga ou no privado do Cogno: o certificado aparece aqui.'),
       caminho.length ? h('h3', { class: 'ev-h3' }, 'A caminho') : null,
@@ -5359,7 +5373,7 @@
     return Object.assign({ emBreve: true }, e, j ? { jornada: j } : {});
   }
 
-  const FRASE_ORDEM = 'Na Liga, os cursos abrem um por vez, nesta ordem: Primeiros Passos, SQL, Python e Linux. O certificado de conclusão de um abre o próximo. Os outros cursos ainda não abrem nesta fase.';
+  const FRASE_ORDEM = 'Na Liga, os cursos abrem um por vez, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero. O certificado de conclusão de um abre o próximo. Os outros cursos ainda não abrem nesta fase.';
 
   // Os capítulos do Mapa (a jornada do herói). O conteúdo é a mesma trilha da visão por perfis, só agrupada
   // por capítulo: o índice 0 (que a tela mostra como Capítulo 1) são os gratuitos (a trilha Fundamentos); de 1 a 4 (telas 2 a 5), os cursos pelo módulo do programa.

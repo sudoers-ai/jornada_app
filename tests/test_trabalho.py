@@ -88,6 +88,31 @@ class CodigoDePrimeirosPassos(Ambiente):
         self.assertEqual(fund["disciplinas"][:4], [c for c, _ in trabalho.ORDEM_CURSOS])   # o 5º é o curso de teste
         self.assertNotIn("você pode abrir qualquer curso", js)
 
+    def test_codigo_de_sql_com_problema_manda_colar_o_certificado(self):
+        sql = disciplinas.buscar(self.cat, "jornada_sql_do_zero")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        cole = "cole de novo o token do certificado de Primeiros Passos no privado do Cogno."
+        self.assertIn(cole, self.recusa_de(sql, self.abrir("iniciante", email="bia@email.com", disciplina=sql["id"])))
+        usado = self.abrir("iniciante", disciplina=sql["id"])
+        trabalho.colar_codigo(sql, usado, self.cat, DIA)
+        self.assertIn(cole, self.recusa_de(sql, usado))
+        self.assertIn("peça o código de novo no chat", self.recusa_de(sql, self.abrir("junior", email="bia@email.com", disciplina=sql["id"])))
+
+    def test_quem_ja_tem_codigo_nao_le_que_o_curso_nao_abre(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)   # só o Júnior, sem o Iniciante
+        self.assertEqual(self.painel()["proximo"]["texto"],
+                         "Falta colar o código de abertura do Iniciante. Ele começa com OS- e chega no seu privado.")
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        self.assertEqual(self.painel()["proximo"]["acao"], "etapa")
+
+    def test_o_aviso_do_proximo_curso_some_quando_ele_abre(self):
+        sql = disciplinas.buscar(self.cat, "jornada_sql_do_zero")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        self.assertEqual(trabalho._abre_o_proximo("jornada_primeiros_passos", True), " O seu certificado já abre o próximo curso: SQL do zero.")
+        trabalho.colar_codigo(sql, self.abrir("iniciante", disciplina=sql["id"]), self.cat, DIA)
+        self.assertEqual(trabalho._abre_o_proximo("jornada_primeiros_passos", True), "")
+
 
     def recusa_de(self, d, codigo):
         with self.assertRaises(trabalho.Recusa) as r:
