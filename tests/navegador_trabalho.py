@@ -134,7 +134,7 @@ def main(fotos=None):
         pg.get_by_role("button", name="Próximo ▶").click()
         # o Cogno so confere e confirma moedas: a nota nao e dele
         expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
-            "Cole a chave no grupo do Cogno. Ele confere e responde com o crédito dos seus tokens e o código do próximo nível.")
+            "Cole a chave no grupo da Liga. O Cogno confere e responde com o crédito dos seus tokens e o código do próximo nível.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
@@ -360,6 +360,7 @@ def main(fotos=None):
         print("ok  o Cogno de teste leu a chave (%d caracteres) e chegou a 🪙 %d" % (len(chave), avaliado["total"]))
         # o credito se cola ali mesmo, na tela de Entregar
         expect(pg.locator(".passos-entrega")).to_contain_text("aqui embaixo")
+        expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno pode fazer uma pergunta. Se fizer, segure a mensagem dele, toque em Responder e mande só a letra.")
         expect(pg.locator(".passos-entrega")).to_contain_text("O Cogno confere e responde com um crédito (CREDITO-). Cole o crédito no "
                                                               "campo Código do Cogno, aqui embaixo: os tokens entram no saldo.")
         for cred in avaliado["creditos"]:
@@ -948,6 +949,9 @@ def main(fotos=None):
         erros += site_aluno(nav, foto, tmp)
         erros += site_heroi(nav, foto, tmp)
         erros += site_heroi_cert(nav, foto, tmp)
+        erros += codigo_primeiros_passos(nav, foto, tmp)
+        erros += instalar_atualiza_o_inicio(nav, foto, tmp)
+        erros += cabe_na_tela(nav, foto, tmp)
         nav.close()
     srv.central.fechar_todas()
     srv.shutdown()
@@ -955,6 +959,279 @@ def main(fotos=None):
         print("ERROS NA PAGINA:", erros)
         return 1
     return 0
+
+
+def codigo_primeiros_passos(nav, foto, tmp):
+    """Na Jornada instalada, Primeiros passos manda colar o certificado de aluno (pedir por texto não gera o código);
+    as outras disciplinas continuam mandando pedir. Devolve os erros da página."""
+    import shutil
+    from jornada import disciplinas, servidor, trabalho
+    pp = "jornada_primeiros_passos"
+    casa = tmp / "pp" / "casa"
+    antes = {n: os.environ[n] for n in ("JORNADA_HOME", "JORNADA_CONFIG")}
+    os.environ.update(JORNADA_HOME=str(casa), JORNADA_CONFIG=str(tmp / "pp" / "cfg"))
+    casa.mkdir(parents=True)   # primeiro, nenhum curso com entrega instalado: só um sem entrega, que não conta
+    (casa / "jornada_dados_sql").mkdir()
+    srv = servidor.criar(0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = nav.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    ctx.add_init_script("localStorage.setItem('jornada.tutorial', '1')")
+    pg = ctx.new_page()
+    pg.set_default_timeout(20000)
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    passos = pg.locator(".apresentacao .lista-passos li")
+    onde = "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar)."
+    chega = ("No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
+    no_oraculo = "a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
+    cole = "Cole " + no_oraculo + chega + " " + onde                    # com Primeiros passos aberto
+    cole_inicio = "Em Primeiros passos, cole " + no_oraculo + chega + " " + onde   # sem curso aberto
+    peca = "No chat do Cogno, peça o código de abertura da disciplina."
+    copie = ["Copie o código. Ele começa assim: OS-3T8H…", "No app, abra Meu trabalho na disciplina e cole no campo Código do Cogno."]
+
+    def ate_o_codigo(salvar=False):
+        pg.get_by_role("button", name="Próximo ▶").click()
+        if salvar:
+            pg.fill("#j-nome", "Ana Souza")
+            pg.fill("#j-email", EMAIL)
+        pg.get_by_role("button", name="Salvar e continuar ▶").click()
+        expect(pg.locator(".apresentacao h2")).to_have_text("O código de abertura")
+
+    def fechar():
+        pg.get_by_role("button", name="Próximo ▶").click()
+        pg.get_by_role("button", name="Começar ▶").click()
+        expect(pg.locator(".apresentacao")).to_be_hidden()
+
+    estado = tmp / "pp" / "cfg" / "trabalho.json"
+
+    def da_tela_inicial():
+        """Sem cadastro, o «Entrar na Liga» da tela inicial abre a apresentação sem curso aberto."""
+        pg.evaluate("location.hash = '#/'")
+        pg.reload()
+        pg.get_by_role("button", name="Entrar na Liga (Os escolhidos)").click()
+        ate_o_codigo(salvar=True)
+
+    def sem_cadastro():
+        dados = json.loads(estado.read_text(encoding="utf-8"))
+        del dados["aluno"]
+        estado.write_text(json.dumps(dados), encoding="utf-8")
+
+    caminho = pg.locator(".caminho-caixa .proximo p")
+
+    def na_tela_inicial():
+        pg.evaluate("location.hash = '#/'")
+        pg.reload()
+
+    pg.goto("http://127.0.0.1:%d/?t=%s#/" % (srv.server_address[1], srv.token))
+    da_tela_inicial()   # nenhum curso com entrega: vale Primeiros passos, e a tela inicial diz o mesmo
+    expect(passos).to_have_text([cole_inicio] + copie)
+    expect(passos.first.locator("a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
+    fechar()
+    expect(caminho).to_contain_text("Comece por Primeiros passos na Jornada.")
+    sem_cadastro()
+    disciplina_teste.criar(casa)   # só a outra disciplina instalada: nada de certificado
+    da_tela_inicial()
+    expect(passos).to_have_text([peca] + copie)
+    fechar()
+    expect(caminho).to_contain_text("peça o código de abertura da disciplina (começa com OS-)")
+    sem_cadastro()
+    (casa / disciplina_teste.ID).rename(casa / pp)   # agora, só Primeiros passos
+    da_tela_inicial()
+    expect(passos).to_have_text([cole_inicio] + copie)
+    fechar()
+    sem_cadastro()
+    pg.evaluate("location.hash = '#/t/%s'" % pp)
+    pg.reload()
+    pg.get_by_role("button", name="Entrar como aluno").click()
+    ate_o_codigo(salvar=True)
+    expect(passos).to_have_text([cole] + copie)
+    foto(pg, "pp-apresentacao")
+    fechar()
+    expect(pg.locator(".proximo p")).to_have_text(
+        "Em Primeiros passos na Jornada, cole " + no_oraculo + chega + " " + onde)
+    expect(pg.locator(".proximo p a")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
+    expect(pg.locator(".situacao-linha")).to_have_text(
+        "Para começar, cole " + no_oraculo + "Depois cole o código de abertura (começa com OS-) no campo Código do Cogno. " + onde)
+    na_tela_inicial()
+    expect(caminho).to_have_text(
+        "Cole " + no_oraculo + chega + " Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, "
+        "mas ainda não valem tokens. " + onde)
+    expect(caminho.locator("a.externo")).to_have_attribute("href", "https://sudoers-ai.github.io/#/entrar")
+    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie a mensagem e cole")
+    foto(pg, "pp-inicio")
+    # as duas instaladas: a tela inicial continua em Primeiros passos, mesmo com a outra primeiro no catalogo
+    disciplina_teste.criar(casa)
+    na_tela_inicial()
+    expect(pg.locator(".caminho-caixa li.atual small")).to_have_text("envie a mensagem e cole")
+    # a outra disciplina nao muda
+    pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
+    expect(pg.locator(".proximo p")).to_contain_text("Peça no chat do Cogno o código de abertura de")
+    expect(pg.locator(".situacao-linha")).to_contain_text("Ele vem no chat do Cogno.")
+    pg.get_by_role("button", name="Como funciona").click()
+    ate_o_codigo()
+    expect(passos).to_have_text([peca] + copie)
+    fechar()
+    # com algum codigo ja colado, a apresentacao sem curso aberto volta ao texto de sempre
+    d = disciplinas.buscar(disciplinas.carregar_catalogo(), disciplina_teste.ID)
+    trabalho.colar_codigo(d, cogno_teste.Cogno().abertura(EMAIL, disciplina_teste.ID, "iniciante",
+                                                          dt.date.today() + dt.timedelta(days=30)))
+    sem_cadastro()
+    da_tela_inicial()
+    expect(passos).to_have_text([peca] + copie)
+    ctx.close()
+    srv.shutdown()
+    srv.central.fechar_todas()
+    os.environ.update(antes)
+    print("ok  Primeiros passos manda colar o certificado; a outra disciplina não mudou")
+    return erros
+
+
+def _pagina_da_entrada(nav, tmp, pasta, **viewport):
+    """Um servidor com casa e configuracao proprias em tmp/pasta (Liga de teste instalada) e uma página nova. Devolve
+    (url, casa, contexto, página, erros, desfazer)."""
+    from jornada import servidor
+    casa = tmp / pasta / "casa"
+    antes = {n: os.environ[n] for n in ("JORNADA_HOME", "JORNADA_CONFIG")}
+    os.environ.update(JORNADA_HOME=str(casa), JORNADA_CONFIG=str(tmp / pasta / "cfg"))
+    disciplina_teste.criar(casa)
+    srv = servidor.criar(0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = nav.new_context(reduced_motion="reduce", **viewport)
+    pg = ctx.new_page()
+    pg.set_default_timeout(20000)
+    erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+
+    def desfazer():
+        ctx.close()
+        srv.shutdown()
+        srv.central.fechar_todas()
+        os.environ.update(antes)
+
+    return "http://127.0.0.1:%d/?t=%s" % (srv.server_address[1], srv.token), casa, ctx, pg, erros, desfazer
+
+
+def instalar_atualiza_o_inicio(nav, foto, tmp):
+    """Depois de instalar Primeiros passos pelo botão, a tela inicial avança sem recarregar. Devolve os erros da página."""
+    import subprocess
+    from jornada import trabalho
+    pp = "jornada_primeiros_passos"
+    repo = tmp / "inst" / "repo"
+    repo.mkdir(parents=True)
+    (repo / "README.md").write_text("# Primeiros passos de teste\n", encoding="utf-8")
+    for args in (["init", "-q"], ["add", "README.md"], ["-c", "user.name=Teste", "-c", "user.email=teste@jornada.invalid", "commit", "-qm", "inicio"]):
+        subprocess.run(["git", "-C", str(repo)] + args, check=True)
+    catalogo = Path(os.environ["JORNADA_CATALOGO"])
+    original = catalogo.read_text(encoding="utf-8")
+    cat = json.loads(original)
+    next(d for d in cat["disciplinas"] if d["id"] == pp)["repo"] = str(repo)   # clona daqui, sem rede
+    catalogo.write_text(json.dumps(cat, ensure_ascii=False), encoding="utf-8")
+    url, casa, ctx, pg, erros, desfazer = _pagina_da_entrada(nav, tmp, "inst", viewport={"width": 1440, "height": 900})
+    try:
+        import shutil
+        shutil.rmtree(casa / disciplina_teste.ID)   # aluno sem nenhum curso instalado
+        ctx.add_init_script("localStorage.setItem('jornada.tutorial', '1')")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        pg.goto(url)
+        agora = pg.locator(".caminho-caixa .rotulo-proximo")
+        expect(agora).to_have_text("Agora: Instalar a disciplina")
+        pg.get_by_role("button", name="Ver as disciplinas ▾").click()
+        cartao = pg.locator(".cartao", has=pg.get_by_text(pp, exact=True)).locator("visible=true").first
+        cartao.get_by_role("button", name="Instalar").click()
+        pg.locator(".cartao.instalada", has=pg.get_by_text(pp, exact=True)).first.wait_for()
+        expect(agora).to_have_text("Agora: Código do Cogno")
+        foto(pg, "inicio-depois-de-instalar")
+    finally:
+        desfazer()
+        catalogo.write_text(original, encoding="utf-8")
+    return erros
+
+
+def cabe_na_tela(nav, foto, tmp):
+    """Em telas estreitas a página não passa da largura, antes e depois do cadastro e com a saída de um «Conferir»
+    aberta, que rola por dentro sem esconder texto (no computador também). Devolve os erros da página."""
+    from jornada import trabalho
+    cogno = cogno_teste.Cogno()
+    passou, erros = [], []
+    for largura in (360, 390, 768, 1440):
+        url, casa, ctx, pg, erros_da_pagina, desfazer = _pagina_da_entrada(
+            nav, tmp, "w%d" % largura, viewport={"width": largura, "height": 844}, is_mobile=largura < 1000, has_touch=largura < 1000)
+        makefile = casa / disciplina_teste.ID / "Makefile"   # um Conferir com saída comprida e uma linha que passa de 80 colunas
+        makefile.write_text(makefile.read_text(encoding="utf-8").replace(
+            "\t@if [ -n \"$(c)\" ]; then", "\t@seq -f 'linha-%03g' 1 60; printf 'x%.0s' $$(seq 1 150); echo FIM-DA-LINHA\n\t@if [ -n \"$(c)\" ]; then", 1),
+            encoding="utf-8")
+
+        def agora_no_ar(rota):   # o nome mais longo que o botão «no ar» mostra
+            resposta = rota.fetch()
+            corpo = resposta.json()
+            corpo.update(docker=True, outros=[], disciplinas=[{"id": "jornada_web_crawling", "titulo": "Web Crawling e Ingestão de Dados",
+                                                               "no_ar": 3, "subindo": 0, "caidos": 0, "aqui": False, "containers": []}])
+            rota.fulfill(response=resposta, json=corpo)
+
+        def medir(onde):
+            pg.wait_for_timeout(350)
+            x = pg.evaluate("w => ({pagina: document.documentElement.scrollWidth, fora: [...document.querySelectorAll('body *')]"
+                            ".filter(e => e.getBoundingClientRect().right > w + 1 && ![...e.children].some(f => f.getBoundingClientRect().right > w + 1))"
+                            ".slice(0, 4).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right))})", largura)
+            if x["pagina"] > largura:
+                passou.append("%d %s: %d %s" % (largura, onde, x["pagina"], x["fora"]))
+
+        def visitar(quando):
+            for rota in ("#/", "#/liga", "#/liga/certificados", "#/moedas", "#/como", "#/t/liga_teste", "#/t/liga_teste/entregar"):
+                pg.evaluate("h => { location.hash = h; }", rota)
+                medir(quando + " " + rota)
+
+        try:
+            ctx.route("**/api/agora", agora_no_ar)
+            pg.goto(url)
+            expect(pg.locator(".apresentacao h2")).to_be_visible()
+            medir("tutorial")
+            pular = pg.get_by_role("button", name="Pular o tutorial")
+            try:
+                pular.click(timeout=4000)
+            except Exception:   # com a página larga demais, o toque não acerta o botão
+                passou.append("%d tutorial: não dá para tocar em «Pular o tutorial»" % largura)
+                pular.evaluate("b => b.click()")
+            expect(pg.locator("#j-noar")).to_contain_text("Web Crawling")
+            visitar("sem cadastro")
+            trabalho.cadastrar("Ana Souza", EMAIL)
+            trabalho.colar_codigo(disciplinas_do_teste(), cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 12345))
+            pg.goto(url.replace("/?", "/?w=1&"))
+            expect(pg.locator("#j-moedas")).to_contain_text("12")
+            visitar("com cadastro")
+            foto(pg, "largura-%d" % largura)
+            pg.evaluate("location.hash = '#/t/liga_teste'")
+            pg.locator(".item", has_text="e=1").get_by_role("button", name="Conferir").click()
+            linhas = pg.locator("#j-telas-saida .tela.ativa .xterm-rows")
+            expect(linhas).to_contain_text("conferência terminou")   # o fim da saída aparece
+            medir("saída de um Conferir")
+            s = pg.evaluate("() => { const t = document.querySelector('#j-telas-saida .tela.ativa'), c = document.getElementById('j-telas-saida')"
+                            ".getBoundingClientRect(), s = t.querySelector('.xterm-screen').getBoundingClientRect();"
+                            " return {direita: s.right - c.right, baixo: s.bottom - c.bottom, altura: c.height, fora: c.bottom - innerHeight}; }")
+            if s["direita"] > 1 or s["baixo"] > 1 or s["altura"] < 60 or s["fora"] > 1:
+                passou.append("%d saída de um Conferir: texto escondido ou fora da tela %s" % (largura, s))
+            foto(pg, "saida-%d" % largura)
+            expect(pg.locator("#j-recados .recado")).to_have_count(0, timeout=15000)   # o aviso passageiro sai da frente
+            try:                                                # e rola por dentro até o começo
+                pg.locator("#j-telas-saida .tela.ativa .xterm-screen").hover(timeout=4000)
+                for _ in range(80):
+                    pg.mouse.wheel(0, -400)
+                    pg.wait_for_timeout(30)
+                    if "linha-001" in linhas.text_content():
+                        break
+                expect(linhas).to_contain_text("linha-001", timeout=1000)
+            except Exception:
+                passou.append("%d saída de um Conferir: não rola até a primeira linha" % largura)
+        finally:
+            desfazer()
+        erros += erros_da_pagina
+    assert not passou, "a página passa da largura:\n" + "\n".join(passou)
+    return erros
+
+
+def disciplinas_do_teste():
+    from jornada import disciplinas
+    return disciplinas.buscar(disciplinas.carregar_catalogo(), disciplina_teste.ID)
 
 
 def site_aluno(nav, foto, tmp):
@@ -1026,7 +1303,8 @@ def site_aluno(nav, foto, tmp):
     entrar.click()
     expect(pg).to_have_url(re.compile("#/entrar$"))
     expect(pg.locator(".entrar h1")).to_have_text("Entre na Liga Sudoers")
-    expect(pg.locator(".entrar .abre")).to_contain_text("o Cogno dá as boas-vindas e entrega, no privado, o código de abertura de Primeiros passos")
+    expect(pg.locator(".entrar .abre")).to_have_text("Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. "
+                                                    "No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
     expect(pg.locator(".entrar .campo-nota").first).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
                                                                  "O e-mail fica só neste navegador; nada é enviado.")
     # a faixa e obrigatoria, de 1 a 7: a 0 (nao informada) nao aparece
@@ -1065,7 +1343,8 @@ def site_aluno(nav, foto, tmp):
     assert cogno_teste.ler_certificado(token) == {"tipo": "titulo", "heroi": cogno_teste.codigo_heroi(EMAIL), "titulo": 0,
                                                   "nome_titulo": "Recruta", "faixa": 4, "dia": hoje.isoformat()}
     expect(pg.locator(".entrar-passos li")).to_have_text(["Copie a mensagem.", "Entre no grupo da Liga no WhatsApp.",
-                                                          "Cole a mensagem no grupo (ou no privado do Oráculo): o Cogno dá as boas-vindas e entrega, no privado, o código de abertura de Primeiros passos (começa com OS-).",
+                                                          "Cole a mensagem no grupo (ou no privado do Oráculo).",
+                                                          "No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.",
                                                           "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
     pg.get_by_role("button", name="Copiar mensagem").click()
     mensagem = ("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token

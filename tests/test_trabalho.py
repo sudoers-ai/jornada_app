@@ -56,6 +56,440 @@ class Ambiente(unittest.TestCase):
         return next(x for x in self.painel(agora)["chamados"] if x["id"] == c)
 
 
+class CodigoDePrimeirosPassos(Ambiente):
+    """Em Primeiros passos, pedir por texto não gera o código: a tela manda colar o certificado de aluno."""
+
+    def test_proximo_passo_sem_codigo(self):
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        self.assertEqual(trabalho.painel(pp, self.raiz, DIA)["proximo"]["texto"],
+                         "Em Primeiros passos na Jornada, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do "
+                         "Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado. "
+                         "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
+        self.assertEqual(self.painel()["proximo"]["texto"], "Peça no chat do Cogno o código de abertura de %s. Ele começa com OS-."
+                                                             % self.d["titulo"])
+
+
+    def recusa_de(self, d, codigo):
+        with self.assertRaises(trabalho.Recusa) as r:
+            trabalho.colar_codigo(d, codigo, self.cat, DIA)
+        return str(r.exception)
+
+    def test_erros_sem_pedir_de_novo(self):
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        cole = "cole de novo a mensagem do seu certificado, inteira, no privado do Oráculo"
+        # outro e-mail: colar o mesmo certificado não resolve; é conferir o e-mail no app e no site
+        m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
+        for trecho in (EMAIL, "Entrar na Liga", "Se errou no app, corrija o e-mail", "«Como funciona»",
+                       "Se errou no site, refaça o cadastro", "cole a mensagem do certificado novo, inteira,"):
+            self.assertIn(trecho, m)
+        self.assertNotIn(cole, m)
+        self.assertIn("peça o código de novo no chat", self.recusa_de(self.d, self.abrir("iniciante", email="bia@email.com")))
+        for d, esperado, outro in ((pp, cole, "peça"), (self.d, "peça", cole)):
+            usado = self.abrir("iniciante", disciplina=d["id"])
+            trabalho.colar_codigo(d, usado, self.cat, DIA)
+            m = self.recusa_de(d, usado)
+            self.assertIn(esperado, m)
+            self.assertNotIn(outro, m)
+        # o certificado só dá o código do passo a passo: o do Júnior continua como antes
+        self.assertIn("peça o código de novo no chat", self.recusa_de(pp, self.abrir("junior", email="bia@email.com", disciplina=pp["id"])))
+
+    def test_certificado_no_campo_do_codigo(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
+        esperado = ("Esse é o seu certificado de aluno: cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
+                    "Aqui se cola o código que começa com OS-.")
+        mensagem = "Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: %s\nPadrinho: nenhum"
+        for colado in (cert, cert.lower(), mensagem % cert):
+            self.assertEqual(self.recusa_de(self.d, colado), esperado)
+        de_curso = self.recusa_de(self.d, trabalho.token_certificado(EMAIL, "jornada_sql_do_zero", "2026-12-17"))
+        self.assertEqual(de_curso, "Esse é um certificado, não um código do Cogno. Aqui se cola o código que começa com OS-.")
+
+    def test_outro_email_depois_de_colar_um_codigo(self):
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
+        for trecho in (EMAIL, "não dá mais para trocar", "Refaça o cadastro em Entrar na Liga com esse e-mail", "cole a mensagem do certificado novo, inteira,"):
+            self.assertIn(trecho, m)
+        for trecho in ("Como funciona", "Se errou no app"):   # o app recusaria a troca
+            self.assertNotIn(trecho, m)
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.cadastrar("Ana Souza", "bia@email.com")
+
+    def test_certificado_junto_de_um_codigo(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
+        for n, forma in enumerate(("Meu certificado: {c} e o código: {o}", "{o}\n{c}", "{c}\n{o}")):
+            codigo = self.abrir("iniciante")
+            r = trabalho.colar_codigo(self.d, forma.format(c=cert, o=codigo), self.cat, DIA)
+            self.assertEqual(r["tipo"], "abertura", n)
+        credito = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15)
+        self.assertEqual(trabalho.colar_codigo(self.d, "%s %s" % (cert, credito), self.cat, DIA)["tipo"], "credito")
+        # um OS- cortado ao lado do certificado: diz que o código está incompleto, e não fala do certificado
+        self.assertIn("incompleto", self.recusa_de(self.d, "%s %s" % (cert, self.abrir("iniciante")[:-3])))
+
+    def test_certificado_de_curso_numa_frase_nao_e_o_de_aluno(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        de_curso = trabalho.token_certificado(EMAIL, "jornada_sql_do_zero", "2026-12-17")
+        m = self.recusa_de(self.d, "Olha o meu certificado: %s, o do SQL" % de_curso)
+        self.assertEqual(m, "Esse é um certificado, não um código do Cogno. Aqui se cola o código que começa com OS-.")
+
+    def test_certificado_na_pagina_da_liga(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        for cert in (trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17"),
+                     trabalho.token_certificado(EMAIL, "jornada_sql_do_zero", "2026-12-17")):
+            m = self.recusa_de(None, cert)
+            self.assertIn("Aqui se cola o crédito, que começa com CREDITO-.", m)
+            self.assertNotIn("OS-", m)
+
+    def test_so_curso_com_entrega_conta_na_apresentacao(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("E.inicio.disciplinas.filter((d) => d.instalada && comEntrega(d))", js)
+        self.assertIn("!lista.some((d) => d.instalada && comEntrega(d))", js)
+
+    def test_a_chave_de_entrega_vai_para_o_grupo_e_nao_para_o_privado(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("recado('Chave copiada. Agora cole no grupo da Liga.')", js)
+        self.assertIn("h('li', null, 'Cole no ', grupoLiga(), ', e não no privado do Oráculo.')", js)
+    def test_entregar_a_chave_e_sempre_no_grupo_da_liga(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        py = Path(trabalho.__file__).read_text(encoding="utf-8")
+        for velho in ("chave ao Cogno", "chave no chat do Cogno", "entrega no chat do Cogno", "grupo do Cogno"):
+            self.assertNotIn(velho, js)
+            self.assertNotIn(velho, py)
+        self.assertIn("gera a chave que você entrega no ', grupoLiga(), '.'", js)
+        self.assertIn("entregue a chave no ', grupoLiga(), ': o Cogno manda o código de abertura do ' + nv.nome + '.'", js)
+
+    def test_para_entrar_se_cola_a_mensagem_inteira_do_certificado(self):
+        textos = [(caminhos.WEB / n).read_text(encoding="utf-8") for n in ("app.js", "como_funciona.md")]
+        textos.append(Path(trabalho.__file__).read_text(encoding="utf-8"))
+        for texto in textos:
+            for velho in ("o seu certificado de aluno no ", "o certificado novo no grupo", "envie o certificado"):
+                self.assertNotIn(velho, texto)
+            self.assertIn("a mensagem do seu certificado, inteira,", texto)
+
+    def test_responder_a_pergunta_do_cogno_antes_do_credito(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        passo = ("h('li', null, 'O Cogno pode fazer uma pergunta. Se fizer, segure a mensagem dele, toque em ', "
+                 "h('b', null, 'Responder'), ' e mande só a letra.'),")
+        self.assertNotIn("O Cogno faz uma pergunta. Para responder", js)
+        self.assertIn("['❓', 'Pode fazer uma pergunta',", js)
+        self.assertIn(passo, js)
+        self.assertLess(js.index("e não no privado do Oráculo."), js.index(passo))
+        self.assertLess(js.index(passo), js.index("O Cogno confere e responde com um crédito (CREDITO-)."))
+        self.assertIn("Vem um crédito extra, que soma. Para responder, segure a mensagem dele, toque em Responder e mande só a letra.", js)
+
+    def test_o_aviso_do_que_nao_entrou_fica_na_tela(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("if (!fica) setTimeout(() => el.remove(), erro ? 9000 : 4500);", js)
+        self.assertEqual(js.count("fecharAvisosQueFicam();"), 2)                 # o campo de código e o de insígnia
+        self.assertEqual(js.count("recado(r.mensagem, false, r.fica);"), 2)      # a disciplina e a página da Liga
+        self.assertIn("recado(x.mensagem, false, x.fica);", js)
+
+    def test_a_linha_de_situacao_aponta_para_entrar_na_liga(self):
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("no campo Código do Cogno. ', ...semCertificado()]", js)
+
+    def test_textos_do_codigo_de_primeiros_passos(self):
+        raiz = Path(__file__).resolve().parent.parent
+        como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
+        self.assertNotIn("](", como)   # a página #/como não interpreta link em Markdown
+        self.assertIn("no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.", como)
+        self.assertIn("Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).", como)
+        self.assertIn("o código de abertura de Primeiros passos chega no seu privado", trabalho.MSG_CORTADO)
+        self.assertIn("só o código de abertura de Primeiros passos chega no seu privado",
+                      (caminhos.WEB / "app.js").read_text(encoding="utf-8"))
+        self.assertEqual((raiz / "README.md").read_text(encoding="utf-8").count("o de Primeiros passos chega no privado"), 2)
+
+    def test_tem_codigo_e_o_exemplo_do_oraculo(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        self.assertFalse(trabalho.tem_codigo())
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        self.assertTrue(trabalho.tem_codigo())
+        js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("Quero o código de abertura do Júnior de jornada_sql_do_zero.", js)
+        self.assertNotIn("abertura do Júnior de jornada_primeiros_passos", js)
+
+
+class CodigoDentroDaMensagem(Ambiente):
+    """No WhatsApp, copiar leva a mensagem inteira do Cogno: o campo acha o código dentro dela."""
+
+    SALA = "\nSala: Primeiros passos\nhttps://chat.whatsapp.com/ExemploDeSala123"
+
+    def setUp(self):
+        super().setUp()
+        trabalho.cadastrar("Ana Souza", EMAIL)
+
+    def colar(self, texto, d=None):
+        return trabalho.colar_codigo(d or self.d, texto, self.cat, DIA)
+
+    def recusa(self, texto, d=None):
+        with self.assertRaises(trabalho.Recusa) as r:
+            self.colar(texto, d)
+        return r.exception.mensagem
+
+    def estado(self):
+        return trabalho._ler()["disciplinas"].get(disciplina_teste.ID, {})
+
+    def boas_vindas(self, codigo):
+        return ("Boas-vindas à Liga! Você já está dentro. Seu código de Primeiros Passos é %s (prazo: 21/01/2027)."
+                % codigo)
+
+    def test_a_mensagem_de_boas_vindas_inteira(self):
+        for resto in ("", self.SALA):
+            r = self.colar(self.boas_vindas(self.abrir("iniciante")) + resto)
+            self.assertEqual((r["tipo"], r["nivel"]), ("abertura", "iniciante"))
+
+    def test_os_formatos_do_whatsapp(self):
+        meio = lambda c: c[:14] + "\n" + c[14:]  # noqa: E731
+        marca, vazio = chr(0x200E), chr(0x200B)    # os caracteres invisíveis que vêm junto no copiar
+        formas = ("{c}.", "{c}, pronto!", "Código: {c};", "({c})", "[{c}]", "«{c}»", '"{c}"', "*{c}*", "_{c}_", "~{c}~",
+                  "```{c}```", "Seu código é{c}", "{c}Entre na sala", "Seu código é:\n{c}\n(prazo", "👉{c}👈",
+                  marca + "{c}" + vazio)
+        for forma in formas:
+            r = self.colar(forma.format(c=self.abrir("iniciante")))
+            self.assertEqual(r["tipo"], "abertura", forma)
+        for muda in (meio, str.lower, lambda c: c.replace("-", " - "), lambda c: c.replace("-", chr(0x2013)),
+                     lambda c: c[:9] + " " + c[9:20] + "\r\n" + c[20:]):
+            c = self.abrir("iniciante")
+            self.assertEqual(self.colar(self.boas_vindas(muda(c)))["tipo"], "abertura", muda(c))
+
+    def test_credito_e_brasao_dentro_da_mensagem(self):
+        credito = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15)
+        r = self.colar("Muito bem! Seu crédito: *%s*. Cole cada código no aplicativo." % credito)
+        self.assertEqual(r["tipo"], "credito")
+        insignia = self.cogno.brasao(EMAIL, "regra", 11, frase="Comentário certeiro, Guardiã!")
+        r = self.colar("Os passos foram conferidos (ótimo).\nInsígnia: %s\nAté a próxima." % insignia)
+        self.assertEqual((r["tipo"], r["brasao"]), ("brasao", "regra"))
+        self.assertNotIn("não veio inteira", r["mensagem"])
+        # o campo de insígnia também aceita a mensagem inteira, e a frase certa vale mesmo com outras « » antes
+        outra = self.cogno.brasao(EMAIL, "regra", 13, frase="Mensagem original")
+        r = trabalho.colar_brasao("O BRASAO- abaixo é seu: «Cole no aplicativo» (%s)." % outra, DIA)
+        self.assertEqual((r["brasao"], "não veio inteira" in r["mensagem"]), ("regra", False))
+
+    def test_o_mesmo_codigo_repetido_e_um_so(self):
+        c = self.abrir("iniciante")
+        self.assertEqual(self.colar("%s\nRepetindo: %s" % (c, c))["tipo"], "abertura")
+
+    def test_codigos_diferentes_um_de_cada_vez(self):
+        a, b = self.abrir("iniciante"), self.abrir("junior")
+        credito = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15)
+        insignia = self.cogno.brasao(EMAIL, "regra", 11)
+        for texto in ("%s e %s" % (a, b), "%s %s" % (a, credito), "%s\n%s" % (a, insignia), "%s %s %s" % (credito, a, insignia)):
+            m = self.recusa(texto)
+            self.assertIn("códigos diferentes", m)
+            self.assertIn("um de cada vez", m)
+        self.assertEqual((self.estado().get("codigos", {}), trabalho._ler().get("brasoes", [])), ({}, []))
+
+    def test_codigo_adulterado_nao_passa_pela_busca(self):
+        c = self.abrir("iniciante")
+        adulterados = [c[:i] + ("A" if c[i] != "A" else "B") + c[i + 1:] for i in range(3, len(c))]   # cada posição
+        adulterados += [c[:-1], c[:-4], c[:12] + c[13:], c[:12] + "7" + c[12:]]                       # cortado, faltando, sobrando
+        for ruim in adulterados:
+            for texto in (ruim, self.boas_vindas(ruim) + self.SALA):
+                self.assertIn("incompleto ou tem um caractere trocado", self.recusa(texto), texto)
+        self.assertEqual(self.estado().get("codigos", {}), {})
+
+    def test_codigo_bom_com_outro_cortado(self):
+        aviso = "Há outro código incompleto nesta mensagem. Copie de novo e cole."
+        credito = lambda v=15: self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", v)  # noqa: E731
+        for forma in ("{bom}\n{ruim}", "{ruim}\n{bom}", "Seu código é {bom} (prazo) e o crédito {ruim}."):
+            bom = self.abrir("iniciante")
+            r = self.colar(forma.format(bom=bom, ruim=credito()[:-4]))
+            self.assertEqual((r["tipo"], r["mensagem"].endswith(" " + aviso), r.get("fica")), ("abertura", True, True), forma)
+        r = self.colar("%s e %s" % (self.abrir("junior")[:-5], credito()))
+        self.assertEqual((r["tipo"], r["mensagem"].endswith(" " + aviso)), ("credito", True))
+        r = self.colar("Insígnia: %s\nCrédito: %s" % (self.cogno.brasao(EMAIL, "regra", 11), credito()[:-4]))
+        self.assertEqual((r["tipo"], r["mensagem"]), ("brasao", "Insígnia YouTube! O Cogno confirmou. " + aviso))
+        # sozinho, ou ao lado de palavras com «os -» e números, não há aviso
+        for texto in (self.abrir("iniciante"), "Jornada de Dados - turmas de 2027 2028. " + self.abrir("iniciante")):
+            self.assertNotIn(aviso, self.colar(texto)["mensagem"], texto)
+
+    def test_certificado_depois_de_uma_palavra_que_acaba_em_os(self):
+        cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
+        for texto in ("Jornada de Dados - %s" % cert, "Meus dados-%s" % cert):
+            self.assertIn("Esse é o seu certificado de aluno", self.recusa(texto), texto)
+        self.assertIn("Esse é um certificado", self.recusa("Jornada de Dados - %s" % cert[:-5]))
+        r = self.colar("Jornada de Dados - %s\nSeu código é%s" % (cert, self.abrir("iniciante")))
+        self.assertEqual((r["tipo"], "incompleto" in r["mensagem"]), ("abertura", False))
+
+    def test_texto_sem_codigo_continua_com_a_mensagem_de_sempre(self):
+        for texto in ("Boas-vindas à Liga!" + self.SALA, "O código de abertura começa com OS- e o crédito com CREDITO-."):
+            self.assertIn("não parece um código", self.recusa(texto))
+
+
+class VariosCreditosNaMesmaMensagem(Ambiente):
+    """O acerto chega com dois CREDITO- (trabalho e pergunta) e o WhatsApp copia a mensagem inteira: entram todos."""
+
+    ENSAIO = "aluno.ensaio@jornada.invalid"
+    ABERTURA = "OS-3FZ0N0N3YS805HG60GA0002YESHJMVR"
+    TRABALHO = "CREDITO-3FZ0N0N3YS800F7QACZD128"
+    PERGUNTA = "CREDITO-3FZ0N0N3YS8402NFHTCETEG"
+    ACERTO = ("Certo, Aluno Ensaio! Cole cada código no aplicativo, em Código do Cogno:\n"
+              "Trabalho, nível Iniciante, 60 tokens de conhecimento: " + TRABALHO + "\n"
+              "Pergunta, 10 tokens de conhecimento: " + PERGUNTA + "\n"
+              "Mandei o material para estudar no seu privado.")
+
+    def setUp(self):
+        super().setUp()
+        trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+        self.pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+
+    def colar(self, texto, d=None):
+        return trabalho.colar_codigo(d or self.d, texto, self.cat, DIA)
+
+    def recusa(self, texto, d=None):
+        with self.assertRaises(trabalho.Recusa) as r:
+            self.colar(texto, d)
+        return r.exception.mensagem
+
+    def saldo(self, d=None):
+        return trabalho.painel(d or self.d, self.raiz, DIA)["saldo"]
+
+    def estado(self):
+        return trabalho._ler()
+
+    def credito(self, classe="trabalho", valor=60, nivel="iniciante", email=None, disciplina=disciplina_teste.ID):
+        return self.cogno.credito(email or self.ENSAIO, disciplina, nivel, classe, valor)
+
+    def test_a_mensagem_real_do_acerto(self):
+        for texto in (self.ACERTO, self.ACERTO.replace("\n", ""), self.ACERTO.replace("\n", " ")):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            self.colar(self.ABERTURA, self.pp)
+            r = self.colar(texto, self.pp)
+            self.assertEqual(r["mensagem"], "Confirmado: trabalho do Iniciante (🪙 60) e pergunta do Iniciante (🪙 10); "
+                             "saldo confirmado de Primeiros passos na Jornada: 🪙 70 tokens de conhecimento.")
+            self.assertEqual((r["tipo"], r["nivel"], r.get("fica"), self.saldo(self.pp)), ("credito", "iniciante", None, 70))
+        self.assertIn("já foi usado", self.recusa(self.ACERTO, self.pp))
+        self.assertEqual(self.saldo(self.pp), 70)
+
+    def test_usado_junto_de_um_novo_credita_o_novo(self):
+        um, dois = self.credito(), self.credito("pergunta", 10)
+        self.colar(um)
+        r = self.colar(um + "\n" + dois)
+        self.assertEqual(r["mensagem"], "Confirmado: pergunta do Iniciante (🪙 10); saldo confirmado de %s: 🪙 70 tokens de "
+                         "conhecimento." % self.d["titulo"])
+        self.assertIn("já foi usado", self.recusa(um + "\n" + dois))
+        self.assertEqual(self.saldo(), 70)
+
+    def test_o_trabalho_vale_o_maior_e_a_pergunta_soma(self):
+        r = self.colar(" ".join([self.credito(valor=60), self.credito(valor=40), self.credito("pergunta", 10),
+                                 self.credito("pergunta", 5)]))
+        self.assertIn("trabalho do Iniciante (🪙 60)", r["mensagem"])
+        self.assertEqual(r["mensagem"].count("trabalho do Iniciante"), 1)
+        self.assertEqual(self.saldo(), 75)
+        r = self.colar(self.credito(valor=50) + " " + self.credito("pergunta", 5))
+        self.assertIn("trabalho do Iniciante (já estava somado)", r["mensagem"])
+
+    def test_o_que_falha_nao_impede_os_bons_e_a_mensagem_diz_qual(self):
+        outro = self.credito(email="bia@email.com")
+        cortado = self.credito("pergunta", 10)[:-4]
+        alheio = self.credito(disciplina="jornada_dados_ml")
+        for ruim, motivo in ((outro, "de outro e-mail"), (cortado, "incompleto ou com um caractere trocado"),
+                             (alheio, "Machine Learning")):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar(self.credito(valor=60) + "\n" + ruim)
+            nome = "2º crédito, " if ruim == cortado else "2º crédito (final %s), " % ruim[-5:]
+            self.assertIn(" Não entrou: " + nome, r["mensagem"])
+            self.assertIn(motivo, r["mensagem"])
+            self.assertEqual((r.get("fica"), self.saldo()), (True, 60))
+
+    def test_nenhum_credito_reconhecivel_some_em_silencio(self):
+        inteiro = self.credito("pergunta", 10)[len("CREDITO-"):]
+        for ruim in ("CREDITO-" + inteiro[:4], "CREDITO-" + inteiro[:1], "CREDITO - " + inteiro[:12], "*CREDITO*-" + inteiro[:12],
+                     "*CREDITO* - " + inteiro[:3]):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar(self.credito(valor=60) + "\nPergunta: " + ruim)
+            self.assertIn(" Não entrou: 2º crédito, incompleto ou com um caractere trocado.", r["mensagem"], ruim)
+            self.assertNotIn("(final", r["mensagem"], ruim)
+            self.assertEqual((r.get("fica"), self.saldo()), (True, 60), ruim)
+            # ao lado de um código de abertura, o aviso de código incompleto
+            r = self.colar(self.abrir("junior", email=self.ENSAIO) + "\n" + ruim)
+            self.assertIn(trabalho.MSG_OUTRO_CORTADO, r["mensagem"], ruim)
+
+    def test_com_espaco_ou_asterisco_o_codigo_inteiro_entra(self):
+        um, dois = self.credito(valor=60), self.credito("pergunta", 10)
+        r = self.colar(um.replace("-", " - ") + "\n" + dois.replace("CREDITO-", "*CREDITO*-"))
+        self.assertNotIn("Não entrou", r["mensagem"])
+        self.assertEqual(self.saldo(), 70)
+
+    def test_texto_que_so_fala_de_credito_nao_vira_falha(self):
+        r = self.colar("Um crédito (CREDITO-) do trabalho: %s\nCole o CREDITO- no app, ou o CREDITO - e pronto. CREDITO-…" % self.credito())
+        self.assertNotIn("incompleto", r["mensagem"])
+        self.assertIsNone(r.get("fica"))
+
+    def test_credito_de_outro_curso_que_ja_entrou_la(self):
+        de_la = self.credito("extra", 15, disciplina="jornada_primeiros_passos")
+        self.colar(de_la, self.pp)
+        r = self.colar(self.credito() + " " + de_la)
+        self.assertIn("um crédito que já estava somado em %s" % self.pp["titulo"], r["mensagem"])
+        self.assertNotIn("Não entrou", r["mensagem"])
+        self.assertEqual((r.get("fica"), self.saldo(), self.saldo(self.pp)), (None, 60, 15))
+        self.assertEqual(self.recusa(de_la), "Este crédito já estava somado em %s." % self.pp["titulo"])
+        self.assertEqual(self.recusa(de_la + " " + self.credito(email="bia@email.com"))[:len("Este código foi feito")], "Este código foi feito")
+
+    def test_parcial_e_total_do_mesmo_nivel_aparecem_como_um_so(self):
+        for valores in ((60, 100), (100, 60)):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar(" ".join(self.credito(valor=v) for v in valores))
+            self.assertTrue(r["mensagem"].startswith("Confirmado: trabalho do Iniciante (🪙 100); saldo"), r["mensagem"])
+            self.assertEqual(self.saldo(), 100)
+
+    def test_se_nada_entra_a_recusa_e_a_de_sempre_e_nada_e_gravado(self):
+        texto = self.credito(email="bia@email.com") + " " + self.credito("pergunta", 10, email="bia@email.com")
+        self.assertIn("feito para outro e-mail", self.recusa(texto))
+        self.assertEqual(self.estado()["disciplinas"], {})
+
+    def test_uma_gravacao_so_e_dois_cliques_nao_dobram(self):
+        texto = self.credito() + " " + self.credito("pergunta", 10)
+        original, gravacoes = trabalho._gravar, []
+        trabalho._gravar = lambda dados: (gravacoes.append(1), original(dados))
+        self.addCleanup(setattr, trabalho, "_gravar", original)
+        respostas = []
+
+        def clicar():
+            try:
+                respostas.append(self.colar(texto)["tipo"])
+            except trabalho.Recusa:
+                respostas.append("recusa")
+
+        cliques = [threading.Thread(target=clicar) for _ in range(2)]
+        for t in cliques:
+            t.start()
+        for t in cliques:
+            t.join()
+        self.assertEqual((sorted(respostas), len(gravacoes), self.saldo()), (["credito", "recusa"], 1, 70))
+
+    def test_credito_da_liga_junto_de_um_da_disciplina(self):
+        r = self.colar(self.credito() + " " + self.credito("extra", 15, disciplina=None))
+        self.assertIn("crédito da Liga (🪙 15)", r["mensagem"])
+        self.assertIn("🪙 15 na Liga", r["mensagem"])
+        self.assertEqual(self.saldo(), 60)
+
+    def test_creditos_com_a_insignia_e_a_frase(self):
+        frase = "Acertou na segunda tentativa!"
+        insignia = self.cogno.brasao(self.ENSAIO, "regra", 7, frase=frase)
+        for creditos in ([self.credito("pergunta", 5)], [self.credito(), self.credito("pergunta", 5)]):
+            trabalho._arquivo().unlink()
+            trabalho.cadastrar("Aluno Ensaio", self.ENSAIO)
+            r = self.colar("\n".join(creditos + [insignia]))
+            self.assertIn("insígnia Segunda chance", r["mensagem"])
+            self.assertNotIn("BRASAO-", r["mensagem"])
+            self.assertEqual([b.get("frase") for b in self.estado()["brasoes"]], [frase])
+
+    def test_insignia_sem_a_frase_fica_para_depois(self):
+        insignia = self.cogno.brasao(self.ENSAIO, "regra", 7, frase="Acertou na segunda tentativa!")
+        r = self.colar(self.credito("pergunta", 5) + " " + insignia.split(" «")[0])
+        self.assertTrue(r["mensagem"].endswith(" Para a insígnia, cole só o BRASAO-, com a frase entre « »."), r["mensagem"])
+        self.assertEqual((r.get("fica"), self.saldo(), self.estado().get("brasoes", [])), (True, 5, []))
+        self.assertEqual(self.colar(insignia)["tipo"], "brasao")
+
+
 class OCognoNaoDaANota(unittest.TestCase):
     """O Cogno so confere e confirma moedas: nenhum texto diz que ele da a nota ou responde com ela."""
 
@@ -172,7 +606,7 @@ class Codigos(Ambiente):
         self.recusa(trocado, "incompleto")
         self.recusa("ola", "não parece um código")
         self.recusa("LIGA1-abc.123", "chave de entrega")
-        self.recusa("LIGA2-ABCDE-FGHJK", "chave de entrega")
+        self.recusa("LIGA2-ABCDE-FGHJK", "Isso é uma chave de entrega: ela vai para o grupo da Liga, não para cá.")
         self.recusa("BONUS-2PPTA033YS9GY0876CN45G", "bônus antigo")
         self.recusa(self.cogno.credito("bia@email.com", disciplina_teste.ID, "junior", "extra", 10), "outro e-mail")
         self.colar(c)
@@ -364,7 +798,7 @@ class Caminho(Ambiente):
             self.conferir(DIA, e=e)
         p = self.painel()["proximo"]
         self.assertEqual((p["acao"], p["nivel"]), ("entregar", "junior"))
-        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no chat do Cogno: ele confere e responde com o "
+        self.assertEqual(p["texto"], "Você terminou o Iniciante. Entregue a chave no grupo da Liga: o Cogno confere e responde com o "
                                      "código de abertura do Júnior.")
         trabalho.colar_codigo(self.d, self.abrir("junior"), self.cat, DIA)
         self.assertEqual(self.painel()["proximo"]["rotulo"], "Abrir o chamado j1")
@@ -915,6 +1349,17 @@ class Http(Ambiente):
             time.sleep(0.03)
         self.fail("o comando nao terminou")
 
+    def test_texto_grande_demais_e_recusado_e_nada_entra(self):
+        self.assertEqual(self.pedir("POST", "/api/trabalho/cadastro", {"nome": "Ana Souza", "email": EMAIL})[0], 200)
+        credito = self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15)
+        grande = credito + " " * (servidor.CODIGO_MAX - len(credito) + 1)
+        for caminho in ("/api/trabalho/%s/codigo" % disciplina_teste.ID, "/api/trabalho/liga/codigo", "/api/trabalho/insignia"):
+            st, r = self.pedir("POST", caminho, {"codigo": grande})
+            self.assertEqual((st, r.get("erro")), (409, "A mensagem é grande demais. Copie só a mensagem do Cogno com os códigos."), caminho)
+        self.assertEqual(trabalho._ler()["disciplinas"], {})
+        st, r = self.pedir("POST", "/api/trabalho/%s/codigo" % disciplina_teste.ID, {"codigo": grande[:-1]})
+        self.assertEqual((st, r["tipo"]), (200, "credito"))
+
     def test_sem_cadastro_nada_muda(self):
         self.assertEqual(self.rodar("conferir", e="1")[0], 2)
         self.assertEqual(self.rodar("cenario", c="j1")[0], 0)
@@ -977,6 +1422,15 @@ class Http(Ambiente):
         self.assertIn("Abra o Meu trabalho", r["erro"])
         st, g = self.pedir("GET", "/api/trabalho")
         self.assertEqual((g["total"], g["liga"]["saldo"], g["disciplinas"][0]["saldo"]), (25, 25, 0))
+
+    def test_mensagem_longa_pelo_servidor(self):
+        self.pedir("POST", "/api/trabalho/cadastro", {"nome": "Ana Souza", "email": EMAIL})
+        antes = "Boas-vindas à Liga! " * 60   # mais de 1000 letras antes do código
+        for caminho, codigo in (("/api/trabalho/%s/codigo" % disciplina_teste.ID, self.cogno.abertura(EMAIL, disciplina_teste.ID, "iniciante", PRAZO)),
+                                ("/api/trabalho/liga/codigo", self.cogno.credito(EMAIL, None, "iniciante", "extra", 15)),
+                                ("/api/trabalho/insignia", self.cogno.brasao(EMAIL, "regra", 16))):
+            st, r = self.pedir("POST", caminho, {"codigo": antes + codigo + " " + "Até! " * 500})
+            self.assertEqual(st, 200, (caminho, r))
 
     def test_disciplina_sem_entrega(self):
         (caminhos.pasta() / "jornada_dados_sql").mkdir()
