@@ -591,7 +591,8 @@
     const alvo = comCodigo || trabalho.find((x) => x.id === PRIMEIROS_PASSOS) || trabalho.find((x) => CURSO_ANTERIOR[x.id]) || trabalho[0];
     // terminou e confirmou um curso da ordem, e o seguinte ainda não abriu: o próximo passo é o certificado
     const ordem = Object.keys(CURSO_ANTERIOR);
-    const abriu = (id) => itens.some((x) => x.id === id && x.niveis.some((n) => n.estado !== 'sem_codigo'));
+    const abriu = (id) => itens.some((x) => x.id === id && x.niveis.some((n) => n.estado !== 'sem_codigo'))
+      || !!(r && (r.certificados || []).some((c) => c.disciplina === id && c.feitas));   // vale também para o curso que saiu da máquina
     const fechou = (id) => itens.some((x) => x.id === id && x.niveis[0].estado !== 'sem_codigo' && x.niveis[0].total && x.niveis[0].feitos >= x.niveis[0].total && !x.niveis[0].a_confirmar);
     const seguinte = ordem.find((id, i) => i && disciplina(id) && fechou(ordem[i - 1]) && !abriu(id));
     const comeco = !lista.some((d) => d.instalada && comEntrega(d)) && lista.find((d) => d.id === PRIMEIROS_PASSOS);
@@ -3926,7 +3927,7 @@
     onclick: () => { const dlg = $('j-dialogo'); if (dlg && dlg.open) dlg.close(); } }, 'Certificados');   // na apresentação, o diálogo cobriria a página
   /** Como abrir um curso que não é o Primeiros passos (esse abre com o certificado de aluno). */
   const comoAbre = (id) => (CURSO_ANTERIOR[id]
-    ? ['Este curso abre com o certificado de conclusão de ', h('b', null, CURSO_ANTERIOR[id]), '. Em ', linkCertificados(), ', clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho.']
+    ? ['Este curso abre com o certificado de conclusão de ', h('b', null, CURSO_ANTERIOR[id]), '. Em ', linkCertificados(), ', clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. ' + COMO_CHEGA + (disciplina(id) && disciplina(id).instalada ? ' Depois cole o código em Meu trabalho.' : ' Depois instale o curso e cole o código no Meu trabalho dele.')]
     : [NAO_ABRE]);
 
   /** Os Mandamentos do Guardiao, do site da Liga (la estao as historias inteiras).

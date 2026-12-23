@@ -1278,7 +1278,7 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
             prox = _curso_seguinte(d["id"])
             return {"acao": "certificado", "rotulo": "Ver o certificado",
                     "texto": "Você concluiu este curso. Para abrir o próximo, %s: em Certificados, clique em Copiar token e cole no grupo da "
-                             "Liga ou no privado do Cogno. O código de abertura chega no seu privado. O Júnior deste curso é extra: "
+                             "Liga ou no privado do Cogno. O código de abertura chega no seu privado: instale o curso e cole no Meu trabalho dele. O Júnior deste curso é extra: "
                              "o código dele vem na resposta da sua entrega." % prox[1]}
         if nv[n]["estado"] == "sem_codigo":
             return {"acao": "entregar", "nivel": n, "rotulo": "Entregar e pedir o código do %s" % NOME[n],
