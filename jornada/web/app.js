@@ -3358,11 +3358,11 @@
       copiar.disabled = false;
     }).catch((e) => { caixa.value = e.message; });
     copiar.addEventListener('click', () => {
-      navigator.clipboard.writeText(caixa.value).then(() => {
+      copiarParaColar(caixa.value, 'Chave copiada. Cole no grupo da Liga (lá a pergunta do Cogno vale o dobro) ou no privado do Cogno.').then((ok) => {
+        if (!ok) return;
         copiar.textContent = 'Copiada ✓';
-        recado('Chave copiada. Cole no grupo da Liga (lá a pergunta do Cogno vale o dobro) ou no privado do Cogno.');
         setTimeout(() => { copiar.textContent = 'Copiar a chave'; }, 2500);
-      }, () => { caixa.select(); recado('Não consegui copiar sozinho: a chave está selecionada, use Ctrl+C.', true); });
+      });
     });
     const icone = (n) => (n.estado === 'feito' ? '✅' : n.estado === 'sem_codigo' ? (n.total ? '🔒' : '○') : n.feitos ? '◐' : '○');
     const depois = p.proximo.acao === 'entregar' && p.proximo.nivel
@@ -4038,9 +4038,52 @@
     return caixa;
   }
 
+  /** O jeito antigo de copiar, que funciona em navegadores dentro de outros aplicativos (WhatsApp, Instagram),
+      onde navigator.clipboard falta ou é negado. Precisa rodar dentro do toque, sem esperar nada antes. */
+  function copiarDoJeitoAntigo(texto) {
+    const antes = document.activeElement;
+    const t = h('textarea', { readonly: true, 'aria-hidden': 'true', tabindex: '-1', style: 'position:fixed;top:0;left:0;opacity:0;font-size:16px' });
+    t.value = texto;
+    // com um diálogo aberto, o que está fora dele não recebe foco
+    (antes && antes.closest('dialog[open]') || document.body).append(t);
+    let ok = false;
+    try { t.focus({ preventScroll: true }); t.select(); t.setSelectionRange(0, texto.length); ok = document.execCommand('copy'); } catch { /* sem o comando */ }
+    t.remove();
+    if (antes && antes.focus) antes.focus({ preventScroll: true });
+    return ok;
+  }
+
+  /** Copia o texto; devolve se deu certo. Alguns navegadores nem respondem ao pedido: não espera mais de 1,5 s. */
+  async function copiarTexto(texto) {
+    const antigo = copiarDoJeitoAntigo(texto);
+    try {
+      await Promise.race([navigator.clipboard.writeText(texto), new Promise((_, nao) => setTimeout(() => nao(new Error('sem resposta')), 1500))]);
+      return true;
+    } catch { return antigo; }
+  }
+
+  /** Quando o navegador não deixa copiar: o texto inteiro, já selecionado, para a pessoa copiar com o dedo. */
+  function copiarNaMao(texto) {
+    const caixa = h('textarea', { class: 'chave', readonly: true, rows: '6', 'aria-label': 'Texto para copiar', spellcheck: 'false' });
+    caixa.value = texto;
+    const marcar = () => { caixa.focus(); caixa.select(); caixa.setSelectionRange(0, texto.length); };
+    const dlg = h('dialog', { class: 'dialogo copiar-na-mao', 'aria-label': 'Copie o texto' },
+      h('h2', null, 'Copie o texto'),
+      h('p', null, 'Este navegador não deixou copiar sozinho. Toque e segure no texto abaixo e escolha Copiar. No computador, use Ctrl+C (no Mac, Cmd+C).'),
+      caixa,
+      h('div', { class: 'acoes' },
+        h('button', { class: 'botao', type: 'button', onclick: marcar }, 'Selecionar tudo'),
+        h('button', { class: 'botao-2', type: 'button', onclick: () => dlg.close() }, 'Fechar')));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+    marcar();
+  }
+
   async function copiarParaColar(texto, aviso) {
-    try { await navigator.clipboard.writeText(texto); recado(aviso); return true; }
-    catch { recado('Não deu para copiar. Selecione o texto e copie com Ctrl+C.', true); return false; }
+    if (await copiarTexto(texto)) { recado(aviso); return true; }
+    copiarNaMao(texto);
+    return false;
   }
 
   /** As missoes da Liga. Assistir o app ve; o resto o Cogno confere no chat, cada uma do seu jeito. */
@@ -5594,10 +5637,11 @@
       const codigo = botao.closest('.bloco').querySelector('pre').textContent.replace(/\n+$/, '')
         .replace(/^[ \t]*spark-sql(?: \([\w.]+\))?>[ \t]?/gm, '');
       if (botao.dataset.acao === 'copiar') {
-        navigator.clipboard.writeText(codigo).then(() => {
+        copiarTexto(codigo).then((ok) => {
+          if (!ok) { copiarNaMao(codigo); return; }
           botao.textContent = 'copiado';
           setTimeout(() => { botao.textContent = 'copiar'; }, 1400);
-        }, () => recado('Não consegui copiar: selecione o texto e use Ctrl+C.', true));
+        });
       } else if (botao.dataset.acao === 'destino') {
         const destino = acharDestino(botao.dataset.destino);
         if (destino) colarEm(destino, codigo);

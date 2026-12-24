@@ -1220,7 +1220,9 @@ a.chat-cogno { color: #25D366; }
 .cert.aluno .cert-titulo { font-size: 21px; color: var(--destaque); text-shadow: var(--brilho); overflow-wrap: anywhere; }
 .entrar-passos { margin: 0; }
 .entrar-mensagem { margin: 0; padding: 10px 12px; border: 1px solid #23573a; border-radius: 8px; background: var(--codigo-fundo);
-  font: 13px/1.5 var(--mono); color: var(--tinta); overflow-wrap: anywhere; white-space: pre-line; }
+  font: 13px/1.5 var(--mono); color: var(--tinta); overflow-wrap: anywhere; white-space: pre-line;
+  -webkit-user-select: all; user-select: all; }   /* um toque longo seleciona a mensagem inteira */
+.copiar-na-mao .chave { font-size: 16px; }   /* menor que isso, o iPhone aproxima a tela ao focar */
 .entrar-aviso { margin: 0; padding: 10px 12px; border: 1px dashed var(--alerta); border-radius: 8px; background: var(--alerta-fundo); color: var(--tinta); font-size: 13.5px; line-height: 1.5; }
 .entrar-kids { margin: 0; padding: 12px 14px; border: 1px dashed var(--alerta); border-radius: 10px; background: var(--alerta-fundo); color: var(--tinta); }
 .link-discreto { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--tinta-3); font-size: 13px; text-decoration: underline; cursor: pointer; }
