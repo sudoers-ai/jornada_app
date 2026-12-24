@@ -4044,26 +4044,27 @@
     const antes = document.activeElement;
     const t = h('textarea', { readonly: true, 'aria-hidden': 'true', tabindex: '-1', style: 'position:fixed;top:0;left:0;opacity:0;font-size:16px' });
     t.value = texto;
-    // com um diálogo aberto, o que está fora dele não recebe foco
-    (antes && antes.closest('dialog[open]') || document.body).append(t);
+    // com um diálogo aberto, o que está fora dele não recebe foco (e no Safari o botão tocado não fica com o foco)
+    ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(t);
     let ok = false;
-    try { t.focus({ preventScroll: true }); t.select(); t.setSelectionRange(0, texto.length); ok = document.execCommand('copy'); } catch { /* sem o comando */ }
+    try { t.focus({ preventScroll: true }); t.select(); t.setSelectionRange(0, texto.length); ok = document.activeElement === t && document.execCommand('copy'); } catch { /* sem o comando */ }
     t.remove();
     if (antes && antes.focus) antes.focus({ preventScroll: true });
     return ok;
   }
 
-  /** Copia o texto; devolve se deu certo. Alguns navegadores nem respondem ao pedido: não espera mais de 1,5 s. */
+  /** Copia o texto; devolve se deu certo. Alguns navegadores nem respondem ao pedido: não espera mais de 1,5 s (0,3 s se o jeito antigo já copiou). */
   async function copiarTexto(texto) {
     const antigo = copiarDoJeitoAntigo(texto);
     try {
-      await Promise.race([navigator.clipboard.writeText(texto), new Promise((_, nao) => setTimeout(() => nao(new Error('sem resposta')), 1500))]);
+      await Promise.race([navigator.clipboard.writeText(texto), new Promise((_, nao) => setTimeout(() => nao(new Error('sem resposta')), antigo ? 300 : 1500))]);
       return true;
     } catch { return antigo; }
   }
 
   /** Quando o navegador não deixa copiar: o texto inteiro, já selecionado, para a pessoa copiar com o dedo. */
   function copiarNaMao(texto) {
+    document.querySelectorAll('.copiar-na-mao').forEach((d) => d.remove());   // dois toques, uma janela só
     const caixa = h('textarea', { class: 'chave', readonly: true, rows: '6', 'aria-label': 'Texto para copiar', spellcheck: 'false' });
     caixa.value = texto;
     const marcar = () => { caixa.focus(); caixa.select(); caixa.setSelectionRange(0, texto.length); };

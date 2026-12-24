@@ -1548,6 +1548,17 @@ def site_aluno(nav, foto, tmp):
             foto(pg, "site-copiar-na-mao")
         na_mao.get_by_role("button", name="Fechar").click()
         expect(na_mao).to_have_count(0)
+    # com um diálogo aberto e o botão sem foco (o Safari), a cópia sai de dentro do diálogo; dois toques abrem uma janela só
+    pg.evaluate("""() => { window.deixa = true; window.copiado = null; window.area = undefined;
+        const d = document.createElement('dialog'); d.id = 'teste-dlg'; document.body.append(d); d.showModal();
+        const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Copiar mensagem');
+        d.append(b.cloneNode(true)); document.activeElement.blur(); b.click(); }""")
+    pg.wait_for_function("window.copiado !== null")
+    assert pg.evaluate("window.copiado") == mensagem
+    pg.evaluate("""() => { document.getElementById('teste-dlg').remove(); window.deixa = false;
+        const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Copiar mensagem'); b.click(); b.click(); }""")
+    expect(na_mao).to_have_count(1)
+    na_mao.get_by_role("button", name="Fechar").click()
     pg.evaluate("document.execCommand = window.velho")
     expect(pg.locator(".entrar-aviso")).to_have_count(0)   # com padrinho informado, sem o aviso da indicacao
     expect(pg.locator(".entrar").get_by_role("link", name="💬 Entrar no grupo da Liga")).to_have_attribute("href", grupo)
