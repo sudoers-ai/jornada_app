@@ -212,7 +212,7 @@ class CodigoDePrimeirosPassos(Ambiente):
 
     def test_a_chave_de_entrega_vai_para_o_grupo_ou_para_o_privado(self):
         js = (caminhos.WEB / "app.js").read_text(encoding="utf-8")
-        self.assertIn("recado('Chave copiada. Cole no grupo da Liga (lá a pergunta do Cogno vale o dobro) ou no privado do Cogno.')", js)
+        self.assertIn("copiarParaColar(caixa.value, 'Chave copiada. Cole no grupo da Liga (lá a pergunta do Cogno vale o dobro) ou no privado do Cogno.')", js)
         self.assertIn("h('li', null, 'Cole no ', grupoLiga(), ': lá a pergunta do Cogno vale o dobro. Se preferir, cole no privado do Cogno.')", js)
         self.assertNotIn("e não no privado", js)
         como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")

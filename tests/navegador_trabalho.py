@@ -1437,7 +1437,7 @@ def site_aluno(nav, foto, tmp):
         {"codigo": "LIGA-FFFFFF", "nome": "Fausto", "status": "candidato", "estado": "aposentado"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
     ctx.add_init_script("window.JORNADA_HEROIS_URL = %s;" % json.dumps(reg_url))
-    ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
+    ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: (t) => { window.copiado = t; return Promise.resolve(); }}});")
     pg = ctx.new_page()
     pg.set_default_timeout(20000)
     erros, pedidos = [], []
@@ -1522,6 +1522,44 @@ def site_aluno(nav, foto, tmp):
     mensagem = ("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token
                 + "\nPadrinho: LIGA-AAAAAA\nGitHub: anasouza")
     assert pg.evaluate("window.copiado") == mensagem, pg.evaluate("window.copiado")
+    expect(pg.locator("#j-recados .recado").last).to_have_text("Mensagem copiada.")
+    # navegador dentro de outro aplicativo (o do WhatsApp): sem clipboard, negado ou mudo, o jeito antigo copia
+    pg.evaluate("""() => { window.velho = document.execCommand.bind(document);
+        document.execCommand = (c) => { window.copiado = document.activeElement.value; return window.deixa; }; }""")
+    copiar = pg.get_by_role("button", name="Copiar mensagem")
+    na_mao = pg.locator("dialog.copiar-na-mao")
+    for area in ("undefined", "{writeText: () => Promise.reject(new Error('negado'))}", "{writeText: () => new Promise(() => {})}"):
+        pg.evaluate("""() => { window.deixa = true; window.copiado = null; document.getElementById('j-recados').replaceChildren();
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, get: () => window.area}); }""")
+        pg.evaluate("window.area = %s" % area)
+        copiar.click()
+        expect(pg.locator("#j-recados .recado")).to_have_text("Mensagem copiada.")
+        assert pg.evaluate("window.copiado") == mensagem, area
+        expect(na_mao).to_have_count(0)
+        # nem o jeito antigo: a mensagem inteira aparece selecionada, para copiar com o dedo
+        pg.evaluate("window.deixa = false")
+        copiar.click()
+        expect(na_mao).to_be_visible()
+        expect(na_mao.locator("textarea")).to_have_value(mensagem)
+        assert pg.evaluate("(() => { const t = document.querySelector('.copiar-na-mao textarea'); return document.activeElement === t && t.value.slice(t.selectionStart, t.selectionEnd); })()") == mensagem
+        caixa = na_mao.bounding_box()
+        assert caixa["x"] >= 0 and caixa["x"] + caixa["width"] <= 390, caixa
+        if area == "undefined":
+            foto(pg, "site-copiar-na-mao")
+        na_mao.get_by_role("button", name="Fechar").click()
+        expect(na_mao).to_have_count(0)
+    # com um diálogo aberto e o botão sem foco (o Safari), a cópia sai de dentro do diálogo; dois toques abrem uma janela só
+    pg.evaluate("""() => { window.deixa = true; window.copiado = null; window.area = undefined;
+        const d = document.createElement('dialog'); d.id = 'teste-dlg'; document.body.append(d); d.showModal();
+        const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Copiar mensagem');
+        d.append(b.cloneNode(true)); document.activeElement.blur(); b.click(); }""")
+    pg.wait_for_function("window.copiado !== null")
+    assert pg.evaluate("window.copiado") == mensagem
+    pg.evaluate("""() => { document.getElementById('teste-dlg').remove(); window.deixa = false;
+        const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Copiar mensagem'); b.click(); b.click(); }""")
+    expect(na_mao).to_have_count(1)
+    na_mao.get_by_role("button", name="Fechar").click()
+    pg.evaluate("document.execCommand = window.velho")
     expect(pg.locator(".entrar-aviso")).to_have_count(0)   # com padrinho informado, sem o aviso da indicacao
     expect(pg.locator(".entrar").get_by_role("link", name="💬 Entrar no grupo da Liga")).to_have_attribute("href", grupo)
     expect(entrar).to_have_text("Meu certificado ▶")
