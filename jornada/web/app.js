@@ -3912,7 +3912,7 @@
   const semCertificado = () => ['Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (', linkEntrar(), ').'];
   const comEntrar = (texto) => String(texto).split(SITE_JORNADA + '#/entrar').flatMap((p, i) => (i ? [linkEntrar(), p] : [p]));
   // como chega o código de abertura de Primeiros passos: a mesma frase onde se manda colar o certificado
-  const COMO_CHEGA = 'No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.';
+  const COMO_CHEGA = 'O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.';
 
   // A regra «um curso por vez»: o certificado de conclusão de um curso abre o seguinte. Os outros ainda não abrem.
   // É a mesma ordem de ORDEM_CURSOS, em trabalho.py (os testes conferem).
@@ -5018,7 +5018,7 @@
     const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Entre na Liga Sudoers'),
-      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.'));
+      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.'));
     const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(),
       h('p', { class: 'entrar-heroi-link' }, 'Já virou Herói da Liga? ', h('a', { href: '#/heroi' }, 'Pegue o seu Certificado de Herói')), criador());
     $('j-principal').replaceChildren(raiz);
@@ -5104,7 +5104,7 @@
         h('li', null, 'Copie a mensagem.'),
         h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
         h('li', null, 'Cole a mensagem no grupo (ou no privado do Oráculo).'),
-        h('li', null, 'No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.'),
+        h('li', null, 'O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.'),
         h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
       al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'),
       h('p', { class: 'entrar-mensagem' }, mensagem),

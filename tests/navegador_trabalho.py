@@ -984,7 +984,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     pg.on("pageerror", lambda e: erros.append(str(e)))
     passos = pg.locator(".apresentacao .lista-passos li")
     onde = "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar)."
-    chega = ("No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
+    chega = ("O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.")
     no_oraculo = "a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. "
     cole = "Cole " + no_oraculo + chega + " " + onde                    # com Primeiros passos aberto
     cole_inicio = "Em Primeiros passos, cole " + no_oraculo + chega + " " + onde   # sem curso aberto
@@ -1476,7 +1476,7 @@ def site_aluno(nav, foto, tmp):
     expect(pg).to_have_url(re.compile("#/entrar$"))
     expect(pg.locator(".entrar h1")).to_have_text("Entre na Liga Sudoers")
     expect(pg.locator(".entrar .abre")).to_have_text("Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. "
-                                                    "No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.")
+                                                    "O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.")
     expect(pg.locator(".entrar .campo-nota").first).to_have_text("Use o mesmo e-mail quando instalar a Jornada: o seu código de herói sai dele. "
                                                                  "O e-mail fica só neste navegador; nada é enviado.")
     # a faixa e obrigatoria, de 1 a 7: a 0 (nao informada) nao aparece
@@ -1516,7 +1516,7 @@ def site_aluno(nav, foto, tmp):
                                                   "nome_titulo": "Recruta", "faixa": 4, "dia": hoje.isoformat()}
     expect(pg.locator(".entrar-passos li")).to_have_text(["Copie a mensagem.", "Entre no grupo da Liga no WhatsApp.",
                                                           "Cole a mensagem no grupo (ou no privado do Oráculo).",
-                                                          "No grupo, o Cogno responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, o código de abertura (começa com OS-) chega no seu privado.",
+                                                          "O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.",
                                                           "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
     pg.get_by_role("button", name="Copiar mensagem").click()
     mensagem = ("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token

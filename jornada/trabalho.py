@@ -1247,9 +1247,9 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
     nv = {n["nivel"]: n for n in niveis}
     if nv["iniciante"]["estado"] == "sem_codigo":
         # em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
-        texto = ("Em %s, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. No grupo, o Cogno "
-                 "responde com um link: toque nele e envie a mensagem pronta. No privado, ele responde direto. Nos dois casos, "
-                 "o código de abertura (começa com OS-) chega no seu privado. Ainda não tem o certificado? Faça o cadastro em "
+        texto = ("Em %s, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. O código de abertura "
+                 "(começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta. "
+                 "Ainda não tem o certificado? Faça o cadastro em "
                  "Entrar na Liga (https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
                  else "Falta colar o código de abertura do Iniciante. Ele começa com OS- e chega no seu privado."
                  if any(n["estado"] != "sem_codigo" for n in niveis) else como_abre(d["id"]))
