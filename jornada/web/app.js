@@ -625,7 +625,7 @@
       // em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
       { t: 'Código do Cogno', s: comCodigo ? 'código colado' : alvo && alvo.id === PRIMEIROS_PASSOS ? 'envie a mensagem e cole' : alvo && !CURSO_ANTERIOR[alvo.id] ? 'ainda não abre nesta fase' : 'cole o certificado no grupo', ok: !!comCodigo,
         diz: alvo && alvo.id === PRIMEIROS_PASSOS
-          ? ['Cole a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. ', ...semCertificado()]
+          ? ['Cole a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + CONVITE_ENTRADA + ' Depois cole o código em Meu trabalho. Sem ele, as etapas ficam guardadas, mas ainda não valem tokens. ', ...semCertificado()]
           : [...comoAbre(alvo && alvo.id), ' Sem o código de abertura, as etapas ficam guardadas, mas ainda não valem tokens.'],
         // curso que ainda não abre: o caminho é começar por Primeiros passos, e não a tela que pede o código dele
         acao: () => alvo && (alvo.id === PRIMEIROS_PASSOS || CURSO_ANTERIOR[alvo.id] ? irPara('Abrir Meu trabalho ▶', rotaTrabalho(alvo.id))
@@ -2482,7 +2482,7 @@
         h('p', null, 'Cada nível começa com um código que o Cogno manda no seu privado. Ele libera o nível e traz o prazo.'),
         h('ol', { class: 'lista-passos' },
           dePrimeirosPassos()
-            ? h('li', null, lerRota().id ? 'Cole' : 'Em Primeiros passos, cole', ' a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + ' ', ...semCertificado())
+            ? h('li', null, lerRota().id ? 'Cole' : 'Em Primeiros passos, cole', ' a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + CONVITE_ENTRADA + ' ', ...semCertificado())
             : jaAbriu() ? h('li', null, 'O código do próximo nível chega no seu privado, depois que você entrega a chave.')
             : h('li', null, ...comoAbre(lerRota().id || (E.inicio.disciplinas.find((d) => d.instalada && CURSO_ANTERIOR[d.id]) || {}).id)),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
@@ -3914,6 +3914,9 @@
   // como chega o código de abertura de Primeiros passos: a mesma frase onde se manda colar o certificado
   const COMO_CHEGA = 'O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.';
 
+  // o convite do grupo vem só com o certificado de entrada: os de conclusão, que abrem os outros cursos, não trazem convite
+  const CONVITE_ENTRADA = ' Junto com o código vem o convite do seu grupo ou o aviso de que você entrou na lista de espera. O convite é só para você: não repasse.';
+
   // A regra «um curso por vez»: o certificado de conclusão de um curso abre o seguinte. Os outros ainda não abrem.
   // É a mesma ordem de ORDEM_CURSOS, em trabalho.py (os testes conferem).
   const CURSO_ANTERIOR = {
@@ -5018,7 +5021,7 @@
     const topo = h('div', { class: 'heroi liga-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('img', { class: 'liga-logo', src: 'logo.jpg', alt: 'Sudoers AI', width: '72', height: '72' }),
       h('h1', null, 'Entre na Liga Sudoers'),
-      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.'));
+      al ? null : h('p', { class: 'abre' }, 'Faça o seu cadastro e receba o seu certificado de aluno. Depois, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Cogno, o Oráculo da Liga. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.' + CONVITE_ENTRADA));
     const raiz = h('div', { class: 'trabalho entrar' }, topo, al ? certificadoAlunoSite(al) : formEntrar(),
       h('p', { class: 'entrar-heroi-link' }, 'Já virou Herói da Liga? ', h('a', { href: '#/heroi' }, 'Pegue o seu Certificado de Herói')), criador());
     $('j-principal').replaceChildren(raiz);
@@ -5104,7 +5107,7 @@
         h('li', null, 'Copie a mensagem.'),
         h('li', null, 'Entre no grupo da Liga no WhatsApp.'),
         h('li', null, 'Cole a mensagem no grupo (ou no privado do Oráculo).'),
-        h('li', null, 'O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.'),
+        h('li', null, COMO_CHEGA + CONVITE_ENTRADA),
         h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
       al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de herói dele.'),
       h('p', { class: 'entrar-mensagem' }, mensagem),

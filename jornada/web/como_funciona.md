@@ -141,7 +141,7 @@ O Júnior, o Pleno e o Sênior de cada curso são extras. Você não precisa del
 
 A chave de entrega pode ir no grupo da Liga (o de entrada ou a sua sala) ou no privado do Cogno. O trabalho vale o mesmo nos dois. Prefira o grupo: lá a pergunta do Cogno vale mais.
 
-Em Primeiros passos, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.
+Em Primeiros passos, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta. Junto com o código vem o convite do seu grupo ou o aviso de que você entrou na lista de espera. O convite é só para você: não repasse.
 
 Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).
 

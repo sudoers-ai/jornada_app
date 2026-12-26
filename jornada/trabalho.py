@@ -1249,6 +1249,7 @@ def _proximo(d: Dict[str, Any], niveis: List[Dict[str, Any]], etapas: List[Dict[
         # em Primeiros passos pedir por texto não gera o código: ele sai do certificado de aluno
         texto = ("Em %s, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do Oráculo. O código de abertura "
                  "(começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta. "
+                 "Junto com o código vem o convite do seu grupo ou o aviso de que você entrou na lista de espera. O convite é só para você: não repasse. "
                  "Ainda não tem o certificado? Faça o cadastro em "
                  "Entrar na Liga (https://sudoers-ai.github.io/#/entrar)." if d["id"] == "jornada_primeiros_passos"
                  else "Falta colar o código de abertura do Iniciante. Ele começa com OS- e chega no seu privado."
