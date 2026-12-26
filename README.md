@@ -176,7 +176,8 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * no [site da Jornada](https://sudoers-ai.github.io/), **Entrar na Liga** gera o **certificado de aluno** (`CERT-…`,
   título Recruta) sem instalar nada: o aluno cola a mensagem no grupo da Liga. O código de
   abertura de Primeiros passos (começa com `OS-`) chega no privado dele. Se o Cogno responder no grupo com um link,
-  o aluno toca nele e envia a mensagem pronta. O nome e o e-mail ficam só no navegador.
+  o aluno toca nele e envia a mensagem pronta. Junto com o código
+  vem o convite do grupo ou o aviso de que ele entrou na lista de espera. O nome e o e-mail ficam só no navegador.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se

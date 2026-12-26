@@ -63,7 +63,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
         self.assertEqual(trabalho.painel(pp, self.raiz, DIA)["proximo"]["texto"],
                          "Em Primeiros passos na Jornada, cole a mensagem do seu certificado, inteira, no grupo da Liga ou no privado do "
-                         "Oráculo. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta. "
+                         "Oráculo. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta. Junto com o código vem o convite do seu grupo ou o aviso de que você entrou na lista de espera. O convite é só para você: não repasse. "
                          "Ainda não tem o certificado? Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).")
         self.assertEqual(self.painel()["proximo"]["texto"], "Este curso ainda não abre nesta fase da Liga. Comece por Primeiros Passos, SQL do zero, Python do zero e Linux do zero, nesta ordem.")
 
@@ -267,7 +267,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         raiz = Path(__file__).resolve().parent.parent
         como = (caminhos.WEB / "como_funciona.md").read_text(encoding="utf-8")
         self.assertNotIn("](", como)   # a página #/como não interpreta link em Markdown
-        self.assertIn("no grupo da Liga ou no privado do Oráculo. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta.", como)
+        self.assertIn("no grupo da Liga ou no privado do Oráculo. O código de abertura (começa com OS-) chega no seu privado. Se o Cogno responder no grupo com um link, toque nele e envie a mensagem pronta. Junto com o código vem o convite do seu grupo ou o aviso de que você entrou na lista de espera. O convite é só para você: não repasse.", como)
         self.assertIn("Faça o cadastro em Entrar na Liga (https://sudoers-ai.github.io/#/entrar).", como)
         self.assertIn("os códigos de abertura chegam no seu privado", trabalho.MSG_CORTADO)
         self.assertIn("Os códigos de abertura chegam no seu privado",
