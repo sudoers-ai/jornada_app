@@ -179,6 +179,43 @@ class CodigoDePrimeirosPassos(Ambiente):
         with self.assertRaises(trabalho.Recusa):
             trabalho.cadastrar("Ana Souza", "bia@email.com")
 
+    def test_o_codigo_da_turma_nao_trava_o_email(self):
+        pp = disciplinas.buscar(self.cat, "jornada_primeiros_passos")
+        trabalho.cadastrar("Ana Souza", "ana.sousa@email.com")   # errou uma letra no app
+        trabalho.colar_codigo(pp, self.abrir("iniciante", email=None, disciplina=pp["id"]), self.cat, DIA)
+        # o código seguinte é do e-mail certo: a recusa diz como corrigir, e o app deixa
+        junior = self.abrir("junior", disciplina=pp["id"])
+        self.assertIn("«Como funciona»", self.recusa_de(pp, junior))
+        self.assertEqual(trabalho.cadastrar("Ana Souza", EMAIL)["email"], EMAIL)
+        self.assertEqual(trabalho.colar_codigo(pp, junior, self.cat, DIA)["nivel"], "junior")
+        # depois do primeiro código feito para ela, o e-mail não troca mais
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.cadastrar("Ana Souza", "bia@email.com")
+
+    def test_o_codigo_da_turma_depois_do_pessoal_nao_destrava(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
+        trabalho.colar_codigo(self.d, self.abrir("iniciante", email=None), self.cat, DIA)
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.cadastrar("Ana Souza", "bia@email.com")
+        m = self.recusa_de(self.d, self.abrir("junior", email="bia@email.com"))
+        self.assertNotIn("Como funciona", m)
+        self.assertIn("fale com a equipe no grupo da Liga", m)
+
+    def test_a_insignia_trava_o_email(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(self.d, self.abrir("iniciante", email=None), self.cat, DIA)
+        trabalho.colar_codigo(self.d, self.cogno.brasao(EMAIL, "regra", 7), self.cat, DIA)
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.cadastrar("Ana Souza", "bia@email.com")
+
+    def test_o_credito_trava_o_email(self):
+        trabalho.cadastrar("Ana Souza", EMAIL)
+        trabalho.colar_codigo(self.d, self.abrir("iniciante", email=None), self.cat, DIA)
+        trabalho.colar_codigo(self.d, self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "extra", 15), self.cat, DIA)
+        with self.assertRaises(trabalho.Recusa):
+            trabalho.cadastrar("Ana Souza", "bia@email.com")
+
     def test_certificado_junto_de_um_codigo(self):
         trabalho.cadastrar("Ana Souza", EMAIL)
         cert = trabalho.token_aluno(EMAIL, 0, 4, "2026-12-17")
