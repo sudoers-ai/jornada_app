@@ -59,7 +59,7 @@ class CurriculoTest(unittest.TestCase):
 
     def test_fork_de_heroi_nao_leva_curriculo(self):
         # a página de um fork (Herói) nunca publica o currículo do Mestre
-        heroi = {"nome": "Capitão Manza", "titulo": "Guardião Sênior", "frase": "oi",
+        heroi = {"nome": "Capitão Manza", "titulo": "Aspirante Sênior", "frase": "oi",
                  "brasao": {"emblema": 5, "cor": 1}, "codigo": "LIGA-BBD501", "selo": "ABCD1234"}
         mestre = dict(MESTRE, curriculo=CURRICULO)
         with tempfile.TemporaryDirectory(prefix="curriculo-fork-") as d:

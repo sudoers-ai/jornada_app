@@ -213,8 +213,7 @@ def _vitrine(r: Dict[str, Any], publico: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # Os títulos da Liga (não os nomes das disciplinas): a lista fechada que o heroi.json de um fork pode usar.
-TITULOS_LIGA = ("Recruta", "Guardião Iniciante", "Guardião Júnior", "Guardião Pleno",
-                "Guardião Sênior", "Mestre da jornada", "Mestre dos Dados")
+TITULOS_LIGA = tuple(trabalho.nome_do_titulo(t) for t in range(len(trabalho.TITULOS)))
 
 
 def carregar_heroi(caminho: Path, cat: Dict[str, Any]) -> Dict[str, Any]:
@@ -226,6 +225,8 @@ def carregar_heroi(caminho: Path, cat: Dict[str, Any]) -> Dict[str, Any]:
     if not 3 <= len(nome) <= 80:
         raise SystemExit("jornada.site: o heroi.json precisa de um nome de Herói (de 3 a 80 letras)")
     titulo = str(dados.get("titulo") or "").strip()
+    # o heroi.json de antes dizia «Guardião Júnior»: hoje esse titulo e «Aspirante Júnior»
+    titulo = re.sub(r"^Guardião (?=(Iniciante|Júnior|Pleno|Sênior)$)", "Aspirante ", titulo)
     if titulo not in TITULOS_LIGA:
         raise SystemExit("jornada.site: o título do Herói precisa ser um dos títulos da Liga: %s" % ", ".join(TITULOS_LIGA))
     frase = str(dados.get("frase") or "").strip()

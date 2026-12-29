@@ -1440,8 +1440,8 @@ def site_aluno(nav, foto, tmp):
     ctx = nav.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")  # um celular
     # o herois.json que o Cogno publica: aqui, um registro falso (dois Heróis, um com o padrinho do outro)
     registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
-        {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Guardião Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "status": "heroi", "desde": "2026-12-16"},
-        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Guardião Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"},
+        {"codigo": "LIGA-AAAAAA", "nome": "Aurora", "titulo": "Aspirante Sênior", "github": "aurora", "padrinho": None, "selo": "SELO0001", "status": "heroi", "desde": "2026-12-16"},
+        {"codigo": "LIGA-BBBBBB", "nome": "Breno", "titulo": "Aspirante Pleno", "github": "breno", "padrinho": "LIGA-AAAAAA", "selo": "SELO0002", "status": "heroi", "desde": "2026-12-17"},
         {"codigo": "LIGA-CCCCCC", "nome": "Caio", "status": "saiu", "estado": "aposentado"},
         {"codigo": "LIGA-DDDDDD", "nome": "Dara", "status": "saiu", "estado": "desaparecido"},
         {"codigo": "LIGA-EEEEEE", "nome": "Elis", "status": "saiu", "estado": "memoria"},
@@ -1820,7 +1820,7 @@ def site_heroi(nav, foto, tmp):
     sudoers = {"codigo": "LIGA-SUDOER", "nome": "Sudoers", "status": "heroi", "titulo": "Guardião Supremo", "github": "sudoers-ai", "padrinho": None, "selo": "SUDOERS1", "desde": "2026-12-16"}
     heroi_reg = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "heroi", "titulo": "Recruta", "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "selo": "ABCD1234", "desde": "2026-12-17"}
     # o aluno também traz github (o dono do fork); sem github que bata, a página é "não reconhecida"
-    aluno_reg = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "aluno", "titulo": "Guardião Júnior", "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "desde": "2026-12-17"}
+    aluno_reg = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "aluno", "titulo": "Aspirante Júnior", "github": "capitaomanza", "padrinho": "LIGA-SUDOER", "desde": "2026-12-17"}
     aluno_sem = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "aluno", "github": "capitaomanza", "padrinho": None, "desde": "2026-12-17"}
     aluno_sem_github = {"codigo": "LIGA-BBD501", "nome": "Capitão Manza", "status": "aluno", "padrinho": "LIGA-SUDOER", "desde": "2026-12-17"}
 
@@ -1868,7 +1868,7 @@ def site_heroi(nav, foto, tmp):
     expect(pg.locator(".fork-abre")).not_to_contain_text("Herói")
     expect(pg.locator(".fork-abre")).not_to_contain_text("nível máximo")
     expect(pg.locator(".carteira")).not_to_contain_text("Herói")
-    expect(pg.locator(".carteira-posto")).to_have_text("Guardião Júnior")   # título do registro na carteira
+    expect(pg.locator(".carteira-posto")).to_have_text("Aspirante Júnior")   # título do registro na carteira
     expect(pg.locator(".heroi-padrinho")).to_contain_text("Padrinho: Sudoers · Guardião Supremo")
     expect(pg.locator(".heroi-selo")).to_be_hidden()   # aluno não mostra a linha do selo
     foto(pg, "heroi-fork-aluno")
@@ -1937,7 +1937,7 @@ def site_heroi_cert(nav, foto, tmp):
     liga = trabalho.codigo_heroi(email)   # LIGA-… do mesmo e-mail
     registro = {"versao": 1, "atualizado_em": "2026-12-17", "herois": [
         {"codigo": "LIGA-SUDOER", "nome": "Sudoers", "status": "heroi", "github": "sudoers-ai", "padrinho": None, "selo": "SUDOERS1", "desde": "2026-12-16"},
-        {"codigo": liga, "nome": "Nova Heroína", "status": "heroi", "titulo": "Guardião Júnior", "github": "novaheroina",
+        {"codigo": liga, "nome": "Nova Heroína", "status": "heroi", "titulo": "Aspirante Júnior", "github": "novaheroina",
          "padrinho": "LIGA-SUDOER", "selo": "NOVA0001", "desde": "2026-12-17"}]}
     reg_url = "data:application/json," + quote(json.dumps(registro, ensure_ascii=False))
     erros = []
@@ -1960,7 +1960,7 @@ def site_heroi_cert(nav, foto, tmp):
     expect(pg.locator(".cert.heroi")).to_be_visible()
     expect(pg.locator(".cert.heroi .cert-titulo")).to_have_text("Nova Heroína")
     expect(pg.locator(".cert.heroi")).to_contain_text(liga)
-    expect(pg.locator(".cert.heroi")).to_contain_text("Guardião Júnior")
+    expect(pg.locator(".cert.heroi")).to_contain_text("Aspirante Júnior")
     expect(pg.locator(".cert.heroi")).to_contain_text("Apadrinhado por Sudoers")
     foto(pg, "heroi-cert-validado")
     ctx.close()

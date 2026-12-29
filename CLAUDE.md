@@ -48,6 +48,13 @@ tudo explicado e desenhado, nada que exija instalar coisa além de `git`, `pytho
   fica fora da nota, das moedas, da trilha completa e do certificado, e o placar a mostra como «extra,
   opcional». O Cogno também precisa **pular as etapas `extra`** ao refazer as moedas do Iniciante.
 
+### O título do aluno no `BRASAO-`
+
+Um `BRASAO-` do tipo decisão com valor de 16377 a 16382 (`trabalho.VALOR_TITULO` + n) é o título n de `TITULOS` (1 a 6); de 1 a 4
+o aluno lê «Aspirante …». Não é insígnia de professor. O nível ao lado do posto (`resumo.nivel_titulo`) é o maior entre a borda do
+brasão e o título; a borda não muda. O 16382 (Mestre dos Dados) é guardado, mas o posto e o certificado de Mestre continuam só da
+insígnia 25.
+
 ### O `CERT-` versão 2: o certificado de aluno e os títulos
 
 O texto é igual ao da versão 1, `CERT-XXXXXX-XXXX-XXXX-XXX`: n tem 67 bits, herói(30) | versão(3) | campo(20) | dia(14),
@@ -244,7 +251,7 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   «diz a árvore que...» (lenda) ou «documentado» (historia), e «continua na Jornada ▼» liga a Era 5 (a última) à Cronologia.
 - **Numeração:** o Mapa mostra os capítulos de 1 a 5, com os mesmos títulos da Cronologia (1 «O mundo comum», 2 «O chamado», 3 «As provações», 4 «O caminho de volta», 5 «O retorno com o elixir»); o secreto é o 6. Só a **exibição** ganhou +1 (`numeroCap`, no `app.js`): o índice interno (`t.cap`, o id `cap0` da aba guardada no navegador) e o campo `modulo` do `catalogo.json` / `mapa_em_breve.json` (dado que o Cogno usa) continuam de 0 a 4 e não mudam. O nome do interruptor (`CAPITULO5_ABERTO`) também ficou.
 - O aluno é **Aspirante** (carteira, certificado de curso, cartão para baixar; o certificado e o cartão de curso dizem «<posto> da Liga Sudoers», pela mesma `postoDe`); «Guardião» é conquista rara. O rótulo antes do nível («<posto> · Júnior») é o título mais alto que a pessoa tem,
-  numa função só (`trabalho.posto`, vem em `resumo.posto`; no app, `postoDe`): «Guardião da Linhagem», depois «Mestre dos Dados» (insígnia 25), senão «Aspirante»; a vitrine do site mostra «Mestre dos Dados». Ficam: «Procuram-se novos Guardiões», a central, os mandamentos do Guardião e os títulos do contrato.
+  numa função só (`trabalho.posto`, vem em `resumo.posto`; no app, `postoDe`): «Guardião da Linhagem», depois «Mestre dos Dados» (insígnia 25), depois «Mestre da jornada» (título 5 do Cogno), senão «Aspirante»; a vitrine do site mostra «Mestre dos Dados». Ficam: «Procuram-se novos Guardiões», a central, os mandamentos do Guardião e os títulos do contrato.
 
 ## O Mapa da Jornada e "Como a Jornada funciona"
 
