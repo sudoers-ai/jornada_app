@@ -1594,6 +1594,20 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".site-faixa a.whatsapp")).to_be_hidden()   # nem o link do grupo na faixa do topo
     foto(pg, "site-certificado-ate-12")
     mesma_tela(inicio, tela_do_mestre())
+    # as missoes no site: o codigo de heroi e o do cadastro deste navegador; sem cadastro, nenhum (nunca o do Mestre)
+    pg.evaluate("location.hash = '#/liga/missoes'")
+    expect(pg.locator(".codigo-heroi code")).to_have_text(trabalho.codigo_heroi("bruno.lima@email.com"))
+    guardado = pg.evaluate("localStorage.getItem('jornada.aluno_site')")
+    pg.evaluate("localStorage.removeItem('jornada.aluno_site')")
+    pg.reload()
+    expect(pg.locator(".missoes-caixa .noar-nota").first).to_contain_text("para ter o seu código de herói")
+    expect(pg.locator(".codigo-heroi")).to_have_count(0)
+    assert not re.search(r"LIGA-[0-9A-Z]{6}", pg.locator(".missoes-caixa").inner_text()), "o site mostra um código que não é do visitante"
+    pg.evaluate("(v) => localStorage.setItem('jornada.aluno_site', v)", guardado)
+    pg.reload()
+    expect(pg.locator(".codigo-heroi code")).to_have_text(trabalho.codigo_heroi("bruno.lima@email.com"))
+    pg.evaluate("location.hash = '#/liga/certificados'")   # o texto tambem nao da o codigo do Mestre como "seu"
+    expect(pg.locator(".certificados > p").first).to_contain_text("com o seu código de Aspirante e um token único")
     # na Liga do site: o Pergaminho com os dados do Mestre (nada forcado aceso) e o Oraculo leva ao cadastro
     pg.evaluate("location.hash = '#/liga/lenda'")
     expect(pg.locator(".pergaminho-mural .fragmento")).to_have_count(4)
