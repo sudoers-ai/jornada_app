@@ -492,7 +492,7 @@ def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indica
         dados = _ler()
         antigo = dados.get("aluno") or {}
         if antigo.get("email") and antigo["email"] != email and _ja_colou(dados):
-            raise Recusa("Os códigos que você já colou são do e-mail %s. Para trocar o e-mail, fale com o professor: "
+            raise Recusa("Os códigos que você já colou são do e-mail %s. Para trocar o e-mail, fale com a equipe no grupo da Liga: "
                          "os códigos novos precisam ser feitos para o e-mail novo." % antigo["email"], campo="email")
         dados["aluno"] = {"nome": nome, "email": email, "desde": antigo.get("desde") or _iso(agora or _agora())}
         if antigo.get("indicado") or indicado:
@@ -878,15 +878,13 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
         # o codigo de abertura pode ser da turma inteira (e-mail 0); o credito e sempre de um aluno
         turma = info["tipo"] == "abertura" and info["email"] == 0
         if not turma and info["email"] != codigo_email(al["email"]):
-            if certificado and _ja_colou(dados):   # o app não troca mais o e-mail: o conserto é no site
+            if certificado and _ja_colou(dados):   # o app não troca mais o e-mail: só a equipe resolve
                 raise Recusa("Este código foi feito para outro e-mail. O e-mail do cadastro aqui no app é %s, e não dá mais para "
-                             "trocar, porque você já colou um código com ele. Refaça o cadastro em Entrar na Liga com esse e-mail "
-                             "e cole a mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
+                             "trocar aqui, porque você já colou um código com ele. Fale com a equipe no grupo da Liga." % al["email"])
             if certificado:   # colar o mesmo certificado daria o mesmo e-mail: o conserto é no app ou no site
-                raise Recusa("Este código foi feito para outro e-mail. Compare o e-mail do cadastro aqui no app (%s) com o que "
-                             "você usou em Entrar na Liga. Se errou no app, corrija o e-mail no botão «Como funciona», no fim do "
-                             "Meu trabalho. Se errou no site, refaça o cadastro em Entrar na Liga com o e-mail certo e cole a "
-                             "mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
+                raise Recusa("Este código foi feito para outro e-mail. O Cogno guarda o primeiro certificado que você colou. "
+                             "Deixe o e-mail daqui (%s) igual ao que você usou em Entrar na Liga: é no botão «Como funciona», "
+                             "no fim do Meu trabalho." % al["email"])
             raise _outro_email(al, **pedir)
         # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
         if info["disciplina"] == LIGA_ID:

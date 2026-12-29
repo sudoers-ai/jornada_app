@@ -142,9 +142,9 @@ class CodigoDePrimeirosPassos(Ambiente):
         cole = "cole de novo a mensagem do seu certificado, inteira, no privado do Oráculo"
         # outro e-mail: colar o mesmo certificado não resolve; é conferir o e-mail no app e no site
         m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
-        for trecho in (EMAIL, "Entrar na Liga", "Se errou no app, corrija o e-mail", "«Como funciona»",
-                       "Se errou no site, refaça o cadastro", "cole a mensagem do certificado novo, inteira,"):
+        for trecho in (EMAIL, "O Cogno guarda o primeiro certificado", "Entrar na Liga", "«Como funciona»"):
             self.assertIn(trecho, m)
+        self.assertNotIn("refaça o cadastro", m)
         self.assertNotIn(cole, m)
         self.assertIn("peça o código de novo no chat", self.recusa_de(self.d, self.abrir("iniciante", email="bia@email.com")))
         for d, esperado, outro in ((pp, cole, "peça"), (self.d, "peça", cole)):
@@ -172,7 +172,7 @@ class CodigoDePrimeirosPassos(Ambiente):
         trabalho.cadastrar("Ana Souza", EMAIL)
         trabalho.colar_codigo(self.d, self.abrir("iniciante"), self.cat, DIA)
         m = self.recusa_de(pp, self.abrir("iniciante", email="bia@email.com", disciplina=pp["id"]))
-        for trecho in (EMAIL, "não dá mais para trocar", "Refaça o cadastro em Entrar na Liga com esse e-mail", "cole a mensagem do certificado novo, inteira,"):
+        for trecho in (EMAIL, "não dá mais para trocar", "Fale com a equipe no grupo da Liga."):
             self.assertIn(trecho, m)
         for trecho in ("Como funciona", "Se errou no app"):   # o app recusaria a troca
             self.assertNotIn(trecho, m)

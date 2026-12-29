@@ -44,7 +44,7 @@ def main(fotos=None):
     tmp = Path(tempfile.mkdtemp(prefix="jornada-trabalho-"))
     os.environ["JORNADA_HOME"] = str(tmp / "casa")
     os.environ["JORNADA_CONFIG"] = str(tmp / "cfg")
-    from jornada import caminhos, servidor
+    from jornada import caminhos, servidor, trabalho
     os.environ["JORNADA_CATALOGO"] = str(disciplina_teste.catalogo(caminhos.CATALOGO, tmp / "catalogo.json"))
     raiz = disciplina_teste.criar(tmp / "casa")
     # os videos do roteiro e a dica de apoio: um videos.json inventado (os titulos fingem vir do catalogo do canal)
@@ -135,7 +135,7 @@ def main(fotos=None):
         # o Cogno so confere e confirma moedas: a nota nao e dele
         expect(pg.locator(".apresentacao .lista-passos")).to_contain_text(
             "Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo "
-            "vale o dobro. Depois confere e responde com o crédito dos seus tokens. O código do próximo nível chega no seu privado.")
+            "vale o dobro. Depois confere e responde com o crédito dos seus tokens. Com o nível completo, o código do próximo chega no seu privado.")
         pg.get_by_role("button", name="Começar ▶").click()
         # Ajude-nos a evoluir: o convite no fim da tela inicial e o link no rodape levam aos jeitos de ajudar e ao padrao
         expect(pg.locator(".ev-chamada")).to_contain_text("Ajude-nos a evoluir")
@@ -185,7 +185,17 @@ def main(fotos=None):
 
         # o resumo chega com o cursor dentro da caixa: a caixa nao pode ser trocada por outra, senao o que o aluno cola
         # se perde e o clique em Colar nao manda nada (no CI, o saldo ficava em 0)
-        credito = cogno.credito(EMAIL, None, "iniciante", "extra", 15)
+        # sem crédito da Liga, a sala Missões não tem a seção: o primeiro se cola no campo de qualquer curso
+        pg.goto(url.split("?")[0] + "#/liga/missoes")
+        pg.locator(".missoes-caixa").wait_for()
+        expect(pg.locator(".creditos-liga")).to_have_count(0)
+        trabalho.colar_codigo(None, cogno.credito(EMAIL, None, "iniciante", "extra", 5))
+        # a tela ainda tem o resumo sem o crédito: a seção entra quando o resumo novo chega
+        abrir_segurando("missoes")
+        expect(pg.locator(".creditos-liga")).to_have_count(0)
+        entregar()
+        expect(pg.locator(".creditos-liga")).to_contain_text("Já somados: 🪙 5 em 1 crédito.")
+        credito = cogno.credito(EMAIL, None, "iniciante", "extra", 10)
         for sala, secao, campo, texto in (("missoes", ".creditos-liga", "#j-codigo", credito),
                                           ("identidade", ".secao-brasao", ".campo-brasao", "BRASAO-colado")):
             abrir_segurando(sala)
@@ -202,7 +212,7 @@ def main(fotos=None):
         pg.locator(".creditos-liga #j-codigo").fill(credito)
         pg.locator(".creditos-liga").get_by_role("button", name="Colar", exact=True).click()
         expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
-        assert presas[0][1].json()["total"] == 0, "o resumo segurado tinha de ser o de antes do credito"
+        assert presas[0][1].json()["total"] == 5, "o resumo segurado tinha de ser o de antes do credito"
         entregar()
         pg.wait_for_timeout(1000)   # tempo para a tela tratar a resposta atrasada
         expect(pg.locator("#j-moedas")).to_have_text("🪙 15")
@@ -647,7 +657,7 @@ def main(fotos=None):
         # o mural do Pergaminho: 4 fragmentos, o 1 com nome, nenhum revelado ainda
         mural = pg.locator(".pergaminho-mural")
         expect(mural.locator("h2")).to_have_text("O Pergaminho Sagrado")
-        expect(mural).to_contain_text("As missões do Pergaminho começam em janeiro.")
+        expect(mural).to_contain_text("Quatro fragmentos, ainda selados. Quando a Liga revela um, o Cogno manda o código.")
         expect(mural.locator(".fragmento")).to_have_count(4)
         expect(mural.locator(".fragmento.selado .fragmento-estado")).to_have_text(["Selado"] * 4)
         expect(mural.locator(".fragmento").first).to_contain_text("Os Sete Selos")
@@ -658,7 +668,7 @@ def main(fotos=None):
         expect(pg.locator(".oraculo")).to_contain_text("inteligência artificial")
         expect(pg.locator(".oraculo-mente > li")).to_have_count(5)
         expect(pg.locator(".oraculo-faz")).to_contain_text("Ele confere tudo e confirma os tokens do trabalho.")
-        expect(pg.locator(".oraculo-nao")).to_contain_text("Não guarda as suas entregas: tudo vai na chave que você cola.")
+        expect(pg.locator(".oraculo-nao")).to_contain_text("Não recebe os seus arquivos: só a chave que você cola.")
         expect(pg.locator(".oraculo")).not_to_contain_text("dá a nota")
         expect(pg.locator(".oraculo-corpo a.externo").first).to_have_attribute("href", "https://github.com/sudoers-ai/cogno-anima")
         expect(pg.locator(".oraculo-fale a.whatsapp")).to_have_attribute("href", re.compile("^https://chat.whatsapp.com/"))
@@ -691,7 +701,7 @@ def main(fotos=None):
         caixa.get_by_role("button", name="Colar", exact=True).click()
         expect(pg.locator(".recado", has_text="Crédito da Liga de 🪙 10 tokens de conhecimento somado.")).to_be_visible()
         expect(pg.locator("#j-moedas")).to_have_text("🪙 141")
-        expect(caixa).to_contain_text("Já somados: 🪙 25 em 2 créditos.")
+        expect(caixa).to_contain_text("Já somados: 🪙 25 em 3 créditos.")
         caixa.locator("#j-codigo").fill(liga)
         caixa.get_by_role("button", name="Colar", exact=True).click()
         expect(caixa.locator(".codigo-erro")).to_have_text("Este código já foi usado.")
@@ -1078,7 +1088,7 @@ def codigo_primeiros_passos(nav, foto, tmp):
     d = disciplinas.buscar(disciplinas.carregar_catalogo(), disciplina_teste.ID)
     trabalho.colar_codigo(d, cogno_teste.Cogno().abertura(EMAIL, disciplina_teste.ID, "iniciante",
                                                           dt.date.today() + dt.timedelta(days=30)))
-    neutro = "O código do próximo nível chega no seu privado, depois que você entrega a chave."
+    neutro = "O código do próximo nível chega no seu privado, depois que você entrega a chave com o nível completo."
     na_tela_inicial()
     expect(pg.locator(".caminho-caixa li", has_text="Código do Cogno").locator("small")).to_have_text("código colado")
     pg.evaluate("location.hash = '#/t/%s'" % disciplina_teste.ID)
@@ -1495,12 +1505,15 @@ def site_aluno(nav, foto, tmp):
     gerar.click()
     expect(pg.locator(".campo-erro:visible")).to_have_text("Escolha a sua faixa de idade.")
     pg.get_by_label("Sua faixa de idade").select_option(label="25 a 34 anos")
-    # os dois campos opcionais do site: o padrinho (AFIL- do Cogno, ou o LIGA- antigo) e o usuário do GitHub
+    # os dois campos opcionais do site: o padrinho (só o AFIL- do Cogno) e o usuário do GitHub
     pg.fill("#j-site-padrinho", "nao-e-um-codigo")
     pg.fill("#j-site-github", "@anasouza")
     gerar.click()
     expect(pg.locator(".campo-erro:visible")).to_contain_text("formato: AFIL-7K2M-9QXA")
-    pg.fill("#j-site-padrinho", "liga-aaaaaa")
+    pg.fill("#j-site-padrinho", "liga-aaaaaa")   # o código de herói: o Cogno não o lê
+    gerar.click()
+    expect(pg.locator(".campo-erro:visible")).to_contain_text("começa com AFIL-")
+    pg.fill("#j-site-padrinho", "afil 7k2m 9qxa")
     foto(pg, "site-entrar")
     gerar.click()
     # o navegador chega ao mesmo CERT- que o Python, no dia de hoje
@@ -1521,7 +1534,7 @@ def site_aluno(nav, foto, tmp):
                                                           "Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura."])
     pg.get_by_role("button", name="Copiar mensagem").click()
     mensagem = ("Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: " + token
-                + "\nPadrinho: LIGA-AAAAAA\nGitHub: anasouza")
+                + "\nPadrinho: AFIL-7K2M-9QXA\nGitHub: anasouza")
     assert pg.evaluate("window.copiado") == mensagem, pg.evaluate("window.copiado")
     expect(pg.locator("#j-recados .recado").last).to_have_text("Mensagem copiada.")
     # navegador dentro de outro aplicativo (o do WhatsApp): sem clipboard, negado ou mudo, o jeito antigo copia
