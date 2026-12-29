@@ -221,7 +221,7 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `localStorage` (`jornada.aluno_site`), longe do que é do Mestre. A tela mostra o cartão, a mensagem para colar no grupo
   da Liga (o Cogno responde com o código de abertura de Primeiros passos), o link do grupo e "Refazer o cadastro";
   até 12 anos, sem o grupo (nem na faixa do topo). O formulário tem ainda dois campos opcionais: o código do
-  padrinho (`AFIL-XXXX-XXXX`, de uso único, gerado no Cogno; o `LIGA-XXXXXX` antigo também passa) e o usuário do GitHub. A mensagem que o aluno cola para o Cogno
+  padrinho (`AFIL-XXXX-XXXX`, de uso único, gerado no Cogno; o `LIGA-XXXXXX` antigo é recusado) e o usuário do GitHub. A mensagem que o aluno cola para o Cogno
   termina sempre com `Padrinho: AFIL-XXXX-XXXX` (ou `Padrinho: nenhum`) e, só quando informado, `GitHub: usuario`; sem
   padrinho, a tela avisa que os grupos de curso são só por indicação. Todo "Entrar na Liga" do site leva a `#/entrar`, e a
   faixa do topo ganha "Entrar na Liga ▶", que vira "Meu certificado ▶". O resto do site continua a Jornada do Mestre, só de

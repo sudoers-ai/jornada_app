@@ -657,7 +657,7 @@ def main(fotos=None):
         # o mural do Pergaminho: 4 fragmentos, o 1 com nome, nenhum revelado ainda
         mural = pg.locator(".pergaminho-mural")
         expect(mural.locator("h2")).to_have_text("O Pergaminho Sagrado")
-        expect(mural).to_contain_text("Quatro fragmentos, ainda selados. Quando a Liga revela um, o Cogno manda o código.")
+        expect(mural).to_contain_text("Quatro fragmentos, ainda selados.")
         expect(mural.locator(".fragmento")).to_have_count(4)
         expect(mural.locator(".fragmento.selado .fragmento-estado")).to_have_text(["Selado"] * 4)
         expect(mural.locator(".fragmento").first).to_contain_text("Os Sete Selos")

@@ -144,8 +144,8 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma os tokens de conhecimento do nível;
   perguntas certas no chat rendem créditos extras, que somam;
 * o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da
-  Liga, fora das disciplinas: cola-se no campo Código do Cogno de qualquer disciplina ou na sala
-  Missões da página da Liga, e soma no saldo total sem entrar em nenhuma disciplina;
+  Liga, fora das disciplinas: cola-se no campo Código do Cogno de qualquer disciplina (depois do
+  primeiro, também na sala Missões da página da Liga), e soma no saldo total sem entrar em nenhuma disciplina;
 * o **brasão** (emblema e cor, escolhidos no cadastro) e as **insígnias** ficam no
   topo da página da Liga, com o cartão para baixar. O escudo no topo da tela e a
   linha "Seu brasão e suas insígnias", na tela inicial, levam até lá. Clicar numa
