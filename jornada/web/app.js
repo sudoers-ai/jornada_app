@@ -2483,7 +2483,7 @@
         h('ol', { class: 'lista-passos' },
           dePrimeirosPassos()
             ? h('li', null, lerRota().id ? 'Cole' : 'Em Primeiros passos, cole', ' a mensagem do seu certificado, inteira, no ', grupoLiga(), ' ou no privado do Oráculo. ' + COMO_CHEGA + CONVITE_ENTRADA + ' ', ...semCertificado())
-            : jaAbriu() ? h('li', null, 'O código do próximo nível chega no seu privado, depois que você entrega a chave.')
+            : jaAbriu() ? h('li', null, 'O código do próximo nível chega no seu privado, depois que você entrega a chave com o nível completo.')
             : h('li', null, ...comoAbre(lerRota().id || (E.inicio.disciplinas.find((d) => d.instalada && CURSO_ANTERIOR[d.id]) || {}).id)),
           h('li', null, 'Copie o código. Ele começa assim: ', h('span', { class: 'exemplo-codigo' }, 'OS-3T8H…')),
           h('li', null, 'No app, abra ', h('b', null, 'Meu trabalho'), ' na disciplina e cole no campo ', h('b', null, 'Código do Cogno'), '.')),
@@ -2492,7 +2492,7 @@
         h('ol', { class: 'lista-passos' },
           h('li', null, 'Em cada etapa, clique em ', h('b', null, 'Conferir'), '. Só conta o que passa pelo app.'),
           h('li', null, 'Terminou um nível? Clique em ', h('b', null, 'Entregar'), ' e copie a chave.'),
-          h('li', null, 'Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo vale o dobro. Depois confere e responde com o crédito dos seus tokens. O código do próximo nível chega no seu privado.')),
+          h('li', null, 'Cole a chave no grupo da Liga ou, se preferir, no privado do Cogno. Ele pode fazer uma pergunta sobre o que você fez, que no grupo vale o dobro. Depois confere e responde com o crédito dos seus tokens. Com o nível completo, o código do próximo chega no seu privado.')),
         h('p', null, 'Errar não custa nada. Nos chamados, as dicas ajudam quando você travar: a 1ª é sempre grátis.'),
         botoes(voltar(), seguir('Começar ▶', () => { fechouCerto = true; dlg.close(); }))],
     ];
@@ -3842,7 +3842,7 @@
       h('h3', { class: 'brasao-h3' }, 'Insígnias'),
       h('p', null, 'As insígnias mostram a sua resiliência: errar, voltar e não largar o problema. ', h('b', null, 'Clique numa insígnia'), ' para ver a tarefa que a conquista. As apagadas, com cadeado, ainda faltam; as que você ganha aparecem no seu cartão.'),
       gruposInsignias(r),
-      h('div', { class: 'colar-brasao' }, h('b', null, 'Recebeu um código BRASAO- do Cogno?'), h('small', null, ' Insígnia, pontos de resiliência ou borda: copie a resposta inteira e cole aqui.'), caixaBrasao()),
+      h('div', { class: 'colar-brasao' }, h('b', null, 'Recebeu um código BRASAO- do Cogno?'), h('small', null, ' Copie a resposta inteira e cole aqui.'), caixaBrasao()),
       h('h3', { class: 'brasao-h3' }, 'Como o brasão cresce'),
       h('p', null, 'O emblema e a cor você escolhe e troca quando quiser. A borda é conquistada: muda quando você fecha um nível e cola o crédito do Cogno, em qualquer disciplina. Resolveu os 3 chamados do Júnior e colou o crédito? A borda dupla aparece.'),
       h('ol', { class: 'brasao-niveis' }, BRASAO.niveis.map((nome, i) => h('li', { class: i === r.nivel_brasao ? 'atual' : i > r.nivel_brasao ? 'falta' : 'feito' },
@@ -4110,21 +4110,21 @@
     return h('div', { class: 'missoes-caixa' },
       cod ? h('div', { class: 'codigo-heroi' }, h('span', null, 'Seu código de herói'), h('code', null, cod),
         h('button', { class: 'botao-2', type: 'button', onclick: () => copiarParaColar(cod, 'Código copiado.') }, 'Copiar'),
-        h('small', null, 'É com ele que o Cogno reconhece o seu comentário e as suas indicações.'))
-        : h('p', { class: 'noar-nota' }, semCodigo + ' É com ele que o Cogno confere o comentário e as indicações.'),
+        h('small', null, 'É ele que vai no seu comentário, e é ele que o colega que você indicar digita no cadastro.'))
+        : h('p', { class: 'noar-nota' }, semCodigo + ' É ele que vai no comentário e no cadastro de quem você indicar.'),
       h('ul', { class: 'missoes' },
         SAGA.guerra.concat([SAGA.bit]).map(([m, t, id]) => linha(m, 'Assista: ' + (m === 'bit1' ? 'O Despertar do Bit, ' : '') + t,
           'Conta sozinho quando você dá o play.',
           h('button', { class: 'botao-2', type: 'button', onclick: () => { tocar({ id, titulo: t }); cumprir(m); } }, '▶ Assistir'))),
-        SAGA.capitulos.map(([m, t, u]) => linha(m, 'Leia: ' + t, 'No chat, o Cogno faz uma pergunta sobre o capítulo.', comLink(m, u, 'Abrir no Medium', '✓ Li'))),
-        linha('inscrever', 'Inscreva-se no canal da Liga no YouTube', comChat('Mande no chat do Cogno o print do canal com o botão "Inscrito".'),
+        SAGA.capitulos.map(([m, t, u]) => linha(m, 'Leia: ' + t, 'Abra no Medium e marque quando terminar.', comLink(m, u, 'Abrir no Medium', '✓ Li'))),
+        linha('inscrever', 'Inscreva-se no canal da Liga no YouTube', 'Inscreva-se no Talk Sudoers e marque aqui. Se você já se inscreveu no canal anterior, vale: é só marcar.',
           comLink('inscrever', SAGA.canal + '?sub_confirmation=1', 'Abrir o canal', '✓ Inscrito')),
-        linha('curtir', 'Curta o Episódio 00', comChat('Mande no chat do Cogno o print do vídeo com a curtida.'),
+        linha('curtir', 'Curta o Episódio 00', 'Curta o vídeo e marque aqui.',
           comLink('curtir', veja(SAGA.guerra[0][2]), 'Abrir o vídeo', '✓ Curti')),
         linha('comentar', 'Comente no Episódio 01: a que nível você quer chegar?',
-          cod ? ['Escreva ', chip, ' no comentário. O Cogno acha o seu comentário pelo código.'] : semCodigo,
+          cod ? ['Escreva ', chip, ' no comentário e marque aqui.'] : semCodigo,
           comLink('comentar', veja(SAGA.guerra[1][2]), 'Abrir o vídeo', '✓ Comentei')),
-        linha('compartilhar', 'Indique um colega', 'Ele digita o seu código no cadastro. Conta quando ele entregar o primeiro trabalho.',
+        linha('compartilhar', 'Indique um colega', 'No app, ele digita o seu código no cadastro. A missão conta quando você copia o convite.',
           h('button', { class: 'botao-2', type: 'button', onclick: async () => { if (await copiarParaColar(convite, 'Convite copiado. Cole para um colega.')) cumprir('compartilhar'); } }, 'Copiar convite'))),
       h('details', { class: 'missoes-grupo' },
         h('summary', null, h('b', null, 'A História do Bit'), h('small', { class: 'grupo-progresso' })),
@@ -4277,7 +4277,7 @@
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Seus certificados'),
         h('span', { class: 'cert-conta' }, emitidos.length === 1 ? '1 certificado' : emitidos.length + ' certificados')),
       h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante', SITE ? null : [' (', h('code', null, codigoDoAluno()), ')'],
-        ' e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
+        ' e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no privado do Cogno.'),
       h('p', null, 'O certificado de um curso abre o próximo, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero. ', SITE
         ? 'Aqui você só olha: o token que abre o próximo curso é o do seu certificado, na Jornada instalada na sua máquina.'
         : ['Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida. O código do próximo curso chega no seu privado.']),
@@ -4422,7 +4422,7 @@
     const lista = (W.resumo && W.resumo.pergaminho) || PERGAMINHO.map((nome, i) => ({ fragmento: i + 1, nome, revelado: false }));
     return h('section', { class: 'pergaminho-mural' },
       h('h2', { class: 'liga-h2' }, 'O Pergaminho Sagrado'),
-      h('p', null, 'Quatro fragmentos. Cada um se revela numa missão da Liga, e quem confirma é o Cogno. As missões do Pergaminho começam em janeiro.'),
+      h('p', null, 'Quatro fragmentos, ainda selados.'),
       h('ol', { class: 'fragmentos' }, lista.map((f) => h('li', { class: 'fragmento ' + (f.revelado ? 'revelado' : 'selado') },
         h('span', { class: 'fragmento-selo', 'aria-hidden': 'true' }, f.revelado ? '📜' : '🔒'),
         h('small', null, 'Fragmento ' + f.fragmento),
@@ -4489,15 +4489,14 @@
       ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma os tokens do trabalho.'],
       ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
       ['🪙', 'Entrega tokens de conhecimento, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
-      ['📜', 'Confere certificados e missões', 'Os certificados pelo código único de cada um, e as missões das redes pelo seu # de herói.'],
+      ['📜', 'Confere certificados', 'Cole o token do certificado de conclusão (CERT-) no privado do Cogno, e ele diz se é verdadeiro.'],
     ];
     const exemplos = [
       ['Entrar na Liga', 'Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: CERT-…'],
       ['Abrir o próximo curso', 'Cole o token do certificado do curso que você concluiu: CERT-…'],
-      ['Receber de novo o código de um nível já liberado', 'Quero o código do Júnior de Primeiros Passos'],
+      ['Receber de novo, no privado do Cogno, o código de um nível já liberado', 'Quero o código do Júnior de Primeiros Passos'],
       ['Entregar o trabalho', 'Cole a chave que a Jornada copiou em Meu trabalho.'],
-      ['Conferir um certificado', 'Este certificado é válido? CERT-…'],
-      ['Cumprir uma missão das redes', 'Comentei no episódio 00 com o meu #. O link é…'],
+      ['Conferir, no privado do Cogno, um certificado de conclusão', 'Este certificado é válido? CERT-…'],
     ];
     return h('div', { class: 'oraculo' },
       h('blockquote', { class: 'lenda-pergaminho' }, h('small', null, 'Transmissão do Oráculo'),
@@ -4531,7 +4530,7 @@
       h('ul', { class: 'oraculo-nao' },
         h('li', null, 'Não dá tokens a quem pede: o Oráculo entrega, ninguém pede.'),
         h('li', null, 'Não tira nota por dica: dica tira tokens, não nota.'),
-        h('li', null, 'Não guarda as suas entregas: tudo vai na chave que você cola.'),
+        h('li', null, 'Não recebe os seus arquivos: só a chave que você cola. Ele guarda a conversa, a chave e os tokens que confirmou.'),
         h('li', null, 'Não vê a sua máquina: quem confere os passos é a Jornada, com o ', h('code', null, 'make conferir'), '.')));
   }
 
@@ -4563,7 +4562,7 @@
       h('ol', { class: 'liga-niveis' }, niveis.map(([n, papel, texto]) => h('li', null,
         h('span', { class: 'liga-nivel' }, n), h('b', null, papel), h('p', null, texto)))),
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Missões da Liga'), h('span', { class: 'pontos-total' })),
-      h('p', null, 'Desafios fora das disciplinas. Os ', h('b', null, 'pontos de herói'), ' mostram o quanto você vive a Liga: não são tokens e não mudam a sua nota. Cada missão diz como é conferida.'),
+      h('p', null, 'Desafios fora das disciplinas. Os ', h('b', null, 'pontos de herói'), ' mostram o quanto você vive a Liga: não são tokens e não mudam a sua nota. ' + (SITE ? 'Aqui você só vê; as missões se marcam na Jornada instalada.' : 'Assistir conta sozinho; nas outras, quem marca é você.')),
       missoesDaLiga(),
       ehAluno() ? creditosDaLiga() : null,
       h('div', { class: 'proximo' },
@@ -4577,11 +4576,12 @@
   function creditosDaLiga() {
     const liga = W.resumo && W.resumo.liga;
     const n = liga ? liga.creditos.length : 0;
+    if (!n) return null;   // o primeiro credito da Liga se cola no campo de qualquer curso
     return h('section', { class: 'creditos-liga' },
       h('h2', { class: 'liga-h2' }, 'Créditos da Liga'),
       h('p', null, 'Algumas tarefas da Liga, fora das disciplinas, valem ', h('span', { class: 'm' }, TOKEN_ICONE + ' tokens de conhecimento'),
         '. Quando o Cogno confirma, ele manda um crédito (CREDITO-): cole aqui. Os tokens entram no seu saldo, sem entrar em nenhuma disciplina.'),
-      n ? h('p', { class: 'noar-nota' }, 'Já somados: ', moeda(liga.saldo), ' em ' + n + (n === 1 ? ' crédito.' : ' créditos.')) : null,
+      h('p', { class: 'noar-nota' }, 'Já somados: ', moeda(liga.saldo), ' em ' + n + (n === 1 ? ' crédito.' : ' créditos.')),
       caixaCodigo(null));
   }
 
@@ -4630,7 +4630,9 @@
       const cert = raiz.querySelector('#sala-certificados');
       if (cert) cert.replaceChildren(salaCertificados());
       const creditos = raiz.querySelector('.creditos-liga');
-      if (creditos) redesenharEmVolta(creditos, creditosDaLiga(), '.codigo-caixa');
+      const somados = ehAluno() ? creditosDaLiga() : null;
+      if (creditos && somados) redesenharEmVolta(creditos, somados, '.codigo-caixa');
+      else if (somados) raiz.querySelector('#sala-missoes .missoes-caixa').after(somados);
       pintarPontos();
     });
   }
@@ -4646,11 +4648,10 @@
   // de uso unico. O site so confere a forma; quem confere o uso unico e a quem pertence e o Cogno. Sem digito de conferencia.
   const AFIL_RE = /^AFIL-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
   /** O codigo do padrinho como o Cogno quer: sem espacos, em maiusculas, I e L viram 1, O vira 0, regravado AFIL-XXXX-XXXX.
-   *  Um codigo de heroi (LIGA-, o jeito antigo) passa como esta. Devolve '' para vazio e null para o que nao tem a forma. */
+   *  Devolve '' para vazio e null para o que nao tem a forma, inclusive o codigo de heroi (LIGA-): o Cogno nao o le. */
   function normalizarPadrinho(texto) {
     const t = String(texto || '').replace(/\s+/g, '').toUpperCase();
     if (!t) return '';
-    if (PADRINHO_RE.test(t)) return t;
     if (!t.startsWith('AFIL')) return null;
     const corpo = t.replace(/^AFIL/, '').replace(/-/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
     const afil = corpo.length === 8 ? 'AFIL-' + corpo.slice(0, 4) + '-' + corpo.slice(4) : '';
@@ -4889,7 +4890,7 @@
       padrinhoEl,
       selo || '');
     // O selo só existe no Herói: a linha aparece apenas quando a Liga valida; nos estados de aluno e na página não reconhecida, não.
-    const seloEl = (validar && d.selo) ? h('p', { class: 'heroi-selo', hidden: true }, ['Selo ', h('code', null, d.selo), ': confira com o Cogno.']) : null;
+    const seloEl = (validar && d.selo) ? h('p', { class: 'heroi-selo', hidden: true }, ['Selo ', h('code', null, d.selo)]) : null;
     if (seloEl) faixa.append(seloEl);
     if (validar && !d.codigo && selo) { selo.textContent = 'Página não reconhecida pela Liga'; selo.className = 'heroi-estado nao-reconhecida'; }
     if (validar && d.codigo) {
@@ -5057,7 +5058,7 @@
     const faixa = campo('Sua faixa de idade', h('select', { id: 'j-site-faixa', name: 'faixa' },
       h('option', { value: '' }, 'Escolha'), FAIXAS_IDADE.map((f, i) => (i ? h('option', { value: String(i) }, f) : null))));
     const padrinho = campo('Código do seu padrinho (opcional)', h('input', { id: 'j-site-padrinho', name: 'padrinho', autocomplete: 'off', maxlength: '20', placeholder: 'AFIL-XXXX-XXXX' }),
-      h('small', { class: 'campo-nota' }, 'Os grupos de curso são só por indicação. O seu padrinho gera no Cogno um código só para você, que vale uma vez.'));
+      h('small', { class: 'campo-nota' }, 'Os grupos de curso são só por indicação. O seu padrinho escreve «código de padrinho» no privado do Cogno e recebe um código só para você. Vale uma vez.'));
     const github = campo('Seu usuário do GitHub (opcional)', h('input', { id: 'j-site-github', name: 'github', autocomplete: 'off', maxlength: '39', placeholder: 'fulano' }),
       h('small', { class: 'campo-nota' }, 'Quando você tiver a sua página de Herói (um fork), ela fica em usuario.github.io.'));
     const campos = { nome, email, faixa, padrinho, github };
@@ -5068,7 +5069,9 @@
       let v = validarAlunoSite(nome.entrada.value, email.entrada.value, Number(faixa.entrada.value));
       const pad = normalizarPadrinho(padrinho.entrada.value);
       const gh = github.entrada.value.trim().replace(/^@+/, '');
-      if (!v.erro && pad === null) v = { campo: 'padrinho', erro: 'O código do padrinho tem este formato: AFIL-7K2M-9QXA. Confira com o seu padrinho.' };
+      if (!v.erro && pad === null) v = { campo: 'padrinho', erro: /^\s*LIGA/i.test(padrinho.entrada.value)
+        ? 'O código do padrinho começa com AFIL-. Peça ao seu padrinho: ele escreve «código de padrinho» no privado do Cogno.'
+        : 'O código do padrinho tem este formato: AFIL-7K2M-9QXA. Confira com o seu padrinho.' };
       if (!v.erro && gh && !GITHUB_RE.test(gh)) v = { campo: 'github', erro: 'Escreva só o seu usuário do GitHub, sem @ nem endereço. Exemplo: fulano.' };
       if (v.erro) {
         const c = campos[v.campo];
@@ -5124,7 +5127,7 @@
         h('li', null, 'Cole a mensagem no grupo (ou no privado do Oráculo).'),
         h('li', null, COMO_CHEGA + CONVITE_ENTRADA),
         h('li', null, 'Instale a Jornada e faça o cadastro com o mesmo e-mail: é lá que você cola o código de abertura.')),
-      al.padrinho ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. Peça a um membro da Liga o código de padrinho, que ele gera no Cogno só para você.'),
+      AFIL_RE.test(al.padrinho || '') ? null : h('p', { class: 'entrar-aviso' }, 'Os grupos de curso são só por indicação. O seu padrinho escreve «código de padrinho» no privado do Cogno e recebe um código só para você. Vale uma vez.'),
       h('p', { class: 'entrar-mensagem' }, mensagem),
       h('div', { class: 'acoes' },
         h('button', { class: 'botao', type: 'button', onclick: () => copiarParaColar(mensagem, 'Mensagem copiada.') }, 'Copiar mensagem'),
@@ -5161,7 +5164,7 @@
       for (const c of Object.values(campos)) { c.el.classList.remove('ruim'); c.erro.hidden = true; }
       const info = lerBrasao(codigo.entrada.value);
       if (info.erro) return falhar(codigo, info.erro);
-      if (!ehCodigoHeroi(info)) return falhar(codigo, 'Este código não é um código de Herói. Peça ao Cogno o seu código de Herói (ele começa com BRASAO-).');
+      if (!ehCodigoHeroi(info)) return falhar(codigo, 'Este código não é um código de Herói. O código de Herói é o que o Cogno mandou no seu privado quando você virou Herói (começa com BRASAO-).');
       let esperado;
       if (al) { esperado = al.heroi; } else {
         const e = normalizarEmail(email.entrada.value);
@@ -5169,7 +5172,7 @@
         try { esperado = 'LIGA-' + base32(await codigoEmail(e), 30); } catch { return falhar(codigo, 'Este navegador não conseguiu conferir o código.'); }
       }
       const heroi = 'LIGA-' + base32(info.email, 30);
-      if (heroi !== esperado) return falhar(codigo, 'Este código de Herói é de outro código de herói, não o do seu cadastro. Confira o e-mail do cadastro e peça o código de novo ao Cogno.');
+      if (heroi !== esperado) return falhar(codigo, 'Este código de Herói é de outro código de herói, não o do seu cadastro. Confira o e-mail do cadastro e use o código que o Cogno mandou no seu privado.');
       botao.disabled = true;
       const lista = await lerHerois();
       const reg = Array.isArray(lista) ? lista.find((x) => x.codigo === heroi) : null;
@@ -5229,7 +5232,7 @@
     g.fillRect(410, 786, 580, 112); g.strokeRect(410, 786, 580, 112);
     g.fillStyle = '#78AA8C'; g.font = '18px ' + mono; g.fillText('CÓDIGO DE HERÓI (BRASAO-)', W_ / 2, 818);
     g.fillStyle = '#E8FFF0'; g.font = 'bold 23px ' + mono; g.fillText(hc.codigo, W_ / 2, 862);
-    g.fillStyle = '#78AA8C'; g.font = '17px ' + sans; g.fillText('Para conferir, cole o código no chat do Cogno.', W_ / 2, 888);
+    g.fillStyle = '#78AA8C'; g.font = '17px ' + sans; g.fillText('Código de Herói emitido pelo Cogno, o Oráculo da Liga.', W_ / 2, 888);
     return cv;
   }
 

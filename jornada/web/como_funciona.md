@@ -93,7 +93,7 @@ Aqui está como os seus tokens de conhecimento são contados, em frases simples,
 
 Os tokens só nascem de trabalho conferido pelo Cogno. Cada etapa do passo a passo vale 20. Cada chamado vale 40 no Júnior, 140 no Pleno e 360 no Sênior. Depois do prazo, cada um vale menos: 75% até 7 dias e 50% depois disso.
 
-Cada pergunta do Cogno que você acerta vale, no grupo da Liga, 10, 20, 35 ou 60 (Iniciante, Júnior, Pleno e Sênior); no privado do Cogno, 5, 10, 18 ou 30. Na segunda tentativa, metade. É uma pergunta por nível, só para os 10 primeiros de cada liberação e dentro do prazo.
+Cada pergunta do Cogno que você acerta vale, no grupo da Liga, 10, 20, 35 ou 60 (Iniciante, Júnior, Pleno e Sênior); no privado do Cogno, 5, 10, 18 ou 30. Na segunda tentativa, metade. É uma pergunta por nível.
 
 Um curso completo rende de 1.720 a 1.860 tokens de trabalho, e até 125 de perguntas.
 

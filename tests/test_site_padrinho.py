@@ -28,8 +28,8 @@ class CodigoDoPadrinho(unittest.TestCase):
     def test_troca_as_letras_ambiguas(self):
         self.assertEqual(self.normalizar("afil-7k2m-9qlo", "AFIL-I0O1-2345"), ["AFIL-7K2M-9Q10", "AFIL-1001-2345"])
 
-    def test_vazio_segue_e_codigo_de_heroi_antigo_passa(self):
-        self.assertEqual(self.normalizar("", "   ", "LIGA-K7Q2M9"), ["", "", "LIGA-K7Q2M9"])
+    def test_vazio_segue_e_codigo_de_heroi_e_recusado(self):
+        self.assertEqual(self.normalizar("", "   ", "LIGA-K7Q2M9"), ["", "", None])
 
     def test_recusa_o_que_nao_tem_a_forma(self):
         self.assertEqual(self.normalizar("AFIL-123", "AFIL-7K2M-9QXU", "PADRINHO", "AFIL-7K2M-9QXA-1"), [None] * 4)
