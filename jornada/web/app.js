@@ -4092,7 +4092,8 @@
 
   /** As missoes da Liga. Assistir o app ve; o resto o Cogno confere no chat, cada uma do seu jeito. */
   function missoesDaLiga() {
-    const cod = W.missoes && W.missoes.codigo;
+    // no site, W.missoes e a vitrine do Mestre: o codigo dele nunca aparece como "seu". Vale o do cadastro feito neste navegador
+    const cod = SITE ? (alunoSite() || {}).heroi : W.missoes && W.missoes.codigo;
     const pts = { ler1: 20, ler2: 20, ler3: 20, ler4: 20, inscrever: 30, comentar: 30, compartilhar: 30 };
     const linha = (m, texto, como, acao) => h('li', { 'data-missao': m }, h('span', { class: 'missao-check', 'aria-hidden': 'true' }),
       h('span', { class: 'cresce' }, h('span', { class: 'missao-titulo' }, texto), h('small', { class: 'missao-como' }, ...[].concat(como))),
@@ -4275,8 +4276,8 @@
     return h('div', { class: 'certificados' },
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Seus certificados'),
         h('span', { class: 'cert-conta' }, emitidos.length === 1 ? '1 certificado' : emitidos.length + ' certificados')),
-      h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante (', h('code', null, codigoDoAluno()),
-        ') e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
+      h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante', SITE ? null : [' (', h('code', null, codigoDoAluno()), ')'],
+        ' e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
       h('p', null, 'O certificado de um curso abre o próximo, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero. ', SITE
         ? 'Aqui você só olha: o token que abre o próximo curso é o do seu certificado, na Jornada instalada na sua máquina.'
         : ['Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida. O código do próximo curso chega no seu privado.']),
