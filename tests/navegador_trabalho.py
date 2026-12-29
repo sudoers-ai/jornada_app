@@ -591,6 +591,7 @@ def main(fotos=None):
         tag = pg.locator(".dialogo-insignia .chip-heroi").inner_text()
         assert tag.startswith("#LIGA") and "-" not in tag, tag
         foto(pg, "insignia-tarefa")
+        expect(pg.locator(".dialogo-insignia a.externo")).to_have_attribute("href", "https://www.youtube.com/@TalkSudoers")
         pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".insignia-botao", has_text="TikTok").click()  # cada rede leva ao endereco da Liga nela
         expect(pg.locator(".dialogo-insignia a.externo")).to_have_attribute("href", "https://www.tiktok.com/@sudoers_ai")

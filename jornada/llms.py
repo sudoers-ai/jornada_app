@@ -12,7 +12,7 @@ SITE = "https://sudoers-ai.github.io/"
 APP = "https://github.com/sudoers-ai/jornada_app"
 PORTAO = "https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf"
 LIGA = "https://a-liga-sudoers-herois-do-6y167n9.gamma.site/"
-CANAL = "https://www.youtube.com/@aquinovale"
+CANAL = "https://www.youtube.com/@TalkSudoers"
 
 # as historias do autor, fora do GitHub: as mesmas do SAGA do app.js
 SAGA = """## A saga, fora do GitHub
