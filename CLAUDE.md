@@ -220,9 +220,9 @@ python3 -m http.server -d /tmp/site 8800     # para olhar antes de publicar
   `crypto.subtle`, o CRC-32 do zlib e a base 32): nenhuma requisição leva o nome ou o e-mail. O e-mail não é guardado; o nome e o certificado ficam só no
   `localStorage` (`jornada.aluno_site`), longe do que é do Mestre. A tela mostra o cartão, a mensagem para colar no grupo
   da Liga (o Cogno responde com o código de abertura de Primeiros passos), o link do grupo e "Refazer o cadastro";
-  até 12 anos, sem o grupo (nem na faixa do topo). O formulário tem ainda dois campos opcionais: o código de herói do
-  padrinho (conferido no formato `LIGA-XXXXXX`) e o usuário do GitHub. A mensagem que o aluno cola para o Cogno
-  termina sempre com `Padrinho: LIGA-XXXXXX` (ou `Padrinho: nenhum`) e, só quando informado, `GitHub: usuario`; sem
+  até 12 anos, sem o grupo (nem na faixa do topo). O formulário tem ainda dois campos opcionais: o código do
+  padrinho (`AFIL-XXXX-XXXX`, de uso único, gerado no Cogno; o `LIGA-XXXXXX` antigo também passa) e o usuário do GitHub. A mensagem que o aluno cola para o Cogno
+  termina sempre com `Padrinho: AFIL-XXXX-XXXX` (ou `Padrinho: nenhum`) e, só quando informado, `GitHub: usuario`; sem
   padrinho, a tela avisa que os grupos de curso são só por indicação. Todo "Entrar na Liga" do site leva a `#/entrar`, e a
   faixa do topo ganha "Entrar na Liga ▶", que vira "Meu certificado ▶". O resto do site continua a Jornada do Mestre, só de
   olhar. O teste de navegador é o `site_aluno`, no fim de `tests/navegador_trabalho.py`.
