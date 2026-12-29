@@ -11,9 +11,9 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
-from . import caminhos, noar, trabalho
+from . import atualizacao, caminhos, noar, trabalho
 
 ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 TAMANHO_MAX_TEXTO = 3 * 1024 * 1024
@@ -198,10 +198,26 @@ def _secoes(md: str) -> Dict[str, str]:
     return saida
 
 
+def _para_a_tela(nomes: Set[str]) -> List[str]:
+    return sorted(os.fsencode(n).decode("utf-8", "replace") for n in nomes)
+
+
+def _nomes(raiz: Path, comando: str, *args: str) -> Set[str]:
+    """Os arquivos que um comando do git lista, com espaco e acento como sao."""
+    try:
+        r = subprocess.run(["git", "-C", str(raiz), comando, "-z"] + list(args), capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {os.fsdecode(n) for n in r.stdout.split(b"\0") if n} if r.returncode == 0 else set()
+
+
 def novidades(id_: str) -> Dict[str, Any]:
-    """O que o git pull vai trazer, sem aplicar nada (so `git fetch`)."""
+    """O que o git pull vai trazer, sem aplicar nada (so `git fetch`). Se a atualizacao anterior morreu no meio, desfaz e avisa."""
     raiz = pasta_da(id_)
-    vazio: Dict[str, Any] = {"commits": [], "leia": [], "conflito": [], "erro": None}
+    vazio: Dict[str, Any] = {"commits": [], "leia": [], "conflito": [], "voltam": [], "erro": None}
+    volta = atualizacao.recuperar(raiz)
+    if volta:
+        return dict(vazio, erro=volta[1])
     try:
         r = subprocess.run(["git", "-C", str(raiz), "fetch", "-q"], capture_output=True, text=True, timeout=60,
                            env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
@@ -209,15 +225,19 @@ def novidades(id_: str) -> Dict[str, Any]:
         return dict(vazio, erro="Não consegui consultar o GitHub.")
     if r.returncode != 0:
         return dict(vazio, erro="Não consegui consultar o GitHub: " + (r.stderr.strip().splitlines() or ["sem detalhe"])[-1])
-    if not _git(raiz, "rev-parse", "--verify", "-q", "@{u}"):
-        return dict(vazio, erro="Esta pasta está num branch que não existe no GitHub.")
+    if not _git(raiz, "rev-parse", "--verify", "-q", "@{u}") or atualizacao.ramo_sumiu(raiz):
+        return dict(vazio, erro="Esta pasta está numa versão que não existe no GitHub.")
     commits = [c for c in _git(raiz, "log", "--format=%s", "--no-merges", "HEAD..@{u}").splitlines() if c]
-    novos = set(_git(raiz, "diff", "--name-only", "HEAD...@{u}").splitlines())
-    meus = set(_git(raiz, "diff", "--name-only", "HEAD").splitlines())
+    novos = _nomes(raiz, "diff", "--name-only", "--no-renames", "HEAD...@{u}")
+    meus = _nomes(raiz, "diff", "--name-only", "--no-renames", "HEAD") & novos
+    # o que a pessoa so apagou nao fica como esta: volta, se o curso novo ainda o tem e ela nao usou git rm
+    apagados = {p for p in meus if not os.path.lexists(str(raiz / p))}
+    voltam = (apagados - _nomes(raiz, "diff", "--cached", "--name-only", "--no-renames", "HEAD")) & \
+        _nomes(raiz, "ls-tree", "-r", "--name-only", "@{u}") if apagados else set()
     antes = _secoes(_git(raiz, "show", "HEAD:README.md"))
     depois = _secoes(_git(raiz, "show", "@{u}:README.md"))
     leia = [{"titulo": t, "texto": x} for t, x in depois.items() if novos and antes.get(t) != x]
-    return {"commits": commits, "leia": leia, "conflito": sorted(novos & meus), "erro": None}
+    return {"commits": commits, "leia": leia, "conflito": _para_a_tela(meus - apagados), "voltam": _para_a_tela(voltam), "erro": None}
 
 
 # ------------------------------------------------------------------ conteudo

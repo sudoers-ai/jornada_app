@@ -1,0 +1,55 @@
+# Prova cada curso do catalogo.json como o aluno o recebe (tests/curso_aluno.py):
+# clona, instala pelo README, confere que sobe, que reprova sem trabalho e que os
+# links abrem. So a pedido: baixa muitas imagens. Nenhuma solucao entra aqui.
+name: cursos como aluno
+
+on:
+  workflow_dispatch:
+    inputs:
+      cursos:
+        description: "Ids do catalogo.json, separados por virgula. Vazio = todos."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cursos-${{ github.ref }}
+
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs:
+      cursos: ${{ steps.lista.outputs.cursos }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: lista
+        env:
+          CURSOS: ${{ inputs.cursos }}
+        run: |
+          cursos=$(python3 tests/curso_aluno.py lista "$CURSOS")
+          echo "cursos=$cursos" >> "$GITHUB_OUTPUT"
+
+  curso:
+    needs: lista
+    name: ${{ matrix.curso }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        curso: ${{ fromJSON(needs.lista.outputs.cursos) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Abre espaco para as imagens
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Prova o curso como aluno
+        env:
+          CURSO: ${{ matrix.curso }}
+        run: python3 tests/curso_aluno.py provar "$CURSO"

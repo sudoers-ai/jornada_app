@@ -70,6 +70,10 @@ estão prontos. Se o script avisar «Falta o Docker no Ubuntu», a Jornada foi i
 mesmo. Para os laboratórios, instale o **Docker Desktop** e ligue
 *Settings → Resources → WSL integration*.
 
+**Deu «Too Many Requests»?** Siga o [guia do aluno](./docs/laboratorio/GUIA_ALUNO.md).
+
+**Vai dar aula em laboratório?** Veja o [guia do professor](./docs/laboratorio/GUIA_PROFESSOR.md).
+
 ## Usar
 
 ```bash
@@ -88,8 +92,9 @@ a Jornada e os terminais dela (os containers continuam no ar, e ela avisa quais)
 | **no terminal / no psql** | cola o bloco de código; você confere e aperta Enter |
 | **Marcar como concluída** | guarda o seu progresso em `~/.jornada` |
 
-Na tela inicial, as disciplinas estão em **jornadas**: comece pelos Fundamentos e escolha a sua
-(Data Engineer, Analytics Engineer, Data Analyst, Data Scientist, Machine Learning ou DBRE). Quem é da Liga
+Na tela inicial, as disciplinas estão em **jornadas**: comece pelos Fundamentos e depois escolha a sua
+(Data Engineer, Analytics Engineer, Data Analyst, Data Scientist, Machine Learning ou DBRE). Na Liga, por enquanto,
+só os quatro cursos de Fundamentos abrem, um por vez. Quem é da Liga
 ganha o **badge da jornada** quando conclui o passo a passo de todas as disciplinas dela, confirmado pelo
 Cogno. As disciplinas que ainda estão sendo construídas aparecem com 🔒 em breve.
 
@@ -123,15 +128,19 @@ jornada doutor
 Os escolhidos da Liga Sudoers (alunos e mentorandos) clicam em **Entrar na Liga (Os escolhidos)**, na tela inicial, e cadastra o nome
 e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabalho**:
 
-* o **código de abertura** (`OS-…`), que o Cogno manda no chat, libera um nível
+* o **código de abertura** (`OS-…`), que o Cogno manda no privado do aluno, libera um nível
   (Iniciante, Júnior, Pleno, Sênior) e traz o prazo;
 * **Conferir** roda `make conferir e=N` e registra a etapa certa, com a data;
 * os **chamados** (`c=j1` a `c=s3`) têm relógio, 3 dicas (a 1ª grátis) e valem
   🪙 tokens de conhecimento da Liga, que não são dinheiro e não mudam a nota;
 * o que o aluno resolve aparece como **a confirmar**;
 * **Entregar** gera a **chave de entrega** (`LIGA2-…`, curta, sem nome nem e-mail),
-  que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp,
-  onde ele também pega os códigos de abertura. O Cogno confere a chave;
+  que o aluno cola no [chat do Cogno](https://chat.whatsapp.com/H4YLXAEe17L5ZasNJ1jmXf), o grupo da Liga no WhatsApp (lá a
+  pergunta do Cogno vale o dobro), ou, se preferir, no privado do Cogno: o trabalho vale o mesmo nos dois. Os códigos de
+  abertura chegam sempre no privado do aluno. O Cogno confere a chave;
+* os cursos abrem **um por vez**, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero.
+  O certificado de conclusão de um abre o próximo (Certificados → **Copiar token** → colar no grupo da Liga ou no privado do Cogno). Júnior, Pleno e Sênior
+  são extras. Os outros cursos ainda não abrem nesta fase da Liga;
 * o **crédito** (`CREDITO-…`) que o Cogno devolve confirma os tokens de conhecimento do nível;
   perguntas certas no chat rendem créditos extras, que somam;
 * o **crédito da Liga** (`CREDITO-…` com a disciplina 0, só da classe extra) vem de uma tarefa da
@@ -165,8 +174,10 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
 * o título de **Mestre dos Dados**, que só o Cogno entrega (quando o coordenador confirma as insígnias dos
   8 mandamentos), também vira certificado, com o mesmo token `CERT-…`.
 * no [site da Jornada](https://sudoers-ai.github.io/), **Entrar na Liga** gera o **certificado de aluno** (`CERT-…`,
-  título Recruta) sem instalar nada: o aluno cola a mensagem no grupo da Liga, e o Cogno responde com o código de
-  abertura de Primeiros passos. O nome e o e-mail ficam só no navegador.
+  título Recruta) sem instalar nada: o aluno cola a mensagem no grupo da Liga. O código de
+  abertura de Primeiros passos (começa com `OS-`) chega no privado dele. Se o Cogno responder no grupo com um link,
+  o aluno toca nele e envia a mensagem pronta. Junto com o código
+  vem o convite do grupo ou o aviso de que ele entrou na lista de espera. O nome e o e-mail ficam só no navegador.
 
 Tudo fica em `~/.jornada/trabalho.json`. Só conta o que passa pela tela: um
 `make conferir` digitado num terminal comum não é registrado. Quem não se
@@ -249,7 +260,8 @@ python3 -m unittest discover -s tests
 O GitHub Actions roda os testes em Linux, Mac e Windows (WSL), e também
 `tests/navegador.py`, que faz o caminho do aluno num Chrome. Quando o
 `catalogo.json` muda, ele também confere, no Windows e sem Docker, um curso de
-cada família (veja o [CLAUDE.md](./CLAUDE.md)).
+cada família (veja o [CLAUDE.md](./CLAUDE.md)). A pedido, o `cursos.yml` prova cada curso do catálogo
+como o aluno o recebe: clone, instalação pelo README, reprovação sem trabalho e links.
 
 Bibliotecas incluídas em `jornada/web/vendor`, com as suas licenças: marked,
 DOMPurify e xterm.js. O servidor usa só a biblioteca padrão do Python.

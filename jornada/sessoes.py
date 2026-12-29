@@ -74,6 +74,9 @@ class Central:
             id_ = "s%d" % self._seq
         ambiente = dict(os.environ)
         ambiente.update({"TERM": "xterm-256color", "COLORTERM": "truecolor", "JORNADA": "1"})
+        for nome in ("JORNADA_HOME", "JORNADA_CONFIG"):  # o filho roda noutra pasta: um caminho relativo mudaria de lugar
+            if ambiente.get(nome):
+                ambiente[nome] = os.path.abspath(os.path.expanduser(ambiente[nome]))
         # tudo que o filho usa e preparado antes do fork: entre o fork e o exec
         # ele so troca de pasta e chama exec
         pid, fd = pty.fork()

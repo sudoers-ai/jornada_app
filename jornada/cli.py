@@ -19,7 +19,7 @@ import sys
 import webbrowser
 from typing import List, Optional
 
-from . import __version__, ambiente, caminhos, disciplinas, noar
+from . import __version__, ambiente, atualizacao, caminhos, disciplinas, noar
 
 PORTA_PADRAO = 4747
 
@@ -50,6 +50,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     inst.add_argument("ids", nargs="+", metavar="ID")
     atu = sub.add_parser("atualizar", help="atualiza as disciplinas instaladas")
     atu.add_argument("ids", nargs="*", metavar="ID")
+    atu.add_argument("--pelo-botao", action="store_true", help=argparse.SUPPRESS)  # a pagina ja mostrou o que ler antes
     sub.add_parser("agora", help="mostra o que está no ar")
     par = sub.add_parser("parar", help="para os containers das disciplinas (mantém os dados)")
     par.add_argument("ids", nargs="*", metavar="ID")
@@ -62,6 +63,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.comando == "instalar":
             return _instalar(args.ids)
         if args.comando == "atualizar":
+            if args.pelo_botao:
+                return max([atualizacao.atualizar(disciplinas.pasta_da(i)) for i in args.ids] or [0])
             return _atualizar(args.ids)
         if args.comando == "agora":
             return _agora()
@@ -202,8 +205,10 @@ def _atualizar(ids: List[str]) -> int:
     falhas = 0
     if not ids and (caminhos.RAIZ_APP / ".git").is_dir():
         print("\n  jornada (o aplicativo e o catálogo)")
-        if subprocess.call(["git", "-C", str(caminhos.RAIZ_APP), "pull", "--ff-only"]) != 0:
-            falhas += 1
+        codigo = atualizacao.atualizar(caminhos.RAIZ_APP, "jornada_app")
+        if codigo == atualizacao.INTERROMPIDA:
+            return codigo
+        falhas += codigo != 0
     for id_ in alvos:
         try:
             pasta = disciplinas.pasta_da(disciplinas.buscar(cat, id_)["id"])
@@ -216,11 +221,19 @@ def _atualizar(ids: List[str]) -> int:
             falhas += 1
             continue
         print("\n  %s" % id_)
+        volta = atualizacao.recuperar(pasta)
+        if volta:
+            print("\n  " + volta[1])
+            if not volta[0]:
+                falhas += 1
+                continue
         if not _confirmar_leitura(id_):
             falhas += 1
             continue
-        if subprocess.call(["git", "-C", str(pasta), "pull", "--ff-only"]) != 0:
-            falhas += 1
+        codigo = atualizacao.atualizar(pasta)
+        if codigo == atualizacao.INTERROMPIDA:
+            return codigo  # Ctrl+C vale para todas, nao so para esta
+        falhas += codigo != 0
     return 1 if falhas else 0
 
 

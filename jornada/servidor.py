@@ -21,6 +21,7 @@ import queue
 import re
 import secrets
 import socket
+import sys
 import threading
 import time
 from http import cookies
@@ -34,6 +35,8 @@ from .sessoes import Central, Recusa
 
 COOKIE = "jornada_t"
 CORPO_MAX = 1024 * 1024
+CODIGO_MAX = 4000   # o campo de código recebe a mensagem inteira do Cogno, copiada do WhatsApp
+CODIGO_GRANDE = "A mensagem é grande demais. Copie só a mensagem do Cogno com os códigos."
 _NOME_PARAM = re.compile(r"^[a-z][a-z0-9_]*$")
 
 CSP_PAGINA = (
@@ -385,14 +388,15 @@ class Tratador(BaseHTTPRequestHandler):
             return
         if p == ["cadastro"] and metodo == "POST":
             c = self._corpo_json()
-            self._json({"aluno": trabalho.aluno_publico(trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"),
+            self._json({"tem_codigo": trabalho.tem_codigo(),
+                        "aluno": trabalho.aluno_publico(trabalho.cadastrar(c.get("nome"), c.get("email"), indicado=c.get("indicado"),
                                                                            brasao=c.get("brasao")))})
             return
         if p == ["brasao"] and metodo == "POST":
             self._json({"aluno": trabalho.aluno_publico(trabalho.escolher_brasao(self._corpo_json().get("brasao")))})
             return
         if p == ["insignia"] and metodo == "POST":
-            r = trabalho.colar_brasao(str(self._corpo_json().get("codigo", ""))[:600])
+            r = trabalho.colar_brasao(self._codigo_colado())
             self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
             return
         if p == ["missao"] and metodo == "POST":
@@ -400,7 +404,7 @@ class Tratador(BaseHTTPRequestHandler):
             return
         if p == ["liga", "codigo"] and metodo == "POST":
             # o campo Código do Cogno da pagina da Liga: o credito das tarefas da Liga, fora das disciplinas
-            r = trabalho.colar_codigo(None, str(self._corpo_json().get("codigo", ""))[:600], cat)
+            r = trabalho.colar_codigo(None, self._codigo_colado(), cat)
             self._json(dict(r, resumo=trabalho.resumo(cat, disciplinas.pasta_da)))
             return
         if not p:
@@ -413,7 +417,7 @@ class Tratador(BaseHTTPRequestHandler):
         if resto == [] and metodo == "GET":
             self._json(trabalho.painel(d, raiz))
         elif resto == ["codigo"] and metodo == "POST":
-            r = trabalho.colar_codigo(d, str(self._corpo_json().get("codigo", ""))[:400], cat)
+            r = trabalho.colar_codigo(d, self._codigo_colado(), cat)
             self._json(dict(r, painel=trabalho.painel(d, raiz)))
         elif resto == ["chamado"] and metodo == "POST":
             c = self._corpo_json()
@@ -494,7 +498,8 @@ class Tratador(BaseHTTPRequestHandler):
         if tipo == "shell":
             return central.abrir([_shell()], pasta, "terminal", "shell", d["id"], cols, linhas)
         if tipo == "atualizar":
-            return central.abrir(["git", "pull", "--ff-only"], pasta, "atualizar", "atualizar", d["id"], cols, linhas)
+            return central.abrir([sys.executable, str(caminhos.RAIZ_APP / "abrir.py"), "atualizar", "--pelo-botao", d["id"]],
+                                 pasta, "atualizar", "atualizar", d["id"], cols, linhas)
         if tipo == "comando":
             alvos = {a["nome"]: a for a in disciplinas.comandos(d)["alvos"]}
             alvo = alvos.get(str(c.get("alvo")))
@@ -582,6 +587,13 @@ class Tratador(BaseHTTPRequestHandler):
             self.close_connection = True
             raise Erro(413, "corpo grande demais")
         return self.rfile.read(n) if n else b""
+
+    def _codigo_colado(self) -> str:
+        """O texto do campo de código. Grande demais é recusado: cortar calado deixaria códigos de fora."""
+        texto = str(self._corpo_json().get("codigo", ""))
+        if len(texto) > CODIGO_MAX:
+            raise Erro(409, CODIGO_GRANDE)
+        return texto
 
     def _corpo_json(self) -> Dict[str, Any]:
         bruto = self._corpo()
