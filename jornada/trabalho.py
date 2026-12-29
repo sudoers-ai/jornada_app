@@ -468,8 +468,11 @@ def escolher_brasao(brasao: Any) -> Dict[str, Any]:
 
 
 def _ja_colou(dados: Dict[str, Any]) -> bool:
-    """Depois do primeiro codigo colado, o e-mail do cadastro nao troca mais."""
-    return bool(any(x.get("usados") for x in dados["disciplinas"].values()) or (dados.get("liga") or {}).get("usados"))
+    """Depois do primeiro codigo feito para o aluno, o e-mail do cadastro nao troca mais. O codigo da turma nao diz de quem
+    e, entao nao trava: quem errou o e-mail descobre no codigo seguinte e ainda corrige sozinho. O codigo de abertura
+    guardado antes desta regra nao tem a marca "pessoal" e tambem nao trava."""
+    return bool(dados.get("brasoes") or any(x.get("creditos") or x.get("bonus") or any(c.get("pessoal") for c in (x.get("codigos") or {}).values())
+                    for x in dados["disciplinas"].values()) or (dados.get("liga") or {}).get("usados"))
 
 
 def cadastrar(nome: Any, email: Any, agora: Optional[dt.datetime] = None, indicado: Any = None,
@@ -609,9 +612,14 @@ def ler_brasao(texto: str) -> Dict[str, Any]:
     return v
 
 
-def _outro_email(al: Dict[str, Any], de_novo: str = "peça o código de novo no chat.") -> Recusa:
+def _outro_email(al: Dict[str, Any], dados: Dict[str, Any], de_novo: str = "peça o código de novo no chat.") -> Recusa:
+    if _ja_colou(dados):   # o app recusaria a troca do e-mail
+        return Recusa("Este código foi feito para outro e-mail. O do cadastro (%s) não troca mais, porque você já colou um código "
+                      "com ele. Se este é o e-mail que você usa no Cogno, %s Se não é, fale com a equipe no grupo da Liga."
+                      % (al["email"], de_novo))
     return Recusa("Este código foi feito para outro e-mail. Confira se o e-mail do cadastro (%s) é o mesmo que "
-                  "você usa no Cogno. Se for, %s" % (al["email"], de_novo))
+                  "você usa no Cogno; para corrigir, use o botão «Como funciona», no fim do Meu trabalho. "
+                  "Se for o mesmo, %s" % (al["email"], de_novo))
 
 
 def _titulo_da_disciplina(catalogo: Optional[Dict[str, Any]], numero: int) -> str:
@@ -646,7 +654,7 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
         if not al:
             raise Recusa("Faça o seu cadastro antes de colar um código.")
         if info["email"] != codigo_email(al["email"]):
-            raise _outro_email(al)
+            raise _outro_email(al, dados)
         if _brasao_ja_usado(dados, info):
             raise Recusa("Este código já foi usado.")
         _guardar_brasao(dados, info, agora)
@@ -710,7 +718,7 @@ def _somar_um(dados: Dict[str, Any], al: Dict[str, Any], d: Optional[Dict[str, A
         return recusa
 
     if info["email"] != codigo_email(al["email"]):
-        raise falha(_outro_email(al), "de outro e-mail")
+        raise falha(_outro_email(al, dados), "de outro e-mail")
     liga = info["disciplina"] == LIGA_ID
     if liga:
         if info["numero"] in (dados.get("liga") or {}).get("usados", []):
@@ -795,7 +803,7 @@ def _colar_creditos(d: Optional[Dict[str, Any]], texto: str, achados: List[Tuple
                 pede_brasao = True
             elif info["email"] != codigo_email(al["email"]):
                 falhas.append("a insígnia, de outro e-mail")
-                recusas.append(_outro_email(al))
+                recusas.append(_outro_email(al, dados))
             elif not _brasao_ja_usado(dados, info):
                 _guardar_brasao(dados, info, agora)
                 brasao = TIPOS_BRASAO[info["tipo"]]
@@ -887,7 +895,7 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
                              "você usou em Entrar na Liga. Se errou no app, corrija o e-mail no botão «Como funciona», no fim do "
                              "Meu trabalho. Se errou no site, refaça o cadastro em Entrar na Liga com o e-mail certo e cole a "
                              "mensagem do certificado novo, inteira, no grupo da Liga ou no privado do Oráculo." % al["email"])
-            raise _outro_email(al, **pedir)
+            raise _outro_email(al, dados, **pedir)
         # o credito da Liga vale no campo de qualquer disciplina e no da pagina da Liga
         if info["disciplina"] == LIGA_ID:
             mensagem = _somar_liga(dados, info, agora)
@@ -906,6 +914,8 @@ def colar_codigo(d: Optional[Dict[str, Any]], texto: str, catalogo: Optional[Dic
             antes = x["codigos"].get(nivel)
             x["codigos"][nivel] = {k: info[k] for k in ("numero", "abertura", "prazo", "hora", "minutos", "dica")}
             x["codigos"][nivel]["colado_em"] = _iso(agora)
+            if not turma or (antes or {}).get("pessoal"):   # o da turma, colado depois, não destrava
+                x["codigos"][nivel]["pessoal"] = True
             mensagem = ("%s atualizado. O prazo agora é %s." if antes else "%s liberado! O prazo é %s.") % (NOME[nivel], data_br(info["prazo"]))
         else:
             # o credito vem do Cogno: entra mesmo com o nivel trancado; o limite de extras e ele quem aplica
