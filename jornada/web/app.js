@@ -5173,10 +5173,13 @@
       botao.disabled = true;
       const lista = await lerHerois();
       const reg = Array.isArray(lista) ? lista.find((x) => x.codigo === heroi) : null;
-      const padrinho = (reg && reg.padrinho) || (al && al.padrinho) || '';
+      // o AFIL- do cadastro e um codigo de uso unico, nao diz quem e o padrinho: sem o registro, o certificado nao fala dele
+      const doCadastro = (al && al.padrinho) || '';
+      const padrinho = (reg && reg.padrinho) || (PADRINHO_RE.test(doCadastro) ? doCadastro : '');
+      const semNome = !padrinho && !!doCadastro;
       const padNome = padrinho ? (((Array.isArray(lista) && lista.find((x) => x.codigo === padrinho)) || {}).nome || padrinho) : '';
       const limpo = (codigo.entrada.value.match(/BRASAO-[0-9A-Za-z]+/i) || [''])[0].toUpperCase();
-      memoria.gravar(HEROI_SITE, { nome: (reg && reg.nome) || (al && al.nome) || heroi, titulo: (reg && reg.titulo) || '', padrinho, padNome, heroi, dia: hojeLocal(), codigo: limpo });
+      memoria.gravar(HEROI_SITE, { nome: (reg && reg.nome) || (al && al.nome) || heroi, titulo: (reg && reg.titulo) || '', padrinho, padNome, semNome, heroi, dia: hojeLocal(), codigo: limpo });
       renderCertificadoHeroi();
     };
     return h('form', { class: 'entrar-form', novalidate: true, onsubmit: enviar }, codigo.el, email ? email.el : null, h('div', { class: 'acoes' }, botao));
@@ -5247,7 +5250,7 @@
         h('b', { class: 'cert-titulo' }, hc.nome),
         h('span', { class: 'cert-meta' }, hc.titulo ? hc.titulo + ' · Herói da Liga Sudoers' : 'Herói da Liga Sudoers'),
         h('span', { class: 'cert-quem' }, 'Código de herói ', h('b', null, hc.heroi)),
-        h('span', { class: 'cert-meta' }, hc.padrinho ? 'Apadrinhado por ' + (hc.padNome || hc.padrinho) : 'Sem padrinho'),
+        hc.semNome ? null : h('span', { class: 'cert-meta' }, hc.padrinho ? 'Apadrinhado por ' + (hc.padNome || hc.padrinho) : 'Sem padrinho'),
         h('span', { class: 'cert-meta' }, 'Herói desde ' + dataCompleta(hc.dia)),
         h('code', { class: 'cert-token' }, hc.codigo))),
       h('div', { class: 'acoes' },
