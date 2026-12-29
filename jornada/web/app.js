@@ -4277,7 +4277,7 @@
       h('div', { class: 'missoes-topo' }, h('h2', { class: 'liga-h2' }, 'Seus certificados'),
         h('span', { class: 'cert-conta' }, emitidos.length === 1 ? '1 certificado' : emitidos.length + ' certificados')),
       h('p', null, 'Cada trilha concluída e confirmada pelo Cogno vira um certificado, com o seu código de Aspirante', SITE ? null : [' (', h('code', null, codigoDoAluno()), ')'],
-        ' e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no ', chatCogno(), '.'),
+        ' e um ', h('b', null, 'token único'), '. Quem quiser conferir um certificado cola o token no privado do Cogno.'),
       h('p', null, 'O certificado de um curso abre o próximo, nesta ordem: Primeiros Passos, SQL do zero, Python do zero e Linux do zero. ', SITE
         ? 'Aqui você só olha: o token que abre o próximo curso é o do seu certificado, na Jornada instalada na sua máquina.'
         : ['Clique em Copiar token e cole no ', grupoLiga(), ' ou no privado do Cogno. Cole o texto: a imagem não é lida. O código do próximo curso chega no seu privado.']),
@@ -4489,14 +4489,14 @@
       ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma os tokens do trabalho.'],
       ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
       ['🪙', 'Entrega tokens de conhecimento, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
-      ['📜', 'Confere certificados', 'Cole o token do certificado de conclusão (CERT-) e ele diz se é verdadeiro.'],
+      ['📜', 'Confere certificados', 'Cole o token do certificado de conclusão (CERT-) no privado do Cogno, e ele diz se é verdadeiro.'],
     ];
     const exemplos = [
       ['Entrar na Liga', 'Sou Ana Souza e entrei na Liga Sudoers como Recruta. Meu certificado de aluno: CERT-…'],
       ['Abrir o próximo curso', 'Cole o token do certificado do curso que você concluiu: CERT-…'],
       ['Receber de novo, no privado do Cogno, o código de um nível já liberado', 'Quero o código do Júnior de Primeiros Passos'],
       ['Entregar o trabalho', 'Cole a chave que a Jornada copiou em Meu trabalho.'],
-      ['Conferir um certificado de conclusão', 'Este certificado é válido? CERT-…'],
+      ['Conferir, no privado do Cogno, um certificado de conclusão', 'Este certificado é válido? CERT-…'],
     ];
     return h('div', { class: 'oraculo' },
       h('blockquote', { class: 'lenda-pergaminho' }, h('small', null, 'Transmissão do Oráculo'),

@@ -170,7 +170,7 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
   valem tokens de conhecimento;
 * a trilha inteira certa e confirmada pelo Cogno vira um **certificado** de conclusão, na
   sala Certificados da página da Liga, com o código de herói do aluno e um **token único**
-  (`CERT-…`). Quem quiser conferir cola o token no chat do Cogno.
+  (`CERT-…`). Quem quiser conferir cola o token no privado do Cogno.
 * o título de **Mestre dos Dados**, que só o Cogno entrega (quando o coordenador confirma as insígnias dos
   8 mandamentos), também vira certificado, com o mesmo token `CERT-…`.
 * no [site da Jornada](https://sudoers-ai.github.io/), **Entrar na Liga** gera o **certificado de aluno** (`CERT-…`,
