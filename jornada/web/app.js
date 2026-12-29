@@ -3851,7 +3851,7 @@
 
   // ------------------------------------------------------------ a liga
   const SAGA = {
-    canal: 'https://www.youtube.com/@aquinovale',
+    canal: 'https://www.youtube.com/@TalkSudoers',   // a inscricao e aqui; o comentario com o # vale nos dois canais (este e @aquinovale)
     // A Guerra dos Dados: jogos de airsoft que contam a historia da Liga. [missao, titulo, video]
     guerra: [
       ['ep0', 'Episódio 00 · A Jornada Sudoers começou', 'jGAaCVwtJ60'],
