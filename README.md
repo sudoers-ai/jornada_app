@@ -162,7 +162,7 @@ e o e-mail. A partir daí, cada disciplina com entrega ganha a tela **Meu trabal
     selado, um segredo: a insígnia 18 aparece fechada, sem tarefa, até o Cogno entregar;
   * as **dos professores** são raras por natureza: chegam quando professores de duas
     disciplinas diferentes, ou mais, indicam o mesmo aluno;
-* o **`BRASAO-…`** entrega insígnias, insígnias dos professores, pontos de
+* o **`BRASAO-…`** entrega o título do aluno, insígnias, insígnias dos professores, pontos de
   resiliência e a borda do brasão; a mensagem do Cogno vem entre « » e aparece na
   insígnia. Sem ele, a borda muda quando o aluno fecha um nível e cola o crédito;
 * o **Pergaminho Sagrado**, na sala A lenda da página da Liga, tem 4 fragmentos. Cada um se revela numa

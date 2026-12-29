@@ -79,10 +79,13 @@ _CREDITO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("cl
 # O codigo de Heroi da Liga e um BRASAO- do tipo decisao (2), sem disciplina, com o valor reservado VALOR_HEROI:
 # nao vira insignia de professor nem conta para "Honra e dignidade", borda ou titulo; so o codigo de heroi do campo
 # email prova de quem e. O Certificado de Heroi do site le esse codigo.
+# Os 6 valores antes dele, de 16377 a 16382, sao o titulo do aluno: valor - VALOR_TITULO = indice em TITULOS (1 a 6).
+# Tambem nao sao insignia de professor.
 _BRASAO = (("versao", 4), ("email", 30), ("disciplina", 20), ("nivel", 2), ("tipo", 2), ("valor", 14), ("numero", 24),
            ("frase", 16))
 TIPOS_BRASAO = ("resiliencia", "regra", "decisao", "borda")
 VALOR_HEROI = (1 << 14) - 1   # 16383: o valor reservado do tipo decisao para o codigo de Heroi da Liga
+VALOR_TITULO = VALOR_HEROI - 7   # 16376: o titulo n (1 a 6, em TITULOS) vem no valor 16376 + n
 MOTIVOS = ("Destaque na apresentação", "Destaque no boletim", "Escolha do Cogno")
 MSG_CORTADO = ("O código está incompleto ou tem um caractere trocado. Copie de novo, inteiro, do chat do Cogno (os códigos "
                "de abertura chegam no seu privado) e cole aqui.")
@@ -668,6 +671,11 @@ def colar_brasao(texto: str, agora: Optional[dt.datetime] = None) -> Dict[str, A
         mensagem = "Insígnia %s! O Cogno confirmou." % nome
     elif tipo == "decisao" and info["valor"] == VALOR_HEROI:
         mensagem = "Este é o seu código de Herói: use-o em Certificado de Herói, no site da Liga."
+    elif tipo == "decisao" and titulo_do_codigo(info["valor"]):
+        titulo = titulo_do_codigo(info["valor"])
+        mensagem = "Título %s! O Cogno confirmou." % nome_do_titulo(titulo)
+        if TITULOS[titulo] == "Mestre dos Dados":   # so a insignia INSIGNIA_MESTRE da o posto e o certificado
+            mensagem += " Aqui no app ele aparece com a insígnia Mestre dos Dados, que tem um código próprio."
     elif tipo == "decisao":
         mensagem = "Insígnia %s! Professores de disciplinas diferentes indicaram você." % (MOTIVOS[info["valor"]] if info["valor"] < len(MOTIVOS) else "nova")
     elif tipo == "resiliencia":
@@ -701,6 +709,8 @@ def _nome_do_brasao(info: Dict[str, Any]) -> str:
         return "insígnia %s" % _NOME_INSIGNIA.get(valor, ("", "nova"))[1]
     if tipo == "decisao" and valor == VALOR_HEROI:
         return "código de Herói (use em Certificado de Herói, no site da Liga)"
+    if tipo == "decisao" and titulo_do_codigo(valor):
+        return "título %s" % nome_do_titulo(titulo_do_codigo(valor))
     if tipo == "decisao":
         return "insígnia %s" % (MOTIVOS[valor] if valor < len(MOTIVOS) else "nova")
     if tipo == "resiliencia":
@@ -1329,8 +1339,11 @@ def resumo(cat: Dict[str, Any], pasta_da: Callable[[str], Path], agora: Optional
     concluidas = {c["disciplina"] for c in certs if c["estado"] == "emitido"}
     liga = _liga_publica(_ler() if al else {})
     lista = insignias(paineis, bs, m["feitas"] if al else None, jornadas, concluidas)
-    return {"aluno": al, "posto": posto(_ler().get("titulos") if al else None, lista), "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
-            "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": nivel_brasao(paineis, bs),
+    borda, titulo = nivel_brasao(paineis, bs), _titulo_colado(bs)
+    return {"aluno": al, "posto": posto(_ler().get("titulos") if al else None, lista, titulo), "disciplinas": itens, "total": sum(i["saldo"] for i in itens) + liga["saldo"], "liga": liga,
+            "a_confirmar": sum(i["a_confirmar"] for i in itens), "missoes": m, "nivel_brasao": borda,
+            # o nivel escrito ao lado do posto: o mais alto entre a borda e o titulo do Cogno (1 a 4; acima, o Senior)
+            "nivel_titulo": max(borda, min(titulo, len(NIVEIS)) - 1),
             "resiliencia": resiliencia(bs), "pergaminho": pergaminho(bs),
             "insignias": lista, "certificados": certs}
 
@@ -1352,6 +1365,24 @@ INSIGNIA_MESTRE = 25
 TITULOS = ("Recruta", "Iniciante", "Júnior", "Pleno", "Sênior", "Mestre da jornada", "Mestre dos Dados")
 FAIXAS = ("não informada", "até 12 anos", "13 a 17 anos", "18 a 24 anos", "25 a 34 anos", "35 a 44 anos",
           "45 a 59 anos", "60 anos ou mais")
+
+
+def titulo_do_codigo(valor: int) -> int:
+    """O titulo (1 a 6, indice em TITULOS) que um BRASAO- decisao carrega, ou 0 se o valor nao e de titulo."""
+    n = valor - VALOR_TITULO
+    return n if 0 < n < len(TITULOS) else 0
+
+
+def nome_do_titulo(titulo: int) -> str:
+    """Como o aluno le o titulo: de Iniciante a Senior, ele e «Aspirante …»."""
+    return ("Aspirante " if 1 <= titulo <= 4 else "") + TITULOS[titulo]
+
+
+def _titulo_colado(brasoes: List[Dict[str, Any]]) -> int:
+    """O titulo mais alto que o Cogno mandou e que vale na tela. O de Mestre dos Dados fica de fora: o posto e o
+    certificado de Mestre sao so da insignia INSIGNIA_MESTRE."""
+    vindos = (titulo_do_codigo(b["valor"]) for b in brasoes if b["tipo"] == 2)
+    return max((t for t in vindos if t and TITULOS[t] != "Mestre dos Dados"), default=0)
 
 
 def _token_cert(email: str, versao: int, campo: int, dia: str) -> str:
@@ -1681,13 +1712,15 @@ def tem_titulo(titulo: str) -> bool:
 POSTO_PADRAO = "Aspirante"
 
 
-def posto(titulos: Optional[List[str]], insignias: Optional[List[Dict[str, Any]]]) -> str:
+def posto(titulos: Optional[List[str]], insignias: Optional[List[Dict[str, Any]]], titulo_colado: int = 0) -> str:
     """O rotulo antes do nivel («<posto> · Júnior»), num lugar so: o titulo mais alto que o aluno tem. «Guardião da Linhagem»
-    (TITULO_LINHAGEM, hoje ninguem), depois «Mestre dos Dados» (a insignia INSIGNIA_MESTRE, a de id mestre_dados, ganha), senao «Aspirante»."""
+    (TITULO_LINHAGEM, hoje ninguem), depois «Mestre dos Dados» (a insignia INSIGNIA_MESTRE, a de id mestre_dados, ganha), depois «Mestre da jornada» (o titulo 5 do Cogno), senao «Aspirante»."""
     if TITULO_LINHAGEM in (titulos or []):
         return TITULO_LINHAGEM
     if any(i.get("id") == "mestre_dados" and i.get("ganhou") for i in insignias or []):
         return "Mestre dos Dados"
+    if titulo_colado and TITULOS[titulo_colado] == "Mestre da jornada":
+        return TITULOS[titulo_colado]
     return POSTO_PADRAO
 
 
@@ -1785,7 +1818,8 @@ def insignias(paineis: List[Dict[str, Any]], brasoes: Optional[List[Dict[str, An
         i, nome, como = _SO_COGNO.get(num, ("nova", "Insígnia nova", "Atualize a Jornada (jornada atualizar) para ver o nome."))
         lista.append({"id": i, "nome": nome, "como": como, "grupo": "resiliencia", "ganhou": True, "frase": b.get("frase")})
     for b in brasoes or []:
-        if b["tipo"] == 2 and b["valor"] != VALOR_HEROI:   # o valor reservado do codigo de Heroi nao e insignia de professor
+        # os valores reservados (codigo de Heroi e titulo) nao sao insignia de professor
+        if b["tipo"] == 2 and b["valor"] != VALOR_HEROI and not titulo_do_codigo(b["valor"]):
             lista.append({"id": "decisao", "nome": MOTIVOS[b["valor"]] if b["valor"] < len(MOTIVOS) else "Insígnia de professor",
                           "como": "Rara por natureza: professores de disciplinas diferentes indicaram você.", "grupo": "professor", "ganhou": True, "frase": b.get("frase")})
     return lista

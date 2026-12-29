@@ -1286,6 +1286,64 @@ class Caminho(Ambiente):
         trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 0), DIA)
         self.assertIn("decisao", ids())
 
+    def resumo_de_teste(self):
+        return trabalho.resumo(self.cat, lambda i: self.raiz if i == disciplina_teste.ID else self.raiz / "nada", DIA)
+
+    def test_brasao_titulo(self):
+        """O BRASAO- decisão de 16377 a 16382 é o título 1 a 6 do aluno: não é insígnia de professor."""
+        self.montar()
+        antes = self.resumo_de_teste()
+        nomes = ("Aspirante Iniciante", "Aspirante Júnior", "Aspirante Pleno", "Aspirante Sênior", "Mestre da jornada")
+        postos = ("Aspirante",) * 4 + ("Mestre da jornada",)
+        for valor, nome, posto, nivel in zip(range(16377, 16382), nomes, postos, (0, 1, 2, 3, 3)):
+            codigo = self.cogno.brasao(EMAIL, "decisao", valor)
+            r = trabalho.colar_brasao("O Cogno disse: " + codigo, DIA)
+            self.assertEqual((r["brasao"], r["mensagem"]), ("decisao", "Título %s! O Cogno confirmou." % nome))
+            depois = self.resumo_de_teste()
+            self.assertEqual((depois["posto"], depois["nivel_titulo"]), (posto, nivel), nome)
+            self.assertEqual(depois["insignias"], antes["insignias"])   # nem professor, nem «Honra e dignidade»
+            self.assertEqual(depois["nivel_brasao"], antes["nivel_brasao"])   # a borda é do nível fechado, não do título
+            with self.assertRaisesRegex(trabalho.Recusa, "já foi usado"):
+                trabalho.colar_brasao(codigo, DIA)
+        # um título menor, colado depois, não rebaixa
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 16377), DIA)
+        self.assertEqual((self.resumo_de_teste()["posto"], self.resumo_de_teste()["nivel_titulo"]), ("Mestre da jornada", 3))
+
+    def test_brasao_titulo_nao_rebaixa_o_nivel_do_app(self):
+        self.montar()
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "borda", 0, nivel="pleno"), DIA)
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 16377), DIA)
+        self.assertEqual(self.resumo_de_teste()["nivel_titulo"], 2)
+
+    def test_brasao_titulo_de_mestre_dos_dados_nao_pula_a_regra(self):
+        """O 16382 não dá a insígnia, o certificado nem o posto de Mestre: isso é só do BRASAO- regra 25."""
+        self.montar()
+        antes = self.resumo_de_teste()
+        r = trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 16382), DIA)
+        self.assertEqual(r["mensagem"], "Título Mestre dos Dados! O Cogno confirmou. Aqui no app ele aparece com a insígnia "
+                                        "Mestre dos Dados, que tem um código próprio.")
+        depois = self.resumo_de_teste()
+        for campo in ("posto", "nivel_titulo", "insignias", "certificados"):
+            self.assertEqual(depois[campo], antes[campo], campo)
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "regra", trabalho.INSIGNIA_MESTRE), DIA)
+        self.assertEqual(self.resumo_de_teste()["posto"], "Mestre dos Dados")
+        self.assertTrue(self.resumo_de_teste()["certificados"][0]["mestre"])
+
+    def test_brasao_titulo_junto_com_credito(self):
+        self.montar()
+        r = trabalho.colar_codigo(self.d, "Título: %s\nCrédito: %s" % (
+            self.cogno.brasao(EMAIL, "decisao", 16378),
+            self.cogno.credito(EMAIL, disciplina_teste.ID, "iniciante", "trabalho", 60)), self.cat, DIA)
+        self.assertIn("título Aspirante Júnior", r["mensagem"])
+        self.assertNotIn("insígnia", r["mensagem"])
+        self.assertEqual(self.resumo_de_teste()["nivel_titulo"], 1)
+
+    def test_brasao_titulo_trava_o_email(self):
+        self.montar()
+        trabalho.colar_brasao(self.cogno.brasao(EMAIL, "decisao", 16377), DIA)
+        with self.assertRaisesRegex(trabalho.Recusa, "já colou"):
+            trabalho.cadastrar("Ana Souza", "outra@email.com")
+
     def test_fragmentos_do_pergaminho(self):
         """O BRASAO- regra 29 a 32: os fragmentos 1 a 4 do Pergaminho. Nao sao insignias e nao dao moedas."""
         self.montar()

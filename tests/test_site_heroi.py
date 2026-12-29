@@ -36,11 +36,18 @@ class HeroiTest(unittest.TestCase):
 
     def test_titulo_da_lista_fechada(self):
         # os títulos da Liga valem (não os nomes de disciplina)
-        h = site.carregar_heroi(_arquivo({"nome": "Thalyra", "titulo": "Guardião Sênior",
+        h = site.carregar_heroi(_arquivo({"nome": "Thalyra", "titulo": "Aspirante Sênior",
                                            "brasao": {"emblema": 0, "cor": 0}}), self.cat)
-        self.assertEqual(h["titulo"], "Guardião Sênior")
+        self.assertEqual(h["titulo"], "Aspirante Sênior")
         self.assertIsNone(h["codigo"])
         self.assertIsNone(h["selo"])
+
+    def test_titulo_com_o_nome_antigo_vira_aspirante(self):
+        # um fork com o heroi.json de antes continua gerando, já com o nome atual
+        for nivel in ("Iniciante", "Júnior", "Pleno", "Sênior"):
+            h = site.carregar_heroi(_arquivo({"nome": "Thalyra", "titulo": "Guardião " + nivel,
+                                               "brasao": {"emblema": 0, "cor": 0}}), self.cat)
+            self.assertEqual(h["titulo"], "Aspirante " + nivel)
 
     def test_nome_de_disciplina_nao_e_titulo(self):
         # um nome de disciplina do catálogo NÃO é um título da Liga
@@ -77,7 +84,7 @@ class HeroiTest(unittest.TestCase):
 
     def test_gerar_fork_nao_vaza_token_nem_nome(self):
         # a página de um fork não publica o token CERT- dos certificados do Mestre nem o nome do cadastro
-        heroi = {"nome": "Capitão Manza", "titulo": "Guardião Sênior", "frase": "oi",
+        heroi = {"nome": "Capitão Manza", "titulo": "Aspirante Sênior", "frase": "oi",
                  "brasao": {"emblema": 5, "cor": 1}, "codigo": "LIGA-BBD501", "selo": "ABCD1234"}
         mestre = {"aluno": {"nome": "Nome Do Cadastro", "brasao": {"emblema": 0, "cor": 0},
                             "desde": "2026-02-01T10:00:00", "codigo": "LIGA-BBD501"},
