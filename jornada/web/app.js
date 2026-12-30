@@ -3741,6 +3741,9 @@
     } else if (!i.ganhou && i.id === 'decisao') {
       passos.push(h('p', { class: 'noar-nota' }, 'Cada professor pode indicar você por uma apresentação ou um boletim. Quando professores de duas disciplinas diferentes indicarem, o Cogno manda um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
         caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.id === 'recrutador') {
+      passos.push(h('p', { class: 'noar-nota' }, 'Passe o seu # de herói a um colega: ele digita no cadastro da Jornada. Quando o Cogno confirmar a primeira entrega dele, você recebe no privado um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
+        caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou) {
       passos.push(h('p', { class: 'noar-nota' }, 'Esta acende sozinha: quando o Cogno confirma o nível, com o crédito colado, o app confere e acende.'));
     }
@@ -4489,7 +4492,7 @@
     const fazer = [
       ['🔓', 'Manda o código de abertura', 'Um curso por vez: o certificado de conclusão de um abre o próximo. O código (começa com OS-) chega no seu privado. Sem ele, as etapas ficam guardadas, mas não valem tokens.'],
       ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma os tokens do trabalho.'],
-      ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
+      ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina.'],
       ['🪙', 'Entrega tokens de conhecimento, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
       ['📜', 'Confere certificados', 'Cole o token do certificado de conclusão (CERT-) no privado do Cogno, e ele diz se é verdadeiro.'],
     ];
@@ -4531,7 +4534,7 @@
       h('h2', { class: 'liga-h2' }, 'O que ele não faz'),
       h('ul', { class: 'oraculo-nao' },
         h('li', null, 'Não dá tokens a quem pede: o Oráculo entrega, ninguém pede.'),
-        h('li', null, 'Não tira nota por dica: dica tira tokens, não nota.'),
+        h('li', null, 'Não dá nota. A 2ª e a 3ª dica de um chamado só tiram tokens.'),
         h('li', null, 'Não recebe os seus arquivos: só a chave que você cola. Ele guarda a conversa, a chave e os tokens que confirmou.'),
         h('li', null, 'Não vê a sua máquina: quem confere os passos é a Jornada, com o ', h('code', null, 'make conferir'), '.')));
   }
@@ -4547,7 +4550,10 @@
           h('ul', { class: 'liga-capitulos arquivos' }, SAGA.capitulos.map(([m, t, u]) => h('li', { 'data-missao': m }, fora(u, t)))))),
       canal('A História do Bit', 'a história do dado', 'Da tábua de argila à inteligência artificial, em capítulos no Medium. Os primeiros também viraram vídeo.',
         h('div', { class: 'liga-episodios tres' }, SAGA.historia.filter((c) => c[2]).map((ep) => episodio('A História do Bit', ep))),
-        h('ul', { class: 'liga-capitulos arquivos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t))))),
+        h('ul', { class: 'liga-capitulos arquivos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t)))),
+        h('p', { class: 'saga-podcast' }, h('b', null, 'Ouça: A História do Bit, no Spotify'), ' ',
+          fora('https://open.spotify.com/show/4smApnNennrZZKvxcl3CKg', 'Abrir o programa'), ' ',
+          fora('https://open.spotify.com/episode/6NjNuv5PYRGLi9j23oKYvA', 'Ouvir o Episódio 02: A Máquina que Sonha'))),
       h('p', { class: 'saga-crono' }, 'A trajetória completa, do primeiro computador ao app: ',
         h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
   }
@@ -5614,7 +5620,7 @@
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'A Liga Sudoers · o guia'),
       h('h1', null, 'Como a Jornada funciona'),
-      h('p', { class: 'crono-sub' }, 'Como o seu esforço vira nota, título, tokens e insígnias.'));
+      h('p', { class: 'crono-sub' }, 'Como o seu esforço vira título, tokens e insígnias.'));
     const corpo = h('div', { class: 'como-corpo' }, h('p', { class: 'como-carregando' }, 'Carregando…'));
     const raiz = h('div', { class: 'trabalho cronologia mapa como-pagina' }, topo, corpo, criador());
     $('j-principal').replaceChildren(raiz);

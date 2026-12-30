@@ -859,7 +859,7 @@ def main(fotos=None):
         pg.goto(url.split("?")[0] + "#/como")
         expect(pg.locator(".como-pagina h1")).to_have_text("Como a Jornada funciona")
         pg.wait_for_selector(".como-corpo h2")
-        expect(pg.locator(".como-corpo h2", has_text="Como o seu trabalho vira nota")).to_be_visible()
+        expect(pg.locator(".como-corpo h2", has_text="A nota fica com a sua turma")).to_be_visible()
         expect(pg.locator(".como-corpo h3", has_text="Dos professores")).to_be_visible()
         foto(pg, "como-funciona-pc")
         # as mesmas telas no celular
