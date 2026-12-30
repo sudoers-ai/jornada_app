@@ -633,6 +633,7 @@ class Missoes(Ambiente):
             trabalho.cadastrar("Ana Souza", "ana@x.com", indicado="LIGA-12")
         al = trabalho.cadastrar("Ana Souza", "ana@x.com", indicado=" liga " + colega[5:].lower())
         self.assertEqual(al["indicado"], colega)
+        self.assertEqual(trabalho._ler_indicado("#LIGA" + colega[5:]), colega)   # o # de heroi tambem vale
         self.assertEqual(trabalho.missoes()["codigo"], meu)
 
 

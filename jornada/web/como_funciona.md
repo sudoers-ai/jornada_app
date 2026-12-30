@@ -1,27 +1,12 @@
 # Como a Jornada funciona
 
-A Jornada é a sua missão na Liga Sudoers. Em poucas palavras, aqui está como o seu esforço vira nota, título, tokens de conhecimento e insígnias, e como você entra nos grupos.
+A Jornada é a sua missão na Liga Sudoers. Em poucas palavras, aqui está como o seu esforço vira título, tokens de conhecimento e insígnias, e como você entra nos grupos.
 
-## Como o seu trabalho vira nota
+## A nota fica com a sua turma
 
-A Jornada tem a sua própria avaliação, independente de qualquer curso ou faculdade. A sua nota na Jornada tem três partes: 60% o trabalho que você entrega, 30% as perguntas que o Cogno faz depois da entrega, e 10% a sua participação na turma e no chat.
+A Jornada não dá nota: ela mostra o que você fez, com título, tokens de conhecimento e insígnias. Se você faz a Jornada por uma turma parceira, como um curso ou um MBA, é ela quem decide se isso conta na nota de lá.
 
-O trabalho vale 10 por dentro, repartido assim: o passo a passo do curso vale 5, os chamados Júnior valem 3, os Pleno valem 1 e os Sênior valem 1.
-
-Sem o passo a passo e o Júnior completos, a sua nota fica limitada a 6,9. Quem segue até o Sênior chega perto do máximo.
-
-O atraso só tira nota do trabalho, item por item, comparando o dia em que você fez cada etapa ou chamado com o prazo do nível:
-
-- até o prazo: vale 100%;
-- de 1 a 7 dias depois: vale 90%;
-- de 8 a 14 dias depois: vale 75%;
-- mais de 14 dias depois: vale 50%.
-
-Fazer tarde sempre vale mais que não fazer: você nunca perde mais que a metade de um item pelo atraso.
-
-As etapas marcadas como «extra» são opcionais e não contam para a nota. Os tokens de conhecimento são à parte, e não mudam a sua nota.
-
-Se você faz a Jornada por uma turma parceira, como um curso ou um MBA, é ela quem diz quanto disso entra na sua nota de lá.
+As etapas marcadas como «extra» são opcionais: não contam para a trilha completa nem para o certificado.
 
 ## Os títulos e os certificados
 
@@ -33,11 +18,9 @@ Para virar Herói, além da aprovação do padrinho, você já precisa ser Aspir
 
 Quem entra sem padrinho fica como Recruta, no grupo de entrada.
 
-O título é da Liga e não muda a sua nota. A nota é só do seu trabalho.
-
 ## Os tokens de conhecimento e as insígnias
 
-Os tokens de conhecimento não são dinheiro: medem o conhecimento que você construiu. São o jogo, e não são nota. Você ganha tokens em cada etapa e em cada chamado que resolve. Depois do prazo, eles valem menos: 75% até 7 dias e 50% depois disso. Quanto antes você resolve, mais vale.
+Os tokens de conhecimento não são dinheiro: medem o conhecimento que você construiu. São o jogo. Você ganha tokens em cada etapa e em cada chamado que resolve. Depois do prazo, eles valem menos: 75% até 7 dias e 50% depois disso. Quanto antes você resolve, mais vale.
 
 Em cada chamado, a 1ª dica é grátis. A 2ª e a 3ª custam tokens daquele chamado, e o app sempre mostra o preço antes de você abrir.
 

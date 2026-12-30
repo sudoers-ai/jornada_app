@@ -3656,20 +3656,22 @@
   /** As insignias em sub-grupos, uma aba por grupo (missoes, resiliencia, jornadas, redes e professores), com
    * quantas ja foram ganhas. Uma aba aberta por vez; o app lembra a ultima. */
   function gruposInsignias(r) {
-    const grupos = GRUPOS_INSIGNIA.filter(([g]) => r.insignias.some((i) => i.grupo === g));
+    // a Recrutador so vem do servidor quando chega: ao aluno, ela aparece apagada, com o caminho
+    const todas = SITE || r.insignias.some((i) => i.id === 'recrutador') ? r.insignias : r.insignias.concat(INSIGNIA_FALTA.recrutador);
+    const grupos = GRUPOS_INSIGNIA.filter(([g]) => todas.some((i) => i.grupo === g));
     const guardada = memoria.ler('grupo_insignias', null);
     let aberta = grupos.some(([g]) => g === guardada) ? guardada : (grupos[0] || [])[0];
     const abas = h('div', { class: 'insignias-abas', role: 'tablist', 'aria-label': 'Grupos de insígnias' });
     const paineis = grupos.map(([g, , texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g, role: 'tabpanel', id: 'insignias-' + g, 'aria-labelledby': 'aba-insignias-' + g },
       h('small', null, texto),
-      h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
+      h('ul', { class: 'insignias' }, todas.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
         h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como), !i.ganhou && i.em_breve ? h('small', { class: 'insignia-em-breve' }, 'Em breve') : null))))));
     const pintar = () => {
       for (const b of abas.children) { const sim = b.dataset.grupo === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
       for (const p of paineis) p.hidden = p.dataset.grupo !== aberta;
     };
     for (const [g, titulo] of grupos) {
-      const lista = r.insignias.filter((i) => i.grupo === g);
+      const lista = todas.filter((i) => i.grupo === g);
       const ganhas = lista.filter((i) => i.ganhou).length;
       abas.append(h('button', { type: 'button', role: 'tab', class: 'insignias-aba' + (ganhas ? ' tem' : ''), id: 'aba-insignias-' + g, 'data-grupo': g, 'aria-controls': 'insignias-' + g, title: titulo,
         onclick: () => { aberta = g; memoria.gravar('grupo_insignias', g); pintar(); } },
@@ -3740,6 +3742,9 @@
         caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'decisao') {
       passos.push(h('p', { class: 'noar-nota' }, 'Cada professor pode indicar você por uma apresentação ou um boletim. Quando professores de duas disciplinas diferentes indicarem, o Cogno manda um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
+        caixaBrasao(() => dlg.close()));
+    } else if (!i.ganhou && i.id === 'recrutador') {
+      passos.push(h('p', { class: 'noar-nota' }, 'Passe o seu # de herói a um colega: ele digita no cadastro da Jornada. Quando o Cogno confirmar a primeira entrega dele, você recebe no privado um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:'),
         caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou) {
       passos.push(h('p', { class: 'noar-nota' }, 'Esta acende sozinha: quando o Cogno confirma o nível, com o crédito colado, o app confere e acende.'));
@@ -3959,6 +3964,7 @@
   /** As insignias que so aparecem na lista quando chegam: o mandamento mostra apagadas, com a tarefa. */
   const INSIGNIA_FALTA = {
     segredo: { id: 'segredo', nome: 'Segredo', como: 'A visão final da jornada. Ninguém conta como se conquista: cada Aspirante descobre por si próprio.', grupo: 'resiliencia' },
+    recrutador: { id: 'recrutador', nome: 'Recrutador', como: 'Um colega que você indicou entregou a primeira chave.', grupo: 'resiliencia', ganhou: false },
     segunda: { id: 'segunda', nome: 'Segunda chance', como: 'Acertou a pergunta do Cogno na segunda tentativa.', grupo: 'resiliencia' },
     decisao: { id: 'decisao', nome: 'Honra e dignidade', como: 'Rara por natureza: professores de duas disciplinas diferentes, ou mais, indicaram você por uma apresentação ou um boletim.', grupo: 'professor' },
   };
@@ -4167,7 +4173,7 @@
     const nome = ehAluno() ? E.inicio.aluno.nome.split(' ')[0] : 'Aspirante';
     const linhas = [
       nome + ', aqui é o Oráculo da Liga Sudoers.',
-      'A Legião do Dado Sujo, a serviço do Pai da Mentira, invadiu a Liga e fragmentou o Pergaminho Sagrado dos Dados.',
+      'A Legião do Dado Sujo, a serviço do Pai da Mentira, atacou o Templo da Integridade e fragmentou o Pergaminho Sagrado dos Dados.',
       'Os números estão sendo distorcidos, e o antigo Mestre desapareceu.',
       'A Liga procura o novo Mestre dos Dados. Você foi convocado.',
     ];
@@ -4440,8 +4446,8 @@
       h('blockquote', { class: 'lenda-pergaminho' }, h('small', null, 'Do Pergaminho Sagrado dos Dados'),
         h('p', null, '«Quando o Bit Inicial brilhou pela primeira vez, a criação se abriu em doze camadas. Mas, à medida que cada bit despertava, também nascia a sombra que buscava corrompê-lo.»')),
       h('div', { class: 'lenda-texto' },
-        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda as técnicas para dominar os dados.'),
-        h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. O antigo Mestre desapareceu, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
+        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda o verdadeiro conhecimento sobre como tratar, proteger e usar os dados.'),
+        h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. O antigo Mestre já havia desaparecido, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
         h('p', null, 'Nas disciplinas, a Liga também é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
         h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é ', h('a', { href: '#/liga/oraculo' }, 'o Cogno, o Oráculo da Liga'), '.')),
       muralPergaminho(),
@@ -4449,11 +4455,11 @@
         h('section', { class: 'lado lado-liga' },
           h('p', { class: 'lado-rotulo' }, 'Os Guardiões'), h('h2', null, 'A Liga Sudoers'),
           h('ul', { class: 'fichas' }, [
-            ['Sudoers', 'Guardião Supremo', 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.'],
-            ['Capitão Manza', 'Estrategista de Dados', 'Prevê bugs antes que aconteçam e cria contramedidas.'],
-            ['A Fera', 'Especialista em Dados', 'Força bruta contra invasores: rastreia ameaças em tempo real.'],
-            ['Thalyra', 'Guardiã', 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.'],
-            ['Aelthar', 'O Estrategista da Lógica', 'A primeira perda da Liga na Guerra dos Dados.', true],
+            ['Sudoers', 'O Guardião da Integridade', 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.'],
+            ['Capitão Manza', 'O Mestre da Governança', 'Prevê bugs antes que aconteçam e cria contramedidas.'],
+            ['A Fera', 'A força bruta da Engenharia', 'Enfrenta os invasores de frente e rastreia ameaças em tempo real.'],
+            ['Thalyra', 'A Guardiã da Memória', 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.'],
+            ['Aelthar', 'O Estrategista da Lógica', 'A primeira perda da Guerra dos Dados.', true],
           ].map(ficha))),
         h('div', { class: 'versus-x', 'aria-hidden': 'true' }, h('span', null, 'VS')),
         h('section', { class: 'lado lado-sombra' },
@@ -4463,7 +4469,7 @@
           h('ul', { class: 'fichas fichas-sombra' }, [
             ['Manipulação de dados', 'Tática 1', 'Corrompem informações críticas para vender soluções falsas, com promessas vazias.'],
             ['Infiltração silenciosa', 'Tática 2', 'Agem nas sombras do sistema e deixam portas dos fundos que olhos destreinados não veem.'],
-            ['Atalhos falsos', 'Tática 3', 'Vendem atalhos para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
+            ['Exploração comercial', 'Tática 3', 'Vendem fórmulas fáceis para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
           ].map(ficha)))));
   }
 
@@ -4489,7 +4495,7 @@
     const fazer = [
       ['🔓', 'Manda o código de abertura', 'Um curso por vez: o certificado de conclusão de um abre o próximo. O código (começa com OS-) chega no seu privado. Sem ele, as etapas ficam guardadas, mas não valem tokens.'],
       ['🗝️', 'Recebe a sua chave', 'A Jornada gera a chave em Meu trabalho (começa com LIGA2). Ele confere tudo e confirma os tokens do trabalho.'],
-      ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina. Ela vale 30% da nota.'],
+      ['❓', 'Pode fazer uma pergunta', 'Sobre a disciplina.'],
       ['🪙', 'Entrega tokens de conhecimento, insígnias e brasões', 'Quando você conquista. O Oráculo entrega; ninguém pede.'],
       ['📜', 'Confere certificados', 'Cole o token do certificado de conclusão (CERT-) no privado do Cogno, e ele diz se é verdadeiro.'],
     ];
@@ -4531,7 +4537,7 @@
       h('h2', { class: 'liga-h2' }, 'O que ele não faz'),
       h('ul', { class: 'oraculo-nao' },
         h('li', null, 'Não dá tokens a quem pede: o Oráculo entrega, ninguém pede.'),
-        h('li', null, 'Não tira nota por dica: dica tira tokens, não nota.'),
+        h('li', null, 'Não dá nota. A 2ª e a 3ª dica de um chamado só tiram tokens.'),
         h('li', null, 'Não recebe os seus arquivos: só a chave que você cola. Ele guarda a conversa, a chave e os tokens que confirmou.'),
         h('li', null, 'Não vê a sua máquina: quem confere os passos é a Jornada, com o ', h('code', null, 'make conferir'), '.')));
   }
@@ -4547,7 +4553,10 @@
           h('ul', { class: 'liga-capitulos arquivos' }, SAGA.capitulos.map(([m, t, u]) => h('li', { 'data-missao': m }, fora(u, t)))))),
       canal('A História do Bit', 'a história do dado', 'Da tábua de argila à inteligência artificial, em capítulos no Medium. Os primeiros também viraram vídeo.',
         h('div', { class: 'liga-episodios tres' }, SAGA.historia.filter((c) => c[2]).map((ep) => episodio('A História do Bit', ep))),
-        h('ul', { class: 'liga-capitulos arquivos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t))))),
+        h('ul', { class: 'liga-capitulos arquivos' }, SAGA.historia.map(([m, t, id, u]) => h('li', { 'data-missao': 'hl' + m.slice(2) }, fora(u, t)))),
+        h('p', { class: 'saga-podcast' }, h('b', null, 'Ouça: A História do Bit, no Spotify'), ' ',
+          fora('https://open.spotify.com/show/4smApnNennrZZKvxcl3CKg', 'Abrir o programa'), ' ',
+          fora('https://open.spotify.com/episode/6NjNuv5PYRGLi9j23oKYvA', 'Ouvir o Episódio 02: A Máquina que Sonha'))),
       h('p', { class: 'saga-crono' }, 'A trajetória completa, do primeiro computador ao app: ',
         h('a', { href: '#/cronologia' }, 'Cronologia da Jornada ▶')));
   }
@@ -4770,26 +4779,26 @@
   const HEROI = window.JORNADA_HEROI || null;          // o fork de um Herói: a sua identidade
   const HEROIS_URL = window.JORNADA_HEROIS_URL || (SITE && SITE.herois) || (HEROI && HEROI.herois) || (SITE_JORNADA + 'herois.json');
   const FUNDADORES = [
-    { slug: 'sudoers', nome: 'Sudoers', classe: 'Guardião Supremo', titulo: 'Guardião Supremo',
+    { slug: 'sudoers', nome: 'Sudoers', classe: 'O Guardião da Integridade', titulo: 'Guardião Supremo',
       brasao: { emblema: 3, cor: 0 }, estado: 'ativo', origem: true,
       frase: 'Protege o acesso privilegiado e mantém o equilíbrio dos dados.',
       papel: 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.' },
-    { slug: 'capitao-manza', nome: 'Capitão Manza', classe: 'Estrategista de Dados', titulo: 'Guardião Sênior',
+    { slug: 'capitao-manza', nome: 'Capitão Manza', classe: 'O Mestre da Governança', titulo: 'Guardião Sênior',
       brasao: { emblema: 5, cor: 1 }, estado: 'ativo',
       frase: 'Prevê o bug antes de ele acontecer e já cria a contramedida.',
       papel: 'Prevê bugs antes que aconteçam e cria contramedidas.' },
-    { slug: 'a-fera', nome: 'A Fera', classe: 'Especialista em Dados', titulo: 'Guardião Sênior',
+    { slug: 'a-fera', nome: 'A Fera', classe: 'A força bruta da Engenharia', titulo: 'Guardião Sênior',
       brasao: { emblema: 4, cor: 5 }, estado: 'desaparecido',
-      frase: 'Força bruta contra invasores: rastreia ameaças em tempo real.',
-      papel: 'Força bruta contra invasores: rastreia ameaças em tempo real.' },
-    { slug: 'thalyra', nome: 'Thalyra', classe: 'Guardiã', titulo: 'Guardião Sênior',
+      frase: 'Enfrenta os invasores de frente e rastreia ameaças em tempo real.',
+      papel: 'Enfrenta os invasores de frente e rastreia ameaças em tempo real.' },
+    { slug: 'thalyra', nome: 'Thalyra', classe: 'A Guardiã da Memória', titulo: 'Guardião Sênior',
       brasao: { emblema: 7, cor: 3 }, estado: 'ativo',
       frase: 'Com Sudoers, recuperou o primeiro fragmento do Pergaminho.',
       papel: 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.' },
     { slug: 'aelthar', nome: 'Aelthar', classe: 'O Estrategista da Lógica', titulo: '',
       brasao: { emblema: 6, cor: 2 }, estado: 'memoria',
-      frase: 'A primeira perda da Liga na Guerra dos Dados.',
-      papel: 'A primeira perda da Liga na Guerra dos Dados.' },
+      frase: 'A primeira perda da Guerra dos Dados.',
+      papel: 'A primeira perda da Guerra dos Dados.' },
   ];
   const fundadorPorSlug = (slug) => FUNDADORES.find((x) => x.slug === slug);
 
@@ -5614,7 +5623,7 @@
     const topo = h('div', { class: 'heroi liga-heroi crono-heroi' }, h('canvas', { class: 'chuva', 'aria-hidden': 'true' }),
       h('p', { class: 'sobre' }, 'A Liga Sudoers · o guia'),
       h('h1', null, 'Como a Jornada funciona'),
-      h('p', { class: 'crono-sub' }, 'Como o seu esforço vira nota, título, tokens e insígnias.'));
+      h('p', { class: 'crono-sub' }, 'Como o seu esforço vira título, tokens e insígnias.'));
     const corpo = h('div', { class: 'como-corpo' }, h('p', { class: 'como-carregando' }, 'Carregando…'));
     const raiz = h('div', { class: 'trabalho cronologia mapa como-pagina' }, topo, corpo, criador());
     $('j-principal').replaceChildren(raiz);
