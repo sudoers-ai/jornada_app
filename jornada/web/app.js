@@ -4167,7 +4167,7 @@
     const nome = ehAluno() ? E.inicio.aluno.nome.split(' ')[0] : 'Aspirante';
     const linhas = [
       nome + ', aqui é o Oráculo da Liga Sudoers.',
-      'A Legião do Dado Sujo, a serviço do Pai da Mentira, invadiu a Liga e fragmentou o Pergaminho Sagrado dos Dados.',
+      'A Legião do Dado Sujo, a serviço do Pai da Mentira, atacou o Templo da Integridade e fragmentou o Pergaminho Sagrado dos Dados.',
       'Os números estão sendo distorcidos, e o antigo Mestre desapareceu.',
       'A Liga procura o novo Mestre dos Dados. Você foi convocado.',
     ];
@@ -4440,8 +4440,8 @@
       h('blockquote', { class: 'lenda-pergaminho' }, h('small', null, 'Do Pergaminho Sagrado dos Dados'),
         h('p', null, '«Quando o Bit Inicial brilhou pela primeira vez, a criação se abriu em doze camadas. Mas, à medida que cada bit despertava, também nascia a sombra que buscava corrompê-lo.»')),
       h('div', { class: 'lenda-texto' },
-        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda as técnicas para dominar os dados.'),
-        h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. O antigo Mestre desapareceu, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
+        h('p', null, 'A ', h('b', null, 'Liga Sudoers'), ' é o braço armado da Sudoers Army: os ', h('b', null, 'Guardiões Digitais'), ', treinados no Método Sudoers para proteger o ', h('b', null, 'Pergaminho Sagrado'), ', o artefato que guarda o verdadeiro conhecimento sobre como tratar, proteger e usar os dados.'),
+        h('p', null, 'A Guerra dos Dados começou quando a ', h('b', null, 'Legião do Dado Sujo'), ', a serviço do Pai da Mentira, atacou o Templo da Integridade. O Pergaminho foi fragmentado: parte caiu em mãos erradas, parte está sob a proteção da Liga. O antigo Mestre já havia desaparecido, e o sistema clama por um novo ', h('b', null, 'Mestre dos Dados'), '.'),
         h('p', null, 'Nas disciplinas, a Liga também é um e-commerce que entrega em SP, MG e RJ. Cada pedido, cada cliente e cada entrega vira dado, e alguém precisa cuidar dele: levar do banco ao lake, dar forma, encontrar a fraude, ensinar o modelo a prever sem ser enganado.'),
         h('p', null, 'Você entra como recruta. Cada disciplina é uma missão e, fragmento por fragmento, você ajuda a reconstruir o Pergaminho. Quem confere cada passo é ', h('a', { href: '#/liga/oraculo' }, 'o Cogno, o Oráculo da Liga'), '.')),
       muralPergaminho(),
@@ -4449,11 +4449,11 @@
         h('section', { class: 'lado lado-liga' },
           h('p', { class: 'lado-rotulo' }, 'Os Guardiões'), h('h2', null, 'A Liga Sudoers'),
           h('ul', { class: 'fichas' }, [
-            ['Sudoers', 'Guardião Supremo', 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.'],
-            ['Capitão Manza', 'Estrategista de Dados', 'Prevê bugs antes que aconteçam e cria contramedidas.'],
-            ['A Fera', 'Especialista em Dados', 'Força bruta contra invasores: rastreia ameaças em tempo real.'],
-            ['Thalyra', 'Guardiã', 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.'],
-            ['Aelthar', 'O Estrategista da Lógica', 'A primeira perda da Liga na Guerra dos Dados.', true],
+            ['Sudoers', 'O Guardião da Integridade', 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.'],
+            ['Capitão Manza', 'O Mestre da Governança', 'Prevê bugs antes que aconteçam e cria contramedidas.'],
+            ['A Fera', 'A força bruta da Engenharia', 'Enfrenta os invasores de frente e rastreia ameaças em tempo real.'],
+            ['Thalyra', 'A Guardiã da Memória', 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.'],
+            ['Aelthar', 'O Estrategista da Lógica', 'A primeira perda da Guerra dos Dados.', true],
           ].map(ficha))),
         h('div', { class: 'versus-x', 'aria-hidden': 'true' }, h('span', null, 'VS')),
         h('section', { class: 'lado lado-sombra' },
@@ -4463,7 +4463,7 @@
           h('ul', { class: 'fichas fichas-sombra' }, [
             ['Manipulação de dados', 'Tática 1', 'Corrompem informações críticas para vender soluções falsas, com promessas vazias.'],
             ['Infiltração silenciosa', 'Tática 2', 'Agem nas sombras do sistema e deixam portas dos fundos que olhos destreinados não veem.'],
-            ['Atalhos falsos', 'Tática 3', 'Vendem atalhos para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
+            ['Exploração comercial', 'Tática 3', 'Vendem fórmulas fáceis para problemas que eles mesmos criaram, num ciclo que só aumenta a insegurança.'],
           ].map(ficha)))));
   }
 
@@ -4770,26 +4770,26 @@
   const HEROI = window.JORNADA_HEROI || null;          // o fork de um Herói: a sua identidade
   const HEROIS_URL = window.JORNADA_HEROIS_URL || (SITE && SITE.herois) || (HEROI && HEROI.herois) || (SITE_JORNADA + 'herois.json');
   const FUNDADORES = [
-    { slug: 'sudoers', nome: 'Sudoers', classe: 'Guardião Supremo', titulo: 'Guardião Supremo',
+    { slug: 'sudoers', nome: 'Sudoers', classe: 'O Guardião da Integridade', titulo: 'Guardião Supremo',
       brasao: { emblema: 3, cor: 0 }, estado: 'ativo', origem: true,
       frase: 'Protege o acesso privilegiado e mantém o equilíbrio dos dados.',
       papel: 'Fundador da Liga. Protege o acesso privilegiado e mantém o equilíbrio entre os dados.' },
-    { slug: 'capitao-manza', nome: 'Capitão Manza', classe: 'Estrategista de Dados', titulo: 'Guardião Sênior',
+    { slug: 'capitao-manza', nome: 'Capitão Manza', classe: 'O Mestre da Governança', titulo: 'Guardião Sênior',
       brasao: { emblema: 5, cor: 1 }, estado: 'ativo',
       frase: 'Prevê o bug antes de ele acontecer e já cria a contramedida.',
       papel: 'Prevê bugs antes que aconteçam e cria contramedidas.' },
-    { slug: 'a-fera', nome: 'A Fera', classe: 'Especialista em Dados', titulo: 'Guardião Sênior',
+    { slug: 'a-fera', nome: 'A Fera', classe: 'A força bruta da Engenharia', titulo: 'Guardião Sênior',
       brasao: { emblema: 4, cor: 5 }, estado: 'desaparecido',
-      frase: 'Força bruta contra invasores: rastreia ameaças em tempo real.',
-      papel: 'Força bruta contra invasores: rastreia ameaças em tempo real.' },
-    { slug: 'thalyra', nome: 'Thalyra', classe: 'Guardiã', titulo: 'Guardião Sênior',
+      frase: 'Enfrenta os invasores de frente e rastreia ameaças em tempo real.',
+      papel: 'Enfrenta os invasores de frente e rastreia ameaças em tempo real.' },
+    { slug: 'thalyra', nome: 'Thalyra', classe: 'A Guardiã da Memória', titulo: 'Guardião Sênior',
       brasao: { emblema: 7, cor: 3 }, estado: 'ativo',
       frase: 'Com Sudoers, recuperou o primeiro fragmento do Pergaminho.',
       papel: 'Ao lado de Sudoers, recuperou o primeiro fragmento do Pergaminho.' },
     { slug: 'aelthar', nome: 'Aelthar', classe: 'O Estrategista da Lógica', titulo: '',
       brasao: { emblema: 6, cor: 2 }, estado: 'memoria',
-      frase: 'A primeira perda da Liga na Guerra dos Dados.',
-      papel: 'A primeira perda da Liga na Guerra dos Dados.' },
+      frase: 'A primeira perda da Guerra dos Dados.',
+      papel: 'A primeira perda da Guerra dos Dados.' },
   ];
   const fundadorPorSlug = (slug) => FUNDADORES.find((x) => x.slug === slug);
 
