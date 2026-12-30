@@ -3723,7 +3723,7 @@
         h('p', { class: 'noar-nota' }, 'Os episódios estão aqui na página da Liga. Cada um conta quando você dá o play.'));
     } else if (!i.ganhou && i.id === 'guardiao') {
       passos.push(h('ol', { class: 'insignia-passos' },
-        h('li', null, 'Leia os 4 capítulos de O Despertar do Bit, aqui na página da Liga.'),
+        h('li', null, 'Leia O Pergaminho Sagrado dos Dados e os capítulos 1 a 4 de O Despertar do Bit, aqui na página da Liga.'),
         h('li', null, 'No chat, peça ao Cogno a pergunta sobre a saga.'),
         h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
@@ -3888,6 +3888,7 @@
       ['ler2', 'O Pergaminho Sagrado dos Dados', 'https://medium.com/@aquino.vale/o-pergaminho-sagrado-dos-dados-83563788bb55'],
       ['ler3', 'Capítulo 2: As Camadas Esquecidas', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-2-as-camadas-esquecidas-8d3a2ff38174'],
       ['ler4', 'Capítulo 3: O Despertar Abaixo dos Ecos', 'https://medium.com/@aquino.vale/cap%C3%ADtulo-3-o-despertar-abaixo-dos-ecos-edc667d8541c'],
+      ['ler5', 'Capítulo 4: A Extração da Verdade', 'https://medium.com/@aquino.vale/o-despertar-do-bit-cap%C3%ADtulo-4-a-extra%C3%A7%C3%A3o-da-verdade-686e701a7f0e'],
     ],
   };
   // As redes da Liga: cada uma vale uma insignia, que o Cogno entrega depois de conferir o comentario com o # do aluno.
@@ -4104,7 +4105,7 @@
   function missoesDaLiga() {
     // no site, W.missoes e a vitrine do Mestre: o codigo dele nunca aparece como "seu". Vale o do cadastro feito neste navegador
     const cod = SITE ? (alunoSite() || {}).heroi : W.missoes && W.missoes.codigo;
-    const pts = { ler1: 20, ler2: 20, ler3: 20, ler4: 20, inscrever: 30, comentar: 30, compartilhar: 30 };
+    const pts = { ler1: 20, ler2: 20, ler3: 20, ler4: 20, ler5: 20, inscrever: 30, comentar: 30, compartilhar: 30 };
     const linha = (m, texto, como, acao) => h('li', { 'data-missao': m }, h('span', { class: 'missao-check', 'aria-hidden': 'true' }),
       h('span', { class: 'cresce' }, h('span', { class: 'missao-titulo' }, texto), h('small', { class: 'missao-como' }, ...[].concat(como))),
       h('span', { class: 'missao-pontos' }, '+⭐ ' + (pts[m] || 10)), acao);

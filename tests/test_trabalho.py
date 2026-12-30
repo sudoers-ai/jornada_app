@@ -617,7 +617,7 @@ class Missoes(Ambiente):
         r = trabalho.cumprir_missao("ep0")
         self.assertEqual((r["nova"], r["ganhou"], r["pontos"]), (False, 0, 10))
         trabalho.cumprir_missao("comentar")
-        self.assertEqual(trabalho.missoes(), {"feitas": ["comentar", "ep0"], "pontos": 40, "maximo": 410, "codigo": None})
+        self.assertEqual(trabalho.missoes(), {"feitas": ["comentar", "ep0"], "pontos": 40, "maximo": 430, "codigo": None})
         with self.assertRaises(trabalho.Recusa):
             trabalho.cumprir_missao("curtir-tudo")
 

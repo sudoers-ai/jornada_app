@@ -704,9 +704,9 @@ def main(fotos=None):
         pg.get_by_role("tab", name=re.compile("A saga")).click()
         pg.locator(".liga-episodios .episodio-capa").first.click()  # assistir conta a missao
         pg.locator(".liga-episodios iframe").first.wait_for()
-        expect(pg.locator(".liga-hud")).to_contain_text("⭐ 10 / 410")
+        expect(pg.locator(".liga-hud")).to_contain_text("⭐ 10 / 430")
         pg.get_by_role("tab", name=re.compile("Missões")).click()
-        expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 410 pontos de herói")
+        expect(pg.locator(".missoes-topo .pontos-total")).to_have_text("⭐ 10 de 430 pontos de herói")
         expect(pg.locator('.missoes li[data-missao="ep0"]')).to_have_class("feita")
         expect(pg.locator(".codigo-heroi code")).to_have_text(re.compile(r"^LIGA-[0-9A-Z]{6}$"))
         pg.wait_for_timeout(500)

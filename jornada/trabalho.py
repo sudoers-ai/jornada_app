@@ -1470,7 +1470,7 @@ MISSOES = {
     "ep0": 10, "ep1": 10, "ep2": 10, "bit1": 10,
     "hb1": 10, "hb2": 10, "hb3": 10, "hb4": 10, "hb5": 10, "hb6": 10, "hb7": 10, "hb8": 10,
     **{"hl%d" % n: 10 for n in range(1, 12)},
-    "ler1": 20, "ler2": 20, "ler3": 20, "ler4": 20,
+    "ler1": 20, "ler2": 20, "ler3": 20, "ler4": 20, "ler5": 20,
     "inscrever": 30, "curtir": 10, "comentar": 30, "compartilhar": 30,
 }
 
@@ -1640,7 +1640,7 @@ CAPITULO5_ABERTO = False
 TITULO_LINHAGEM = "Guardião da Linhagem"
 INSIGNIAS = (
     ("recruta", "Recruta", "Entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.", "missoes", 0),
-    ("guardiao", "Guardião do Pergaminho", "Leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
+    ("guardiao", "Guardião do Pergaminho", "Leu O Pergaminho Sagrado dos Dados e os capítulos 1 a 4 de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.",
      "missoes", 9),
     # a etapa do catalogo com "insignia": em Primeiros passos, instalar a Jornada com os proprios comandos
     ("base_propria", "Base própria", "Instalou a Jornada na própria máquina, com os próprios comandos: a etapa 1 de Primeiros passos, conferida.",
