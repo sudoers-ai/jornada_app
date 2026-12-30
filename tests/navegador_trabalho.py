@@ -610,6 +610,11 @@ def main(fotos=None):
         foto(pg, "insignia-tarefa")
         expect(pg.locator(".dialogo-insignia a.externo")).to_have_attribute("href", "https://www.youtube.com/@TalkSudoers")
         pg.get_by_role("button", name="Fechar", exact=True).click()
+        for rede, url_rede in (("Facebook", "https://www.facebook.com/profile.php?id=61598304747876"), ("X", "https://x.com/sudoers_ai")):
+            pg.locator("#insignias-redes .insignia-botao").filter(has=pg.locator("b", has_text=re.compile("^" + rede + "$"))).click()
+            expect(pg.locator(".dialogo-insignia a.externo")).to_have_attribute("href", url_rede)
+            expect(pg.locator(".dialogo-insignia")).to_contain_text("A equipe da Liga confere, e o Cogno manda no seu privado um código")
+            pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".insignia-botao", has_text="TikTok").click()  # cada rede leva ao endereco da Liga nela
         expect(pg.locator(".dialogo-insignia a.externo")).to_have_attribute("href", "https://www.tiktok.com/@sudoers_ai")
         pg.get_by_role("button", name="Fechar", exact=True).click()
