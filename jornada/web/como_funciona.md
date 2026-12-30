@@ -6,7 +6,7 @@ A Jornada é a sua missão na Liga Sudoers. Em poucas palavras, aqui está como 
 
 A Jornada não dá nota: ela mostra o que você fez, com título, tokens de conhecimento e insígnias. Se você faz a Jornada por uma turma parceira, como um curso ou um MBA, é ela quem decide se isso conta na nota de lá.
 
-As etapas marcadas como «extra» são opcionais.
+As etapas marcadas como «extra» são opcionais: não contam para a trilha completa nem para o certificado.
 
 ## Os títulos e os certificados
 

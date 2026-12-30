@@ -3656,20 +3656,22 @@
   /** As insignias em sub-grupos, uma aba por grupo (missoes, resiliencia, jornadas, redes e professores), com
    * quantas ja foram ganhas. Uma aba aberta por vez; o app lembra a ultima. */
   function gruposInsignias(r) {
-    const grupos = GRUPOS_INSIGNIA.filter(([g]) => r.insignias.some((i) => i.grupo === g));
+    // a Recrutador so vem do servidor quando chega: ao aluno, ela aparece apagada, com o caminho
+    const todas = SITE || r.insignias.some((i) => i.id === 'recrutador') ? r.insignias : r.insignias.concat(INSIGNIA_FALTA.recrutador);
+    const grupos = GRUPOS_INSIGNIA.filter(([g]) => todas.some((i) => i.grupo === g));
     const guardada = memoria.ler('grupo_insignias', null);
     let aberta = grupos.some(([g]) => g === guardada) ? guardada : (grupos[0] || [])[0];
     const abas = h('div', { class: 'insignias-abas', role: 'tablist', 'aria-label': 'Grupos de insígnias' });
     const paineis = grupos.map(([g, , texto]) => h('div', { class: 'grupo-insignias', 'data-grupo': g, role: 'tabpanel', id: 'insignias-' + g, 'aria-labelledby': 'aba-insignias-' + g },
       h('small', null, texto),
-      h('ul', { class: 'insignias' }, r.insignias.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
+      h('ul', { class: 'insignias' }, todas.filter((i) => i.grupo === g).map((i) => h('li', { class: i.ganhou ? 'ganhou' : 'falta' },
         h('button', { class: 'insignia-botao', type: 'button', onclick: () => abrirInsignia(i) }, insignia(i, 64), h('b', null, i.nome), h('small', null, i.como), !i.ganhou && i.em_breve ? h('small', { class: 'insignia-em-breve' }, 'Em breve') : null))))));
     const pintar = () => {
       for (const b of abas.children) { const sim = b.dataset.grupo === aberta; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
       for (const p of paineis) p.hidden = p.dataset.grupo !== aberta;
     };
     for (const [g, titulo] of grupos) {
-      const lista = r.insignias.filter((i) => i.grupo === g);
+      const lista = todas.filter((i) => i.grupo === g);
       const ganhas = lista.filter((i) => i.ganhou).length;
       abas.append(h('button', { type: 'button', role: 'tab', class: 'insignias-aba' + (ganhas ? ' tem' : ''), id: 'aba-insignias-' + g, 'data-grupo': g, 'aria-controls': 'insignias-' + g, title: titulo,
         onclick: () => { aberta = g; memoria.gravar('grupo_insignias', g); pintar(); } },
@@ -3962,6 +3964,7 @@
   /** As insignias que so aparecem na lista quando chegam: o mandamento mostra apagadas, com a tarefa. */
   const INSIGNIA_FALTA = {
     segredo: { id: 'segredo', nome: 'Segredo', como: 'A visão final da jornada. Ninguém conta como se conquista: cada Aspirante descobre por si próprio.', grupo: 'resiliencia' },
+    recrutador: { id: 'recrutador', nome: 'Recrutador', como: 'Um colega que você indicou entregou a primeira chave.', grupo: 'resiliencia', ganhou: false },
     segunda: { id: 'segunda', nome: 'Segunda chance', como: 'Acertou a pergunta do Cogno na segunda tentativa.', grupo: 'resiliencia' },
     decisao: { id: 'decisao', nome: 'Honra e dignidade', como: 'Rara por natureza: professores de duas disciplinas diferentes, ou mais, indicaram você por uma apresentação ou um boletim.', grupo: 'professor' },
   };

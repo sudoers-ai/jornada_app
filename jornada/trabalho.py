@@ -440,7 +440,7 @@ _HEROI = re.compile(r"^LIGA-[0-9A-HJKMNP-TV-Z]{6}$")
 
 
 def _ler_indicado(texto: Any) -> str:
-    t = re.sub(r"[\s-]", "", str(texto or "")).upper()
+    t = re.sub(r"[\s#-]", "", str(texto or "")).upper()  # o aluno passa o codigo como # de heroi
     if t.startswith("LIGA"):
         t = t[4:]
     return "LIGA-" + t.translate(str.maketrans("OIL", "011")) if t else ""

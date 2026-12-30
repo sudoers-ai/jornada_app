@@ -594,6 +594,13 @@ def main(fotos=None):
         pg.get_by_role("button", name="Fechar", exact=True).click()
         recorte(pg, "#insignias-missoes", "brasao-bilingue")
         recorte(pg, "#insignias-missoes", "brasao-bilingue-celular", celular=True)
+        # a Recrutador aparece apagada, com o caminho e a caixa do codigo; o BRASAO- 8 acende
+        pg.locator("#aba-insignias-resiliencia").click()
+        pg.locator(".insignia-botao", has_text="Recrutador").click()
+        expect(pg.locator(".dialogo-insignia")).to_contain_text("Passe o seu # de herói a um colega")
+        expect(pg.locator(".dialogo-insignia .campo-brasao")).to_have_count(1)
+        foto(pg, "insignia-recrutador")
+        pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.get_by_role("tab", name=re.compile("Redes")).click()
         # clicar na insignia mostra a tarefa, com o # do aluno; o Cogno confere e manda o BRASAO-
         pg.locator(".insignia-botao", has_text="YouTube").click()
@@ -1654,6 +1661,8 @@ def site_aluno(nav, foto, tmp):
     expect(pg.locator(".inicio-crono a")).to_have_attribute("href", "#/cronologia")
     pg.evaluate("location.hash = '#/liga/saga'")
     expect(pg.locator(".saga-crono a")).to_have_attribute("href", "#/cronologia")
+    expect(pg.locator(".saga-podcast a")).to_have_count(2)   # o podcast: o programa e o episodio, sem pontos nem insignia
+    foto(pg, "saga-podcast")
     # A Galeria dos Heróis no site: os 5 fundadores da lenda e, do herois.json, os Heróis da Liga com a linhagem
     pg.evaluate("location.hash = '#/herois'")
     expect(pg.locator(".galeria-fundadores .heroi-card")).to_have_count(5)

@@ -1321,7 +1321,7 @@ a.ao-vivo:hover { text-decoration: underline; }
 .saga-crono { margin: 18px 0 0; font-size: 13.5px; color: var(--tinta-2); }
 .saga-crono a { font-weight: 600; color: var(--destaque); text-decoration: none; }
 .saga-crono a:hover { text-decoration: underline; }
-.saga-podcast { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 14px 0 0; font-size: 13.5px; }
+.saga-podcast { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 14px 0 12px; font-size: 13.5px; }
 .saga-podcast b { flex-basis: 100%; }
 .saga-podcast a { border: 1px solid #23573a; border-radius: 8px; padding: 7px 12px; color: var(--destaque); text-decoration: none; }
 .saga-podcast a::after { content: " ↗"; color: var(--tinta-3); }
