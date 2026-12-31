@@ -3901,7 +3901,8 @@
   const REDES = {
     youtube: { url: SAGA.canal, tarefa: 'comente num episódio' },
     medium: { url: 'https://medium.com/@aquino.vale', tarefa: 'comente num capítulo' },
-    linkedin: { url: 'https://www.linkedin.com/in/aquinovale/', tarefa: 'comente num post' },
+    linkedin: { url: 'https://www.linkedin.com/company/sudoers-ai/', school: 'https://www.linkedin.com/company/sudoers-school/', tarefa: 'comente num post',
+      envio: 'o link do seu comentário (nos três pontinhos dele, toque em «Copiar link do comentário»)' },
     x: { url: 'https://x.com/sudoers_ai', tarefa: 'responda a um post' },
     facebook: { url: 'https://www.facebook.com/profile.php?id=61598304747876', school: 'https://www.facebook.com/profile.php?id=61597852487599', tarefa: 'comente num post' },
     instagram: { url: 'https://www.instagram.com/sudoers_ai/', school: 'https://www.instagram.com/sudoers_school/', tarefa: 'comente num post' },
