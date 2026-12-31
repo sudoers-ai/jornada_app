@@ -3724,7 +3724,7 @@
     } else if (!i.ganhou && i.id === 'guardiao') {
       passos.push(h('ol', { class: 'insignia-passos' },
         h('li', null, 'Leia O Pergaminho Sagrado dos Dados e os capítulos 1 a 4 de O Despertar do Bit, aqui na página da Liga.'),
-        h('li', null, 'No chat, peça ao Cogno a pergunta sobre a saga.'),
+        h('li', null, 'No privado do Cogno, escreva «pergunta da saga» e responda com a letra.'),
         h('li', null, 'Acertou? O Cogno responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.em_breve) {
