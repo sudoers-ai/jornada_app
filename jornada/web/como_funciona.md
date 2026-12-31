@@ -55,7 +55,7 @@ Um por jornada de carreira: acende quando o passo a passo de todos os cursos da 
 
 ### Nas redes da Liga
 
-Siga a Liga, comente com o seu código de herói e mande o link ao Cogno. Ele confere e envia a insígnia. São as redes YouTube, Medium, LinkedIn, X, Facebook, Instagram, TikTok e GitHub (comuns).
+Siga a Liga, comente com o seu código de herói e mande o link ao Cogno. A equipe da Liga confere, e o Cogno manda a insígnia no seu privado. São as redes YouTube, Medium, LinkedIn, X, Facebook, Instagram, TikTok e GitHub (comuns).
 
 ### Dos professores
 
