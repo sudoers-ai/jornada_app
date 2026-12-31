@@ -3708,13 +3708,14 @@
     const passos = [];
     if (rede && !i.ganhou) {
       passos.push(h('ol', { class: 'insignia-passos' },
-        h('li', null, rede.url ? ['Abra a Liga no ' + i.nome + ': ', fora(rede.url, rede.url.replace(/^https:\/\/(www\.)?/, ''))]
+        h('li', null, rede.url ? ['Abra a Liga no ' + i.nome + ': ', fora(rede.url, rede.url.replace(/^https:\/\/(www\.)?/, '')),
+          rede.school ? [' (também vale na Sudoers School: ', fora(rede.school, rede.school.replace(/^https:\/\/(www\.)?/, '')), ')'] : '']
           : 'O endereço da Liga no ' + i.nome + ' entra aqui em breve.'),
         h('li', null, (rede.passo || 'Siga a Liga e ' + rede.tarefa + ' com o seu # de herói') + ': ',
           tag ? [h('code', { class: 'chip-heroi' }, tag), ' ', h('button', { class: 'botao-leve', type: 'button', onclick: () => copiarParaColar(tag, 'Seu # copiado.') }, 'Copiar')]
             : 'ele aparece depois do cadastro na Liga.'),
         h('li', null, comChat('Mande no chat do Cogno ' + (rede.envio || 'o link do seu comentário') + '.')),
-        h('li', null, 'O Cogno confere e responde com um código que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
+        h('li', null, (i.id === 'github' ? 'O Cogno confere e responde com um código' : 'A equipe da Liga confere, e o Cogno manda no seu privado um código') + ' que começa com BRASAO-. Copie a resposta inteira e cole aqui:')),
       caixaBrasao(() => dlg.close()));
     } else if (!i.ganhou && i.id === 'recruta') {
       const eps = SAGA.guerra.map(([m, t]) => h('li', { class: feita(m) ? 'feita' : '' }, (feita(m) ? '✓ ' : '') + t));
@@ -3901,9 +3902,9 @@
     youtube: { url: SAGA.canal, tarefa: 'comente num episódio' },
     medium: { url: 'https://medium.com/@aquino.vale', tarefa: 'comente num capítulo' },
     linkedin: { url: 'https://www.linkedin.com/in/aquinovale/', tarefa: 'comente num post' },
-    x: { url: 'https://x.com/aquinovale', tarefa: 'responda a um post' },
-    facebook: { url: '', tarefa: 'comente num post' },
-    instagram: { url: 'https://www.instagram.com/sudoers_ai/', tarefa: 'comente num post' },
+    x: { url: 'https://x.com/sudoers_ai', tarefa: 'responda a um post' },
+    facebook: { url: 'https://www.facebook.com/profile.php?id=61598304747876', school: 'https://www.facebook.com/profile.php?id=61597852487599', tarefa: 'comente num post' },
+    instagram: { url: 'https://www.instagram.com/sudoers_ai/', school: 'https://www.instagram.com/sudoers_school/', tarefa: 'comente num post' },
     tiktok: { url: 'https://www.tiktok.com/@sudoers_ai', tarefa: 'comente num vídeo' },
     // no GitHub nao ha comentario: o # vai na bio do perfil, e o Cogno confere a estrela e a bio
     github: { url: 'https://github.com/sudoers-ai', tarefa: 'dê uma ⭐ no jornada_app',

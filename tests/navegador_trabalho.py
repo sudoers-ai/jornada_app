@@ -610,6 +610,18 @@ def main(fotos=None):
         foto(pg, "insignia-tarefa")
         expect(pg.locator(".dialogo-insignia a.externo")).to_have_attribute("href", "https://www.youtube.com/@TalkSudoers")
         pg.get_by_role("button", name="Fechar", exact=True).click()
+        for rede, url_rede in (("Facebook", "https://www.facebook.com/profile.php?id=61598304747876"), ("X", "https://x.com/sudoers_ai"),
+                               ("Instagram", "https://www.instagram.com/sudoers_ai/")):
+            pg.locator("#insignias-redes .insignia-botao").filter(has=pg.locator("b", has_text=re.compile("^" + rede + "$"))).click()
+            links = pg.locator(".dialogo-insignia a.externo")
+            expect(links.first).to_have_attribute("href", url_rede)
+            school = {"Facebook": "https://www.facebook.com/profile.php?id=61597852487599",
+                      "Instagram": "https://www.instagram.com/sudoers_school/"}.get(rede)  # tambem vale
+            expect(links).to_have_count(2 if school else 1)
+            if school:
+                expect(links.nth(1)).to_have_attribute("href", school)
+            expect(pg.locator(".dialogo-insignia")).to_contain_text("A equipe da Liga confere, e o Cogno manda no seu privado um código")
+            pg.get_by_role("button", name="Fechar", exact=True).click()
         pg.locator(".insignia-botao", has_text="TikTok").click()  # cada rede leva ao endereco da Liga nela
         expect(pg.locator(".dialogo-insignia a.externo")).to_have_attribute("href", "https://www.tiktok.com/@sudoers_ai")
         pg.get_by_role("button", name="Fechar", exact=True).click()
