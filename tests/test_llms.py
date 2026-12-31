@@ -1,4 +1,5 @@
 """O llms.txt do site: o resumo da Jornada para as IAs que um aluno chama para ajudar."""
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,6 +28,13 @@ class ResumoParaIAs(unittest.TestCase):
     def test_traz_a_saga_fora_do_github(self):
         for trecho in ("A História do Bit", "O Despertar do Bit", "A Guerra dos Dados", "medium.com/@aquino.vale", "youtube.com/watch?v="):
             self.assertIn(trecho, self.txt)
+
+    def test_traz_todas_as_leituras_do_livro_que_o_app_mostra(self):
+        js = (Path(llms.__file__).parent / "web" / "app.js").read_text(encoding="utf-8")
+        leituras = re.findall(r"\['ler\d+', '([^']+)', '(https://[^']+)'\]", js)
+        self.assertGreaterEqual(len(leituras), 5)
+        for titulo, url in leituras:
+            self.assertIn("%s (%s)" % (titulo, url), self.txt)
 
     def test_nada_de_segredo_da_liga(self):
         baixo = self.txt.lower()
