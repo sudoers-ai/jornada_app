@@ -31,7 +31,7 @@ As insígnias ficam na sua carteira de Aspirante, em grupos:
 Atenda ao chamado: assista à saga, leia o livro e responda ao Cogno.
 
 - **Recruta** (comum): entrou na Liga e assistiu aos 3 episódios de A Guerra dos Dados.
-- **Guardião do Pergaminho** (comum): leu os 4 capítulos de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.
+- **Guardião do Pergaminho** (comum): leu O Pergaminho Sagrado dos Dados e os capítulos 1 a 4 de O Despertar do Bit e acertou a pergunta do Cogno sobre a saga.
 - **Base própria** (comum): instalou a Jornada na própria máquina, com os próprios comandos.
 
 ### Resiliência
